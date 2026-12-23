@@ -2,7 +2,7 @@
   description = "Rust + Datastar template for reactive, event-sourced hypermedia applications";
 
   inputs = {
-    nixpkgs.url = "https://channels.nixos.org/nixos-unstable-small/nixexprs.tar.xz";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable-small";
     systems.url = "github:nix-systems/default/future-26.11";
 
     flake-parts.url = "github:hercules-ci/flake-parts";
@@ -23,12 +23,8 @@
     crate2nix.url = "github:nix-community/crate2nix";
     crate2nix.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Its nixpkgs is left alone: redirecting it would miss its binary cache.
     bun2nix.url = "github:nix-community/bun2nix";
-    bun2nix.inputs.nixpkgs.follows = "nixpkgs";
-    bun2nix.inputs.flake-parts.follows = "flake-parts";
-    bun2nix.inputs.import-tree.follows = "import-tree";
-    bun2nix.inputs.systems.follows = "systems";
-    bun2nix.inputs.treefmt-nix.follows = "treefmt-nix";
 
     pkgs-by-name-for-flake-parts.url = "github:drupol/pkgs-by-name-for-flake-parts";
 
