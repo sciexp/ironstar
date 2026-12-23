@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, lib, ... }:
 {
   imports = [
     inputs.treefmt-nix.flakeModule
@@ -10,6 +10,10 @@
     {
       treefmt = {
         projectRootFile = "flake.nix";
+        projectRoot = lib.fileset.toSource {
+          root = ../.;
+          fileset = ../.;
+        };
 
         # Nix formatting
         programs.nixfmt.enable = true;

@@ -1,4 +1,4 @@
-{ self, ... }:
+{ lib, ... }:
 {
   perSystem =
     { pkgs, ... }:
@@ -7,7 +7,12 @@
         pkgs.runCommand "gitleaks-check"
           {
             nativeBuildInputs = [ pkgs.gitleaks ];
-            src = self;
+            # Not self: the check would be another derivation in every repository
+            # that holds this directory.
+            src = lib.fileset.toSource {
+              root = ../../.;
+              fileset = ../../.;
+            };
           }
           ''
             cd $src
