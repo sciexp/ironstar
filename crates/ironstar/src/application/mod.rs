@@ -38,36 +38,10 @@
 //! - Makes effects explicit in type signatures (`async fn` = performs I/O)
 //! - Enables local reasoning about pure functions in the domain layer
 //!
-//! # Command handler pattern
+//! # Commands
 //!
-//! A typical command handler follows this flow:
-//!
-//! ```rust,ignore
-//! pub async fn handle_create_todo<S: HasEventStore + HasEventBus>(
-//!     services: &S,
-//!     command: TodoCommand,
-//! ) -> Result<Vec<TodoEvent>, AppError> {
-//!     // 1. Load current state (async - infrastructure I/O)
-//!     let events = services.event_store().load_stream(aggregate_id).await?;
-//!
-//!     // 2. Reconstruct state (sync - pure fold)
-//!     let state = events.iter().fold(TodoState::default(), |s, e| s.apply(e));
-//!
-//!     // 3. Execute domain logic (sync - pure decision)
-//!     let new_events = TodoAggregate::handle(&state, command)?;
-//!
-//!     // 4. Persist events (async - infrastructure I/O)
-//!     services.event_store().append(&new_events).await?;
-//!
-//!     // 5. Publish for projections (async - infrastructure I/O)
-//!     services.event_bus().publish(&new_events).await?;
-//!
-//!     Ok(new_events)
-//! }
-//! ```
-//!
-//! Steps 2 and 3 are synchronous calls to pure domain functions.
-//! Steps 1, 4, and 5 are async calls to infrastructure services.
+//! Every command goes through [`give`](give::give): in one transaction it reads what was
+//! written before, lets the area decide, and saves what follows; then it tells the open pages.
 //!
 //! # Query handler pattern
 //!
@@ -99,36 +73,21 @@
 //! - Async primitives in domain types (domain must remain sync)
 
 pub mod catalog;
-pub mod dashboard;
 pub mod error;
+pub mod give;
 pub mod query_session;
-pub mod saved_query;
 pub mod todo;
-pub mod user_preferences;
 pub mod workspace;
-pub mod workspace_preferences;
 
-pub use catalog::{
-    handle_catalog_command, handle_catalog_command_zenoh, query_catalog_metadata,
-    query_catalog_state,
-};
-pub use dashboard::{handle_dashboard_command, handle_dashboard_command_zenoh};
+pub use catalog::{query_catalog_metadata, query_catalog_state};
 pub use error::{AggregateError, CommandPipelineError};
+pub use give::{Command, give};
 pub use query_session::{
-    QueryExecutionParams, handle_query_session_command, handle_query_session_command_with_spawn,
-    handle_query_session_command_zenoh, query_query_history, query_session_state,
-    spawn_query_execution,
+    QueryExecutionParams, query_query_history, query_session_state, spawn_query_execution,
+    start_query,
 };
-pub use saved_query::{handle_saved_query_command, handle_saved_query_command_zenoh};
-pub use todo::{handle_todo_command, query_all_todos, query_todo_state};
-pub use user_preferences::{
-    handle_user_preferences_command, handle_user_preferences_command_zenoh,
-};
+pub use todo::{query_all_todos, query_todo_state};
 pub use workspace::{
-    handle_workspace_command, handle_workspace_command_zenoh, query_dashboard_layout,
-    query_saved_query_list, query_user_preferences, query_workspace_list,
+    query_dashboard_layout, query_saved_query_list, query_user_preferences, query_workspace_list,
     query_workspaces_for_user,
-};
-pub use workspace_preferences::{
-    handle_workspace_preferences_command, handle_workspace_preferences_command_zenoh,
 };

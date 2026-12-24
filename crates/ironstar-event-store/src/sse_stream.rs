@@ -8,11 +8,13 @@ use std::time::Duration;
 
 use axum::response::sse::{Event, KeepAlive, Sse};
 use futures::stream::{self, Stream, StreamExt};
+use tokio::time::timeout;
 use zenoh::handlers::FifoChannelHandler;
 use zenoh::pubsub::Subscriber;
 use zenoh::sample::Sample;
 
-/// Proxies close a connection on which nothing comes for 30 to 60 seconds.
+/// Proxies close a connection on which nothing comes for 30 to 60 seconds. After as long
+/// without a notice the page looks too, in case one was lost.
 const KEEP_ALIVE: Duration = Duration::from_secs(15);
 
 /// What several subscribers hear, as notices without content.
@@ -26,7 +28,7 @@ pub fn notices(
     }))
 }
 
-/// Looks at once, and again after each notice. `look` is given the place in the log up to
+/// Looks at once, after each notice, and when it has been quiet for a while. `look` is given the place in the log up to
 /// which the page knows it, and says the new place and what to send.
 ///
 /// The page must listen before this is called. What is written between then and the first
@@ -53,7 +55,9 @@ where
     let later = stream::unfold(
         (notices, look, known),
         |(mut notices, look, known)| async move {
-            notices.next().await?;
+            if let Ok(None) = timeout(KEEP_ALIVE, notices.next()).await {
+                return None;
+            }
             match look(known).await {
                 Ok((known, events)) => Some((events, (notices, look, known))),
                 Err(e) => {
@@ -114,6 +118,10 @@ mod tests {
         log.store(2, Ordering::SeqCst);
         tell.unbounded_send(()).unwrap();
         assert_eq!(next(&mut body).await.unwrap(), "data: 2\n\n");
+
+        // A notice that was lost.
+        log.store(3, Ordering::SeqCst);
+        assert_eq!(next(&mut body).await.unwrap(), "data: 3\n\n");
 
         log.store(-1, Ordering::SeqCst);
         tell.unbounded_send(()).unwrap();

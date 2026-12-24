@@ -8,5 +8,5 @@ pub mod event_store;
 pub mod sse_stream;
 
 pub use error::{EventStoreError, EventStoreErrorKind};
-pub use event_store::{EVENTS_MIGRATION_SQL, SqliteEventRepository, StoredEvent};
+pub use event_store::{EVENTS_MIGRATION_SQL, GiveError, SqliteEventRepository, StoredEvent};
 pub use sse_stream::{follow, notices};

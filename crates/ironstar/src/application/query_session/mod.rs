@@ -1,13 +1,6 @@
 //! QuerySession aggregate application layer.
 //!
-//! This module wires the QuerySession Decider to the SQLite event repository,
-//! providing command handling for the analytics query lifecycle.
-//!
-//! # Command handling
-//!
-//! The `handle_query_session_command` function wires the Decider to the event
-//! repository, creating an EventSourcedAggregate that processes commands and
-//! persists events.
+//! What a person asks of the tables.
 //!
 //! # Spawn-after-persist
 //!
@@ -20,9 +13,6 @@ mod handlers;
 pub mod queries;
 mod spawn;
 
-pub use handlers::{
-    end_interrupted_query, handle_query_session_command, handle_query_session_command_with_spawn,
-    handle_query_session_command_zenoh,
-};
+pub use handlers::{end_interrupted_query, start_query};
 pub use queries::{query_query_history, query_session_state};
 pub use spawn::{QueryExecutionParams, RunningQuery, spawn_query_execution};

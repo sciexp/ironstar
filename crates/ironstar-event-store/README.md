@@ -5,7 +5,7 @@ title: ironstar-event-store
 # ironstar-event-store
 
 Infrastructure crate implementing the event persistence layer for ironstar.
-It realizes `LogStore` of the [specification](../../spec/Ironstar/Log.lean) as `SqliteEventRepository`, providing append-only event storage with optimistic locking, and the stream of an open page.
+It realizes `LogStore` of the [specification](../../spec/Ironstar/Log.lean) as `SqliteEventRepository`, providing an append-only log in which every command is decided on all that was written before, and the stream of an open page.
 See the [crate DAG](../README.md) for where this crate fits in the workspace dependency graph.
 
 ## Module structure
@@ -13,7 +13,7 @@ See the [crate DAG](../README.md) for where this crate fits in the workspace dep
 ```mermaid
 flowchart TD
     lib["lib.rs\n(re-exports)"]
-    es["event_store.rs\n(SqliteEventRepository,\nStoredEvent, EventRepository impl)"]
+    es["event_store.rs\n(SqliteEventRepository,\nStoredEvent)"]
     sse["sse_stream.rs\n(notices, follow)"]
     err["error.rs\n(EventStoreError,\nEventStoreErrorKind)"]
     sql["events_migration.sql\n(DDL schema)"]
@@ -27,54 +27,28 @@ flowchart TD
 
 ## Interface realization
 
-`LogStore` has four operations. `SqliteEventRepository` offers what serves for three of them; what the specification says about conflicts, repeated commands and a restored log is not all realized yet, see `spec/Ironstar/Realization.lean`.
+`LogStore` has four operations. `SqliteEventRepository` offers what serves for three of them. Reading, deciding and appending are one transaction here, so a conflict cannot arise and is not reported. What the specification says about repeated commands and a restored log is not realized yet, see `spec/Ironstar/Realization.lean`.
 
 | `LogStore` | Rust implementation | What it does |
 |------------|---------------------|--------------|
-| `append` | `save_with_command` | Append events in one transaction |
-| `read` | `fetch_events` | Fetch the events of a command's aggregate, in order |
+| `append` | `give` | Read a stream, decide on a command, and append what follows, in one transaction |
+| `read` | `fetch_events_by_aggregate` | Fetch the events of a stream, in order |
 | `after` | `fetch_since` | Fetch the events of some kinds after a place in the log, for a page that looks for what is new |
 
-The fmodel-rust `EventRepository` trait is implemented directly:
-
-```rust
-impl<C, E> EventRepository<C, E, String, EventStoreError> for SqliteEventRepository<C, E>
-where
-    C: Identifier + DeciderType + Sync + Send,
-    E: Identifier + EventType + DeciderType + IsFinal
-        + Serialize + DeserializeOwned + Clone + Sync + Send,
-{
-    async fn fetch_events(&self, command: &C) -> Result<Vec<(E, String)>, EventStoreError>;
-    async fn save(&self, events: &[E]) -> Result<Vec<(E, String)>, EventStoreError>;
-    async fn version_provider(&self, event: &E) -> Result<Option<String>, EventStoreError>;
-}
-```
-
-Extension methods beyond the trait:
-
-```rust
-impl<C, E> SqliteEventRepository<C, E>
-where
-    E: DeserializeOwned + Clone,
-{
-    pub async fn fetch_since(&self, aggregate_types: &[&str], since: i64) -> Result<Vec<StoredEvent<E>>, EventStoreError>;
-    pub async fn fetch_all_events_by_type(&self, aggregate_type: &str) -> Result<Vec<(E, String)>, EventStoreError>;
-    pub async fn fetch_events_by_aggregate(&self, aggregate_type: &str, aggregate_id: &str) -> Result<Vec<(E, String)>, EventStoreError>;
-}
-```
+`give` takes SQLite's write lock before it reads. Two commands for the same thing at the same moment are decided one after the other, also when two programs have the log open. This holds for one stream: a rule that spans two, such as "at most ten open entries", is not kept by it. Everything that can be refused is refused by the area's `Decider`; `GiveError` tells a refusal from a log that cannot be used.
 
 ## Event store schema
 
-The `events` table uses an append-only design with optimistic locking via a `previous_id` chain.
+The `events` table uses an append-only design. In each stream every event names the one before it (`previous_id`).
 The global `id` column provides monotonic ordering across all aggregates for SSE `Last-Event-ID` semantics.
 
 | Column | Type | Purpose |
 |--------|------|---------|
 | `id` | `INTEGER PRIMARY KEY AUTOINCREMENT` | Global SSE sequence (monotonic) |
-| `event_id` | `TEXT NOT NULL UNIQUE` | Event UUID, used as Version for optimistic locking |
+| `event_id` | `TEXT NOT NULL UNIQUE` | Event UUID |
 | `aggregate_type` | `TEXT NOT NULL` | From `DeciderType` trait (e.g., "Todo") |
 | `aggregate_id` | `TEXT NOT NULL` | From `Identifier` trait |
-| `previous_id` | `TEXT UNIQUE REFERENCES events(event_id)` | Chain predecessor for optimistic locking (NULL for first event) |
+| `previous_id` | `TEXT UNIQUE REFERENCES events(event_id)` | The event before it in the stream (NULL for the first) |
 | `event_type` | `TEXT NOT NULL` | Event variant name from `EventType` trait |
 | `schema_version` | `INTEGER NOT NULL DEFAULT 1` | For upcaster routing during schema evolution |
 | `payload` | `TEXT NOT NULL` | JSON event data, validated via `CHECK(json_valid(payload))` |

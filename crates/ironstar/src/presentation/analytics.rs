@@ -32,10 +32,10 @@ use std::sync::Arc;
 use tracing::{instrument, warn};
 use uuid::Uuid;
 
-use crate::application::catalog::{handle_catalog_command_zenoh, query_catalog_state};
+use crate::application::catalog::query_catalog_state;
+use crate::application::give;
 use crate::application::query_session::{
-    RunningQuery, handle_query_session_command_with_spawn, handle_query_session_command_zenoh,
-    query_query_history, query_session_state,
+    self, RunningQuery, query_query_history, query_session_state,
 };
 use crate::domain::views::{CatalogViewState, QueryHistoryEntry, QuerySessionViewState};
 use crate::domain::{
@@ -228,9 +228,7 @@ pub async fn select_catalog(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events =
-        handle_catalog_command_zenoh(Arc::clone(&state.catalog_repo), event_bus_ref, command)
-            .await?;
+    let events = give(&state.catalog_repo, event_bus_ref, command).await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -264,9 +262,7 @@ pub async fn refresh_catalog(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events =
-        handle_catalog_command_zenoh(Arc::clone(&state.catalog_repo), event_bus_ref, command)
-            .await?;
+    let events = give(&state.catalog_repo, event_bus_ref, command).await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -410,7 +406,7 @@ pub async fn start_query(
         started_at: Utc::now(),
     };
 
-    let events = handle_query_session_command_with_spawn(
+    let events = query_session::start_query(
         Arc::clone(&state.query_session_repo),
         state.event_bus.clone(),
         tables,
@@ -460,12 +456,7 @@ pub async fn cancel_query(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = handle_query_session_command_zenoh(
-        Arc::clone(&state.query_session_repo),
-        event_bus_ref,
-        command,
-    )
-    .await?;
+    let events = give(&state.query_session_repo, event_bus_ref, command).await?;
 
     state.running_query.stop(query_id);
 
@@ -481,7 +472,6 @@ pub async fn cancel_query(
 #[allow(clippy::expect_used)]
 mod tests {
     use super::*;
-    use crate::application::catalog::handle_catalog_command;
     use axum::body::Body;
     use axum::http::Request;
     use sqlx::sqlite::SqlitePoolOptions;
@@ -559,7 +549,7 @@ mod tests {
             catalog_ref: CatalogRef::new("ducklake:test").unwrap(),
             selected_at: Utc::now(),
         };
-        handle_catalog_command(Arc::clone(&state.catalog_repo), NO_EVENT_BUS, command)
+        give(&state.catalog_repo, NO_EVENT_BUS, command)
             .await
             .expect("select should succeed");
 

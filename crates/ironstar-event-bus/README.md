@@ -82,4 +82,4 @@ The `EventKeyExpr` type provides validated, parsed key expressions with `FromStr
 ## Cross-links
 
 - [Feed.lean](../../spec/Ironstar/Feed.lean) -- what a page shows, whatever is lost, repeated or late on the bus.
-- [ironstar-event-store](../ironstar-event-store/README.md) -- Event persistence layer (realizes `EventRepository`).
+- [ironstar-event-store](../ironstar-event-store/README.md) -- The log.

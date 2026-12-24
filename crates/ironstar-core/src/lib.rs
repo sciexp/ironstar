@@ -33,8 +33,5 @@ pub use fmodel_rust::view::View;
 pub use fmodel_rust::decider::EventComputation;
 pub use fmodel_rust::view::ViewStateComputation;
 
-// Re-export fmodel-rust aggregate types used for event-sourced wiring
-pub use fmodel_rust::aggregate::{EventRepository, EventSourcedAggregate};
-
 // Re-export fmodel-rust test specification for aggregate testing
 pub use fmodel_rust::specification::DeciderTestSpecification;

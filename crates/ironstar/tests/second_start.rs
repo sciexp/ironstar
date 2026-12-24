@@ -9,9 +9,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::Utc;
-use ironstar::application::query_session::{handle_query_session_command, query_session_state};
+use ironstar::application::give;
+use ironstar::application::query_session::query_session_state;
 use ironstar::domain::QuerySessionCommand;
-use ironstar::infrastructure::event_bus::ZenohEventBus;
 use ironstar::infrastructure::event_store::SqliteEventRepository;
 use ironstar_analytics::{QueryId, SqlQuery};
 use sqlx::sqlite::SqlitePoolOptions;
@@ -62,8 +62,8 @@ async fn a_second_start_leaves_a_running_query_alone() {
         .expect("the log");
     let repo = Arc::new(SqliteEventRepository::new(pool));
     let query_id = QueryId::new();
-    handle_query_session_command::<ZenohEventBus>(
-        Arc::clone(&repo),
+    give(
+        &repo,
         None,
         QuerySessionCommand::StartQuery {
             query_id,

@@ -126,7 +126,7 @@ pub async fn query_todo_state<C>(
 #[allow(clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
-    use crate::application::todo::handle_todo_command;
+    use crate::application::give;
     use crate::domain::todo::commands::TodoCommand;
     use crate::infrastructure::event_bus::ZenohEventBus;
     use chrono::Utc;
@@ -176,7 +176,7 @@ mod tests {
             text: "Test todo".to_string(),
             created_at: Utc::now(),
         };
-        handle_todo_command(Arc::clone(&repo), NO_EVENT_BUS, command)
+        give(&repo, NO_EVENT_BUS, command)
             .await
             .expect("create should succeed");
 
@@ -204,7 +204,7 @@ mod tests {
             text: "Lifecycle test".to_string(),
             created_at: now,
         };
-        handle_todo_command(Arc::clone(&repo), NO_EVENT_BUS, create)
+        give(&repo, NO_EVENT_BUS, create)
             .await
             .expect("create should succeed");
 
@@ -213,7 +213,7 @@ mod tests {
             id,
             completed_at: now,
         };
-        handle_todo_command(Arc::clone(&repo), NO_EVENT_BUS, complete)
+        give(&repo, NO_EVENT_BUS, complete)
             .await
             .expect("complete should succeed");
 
@@ -230,7 +230,7 @@ mod tests {
             id,
             uncompleted_at: now,
         };
-        handle_todo_command(Arc::clone(&repo), NO_EVENT_BUS, uncomplete)
+        give(&repo, NO_EVENT_BUS, uncomplete)
             .await
             .expect("uncomplete should succeed");
 
@@ -256,7 +256,7 @@ mod tests {
             text: "To be deleted".to_string(),
             created_at: now,
         };
-        handle_todo_command(Arc::clone(&repo), NO_EVENT_BUS, create)
+        give(&repo, NO_EVENT_BUS, create)
             .await
             .expect("create should succeed");
 
@@ -264,7 +264,7 @@ mod tests {
             id,
             deleted_at: now,
         };
-        handle_todo_command(Arc::clone(&repo), NO_EVENT_BUS, delete)
+        give(&repo, NO_EVENT_BUS, delete)
             .await
             .expect("delete should succeed");
 
@@ -317,13 +317,13 @@ mod tests {
             created_at: now,
         };
 
-        handle_todo_command(Arc::clone(&repo), NO_EVENT_BUS, cmd1)
+        give(&repo, NO_EVENT_BUS, cmd1)
             .await
             .expect("create first should succeed");
-        handle_todo_command(Arc::clone(&repo), NO_EVENT_BUS, cmd2)
+        give(&repo, NO_EVENT_BUS, cmd2)
             .await
             .expect("create second should succeed");
-        handle_todo_command(Arc::clone(&repo), NO_EVENT_BUS, cmd3)
+        give(&repo, NO_EVENT_BUS, cmd3)
             .await
             .expect("create third should succeed");
 
@@ -332,7 +332,7 @@ mod tests {
             id: id2,
             completed_at: now,
         };
-        handle_todo_command(Arc::clone(&repo), NO_EVENT_BUS, complete)
+        give(&repo, NO_EVENT_BUS, complete)
             .await
             .expect("complete should succeed");
 
@@ -359,8 +359,8 @@ mod tests {
         let id2 = TodoId::new();
 
         // Create two todos
-        handle_todo_command(
-            Arc::clone(&repo),
+        give(
+            &repo,
             NO_EVENT_BUS,
             TodoCommand::Create {
                 id: id1,
@@ -371,8 +371,8 @@ mod tests {
         .await
         .expect("create first should succeed");
 
-        handle_todo_command(
-            Arc::clone(&repo),
+        give(
+            &repo,
             NO_EVENT_BUS,
             TodoCommand::Create {
                 id: id2,
@@ -384,8 +384,8 @@ mod tests {
         .expect("create second should succeed");
 
         // Delete one
-        handle_todo_command(
-            Arc::clone(&repo),
+        give(
+            &repo,
             NO_EVENT_BUS,
             TodoCommand::Delete {
                 id: id2,

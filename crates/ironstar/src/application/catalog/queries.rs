@@ -48,7 +48,7 @@ pub async fn query_catalog_metadata<C>(
 #[allow(clippy::expect_used)]
 mod tests {
     use super::*;
-    use crate::application::catalog::handle_catalog_command;
+    use crate::application::give;
     use crate::domain::CatalogCommand;
     use crate::domain::{CatalogRef, DatasetInfo};
     use crate::infrastructure::event_bus::ZenohEventBus;
@@ -97,7 +97,7 @@ mod tests {
             catalog_ref: catalog_ref.clone(),
             selected_at: Utc::now(),
         };
-        handle_catalog_command(Arc::clone(&repo), NO_EVENT_BUS, command)
+        give(&repo, NO_EVENT_BUS, command)
             .await
             .expect("select should succeed");
 
@@ -119,7 +119,7 @@ mod tests {
             catalog_ref: CatalogRef::new("ducklake:test").unwrap(),
             selected_at: Utc::now(),
         };
-        handle_catalog_command(Arc::clone(&repo), NO_EVENT_BUS, command)
+        give(&repo, NO_EVENT_BUS, command)
             .await
             .expect("select should succeed");
 
@@ -139,7 +139,7 @@ mod tests {
             catalog_ref: CatalogRef::new("ducklake:test").unwrap(),
             selected_at: Utc::now(),
         };
-        handle_catalog_command(Arc::clone(&repo), NO_EVENT_BUS, select)
+        give(&repo, NO_EVENT_BUS, select)
             .await
             .expect("select should succeed");
 
@@ -154,7 +154,7 @@ mod tests {
             },
             refreshed_at: Utc::now(),
         };
-        handle_catalog_command(Arc::clone(&repo), NO_EVENT_BUS, refresh)
+        give(&repo, NO_EVENT_BUS, refresh)
             .await
             .expect("refresh should succeed");
 

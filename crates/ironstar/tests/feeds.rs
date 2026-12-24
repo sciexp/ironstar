@@ -10,8 +10,7 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use chrono::Utc;
 use futures::StreamExt;
-use ironstar::application::query_session::handle_query_session_command;
-use ironstar::application::todo::handle_todo_command;
+use ironstar::application::give;
 use ironstar::domain::QuerySessionCommand;
 use ironstar::domain::todo::commands::TodoCommand;
 use ironstar::domain::todo::events::TodoEvent;
@@ -61,8 +60,8 @@ impl Program {
     }
 
     async fn add(&self, text: &str) {
-        handle_todo_command(
-            Arc::new(SqliteEventRepository::new(self.pool.clone())),
+        give(
+            &SqliteEventRepository::new(self.pool.clone()),
             Some(&*self.bus),
             TodoCommand::Create {
                 id: TodoId::new(),
@@ -75,8 +74,8 @@ impl Program {
     }
 
     async fn ask_a_query(&self) {
-        handle_query_session_command(
-            Arc::new(SqliteEventRepository::new(self.pool.clone())),
+        give(
+            &SqliteEventRepository::new(self.pool.clone()),
             Some(&*self.bus),
             QuerySessionCommand::StartQuery {
                 query_id: QueryId::new(),

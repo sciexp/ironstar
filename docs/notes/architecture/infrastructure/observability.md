@@ -88,13 +88,10 @@ The event store (defined in `crates/ironstar-event-store/src/event_store.rs`) in
 
 Event store spans follow the pattern `event_store.{operation}`:
 
-- `event_store.fetch_events` — fetch events for a command (fmodel trait method)
 - `event_store.fetch_all_by_type` — fetch events across all instances of an aggregate type
 - `event_store.fetch_by_aggregate` — fetch events for specific aggregate instance
-- `event_store.append` — append events to store (transaction with optimistic locking)
-- `event_store.save` — save events (fmodel trait method, delegates to append)
+- `event_store.give` — read a stream, decide on a command, and append what follows, in one transaction
 - `event_store.fetch_since` — query the events of some kinds after a place in the log
-- `event_store.version_provider` — get latest event_id for optimistic locking
 
 ### Recorded span fields
 

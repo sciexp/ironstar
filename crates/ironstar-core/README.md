@@ -13,7 +13,7 @@ flowchart TD
     values["values\n(BoundedString, DashboardTitle,\nTabTitle, GridSize)"]
     error["error\n(ValidationError, DomainError)"]
     error_code["error_code\n(ErrorCode → HTTP status)"]
-    fmodel["fmodel-rust\n(Decider, View,\nEventRepository)"]
+    fmodel["fmodel-rust\n(Decider, View)"]
 
     lib --> traits
     lib --> values
@@ -34,7 +34,7 @@ The crate's public API falls into four categories.
 `IsFinal` marks terminal aggregate states that refuse further commands.
 
 *fmodel-rust re-exports* centralize the framework's core abstractions so downstream crates never depend on fmodel-rust directly.
-The re-exported types are `Decider`, `View`, `Identifier`, `EventComputation`, `ViewStateComputation`, `EventRepository`, `EventSourcedAggregate`, and `DeciderTestSpecification`.
+The re-exported types are `Decider`, `View`, `Identifier`, `EventComputation`, `ViewStateComputation`, and `DeciderTestSpecification`.
 
 *Error types* provide UUID-tracked errors with backtrace capture for distributed tracing.
 `ValidationError` covers field-level validation failures (empty field, format mismatch, length bounds, numeric range).

@@ -27,11 +27,6 @@ pub enum EventStoreErrorKind {
     DatabaseMessage(String),
     /// JSON serialization/deserialization failed.
     Serialization(serde_json::Error),
-    /// Optimistic locking conflict - concurrent modification detected.
-    OptimisticLockingConflict {
-        aggregate_type: String,
-        aggregate_id: String,
-    },
 }
 
 impl EventStoreError {
@@ -70,7 +65,6 @@ impl EventStoreError {
                 ErrorCode::DatabaseError
             }
             EventStoreErrorKind::Serialization(_) => ErrorCode::InternalError,
-            EventStoreErrorKind::OptimisticLockingConflict { .. } => ErrorCode::Conflict,
         }
     }
 
@@ -78,18 +72,6 @@ impl EventStoreError {
     #[must_use]
     pub fn database(message: impl Into<String>) -> Self {
         Self::new(EventStoreErrorKind::DatabaseMessage(message.into()))
-    }
-
-    /// Create an optimistic locking conflict error.
-    #[must_use]
-    pub fn optimistic_locking_conflict(
-        aggregate_type: impl Into<String>,
-        aggregate_id: impl Into<String>,
-    ) -> Self {
-        Self::new(EventStoreErrorKind::OptimisticLockingConflict {
-            aggregate_type: aggregate_type.into(),
-            aggregate_id: aggregate_id.into(),
-        })
     }
 }
 
@@ -102,15 +84,6 @@ impl fmt::Display for EventStoreError {
             }
             EventStoreErrorKind::Serialization(e) => {
                 write!(f, "event store serialization error: {e}")
-            }
-            EventStoreErrorKind::OptimisticLockingConflict {
-                aggregate_type,
-                aggregate_id,
-            } => {
-                write!(
-                    f,
-                    "optimistic locking conflict for {aggregate_type}/{aggregate_id}"
-                )
             }
         }
     }
@@ -155,33 +128,5 @@ mod tests {
             EventStoreError::database("test").error_code(),
             ErrorCode::DatabaseError
         );
-        assert_eq!(
-            EventStoreError::optimistic_locking_conflict("Todo", "123").error_code(),
-            ErrorCode::Conflict
-        );
-    }
-
-    #[test]
-    fn display_formatting() {
-        let err = EventStoreError::optimistic_locking_conflict("Todo", "todo-123");
-        assert_eq!(
-            err.to_string(),
-            "optimistic locking conflict for Todo/todo-123"
-        );
-    }
-
-    #[test]
-    fn optimistic_locking_conflict_fields() {
-        let err = EventStoreError::optimistic_locking_conflict("Todo", "todo-123");
-        match err.kind() {
-            EventStoreErrorKind::OptimisticLockingConflict {
-                aggregate_type,
-                aggregate_id,
-            } => {
-                assert_eq!(aggregate_type, "Todo");
-                assert_eq!(aggregate_id, "todo-123");
-            }
-            other => unreachable!("Expected OptimisticLockingConflict variant, got {other:?}"),
-        }
     }
 }

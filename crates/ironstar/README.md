@@ -62,16 +62,13 @@ src/
     signals.rs         Datastar signal types (TodoSignals, ChartSignals)
 
   application/
-    mod.rs             command/query handler re-exports
+    mod.rs             re-exports
     error.rs           AggregateError, CommandPipelineError
-    todo/              handle_todo_command, query_all_todos, query_todo_state
-    catalog/           handle_catalog_command, query_catalog_metadata
-    query_session/     handle_query_session_command, spawn-after-persist
-    workspace/         handle_workspace_command, workspace queries
-    dashboard/         handle_dashboard_command
-    saved_query/       handle_saved_query_command
-    user_preferences/  handle_user_preferences_command
-    workspace_preferences/ handle_workspace_preferences_command
+    give.rs            give: decide on a command, save, tell the open pages
+    todo/              query_all_todos, query_todo_state
+    catalog/           query_catalog_state, query_catalog_metadata
+    query_session/     start_query, end_interrupted_query, the queries of the history
+    workspace/         what workspaces, dashboards, saved queries and preferences show
 
   infrastructure/
     mod.rs             re-exports from infrastructure crates

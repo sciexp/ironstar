@@ -28,7 +28,8 @@ use std::sync::Arc;
 use tracing::{instrument, warn};
 use uuid::Uuid;
 
-use crate::application::todo::{handle_todo_command_zenoh, query_all_todos, query_todo_state};
+use crate::application::give;
+use crate::application::todo::{query_all_todos, query_todo_state};
 use crate::domain::signals::TodoItemView;
 use crate::domain::todo::commands::TodoCommand;
 use crate::domain::todo::events::TodoEvent;
@@ -409,7 +410,7 @@ pub async fn create_todo(
 
     // Convert Arc<ZenohEventBus> to &ZenohEventBus for the generic call
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = handle_todo_command_zenoh(Arc::clone(&state.repo), event_bus_ref, command).await?;
+    let events = give(&state.repo, event_bus_ref, command).await?;
 
     let response = CommandResponse {
         id: id.into_inner(),
@@ -453,7 +454,7 @@ pub async fn complete_todo(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = handle_todo_command_zenoh(Arc::clone(&state.repo), event_bus_ref, command).await?;
+    let events = give(&state.repo, event_bus_ref, command).await?;
 
     let response = CommandResponse {
         id,
@@ -475,9 +476,7 @@ pub async fn uncomplete_todo(
         id: TodoId::from_uuid(id),
         uncompleted_at: Utc::now(),
     };
-    let events =
-        handle_todo_command_zenoh(Arc::clone(&state.repo), state.event_bus.as_deref(), command)
-            .await?;
+    let events = give(&state.repo, state.event_bus.as_deref(), command).await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -511,10 +510,9 @@ pub async fn clear_completed(
             id: TodoId::from_uuid(todo.id),
             cleared_at: Utc::now(),
         };
-        cleared +=
-            handle_todo_command_zenoh(Arc::clone(&state.repo), state.event_bus.as_deref(), command)
-                .await?
-                .len();
+        cleared += give(&state.repo, state.event_bus.as_deref(), command)
+            .await?
+            .len();
     }
     Ok((StatusCode::ACCEPTED, Json(ClearedResponse { cleared })))
 }
@@ -552,7 +550,7 @@ pub async fn delete_todo(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = handle_todo_command_zenoh(Arc::clone(&state.repo), event_bus_ref, command).await?;
+    let events = give(&state.repo, event_bus_ref, command).await?;
 
     let response = CommandResponse {
         id,
@@ -566,7 +564,6 @@ pub async fn delete_todo(
 #[allow(clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
-    use crate::application::todo::handle_todo_command;
     use crate::infrastructure::event_bus::ZenohEventBus;
     use axum::Router;
     use axum::body::Body;
@@ -643,8 +640,8 @@ mod tests {
         let id1 = TodoId::new();
         let id2 = TodoId::new();
 
-        handle_todo_command(
-            Arc::clone(&repo),
+        give(
+            &repo,
             NO_EVENT_BUS,
             TodoCommand::Create {
                 id: id1,
@@ -655,8 +652,8 @@ mod tests {
         .await
         .expect("create first todo");
 
-        handle_todo_command(
-            Arc::clone(&repo),
+        give(
+            &repo,
             NO_EVENT_BUS,
             TodoCommand::Create {
                 id: id2,
@@ -667,8 +664,8 @@ mod tests {
         .await
         .expect("create second todo");
 
-        handle_todo_command(
-            Arc::clone(&repo),
+        give(
+            &repo,
             NO_EVENT_BUS,
             TodoCommand::Complete {
                 id: id1,
@@ -709,8 +706,8 @@ mod tests {
         let now = Utc::now();
 
         let id = TodoId::new();
-        handle_todo_command(
-            Arc::clone(&repo),
+        give(
+            &repo,
             NO_EVENT_BUS,
             TodoCommand::Create {
                 id,
@@ -771,8 +768,8 @@ mod tests {
         let now = Utc::now();
 
         let id = TodoId::new();
-        handle_todo_command(
-            Arc::clone(&repo),
+        give(
+            &repo,
             NO_EVENT_BUS,
             TodoCommand::Create {
                 id,
@@ -783,8 +780,8 @@ mod tests {
         .await
         .expect("create todo");
 
-        handle_todo_command(
-            Arc::clone(&repo),
+        give(
+            &repo,
             NO_EVENT_BUS,
             TodoCommand::Delete {
                 id,

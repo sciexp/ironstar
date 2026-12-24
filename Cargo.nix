@@ -10017,12 +10017,18 @@ let
         ];
         hasLib = true;
         integrationTestNames = [
+          "at_once"
           "feeds"
           "layout_integration"
           "second_start"
           "todo_feed"
         ];
         testTargets = [
+          {
+            name = "at_once";
+            path = "tests/at_once.rs";
+            requiredFeatures = [ ];
+          }
           {
             name = "feeds";
             path = "tests/feeds.rs";
@@ -10049,6 +10055,7 @@ let
         sourceRoots = [
           "src/lib.rs"
           "src/main.rs"
+          "tests/at_once.rs"
           "tests/feeds.rs"
           "tests/layout_integration.rs"
           "tests/second_start.rs"
@@ -10085,7 +10092,6 @@ let
             packageId = "datastar";
             features = [ "axum" ];
           }
-          "fmodel-rust"
           "futures"
           "http"
           "hypertext"
@@ -10588,7 +10594,6 @@ let
               "macros"
             ];
           }
-          "fmodel-rust"
           "futures"
           "ironstar-core"
           "metrics"
@@ -10607,6 +10612,7 @@ let
               "json"
             ];
           }
+          "thiserror"
           {
             name = "tokio";
             packageId = "tokio";

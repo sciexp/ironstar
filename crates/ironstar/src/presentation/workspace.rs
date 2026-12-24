@@ -44,15 +44,11 @@ use std::sync::Arc;
 use tracing::instrument;
 use uuid::Uuid;
 
-use crate::application::dashboard::handle_dashboard_command_zenoh;
 use crate::application::error::CommandPipelineError;
-use crate::application::saved_query::handle_saved_query_command_zenoh;
-use crate::application::user_preferences::handle_user_preferences_command_zenoh;
+use crate::application::give;
 use crate::application::workspace::{
-    handle_workspace_command_zenoh, query_dashboard_layout, query_saved_query_list,
-    query_user_preferences, query_workspace_list,
+    query_dashboard_layout, query_saved_query_list, query_user_preferences, query_workspace_list,
 };
-use crate::application::workspace_preferences::handle_workspace_preferences_command_zenoh;
 use crate::domain::analytics::{DatasetRef, SqlQuery};
 use crate::domain::common::DashboardTitle;
 use crate::domain::dashboard::commands::DashboardCommand;
@@ -395,9 +391,7 @@ pub async fn create_workspace(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events =
-        handle_workspace_command_zenoh(Arc::clone(&state.workspace_repo), event_bus_ref, command)
-            .await?;
+    let events = give(&state.workspace_repo, event_bus_ref, command).await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -423,9 +417,7 @@ pub async fn rename_workspace(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events =
-        handle_workspace_command_zenoh(Arc::clone(&state.workspace_repo), event_bus_ref, command)
-            .await?;
+    let events = give(&state.workspace_repo, event_bus_ref, command).await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -451,9 +443,7 @@ pub async fn set_visibility(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events =
-        handle_workspace_command_zenoh(Arc::clone(&state.workspace_repo), event_bus_ref, command)
-            .await?;
+    let events = give(&state.workspace_repo, event_bus_ref, command).await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -484,9 +474,7 @@ pub async fn create_dashboard(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events =
-        handle_dashboard_command_zenoh(Arc::clone(&state.dashboard_repo), event_bus_ref, command)
-            .await?;
+    let events = give(&state.dashboard_repo, event_bus_ref, command).await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -512,9 +500,7 @@ pub async fn add_chart(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events =
-        handle_dashboard_command_zenoh(Arc::clone(&state.dashboard_repo), event_bus_ref, command)
-            .await?;
+    let events = give(&state.dashboard_repo, event_bus_ref, command).await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -551,12 +537,7 @@ pub async fn save_query(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = handle_saved_query_command_zenoh(
-        Arc::clone(&state.saved_query_repo),
-        event_bus_ref,
-        command,
-    )
-    .await?;
+    let events = give(&state.saved_query_repo, event_bus_ref, command).await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -587,8 +568,8 @@ pub async fn set_default_catalog(
     };
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
 
-    let _ = handle_workspace_preferences_command_zenoh(
-        Arc::clone(&state.workspace_preferences_repo),
+    let _ = give(
+        &state.workspace_preferences_repo,
         event_bus_ref,
         init_command,
     )
@@ -601,12 +582,7 @@ pub async fn set_default_catalog(
         set_at: Utc::now(),
     };
 
-    let events = handle_workspace_preferences_command_zenoh(
-        Arc::clone(&state.workspace_preferences_repo),
-        event_bus_ref,
-        command,
-    )
-    .await?;
+    let events = give(&state.workspace_preferences_repo, event_bus_ref, command).await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -630,12 +606,7 @@ pub async fn clear_default_catalog(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = handle_workspace_preferences_command_zenoh(
-        Arc::clone(&state.workspace_preferences_repo),
-        event_bus_ref,
-        command,
-    )
-    .await?;
+    let events = give(&state.workspace_preferences_repo, event_bus_ref, command).await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -668,12 +639,7 @@ pub async fn set_theme(
         user_id,
         initialized_at: Utc::now(),
     };
-    let _ = handle_user_preferences_command_zenoh(
-        Arc::clone(&state.user_preferences_repo),
-        event_bus_ref,
-        init_command,
-    )
-    .await?;
+    let _ = give(&state.user_preferences_repo, event_bus_ref, init_command).await?;
 
     let command = UserPreferencesCommand::SetTheme {
         user_id,
@@ -681,12 +647,7 @@ pub async fn set_theme(
         set_at: Utc::now(),
     };
 
-    let events = handle_user_preferences_command_zenoh(
-        Arc::clone(&state.user_preferences_repo),
-        event_bus_ref,
-        command,
-    )
-    .await?;
+    let events = give(&state.user_preferences_repo, event_bus_ref, command).await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -714,12 +675,7 @@ pub async fn set_locale(
         user_id,
         initialized_at: Utc::now(),
     };
-    let _ = handle_user_preferences_command_zenoh(
-        Arc::clone(&state.user_preferences_repo),
-        event_bus_ref,
-        init_command,
-    )
-    .await?;
+    let _ = give(&state.user_preferences_repo, event_bus_ref, init_command).await?;
 
     let command = UserPreferencesCommand::SetLocale {
         user_id,
@@ -727,12 +683,7 @@ pub async fn set_locale(
         set_at: Utc::now(),
     };
 
-    let events = handle_user_preferences_command_zenoh(
-        Arc::clone(&state.user_preferences_repo),
-        event_bus_ref,
-        command,
-    )
-    .await?;
+    let events = give(&state.user_preferences_repo, event_bus_ref, command).await?;
 
     Ok((
         StatusCode::ACCEPTED,

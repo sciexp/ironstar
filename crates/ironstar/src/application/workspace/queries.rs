@@ -126,7 +126,7 @@ pub async fn query_user_preferences<C>(
 #[allow(clippy::expect_used)]
 mod tests {
     use super::*;
-    use crate::application::workspace::handle_workspace_command;
+    use crate::application::give;
     use crate::domain::workspace::commands::WorkspaceCommand;
     use crate::domain::workspace::values::{Visibility, WorkspaceId};
     use crate::infrastructure::event_bus::ZenohEventBus;
@@ -177,7 +177,7 @@ mod tests {
             visibility: Visibility::Private,
             created_at: Utc::now(),
         };
-        handle_workspace_command(Arc::clone(&repo), NO_EVENT_BUS, command)
+        give(&repo, NO_EVENT_BUS, command)
             .await
             .expect("create should succeed");
 
@@ -212,10 +212,10 @@ mod tests {
             created_at: Utc::now(),
         };
 
-        handle_workspace_command(Arc::clone(&repo), NO_EVENT_BUS, cmd1)
+        give(&repo, NO_EVENT_BUS, cmd1)
             .await
             .expect("create should succeed");
-        handle_workspace_command(Arc::clone(&repo), NO_EVENT_BUS, cmd2)
+        give(&repo, NO_EVENT_BUS, cmd2)
             .await
             .expect("create should succeed");
 

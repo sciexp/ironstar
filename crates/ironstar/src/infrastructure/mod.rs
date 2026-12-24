@@ -119,7 +119,7 @@ pub mod event_store {
     //! Event store re-exports from `ironstar-event-store` crate.
     pub use ironstar_event_store::event_store::EVENTS_MIGRATION_SQL;
     pub use ironstar_event_store::{
-        EventStoreError, EventStoreErrorKind, SqliteEventRepository, StoredEvent,
+        EventStoreError, EventStoreErrorKind, GiveError, SqliteEventRepository, StoredEvent,
     };
 }
 

@@ -43,9 +43,6 @@ tokio-stream = { workspace = true }
 # Event bus
 zenoh = { workspace = true }
 
-# Functional event sourcing (Decider pattern)
-fmodel-rust = { workspace = true }
-
 # Workspace-internal crates
 ironstar-analytics-infra = { workspace = true }
 ironstar-core = { workspace = true }

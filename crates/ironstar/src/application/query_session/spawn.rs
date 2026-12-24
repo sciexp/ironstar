@@ -17,6 +17,7 @@
 //! command succeeded. Clients observe query progress via SSE events published
 //! by the Decider's event bus integration.
 
+use crate::application::give;
 use crate::domain::analytics::{QueryId, SqlQuery};
 use crate::domain::query_session::{QuerySessionCommand, QuerySessionEvent};
 use crate::infrastructure::analytics::Tables;
@@ -26,8 +27,6 @@ use chrono::Utc;
 use std::sync::Arc;
 use std::sync::{Mutex, PoisonError};
 use tokio::task::{AbortHandle, JoinHandle};
-
-use super::handlers::handle_query_session_command_zenoh;
 
 /// Parameters extracted from a persisted `QueryStarted` event for spawning
 /// its execution.
@@ -135,10 +134,7 @@ pub fn spawn_query_execution(
         };
 
         let bus_ref = event_bus.as_deref();
-        if let Err(e) =
-            handle_query_session_command_zenoh(Arc::clone(&event_repository), bus_ref, begin_cmd)
-                .await
-        {
+        if let Err(e) = give(&event_repository, bus_ref, begin_cmd).await {
             tracing::error!(
                 query_id = %query_id,
                 error = %e,
@@ -164,13 +160,7 @@ pub fn spawn_query_execution(
                     completed_at: Utc::now(),
                 };
 
-                if let Err(e) = handle_query_session_command_zenoh(
-                    Arc::clone(&event_repository),
-                    bus_ref,
-                    complete_cmd,
-                )
-                .await
-                {
+                if let Err(e) = give(&event_repository, bus_ref, complete_cmd).await {
                     tracing::error!(
                         query_id = %query_id,
                         error = %e,
@@ -193,13 +183,7 @@ pub fn spawn_query_execution(
                     failed_at: Utc::now(),
                 };
 
-                if let Err(cmd_err) = handle_query_session_command_zenoh(
-                    Arc::clone(&event_repository),
-                    bus_ref,
-                    fail_cmd,
-                )
-                .await
-                {
+                if let Err(cmd_err) = give(&event_repository, bus_ref, fail_cmd).await {
                     tracing::error!(
                         query_id = %query_id,
                         original_error = %e,

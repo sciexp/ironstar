@@ -15,7 +15,7 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use chrono::Utc;
 use futures::StreamExt;
-use ironstar::application::todo::handle_todo_command;
+use ironstar::application::give;
 use ironstar::domain::todo::commands::TodoCommand;
 use ironstar::domain::todo::events::TodoEvent;
 use ironstar::domain::todo::values::TodoId;
@@ -193,8 +193,8 @@ async fn feed_events_use_datastar_patch_elements_type() {
 
     const NO_EVENT_BUS: Option<&ZenohEventBus> = None;
 
-    handle_todo_command(
-        Arc::clone(&repo),
+    give(
+        &repo,
         NO_EVENT_BUS,
         TodoCommand::Create {
             id,
@@ -255,8 +255,8 @@ async fn feed_events_include_html_fragments() {
 
     const NO_EVENT_BUS: Option<&ZenohEventBus> = None;
 
-    handle_todo_command(
-        Arc::clone(&repo),
+    give(
+        &repo,
         NO_EVENT_BUS,
         TodoCommand::Create {
             id,
@@ -338,8 +338,8 @@ async fn feed_with_last_event_id_zero_gets_all_events() {
     const NO_EVENT_BUS: Option<&ZenohEventBus> = None;
 
     // Create 2 events
-    handle_todo_command(
-        Arc::clone(&repo),
+    give(
+        &repo,
         NO_EVENT_BUS,
         TodoCommand::Create {
             id: TodoId::new(),
@@ -350,8 +350,8 @@ async fn feed_with_last_event_id_zero_gets_all_events() {
     .await
     .expect("create first todo");
 
-    handle_todo_command(
-        Arc::clone(&repo),
+    give(
+        &repo,
         NO_EVENT_BUS,
         TodoCommand::Create {
             id: TodoId::new(),

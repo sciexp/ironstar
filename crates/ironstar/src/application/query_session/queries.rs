@@ -49,7 +49,7 @@ pub async fn query_query_history<C>(
 #[allow(clippy::expect_used)]
 mod tests {
     use super::*;
-    use crate::application::query_session::handle_query_session_command;
+    use crate::application::give;
     use crate::domain::QuerySessionCommand;
     use crate::domain::{QueryId, SqlQuery};
     use crate::infrastructure::event_bus::ZenohEventBus;
@@ -101,7 +101,7 @@ mod tests {
             chart_config: None,
             started_at: Utc::now(),
         };
-        handle_query_session_command(Arc::clone(&repo), NO_EVENT_BUS, command)
+        give(&repo, NO_EVENT_BUS, command)
             .await
             .expect("start should succeed");
 
@@ -125,7 +125,7 @@ mod tests {
             chart_config: None,
             started_at: Utc::now(),
         };
-        handle_query_session_command(Arc::clone(&repo), NO_EVENT_BUS, command)
+        give(&repo, NO_EVENT_BUS, command)
             .await
             .expect("start should succeed");
 
@@ -151,7 +151,7 @@ mod tests {
             chart_config: None,
             started_at: Utc::now(),
         };
-        handle_query_session_command(Arc::clone(&repo), NO_EVENT_BUS, start)
+        give(&repo, NO_EVENT_BUS, start)
             .await
             .expect("start should succeed");
 
@@ -160,7 +160,7 @@ mod tests {
             query_id: qid,
             began_at: Utc::now(),
         };
-        handle_query_session_command(Arc::clone(&repo), NO_EVENT_BUS, began)
+        give(&repo, NO_EVENT_BUS, began)
             .await
             .expect("began should succeed");
 
@@ -171,7 +171,7 @@ mod tests {
             duration_ms: 150,
             completed_at: Utc::now(),
         };
-        handle_query_session_command(Arc::clone(&repo), NO_EVENT_BUS, complete)
+        give(&repo, NO_EVENT_BUS, complete)
             .await
             .expect("complete should succeed");
 

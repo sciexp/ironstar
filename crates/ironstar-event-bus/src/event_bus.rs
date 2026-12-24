@@ -22,7 +22,7 @@
 //! # Usage pattern
 //!
 //! ```rust,ignore
-//! // After EventSourcedAggregate::handle() succeeds
+//! // After the events were saved
 //! for (event, _version) in &saved_events {
 //!     if let Err(e) = event_bus.publish(event).await {
 //!         tracing::warn!(error = %e, "Failed to publish event to bus");

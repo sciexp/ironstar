@@ -116,7 +116,7 @@ impl AggregateError {
 }
 
 // =============================================================================
-// CommandPipelineError: Unified error type for EventSourcedAggregate pipeline
+// CommandPipelineError: why a command wrote nothing
 // =============================================================================
 
 use crate::domain::catalog::CatalogError;
@@ -130,31 +130,10 @@ use crate::domain::workspace_preferences::WorkspacePreferencesError;
 use crate::infrastructure::error::InfrastructureError;
 use uuid::Uuid;
 
-/// Error type for EventSourcedAggregate command pipeline.
+/// Why a command wrote nothing: its area refused it, or the log could not be read or written.
 ///
-/// Unifies domain and infrastructure failures for fmodel-rust type alignment.
-/// Each wired aggregate gets an explicit variant rather than a generic fallback,
-/// enabling exhaustive pattern matching and precise error handling.
-///
-/// # Design
-///
-/// The `EventSourcedAggregate::handle` method requires repository and decider to
-/// share the same error type. This enum bridges the gap:
-///
-/// - Domain errors (from Decider) are mapped via `map_error` before wiring
-/// - Infrastructure errors (from EventRepository) are wrapped via From impl
-///
-/// # UUID tracking
-///
-/// All variants preserve error_id from the source layer for distributed tracing.
-/// The `error_id()` method returns the original error ID, enabling correlation
-/// across async operations and service boundaries.
-///
-/// # Future aggregates
-///
-/// Add new variants as aggregates are wired:
-/// - `Session(SessionError)` for ironstar-507
-/// - `Workspace(WorkspaceError)` for ironstar-7a2
+/// Every variant keeps the `error_id` of what it holds, so one failure can be followed
+/// through the messages.
 #[derive(Debug)]
 pub enum CommandPipelineError {
     /// Todo aggregate domain error (preserves UUID from TodoError).
@@ -173,8 +152,7 @@ pub enum CommandPipelineError {
     SavedQuery(SavedQueryError),
     /// UserPreferences aggregate domain error.
     UserPreferences(UserPreferencesError),
-    // Session(SessionError),      // future: ironstar-507
-    /// Infrastructure failure (from EventRepository adapter).
+    /// Infrastructure failure (from the log).
     Infrastructure(InfrastructureError),
 }
 
@@ -261,38 +239,9 @@ impl From<QuerySessionError> for CommandPipelineError {
     }
 }
 
-/// Conversion from `&QuerySessionError` for fmodel-rust's `map_error` which passes references.
-///
-/// Creates a new `QuerySessionError` with the same kind, preserving the error_id from the
-/// original. Since `QuerySessionError` contains non-Clone fields (Backtrace), we create a fresh
-/// backtrace but preserve the UUID for distributed tracing correlation.
-impl From<&QuerySessionError> for CommandPipelineError {
-    fn from(e: &QuerySessionError) -> Self {
-        Self::QuerySession(QuerySessionError::with_id(e.error_id(), e.kind().clone()))
-    }
-}
-
 impl From<CatalogError> for CommandPipelineError {
     fn from(e: CatalogError) -> Self {
         Self::Catalog(e)
-    }
-}
-
-/// Conversion from `&CatalogError` for fmodel-rust's `map_error` which passes references.
-impl From<&CatalogError> for CommandPipelineError {
-    fn from(e: &CatalogError) -> Self {
-        Self::Catalog(CatalogError::with_id(e.error_id(), e.kind().clone()))
-    }
-}
-
-/// Conversion from `&TodoError` for fmodel-rust's `map_error` which passes references.
-///
-/// This creates a new `TodoError` with the same kind, preserving the error_id from the
-/// original. Since `TodoError` contains non-Clone fields (Backtrace), we create a fresh
-/// backtrace but preserve the UUID for distributed tracing correlation.
-impl From<&TodoError> for CommandPipelineError {
-    fn from(e: &TodoError) -> Self {
-        Self::Todo(TodoError::with_id(e.error_id(), e.kind().clone()))
     }
 }
 
@@ -302,24 +251,9 @@ impl From<WorkspaceError> for CommandPipelineError {
     }
 }
 
-impl From<&WorkspaceError> for CommandPipelineError {
-    fn from(e: &WorkspaceError) -> Self {
-        Self::Workspace(WorkspaceError::with_id(e.error_id(), e.kind().clone()))
-    }
-}
-
 impl From<WorkspacePreferencesError> for CommandPipelineError {
     fn from(e: WorkspacePreferencesError) -> Self {
         Self::WorkspacePreferences(e)
-    }
-}
-
-impl From<&WorkspacePreferencesError> for CommandPipelineError {
-    fn from(e: &WorkspacePreferencesError) -> Self {
-        Self::WorkspacePreferences(WorkspacePreferencesError::with_id(
-            e.error_id(),
-            e.kind().clone(),
-        ))
     }
 }
 
@@ -329,36 +263,15 @@ impl From<DashboardError> for CommandPipelineError {
     }
 }
 
-impl From<&DashboardError> for CommandPipelineError {
-    fn from(e: &DashboardError) -> Self {
-        Self::Dashboard(DashboardError::with_id(e.error_id(), e.kind().clone()))
-    }
-}
-
 impl From<SavedQueryError> for CommandPipelineError {
     fn from(e: SavedQueryError) -> Self {
         Self::SavedQuery(e)
     }
 }
 
-impl From<&SavedQueryError> for CommandPipelineError {
-    fn from(e: &SavedQueryError) -> Self {
-        Self::SavedQuery(SavedQueryError::with_id(e.error_id(), e.kind().clone()))
-    }
-}
-
 impl From<UserPreferencesError> for CommandPipelineError {
     fn from(e: UserPreferencesError) -> Self {
         Self::UserPreferences(e)
-    }
-}
-
-impl From<&UserPreferencesError> for CommandPipelineError {
-    fn from(e: &UserPreferencesError) -> Self {
-        Self::UserPreferences(UserPreferencesError::with_id(
-            e.error_id(),
-            e.kind().clone(),
-        ))
     }
 }
 
