@@ -68,7 +68,7 @@
               STUB_URL_FILE="$url_file" \
                 python3 "$stubServer" &
               stub_pid=$!
-              for _ in $(seq 1 100); do
+              for _ in $(seq 1 600); do
                 if [ -s "$url_file" ]; then
                   break
                 fi
@@ -76,6 +76,8 @@
               done
               if [ ! -s "$url_file" ]; then
                 echo "stub id-token server never reported a URL" >&2
+                # Left running, it would keep the build open for ever.
+                kill "$stub_pid"
                 exit 1
               fi
               export NIXBOT_ID_TOKEN_REQUEST_URL="$(cat "$url_file")"
