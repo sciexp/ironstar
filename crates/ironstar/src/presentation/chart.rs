@@ -1,16 +1,14 @@
 //! Chart presentation handlers.
 //!
 //! Provides SSE endpoints for streaming chart data from DuckDB analytics.
-//! Charts are rendered as HTML fragments containing ds-echarts web components
-//! with Datastar signal bindings, or as PatchSignals for direct signal updates.
+//! The page holds the chart; the endpoints send its values as PatchSignals.
 //!
 //! # Architecture
 //!
 //! Chart handlers follow the Datastar SSE pattern:
 //! 1. Query DuckDB for analytics data
 //! 2. Transform results using chart-specific transformers
-//! 3. Render chart template with embedded signals
-//! 4. Stream HTML fragment via SSE `datastar-patch-elements` event
+//! 3. Send the signals as an SSE `datastar-patch-signals` event
 //!
 //! The chart feed endpoint uses PatchSignals to stream ChartSignals directly,
 //! allowing clients to receive structured signal updates with keep-alive
@@ -32,7 +30,7 @@ use axum::{
     response::{Html, IntoResponse},
     routing::get,
 };
-use datastar::prelude::{PatchElements, PatchSignals};
+use datastar::prelude::PatchSignals;
 use futures::stream::{self, Stream, StreamExt};
 use hypertext::Renderable;
 use tracing::{instrument, warn};
@@ -43,7 +41,6 @@ use crate::infrastructure::assets::AssetManifest;
 use crate::infrastructure::sse_stream::SseStreamBuilder;
 use crate::infrastructure::{cache_key, embedded_cache_key_prefix};
 use crate::presentation::bar_chart_transformer::BarChartTransformer;
-use crate::presentation::chart_templates::echarts_chart;
 use crate::presentation::chart_transformer::{
     ChartConfig, ChartTransformer, ChartType, ColumnMetadata, QueryResult,
 };
@@ -61,8 +58,7 @@ use crate::state::AppState;
 ///
 /// # SSE events
 ///
-/// - `datastar-patch-elements`: HTML fragment containing ds-echarts component
-///   with `data-signals` attribute embedding chart configuration
+/// - `datastar-patch-signals`: JSON-encoded `ChartSignals` with the chart data
 ///
 /// # Error handling
 ///
@@ -87,11 +83,12 @@ pub async fn astronauts_chart_sse(
 ) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
     let signals = astronauts_chart_signals(&analytics).await;
 
-    // Render chart template with embedded signals
-    let html = echarts_chart("astronauts-chart", &signals, "400px").render();
-
-    // Create SSE event via SDK PatchElements (datastar-patch-elements event type)
-    let event: Event = PatchElements::new(html.into_inner()).into();
+    // The page holds the chart already, so it needs only the values.
+    let signals_json = serde_json::to_string(&signals).unwrap_or_else(|e| {
+        warn!(error = %e, "Failed to serialize ChartSignals");
+        r#"{"chartOption":{},"loading":false,"error":"Serialization error"}"#.to_string()
+    });
+    let event: Event = PatchSignals::new(signals_json).into();
 
     Sse::new(stream::once(async move { Ok(event) }))
 }

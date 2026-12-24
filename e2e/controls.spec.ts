@@ -174,6 +174,13 @@ test("the chart page says when it gets no data", async ({ page }) => {
 	await expect(notice(page)).toContainText("error in the server");
 });
 
+// Here the server itself answers. The browser tests run without DuckDB.
+test("the chart page shows what the server answers", async ({ page }) => {
+	await page.goto("/charts/astronauts");
+	await expect(page.locator(".chart-error")).toContainText("error");
+	await expect(page.locator(".chart-loading")).toBeHidden();
+});
+
 test("a bar of the chart, the only control of its page", async ({ page }) => {
 	const signals = {
 		chartOption: {
