@@ -198,7 +198,20 @@
           };
 
           crates = {
-            libduckdb-sys.env.HOME = "/tmp";
+            libduckdb-sys = {
+              env.HOME = "/tmp";
+              # libc++ 22 compares these iterators with ==. DuckDB defines it from
+              # 1.5.0 on (duckdb/duckdb fccde6aa19); from then on this can go.
+              preConfigure = ''
+                tar xzf duckdb.tar.gz
+                substituteInPlace duckdb/third_party/thrift/thrift/Thrift.h \
+                  --replace-fail "  std::pair<int, const char*> operator*() const" \
+                    "  bool operator==(const TEnumIterator& end) { return !(*this != end); }
+                  std::pair<int, const char*> operator*() const"
+                tar czf duckdb.tar.gz --sort=name --mtime=@0 --owner=0 --group=0 duckdb
+                rm -r duckdb
+              '';
+            };
             aws-lc-sys.nativeBuildInputs = [
               pkgs.cmake
               pkgs.perl
