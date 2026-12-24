@@ -12,26 +12,26 @@
 <line x1="0" y1="392" x2="776" y2="392" stroke="#30363d"/>
 <text x="16" y="438" fill="#8b949e">the page shows</text>
 <rect x="142" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="214" y="85" text-anchor="middle" fill="#e6edf3">asks:</text>
-<text x="214" y="103" text-anchor="middle" fill="#e6edf3">predict</text>
-<text x="214" y="121" text-anchor="middle" fill="#e6edf3">on pelts-1900-1920</text>
+<text x="214" y="85" text-anchor="middle" fill="#e6edf3">asks: predict</text>
+<text x="214" y="103" text-anchor="middle" fill="#e6edf3">with the data</text>
+<text x="214" y="121" text-anchor="middle" fill="#e6edf3">pelts-1900-1920</text>
 <line x1="214" y1="132" x2="214" y2="400" stroke="#8b949e"/>
 <rect x="142" y="400" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
 <text x="214" y="430" text-anchor="middle" fill="#e6edf3">refused: may not</text>
 <text x="214" y="448" text-anchor="middle" fill="#e6edf3">be used: version 1</text>
 <rect x="298" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="370" y="94" text-anchor="middle" fill="#e6edf3">lets be used:</text>
+<text x="370" y="94" text-anchor="middle" fill="#e6edf3">allows the data:</text>
 <text x="370" y="112" text-anchor="middle" fill="#e6edf3">pelts-1900-1920</text>
 <line x1="370" y1="132" x2="370" y2="316" stroke="#8b949e"/>
 <rect x="298" y="316" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
-<text x="370" y="355" text-anchor="middle" fill="#e6edf3">may be used</text>
+<text x="370" y="355" text-anchor="middle" fill="#e6edf3">data may be used</text>
 <line x1="370" y1="384" x2="370" y2="400" stroke="#8b949e"/>
 <rect x="298" y="400" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
 <text x="370" y="439" text-anchor="middle" fill="#e6edf3">no run</text>
 <rect x="454" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="526" y="85" text-anchor="middle" fill="#e6edf3">asks:</text>
-<text x="526" y="103" text-anchor="middle" fill="#e6edf3">predict</text>
-<text x="526" y="121" text-anchor="middle" fill="#e6edf3">on pelts-1900-1920</text>
+<text x="526" y="85" text-anchor="middle" fill="#e6edf3">asks: predict</text>
+<text x="526" y="103" text-anchor="middle" fill="#e6edf3">with the data</text>
+<text x="526" y="121" text-anchor="middle" fill="#e6edf3">pelts-1900-1920</text>
 <line x1="526" y1="132" x2="526" y2="316" stroke="#8b949e"/>
 <rect x="454" y="316" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
 <text x="526" y="355" text-anchor="middle" fill="#e6edf3">requested</text>

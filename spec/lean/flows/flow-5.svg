@@ -12,18 +12,18 @@
 <line x1="0" y1="392" x2="1088" y2="392" stroke="#30363d"/>
 <text x="16" y="438" fill="#8b949e">the page shows</text>
 <rect x="142" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="214" y="94" text-anchor="middle" fill="#e6edf3">lets be used:</text>
+<text x="214" y="94" text-anchor="middle" fill="#e6edf3">allows the data:</text>
 <text x="214" y="112" text-anchor="middle" fill="#e6edf3">pelts-1900-1920</text>
 <line x1="214" y1="132" x2="214" y2="316" stroke="#8b949e"/>
 <rect x="142" y="316" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
-<text x="214" y="355" text-anchor="middle" fill="#e6edf3">may be used</text>
+<text x="214" y="355" text-anchor="middle" fill="#e6edf3">data may be used</text>
 <line x1="214" y1="384" x2="214" y2="400" stroke="#8b949e"/>
 <rect x="142" y="400" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
 <text x="214" y="439" text-anchor="middle" fill="#e6edf3">no run</text>
 <rect x="298" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="370" y="85" text-anchor="middle" fill="#e6edf3">asks:</text>
-<text x="370" y="103" text-anchor="middle" fill="#e6edf3">predict</text>
-<text x="370" y="121" text-anchor="middle" fill="#e6edf3">on pelts-1900-1920</text>
+<text x="370" y="85" text-anchor="middle" fill="#e6edf3">asks: predict</text>
+<text x="370" y="103" text-anchor="middle" fill="#e6edf3">with the data</text>
+<text x="370" y="121" text-anchor="middle" fill="#e6edf3">pelts-1900-1920</text>
 <line x1="370" y1="132" x2="370" y2="316" stroke="#8b949e"/>
 <rect x="298" y="316" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
 <text x="370" y="355" text-anchor="middle" fill="#e6edf3">requested</text>
@@ -49,7 +49,7 @@
 <rect x="610" y="400" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
 <text x="682" y="439" text-anchor="middle" fill="#e6edf3">running</text>
 <rect x="766" y="148" width="144" height="68" rx="5" fill="#1c2430" stroke="#6ea3f7"/>
-<text x="838" y="187" text-anchor="middle" fill="#e6edf3">attempt 1</text>
+<text x="838" y="187" text-anchor="middle" fill="#e6edf3">attempt 1 goes on</text>
 <line x1="838" y1="216" x2="838" y2="232" stroke="#8b949e"/>
 <rect x="766" y="232" width="144" height="68" rx="5" fill="#1c2430" stroke="#8b949e"/>
 <text x="838" y="262" text-anchor="middle" fill="#e6edf3">not asked:</text>

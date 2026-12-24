@@ -18,12 +18,15 @@ def attempt : Attempted String String → List String
   | .made "" => ["gives bad rows"] | .made t => ["gives rows:", t] | .failed f => ["fails:", f] | .timedOut => ["too slow"]
 
 def person (p : P) : List String := match p.act with
-  | .allows d _ => ["lets be used:", d.value] | .asks a => ["asks:", a.question, s!"on {a.data.data.value}"]
+  | .allows d _ => ["allows the data:", d.value] | .asks a => [s!"asks: {a.question}", "with the data", a.data.data.value]
   | .cancels => ["asks to stop"] | _ => []
 
-def workflow (p : P) : List String :=
+/-- `before` is what was played earlier: an attempt that was cut off goes on. -/
+def workflow (before : List P) (p : P) : List String :=
   (match p.step with
-    | some .start => ["starts the run"] | some (.work _ n) => [s!"attempt {n}"]
+    | some .start => ["starts the run"] | some (.work _ n) =>
+      if before.any fun b => b.step = p.step && (match b.act with | .killed _ => true | _ => false)
+      then [s!"attempt {n} goes on"] else [s!"attempt {n}"]
     | some (.finish _) => ["ends the run"] | some .done => ["nothing to do"] | none => []) ++
   (match p.act with | .killed _ => ["and is killed"] | _ => [])
 
@@ -33,7 +36,7 @@ def worker (p : P) : List String := match p.step, p.act with
   | _, _ => []
 
 def log (p : P) : List String :=
-  (p.allowed.map fun _ => "may be used") ++ (p.wrote.flatMap fun
+  (p.allowed.map fun _ => "data may be used") ++ (p.wrote.flatMap fun
     | .requested _ => ["requested"] | .started => ["started"] | .cancelAsked => ["cancel asked"]
     | .ended (.finished _) => ["finished"] | .ended (.failed _) => ["failed"] | .ended .cancelled => ["cancelled"])
 
@@ -45,10 +48,10 @@ def pageShows (p : P) : List String :=
 def esc (s : String) : String := ((s.replace "&" "&amp;").replace "<" "&lt;").replace ">" "&gt;"
 
 def draw (f : F) : String := Id.run do
-  let lanes : List (String × (P → List String) × String × String) :=
-    [("a person", person, "#17281f", "#3fbf77"), ("the workflow", workflow, "#1c2430", "#6ea3f7"),
-     ("the worker", worker, "#1c2430", "#8b949e"), ("written in the log", log, "#2b2412", "#e0b040"),
-     ("the page shows", pageShows, "#17281f", "#3fbf77")]
+  let lanes : List (String × (List P → P → List String) × String × String) :=
+    [("a person", fun _ => person, "#17281f", "#3fbf77"), ("the workflow", workflow, "#1c2430", "#6ea3f7"),
+     ("the worker", fun _ => worker, "#1c2430", "#8b949e"), ("written in the log", fun _ => log, "#2b2412", "#e0b040"),
+     ("the page shows", fun _ => pageShows, "#17281f", "#3fbf77")]
   let played := play f
   let (w, h, left, top) := (156, 84, 140, 56)
   let width := left + w * played.length + 12
@@ -61,7 +64,7 @@ def draw (f : F) : String := Id.run do
     let x := left + c * w
     let mut last : Option Nat := none
     for ((_, words, fill, stroke), i) in lanes.zipIdx do
-      let ls := words p
+      let ls := words (played.take c) p
       if ls.isEmpty then continue
       let y := top + i * h + 8
       if let some from_ := last then
