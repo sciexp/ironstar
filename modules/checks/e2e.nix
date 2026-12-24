@@ -48,7 +48,6 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           IRONSTAR_ENABLE_ANALYTICS = "false";
           IRONSTAR_ENABLE_ZENOH = "true";
-          IRONSTAR_PORT = "3000";
         };
 
         buildPhase = ''
@@ -60,6 +59,16 @@
           # Server env: writable database in sandbox tmpdir
           export IRONSTAR_DATABASE_URL="sqlite:$TMPDIR/ironstar.db?mode=rwc"
           export IRONSTAR_BINARY="${self'.packages.ironstar}/bin/ironstar"
+
+          # On macOS the build shares the machine's ports, and 3000 is taken
+          # while somebody runs ironstar.
+          export IRONSTAR_PORT=$(${nodejs-slim}/bin/node -e '
+            const server = require("node:net").createServer();
+            server.listen(0, "127.0.0.1", () => {
+              console.log(server.address().port);
+              server.close();
+            });
+          ')
 
           # Run Playwright via node — bun's fork() IPC is incompatible
           # with Playwright's worker model.

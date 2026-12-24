@@ -11,6 +11,8 @@ const browsers = [
 			]),
 ];
 
+const port = process.env.IRONSTAR_PORT || "3000";
+
 /**
  * Playwright configuration for ironstar E2E testing.
  *
@@ -50,7 +52,7 @@ export default defineConfig({
 			],
 
 	use: {
-		baseURL: "http://localhost:3000",
+		baseURL: `http://localhost:${port}`,
 
 		// Collect trace when retrying the failed test
 		trace: "on-first-retry",
@@ -81,7 +83,7 @@ export default defineConfig({
 	// The readiness probe gates test execution until migrations and subsystems are ready.
 	webServer: {
 		command: process.env.IRONSTAR_BINARY || "just rust-serve",
-		url: "http://localhost:3000/health/ready",
+		url: `http://localhost:${port}/health/ready`,
 		reuseExistingServer: !process.env.CI,
 		timeout: 180_000,
 	},
