@@ -192,6 +192,6 @@ stdenv.mkDerivation (finalAttrs: {
 
   meta = {
     description = "Ironstar documentation site built with Astro Starlight";
-    license = lib.licenses.mit;
+    license = lib.licenses.asl20;
   };
 })

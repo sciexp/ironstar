@@ -226,6 +226,6 @@ stdenv.mkDerivation (finalAttrs: {
 
   meta = {
     description = "Ironstar EventCatalog site for event-driven architecture documentation";
-    license = lib.licenses.mit;
+    license = lib.licenses.asl20;
   };
 })

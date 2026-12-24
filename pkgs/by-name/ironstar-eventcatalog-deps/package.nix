@@ -55,6 +55,6 @@ stdenv.mkDerivation {
 
   meta = {
     description = "Hermetic node_modules tree for packages/eventcatalog (wrangler runtime)";
-    license = lib.licenses.mit;
+    license = lib.licenses.asl20;
   };
 }
