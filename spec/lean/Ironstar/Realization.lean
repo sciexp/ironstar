@@ -1,0 +1,222 @@
+import Lean
+import Ironstar.Laws
+import Ironstar.Workflow
+import Ironstar.Feed
+import Ironstar.CrateGraph
+import Ironstar.VerdictLaws
+import Ironstar.Compare
+import Ironstar.Pelts
+import Ironstar.Papers
+
+/-!
+# Which Rust stands for which name
+
+Every declaration of this specification is in exactly one of three lists:
+
+- `realized`: the Rust item exists and is meant to agree.
+- `planned`: the Rust item does not exist yet, or does not yet say this.
+- `specOnly`: there will be none, with the reason.
+
+A renamed or removed declaration stops this file from compiling, and so does a new
+one that is in no list or in two. `check-names` compares the paths with the source.
+-/
+namespace Ironstar
+
+/-- The Rust gives the same answers as the Lean, and a check compares them. A name enters
+here only in the change that brings that comparison. Until then the older specification
+describes the Rust. -/
+def inForce : List (Lean.Name × String) :=
+  [ (``Day, "ironstar_run::Day"), (``Licence, "ironstar_run::Licence"),
+    (``SourceFile, "ironstar_run::SourceFile"), (``Kind, "ironstar_run::Kind"),
+    (``InUnit, "ironstar_run::InUnit"), (``Column, "ironstar_run::Column"),
+    (``Layout, "ironstar_run::Layout"), (``Description, "ironstar_run::Description"),
+    (``Lacking, "ironstar_run::Lacking"), (``Cell, "ironstar_run::Cell"),
+    (``Unreadable, "ironstar_run::Unreadable"), (``Shape, "ironstar_run::Shape"),
+    (``Refused, "ironstar_run::Refused"), (``DataSet, "ironstar_run::DataSet"),
+    (``filledIn, "ironstar_run::filled_in"), (``isChecksum, "ironstar_run::is_checksum"),
+    (``Day.exists_, "ironstar_run::Day::exists"), (``SourceFile.lacks, "ironstar_run::SourceFile::lacks"),
+    (``Column.lacks, "ironstar_run::Column::lacks"), (``Description.lacks, "ironstar_run::Description::lacks"),
+    (``Shape.accept, "ironstar_run::accept"), (``Pelts.ThousandPelts, "ironstar_predator_prey::ThousandPelts"),
+    (``Pelts.ThousandPelts.read, "ironstar_predator_prey::ThousandPelts::read"), (``Pelts.Why, "ironstar_predator_prey::Why"),
+    (``Pelts.PeltYear, "ironstar_predator_prey::PeltYear"), (``Pelts.layout, "ironstar_predator_prey::pelt_layout"),
+    (``Pelts.readCell, "ironstar_predator_prey::read_cell"), (``Pelts.readNamed, "ironstar_predator_prey::read_named"),
+    (``Pelts.readSpaced, "ironstar_predator_prey::read_spaced"), (``Pelts.years21, "ironstar_predator_prey::years_21"),
+    (``Pelts.years91, "ironstar_predator_prey::years_91"), (``Pelts.owner, "ironstar_predator_prey::OWNER"),
+    (``Pelts.years21File, "ironstar_predator_prey::years_21_file"), (``Pelts.years91File, "ironstar_predator_prey::years_91_file"),
+    (``Pelts.years21Id, "ironstar_predator_prey::YEARS_21"), (``Pelts.years91Id, "ironstar_predator_prey::YEARS_91"),
+    (``Pelts.shape, "ironstar_predator_prey::PeltShape") ]
+
+/-- Names that today's Rust has already. That says nothing about what they do. -/
+def realized : List (Lean.Name × String) :=
+  [ (``Decider, "ironstar_core::Decider"),
+    (``View, "ironstar_core::View"),
+    (``IsFinal, "ironstar_core::IsFinal") ]
+
+def planned : List (Lean.Name × String) :=
+  [ (``Project, "ironstar_analysis::Project"), (``Paper, "ironstar_analysis::Paper"), (``FromProject, "ironstar_analysis::FromProject"), (``How, "ironstar_analysis::How"), (``PaperLink, "ironstar_analysis::PaperLink"), (``LookedUp, "ironstar_analysis::LookedUp"), (``PaperEntry, "ironstar_analysis::PaperEntry"), (``KnownPapers, "ironstar_analysis::KnownPapers"), (``LookedUp.links, "ironstar_analysis::LookedUp::links"), (``lastAnswers, "ironstar_analysis::last_answers"), (``papersOf, "ironstar_analysis::papers_of"),
+    (``DataSetId, "ironstar_run::DataSetId"),
+    (``DataRef, "ironstar_run::DataRef"),
+    (``MayBeUsed, "ironstar_run::MayBeUsed"),
+    (``Allow, "ironstar_run::Allow"),
+    (``UsesData, "ironstar_run::UsesData"),
+    (``Analysis, "ironstar_run::Analysis"),
+    (``Drawn, "ironstar_run::Drawn"),
+    (``TableStore, "ironstar_run::TableStore"), (``DataStore, "ironstar_run::DataStore"),
+    (``DataSetId.stream, "ironstar_run::DataSetId::stream"),
+    (``Allow.decider, "ironstar_run::allow_decider"),
+    (``Log.usable, "ironstar_event_store::EventStore::usable"),
+    (``Plan.forAnalysis, "ironstar_run::Plan::for_analysis"),
+    (``Kept.find, "ironstar_analytics_infra::Tables::find"),
+    (``Kept.keep, "ironstar_analytics_infra::Tables::keep"),
+    (``Result, "ironstar_analysis::Result"),
+    (``Result.reply, "ironstar_analysis::Result::reply"),
+    (``Fit, "ironstar_analysis::Fit"),
+    (``Fit.sound, "ironstar_analysis::Fit::sound"),
+    (``MisfitCheck, "ironstar_analysis::MisfitCheck"),
+    (``Lead, "ironstar_analysis::Lead"),
+    (``Findings, "ironstar_analysis::Findings"),
+    (``Findings.replies, "ironstar_analysis::Findings::replies"),
+    (``Reply, "ironstar_analysis::Reply"),
+    (``together, "ironstar_analysis::together"),
+    (``question, "ironstar_analysis::question"),
+    (``noticed, "ironstar_analysis::noticed"),
+    (``Precision, "ironstar_analysis::Precision"), (``Precision.determined, "ironstar_analysis::Precision::determined"),
+    (``careful, "ironstar_analysis::careful"),
+    (``Procedure, "ironstar_analysis::Procedure"), (``Procedure.refined, "ironstar_analysis::Procedure::refined"),
+    (``Compared, "ironstar_analysis::Compared"), (``compared, "ironstar_analysis::compared"),
+    (``Comparison, "ironstar_analysis::Comparison"), (``WayOn, "ironstar_analysis::WayOn"),
+    (``against, "ironstar_analysis::against"),
+    (``Replies, "ironstar_analysis::Replies"),
+    (``Replies.row, "ironstar_analysis::Replies::row"),
+    (``Row, "ironstar_analysis::Row"),
+    (``Row.all, "ironstar_analysis::Row::ALL"),
+    (``Row.fits, "ironstar_analysis::Row::fits"),
+    (``Row.verdict, "ironstar_analysis::Row::verdict"),
+    (``Row.standing, "ironstar_analysis::Row::standing"),
+    (``Standing, "ironstar_analysis::Standing"),
+    (``Verdict, "ironstar_analysis::Verdict"),
+    (``judge, "ironstar_analysis::judge"),
+    (``Plan, "ironstar_run::Plan"), (``Carried, "ironstar_run::Carried"), (``Step, "ironstar_run::Step"),
+    (``Carried.fresh, "ironstar_run::Carried::fresh"), (``Carried.after, "ironstar_run::Carried::after"),
+    (``Plan.next, "ironstar_run::Plan::next"), (``Plan.concluded, "ironstar_run::Plan::concluded"),
+    (``RunId.view, "ironstar_run::RunView"), (``Run.goesOn, "ironstar_run::Run::goes_on"),
+    (``File.give, "ironstar_workflow::give"), (``Plan.carry, "ironstar_workflow::carry"),
+    (``StreamId, "ironstar_core::StreamId"),
+    (``CommandId, "ironstar_core::CommandId"),
+    (``Version, "ironstar_core::Version"),
+    (``Position, "ironstar_core::Position"),
+    (``Life, "ironstar_core::Life"),
+    (``Place, "ironstar_core::Place"),
+    (``Time, "ironstar_core::Time"),
+    (``Decider.replay, "ironstar_core::replay"),
+    (``View.replay, "ironstar_core::View::replay"),
+    (``View.resume, "ironstar_core::View::resume"),
+    (``Recorded, "ironstar_core::Recorded"),
+    (``Append, "ironstar_core::Append"),
+    (``Receipt, "ironstar_core::Receipt"),
+    (``Appended, "ironstar_core::Appended"),
+    (``ReadAfter, "ironstar_core::ReadAfter"),
+    (``Log.StreamRead, "ironstar_core::StreamRead"),
+    (``Log.StreamRead.receiptOf, "ironstar_core::StreamRead::receipt_of"),
+    (``Decided, "ironstar_core::Decided"),
+    (``decideOn, "ironstar_core::decide_on"),
+    (``NoAnswer, "ironstar_core::NoAnswer"),
+    (``LogStore, "ironstar_core::LogStore"),
+    (``Log.append, "ironstar_event_store::EventStore::append"),
+    (``Log.read, "ironstar_event_store::EventStore::read"),
+    (``Log.after, "ironstar_event_store::EventStore::after"),
+    (``Log.last, "ironstar_event_store::EventStore::last"),
+    (``Page, "ironstar_core::Page"),
+    (``Page.blank, "ironstar_core::Page::blank"),
+    (``Page.add, "ironstar_core::Page::add"),
+    (``Page.look, "ironstar_core::Page::look"),
+    (``Page.newest, "ironstar_core::Page::newest"),
+    (``Page.beside, "ironstar_core::Page::beside"),
+    (``Interest, "ironstar_core::Interest"),
+    (``Interest.covers, "ironstar_core::Interest::covers"),
+    (``woken, "ironstar_event_bus::woken"),
+    (``Wake, "ironstar_core::Wake"),
+    (``Live, "ironstar_core::Live"),
+    (``RunId, "ironstar_run::RunId"),
+    (``Outcome, "ironstar_run::Outcome"),
+    (``RunEvent, "ironstar_run::RunEvent"),
+    (``Run, "ironstar_run::Run"),
+    (``RunCommand, "ironstar_run::RunCommand"),
+    (``RunRefusal, "ironstar_run::RunRefusal"),
+    (``Run.evolve, "ironstar_run::Run::evolve"),
+    (``Run.decide, "ironstar_run::Run::decide"),
+    (``Run.decider, "ironstar_run::run_decider"),
+    (``RunId.stream, "ironstar_run::RunId::stream"),
+    (``Job, "ironstar_run::Job"),
+    (``Attempted, "ironstar_run::Attempted"),
+    (``Worker, "ironstar_run::Worker"),
+    (``Asks, "ironstar_core::Asks"),
+    (``WorkflowId, "ironstar_core::WorkflowId"),
+    (``WorkflowRunner, "ironstar_core::WorkflowRunner"),
+    (``askedFor, "ironstar_event_store::asked_for"),
+    (``Next, "ironstar_workflow::Next"),
+    (``beforeAttempt, "ironstar_workflow::before_attempt"),
+    (``afterAttempt, "ironstar_workflow::after_attempt"),
+    (``Then, "ironstar_workflow::Then"),
+    (``Appended.then, "ironstar_workflow::after_append"),
+    (``startId, "ironstar_workflow::START_ID"),
+    (``finishId, "ironstar_workflow::FINISH_ID") ]
+
+private def table : String :=
+  "the log as a value; in Rust it is a table in the database, compared by its answers"
+private def manifests : String :=
+  "describes the crates; compared with Cargo's manifests by the edges that `crates` prints"
+private def law : String := "stated only for the laws"
+
+def specOnly : List (Lean.Name × String) :=
+  [ (``Kept, "the kept tables as a value; in Rust they are in the store of tables"),
+    (``Plan.attempt, "one attempt with the store as a value; the Rust asks and awaits, and is compared by its answers"),
+    (``Going, "all that lasts, as one value"),
+    (``Crate, manifests), (``Layer, manifests), (``Crate.all, manifests), (``Crate.name, manifests),
+    (``Crate.layer, manifests), (``Crate.uses, manifests), (``Crate.rank, manifests),
+    (``Crate.builtAgain, manifests), (``Crate.edgeLines, manifests), (``Crate.today, manifests), (``Crate.edgeLinesToday, manifests),
+    (``Log, table), (``Log.lastPosition, table), (``Log.ofStream, table),
+    (``Log.versionOf, table), (``Log.run, table), (``File, table), (``File.append, "`Log.append` as the store does it, with the workflows; the Rust has the one `append`"), (``Log.isClosed, table), (``Log.record, table),
+    (``Happens, law), (``Happens.isStep, law), (``Run.given, law), (``Plan.happen, law), (``Plan.stepsLeft, law),
+    (``Log.Ordered, law), (``Log.Counted, law), (``Log.appendAll, law), (``Page.Right, law), (``File.Complete, law),
+    (``afterAttempt.ifNotMade, "a step inside `afterAttempt`") ]
+
+open Lean in
+/-- Types and functions a person wrote in this project, without the laws. -/
+def authored : CoreM (List Name) := do
+  let env ← getEnv
+  let mut out := []
+  for (n, c) in env.constants.map₁.toList do
+    let some i := env.getModuleIdxFor? n | continue
+    let m := env.header.moduleNames[i.toNat]!
+    unless [`Ironstar.Names, `Ironstar.Decider, `Ironstar.Log, `Ironstar.Laws,
+        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Data, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.CrateGraph].contains m do continue
+    if n.isInternalDetail || isAuxRecursor env n || isNoConfusion env n || Meta.isInstanceCore env n then continue
+    if (`Ironstar.Tried).isPrefixOf n || (`Ironstar.TriedRun).isPrefixOf n then continue
+    -- what Lean or `deriving` made
+    if (← findDeclarationRanges? n).isNone then continue
+    if n.components.any (·.toString.startsWith "inst") then continue
+    match c with
+    | .inductInfo _ => out := n :: out
+    | .defnInfo _ =>
+      if env.isProjectionFn n || (Meta.Match.Extension.getMatcherInfo? env n).isSome || isPrivateName n then continue
+      out := n :: out
+    | _ => continue
+  return out
+
+open Lean in
+run_meta do
+  let listed := (inForce ++ realized ++ planned ++ specOnly).map (·.1)
+  let wrote ← authored
+  let missing := wrote.filter (!listed.contains ·)
+  let strange := listed.filter (!wrote.contains ·)
+  let twice := listed.filter fun n => listed.count n > 1
+  unless missing.isEmpty do throwError "in no list: {missing}"
+  unless strange.isEmpty do throwError "listed, but no declaration of this project: {strange}"
+  unless twice.isEmpty do throwError "in two lists: {twice}"
+  for (n, p) in inForce ++ realized ++ planned do
+    unless Crate.all.any fun c => (c.name.replace "-" "_" ++ "::").isPrefixOf p do
+      throwError "{n}: no such crate: {p}"
+  if wrote.isEmpty then throwError "nothing was compared"
+
+end Ironstar

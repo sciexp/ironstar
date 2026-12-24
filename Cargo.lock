@@ -2021,6 +2021,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "ironstar-predator-prey"
+version = "0.1.0"
+dependencies = [
+ "ironstar-run",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ironstar-run"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
 name = "ironstar-session"
 version = "0.1.0"
 dependencies = [

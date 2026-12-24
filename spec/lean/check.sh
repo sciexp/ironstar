@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# Builds the specification, compares its Rust names with the source, and breaks it
+# on purpose: every fault below must be noticed by a law or by the lists.
+set -euo pipefail
+cd "$(dirname "$0")"
+lake build -q
+if grep -rnE '\b(sorry|admit|axiom|native_decide|opaque|unsafe|partial)\b' Ironstar Names.lean; then
+  echo "something is left unproven"; exit 1
+fi
+
+item() { # is there a public item of this name in the crate, or re-exported by it?
+  local crate=${1%%::*} name=${1##*::}
+  grep -rsqE "pub (async )?(struct|enum|trait|fn|type|const) $name\b|pub use .*\b$name\b" "../../crates/${crate//_/-}/src"
+}
+n=0
+while read -r state path; do
+  n=$((n + 1))
+  case $state in
+    exists|in-force) item "$path" || { echo "missing in the Rust: $path"; exit 1; } ;;
+    planned) if [[ $path != *::*::* ]] && item "$path"; then echo "exists already, move it: $path"; exit 1; fi ;;
+  esac
+done < <(.lake/build/bin/names)
+[ "$n" -gt 0 ] || { echo "no names were compared"; exit 1; }
+echo "$n Rust names compared"
+
+manifests() { # who names whom, from the manifests
+  python3 - <<'P'
+import glob, tomllib
+all_ = [tomllib.load(open(p, "rb")) for p in glob.glob("../../crates/*/Cargo.toml")]
+names = {c["package"]["name"] for c in all_}
+print("\n".join(sorted(f"{c['package']['name']} -> {d}" for c in all_ for d in c.get("dependencies", {}) if d in names)))
+P
+}
+[ -n "$(manifests)" ] || { echo "no crates were compared"; exit 1; }
+cases=../../crates/ironstar-predator-prey/tests/data-cases.jsonl
+diff "$cases" <(.lake/build/bin/cases) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases > $cases"; exit 1; }
+echo "$(wc -l < "$cases") cases for the Rust are as the Lean prints them"
+diff <(.lake/build/bin/crates now | LC_ALL=C sort) <(manifests | LC_ALL=C sort) || { echo "the crates of today are not as listed"; exit 1; }
+if cmp -s <(.lake/build/bin/crates) <(.lake/build/bin/crates now); then echo "the change of the crates is complete: delete the list \`today\`"; exit 1; fi
+echo "the crates of today are as listed"
+
+files=${PELTS:-$HOME/.cache/ironstar-pelts}
+if [ -f "$files/years21.csv" ] && [ -f "$files/years91.txt" ]; then
+  .lake/build/bin/cases "$files/years21.csv" "$files/years91.txt" | cut -c1-60
+else echo "NOT TRIED: the two pelt files are not in $files"; fi
+
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+change() { # file, old text, new text: in a copy
+  rm -rf "$work/lean"; cp -R . "$work/lean"
+  python3 - "$work/lean/$1" "$2" "$3" <<'P'
+import sys
+p, old, new = sys.argv[1:]; s = open(p).read()
+assert s.count(old) == 1, f"the text to change occurs {s.count(old)} times: {old}"
+open(p, "w").write(s.replace(old, new))
+P
+}
+# A fault must change the result of a case that was tried. A law that no longer
+# compiles proves nothing: its proof may only have lost its form.
+broken() { # what is broken, the module that tries it, then as for `change`
+  change "$3" "$4" "$5"
+  local module=${3%.lean}; module=${module//\//.}
+  (cd "$work/lean" && lake build -q "$module" >/dev/null 2>&1) || { echo "does not compile, so it shows nothing: $1"; exit 1; }
+  if (cd "$work/lean" && lake build "Ironstar.$2" >out 2>&1); then echo "NOT NOTICED: $1"; exit 1; fi
+  grep -qE "error: Ironstar/$2\.lean:[0-9]+:[0-9]+: (Tactic .decide. proved that the proposition|Tactic .decide. failed|Expression|in no list|Type mismatch|Not a definitional)" "$work/lean/out" ||
+    { echo "failed for another reason: $1"; grep error "$work/lean/out" | head -3; exit 1; }
+  echo "noticed: $1"
+}
+L=Ironstar/Log.lean
+broken "a late decision is saved" Tried $L 'else if a.expected < log.versionOf a.stream then' 'else if a.expected + 9 < log.versionOf a.stream then'
+broken "a repetition is saved again" Tried $L '| some receipt => (log, .known receipt)' '| some receipt => ({ log with events := log.events ++ log.record a now }, .known receipt)'
+broken "a decision from another life is saved" Tried $L 'if a.life ≠ log.life ∨ log.versionOf a.stream < a.expected then (log' 'if log.versionOf a.stream < a.expected then (log'
+broken "a decision on more events than there are is saved" Tried $L 'log.versionOf a.stream < a.expected then (log' 'log.versionOf a.stream + 9 < a.expected then (log'
+broken "a new event takes the last position again" Tried $L 'position := log.lastPosition + i + 1' 'position := log.lastPosition + i'
+broken "versions jump" Tried $L 'version := a.expected + i + 1' 'version := a.expected + i + 2'
+broken "a reader gets his last event twice" Tried $L '(place.position < ·.position)' '(place.position ≤ ·.position)'
+broken "a reader of another life gets events" Tried $L 'if place.life = log.life ∧ place.position' 'if place.position'
+broken "a reader ahead of the log is told that he is up to date" Tried $L '∧ place.position ≤ log.lastPosition then' '∧ place.position ≤ log.lastPosition + 9 then'
+broken "a command sent again is decided again" Tried $L '| some receipt => .known receipt' '| some _ => .nothingToDo'
+broken "the request names another version" Tried $L 'expected := read.events.length' 'expected := read.events.length + 1'
+broken "a stream takes events after its end" Tried $L '(log.ofStream stream).any (IsFinal.isFinal ·.event)' '(log.ofStream stream).getLast?.any (IsFinal.isFinal ·.event)'
+F=Ironstar/Feed.lean
+broken "a page of another life is added to" Tried $F '| .events all => (Page.blank v life).add v all' '| .events all => { page with place := ⟨life, 0⟩ }.add v all'
+broken "a page reads from the beginning onto what it shows" Tried $F '| .events later => page.add v later' '| .events _ => page.add v log.events'
+broken "a page without news loses its place" Tried $F '.getD page.place.position' '.getD 0'
+broken "an old page that arrives late is shown" Tried $F '∧ arrived.place.position ≤ shown.place.position' '∧ arrived.place.position + 9 ≤ shown.place.position'
+broken "a page stays frozen after the log was put back" Tried $F 'if arrived.place.life = shown.place.life ∧' 'if'
+broken "progress is shown after the end" Tried $F 'if goesOn page.state then value else none' 'if goesOn page.state || true then value else none'
+broken "pages are woken that do not follow the change" Tried $F '| .kind name, changed => name = changed.kind' '| .kind _, _ => true'
+W=Ironstar/Workflow.lean
+broken "a request is saved and its workflow is not" Tried $W '(⟨log, file.started ++ askedFor (file.log.record a now)⟩, .saved receipt)' '(⟨log, file.started⟩, .saved receipt)'
+broken "a repetition starts a second workflow" Tried $W '| (log, answer) => ({ file with log }, answer)' '| (log, answer) => (⟨log, file.started ++ askedFor (file.log.record a now)⟩, answer)'
+broken "a later end replaces the first" Tried Ironstar/Run.lean '  | .running _ _, .ended outcome => .ended outcome' '  | _, .ended outcome => .ended outcome'
+broken "a run ends as cancelled though nobody asked" Tried Ironstar/Run.lean '  | .finish .cancelled, .running _ false => .error .notAskedToCancel
+' ''
+P=Ironstar/Path.lean
+broken "one attempt too many" Tried $P '(plan.retries + 1 - carried.tried)' '(plan.retries + 2 - carried.tried)'
+broken "a step that was done is done again" Tried $P '  | .waiting _ _ => .start' '  | .waiting _ _ => .finish .cancelled'
+broken "a page takes events of other runs" Tried $P 'if r.stream = run.stream then state.evolve r.event else state' 'if r.stream = run.stream then state else state.evolve r.event'
+V=Ironstar/Verdict.lean
+broken "a missing result hides a misfit" VerdictTried $V '.misfit, .worseThanControl, .resultMissing,' '.resultMissing, .misfit, .worseThanControl,'
+broken "an unsound fit speaks of the model" VerdictTried $V '[.noSense, .notSound, .misfit,' '[.noSense, .misfit, .notSound,'
+broken "a check that does not apply counts as passed" VerdictTried $V '| .notApplicable => none' '| .notApplicable => some .yes'
+broken "a model that would be missed counts as noticed" VerdictTried $V '(500 ≤ ·)' '(100 ≤ ·)'
+broken "checks that alarm too easily are heard" VerdictTried $V '(· ≤ 50)' '(· ≤ 500)'
+broken "a prediction as uncertain as an observation counts as determined" VerdictTried $V 'p.spread < p.error' 'p.spread ≤ p.error'
+broken "worse than one control is forgotten" VerdictTried $V 'if .clearlyWorse ∈ controls then .clearlyWorse' 'if controls = [.clearlyWorse] then .clearlyWorse'
+broken "no difference seen, though nobody knows how closely one looked" VerdictTried Ironstar/Compare.lean 'wouldNotice.map .indistinguishable' 'some (.indistinguishable (wouldNotice.getD 0))'
+D=Ironstar/Data.lean
+broken "a data set without an owner is taken" DataTried $D 'unless_ (filledIn d.owner) .owner ++' ''
+broken "blanks count as filled in" DataTried $D 'text.toList.any (!·.isWhitespace)' '!text.isEmpty'
+broken "a missing licence is overlooked" DataTried $D 'unless_ (f.licence.any fun' 'unless_ (f.licence.all fun'
+broken "a missing day is overlooked" DataTried $D 'f.downloaded.any (·.exists_)' 'f.downloaded.all (·.exists_)'
+broken "only the first file is looked at" DataTried $D '(d.files.zipIdx.flatMap' '((d.files.take 1).zipIdx.flatMap'
+broken "a column without a unit is taken" DataTried $D 'unless_ (c.unit.any fun' 'unless_ (c.unit.all fun'
+broken "a key that is no column is taken" DataTried $D ' && d.layout.key.all (d.layout.columns.map (·.name)).contains) .key' ') .key'
+broken "another file than the described one is taken" DataTried $D 'texts.map sha256 = files.map (·.checksum)' '(texts.map sha256).length = files.length'
+broken "an empty place is read as if its reason were known" DataTried Ironstar/Pelts.lean '  | none => (ThousandPelts.read text).map .value' '  | none => if text.isEmpty then some (.missing .notRecorded) else (ThousandPelts.read text).map .value'
+broken "an incomplete description counts, if it is in the log" DataTried $D ' ∧ r.event.description.lacks = [] then some' ' then some'
+broken "a failed search counts as no paper" DataTried Ironstar/Papers.lean 'then .searchFailed' 'then .none'
+broken "a confirmed paper is lost after a new search" DataTried Ironstar/Papers.lean '(confirmed ++ answers.flatMap (·.links))' '((confirmed.take 0) ++ answers.flatMap (·.links))'
+broken "allowing the same again makes a new version" DataTried $D 'if newest = some event then [] else [event]' 'if newest = some event then [event] else [event]'
+broken "a run starts on data that may not be used" DataTried Ironstar/Run.lean '.error (.dataNotUsable unknown)' 'if unknown.length < 99 then .ok [.requested input] else .error (.dataNotUsable unknown)'
+broken "a later table replaces the first" Tried $W '  | some first => (kept, first)' '  | some _ => (((run, input), table) :: kept, table)'
+broken "a table is taken for another input" Tried $W 'kept.lookup (run, input)' '(List.find? (fun k => k.1.1 = run ∨ k.1.2 = input) kept).map (·.2)'
+G=Ironstar/CrateGraph.lean
+if (change $G '| analysis | analyticsInfra | workflow => [core, run]' '| analysis | analyticsInfra | workflow => [core, run, session]'; cd "$work/lean" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: an adapter uses a domain"; exit 1; fi
+echo "noticed: an adapter uses a domain"
+if (change $G '  | workspace => [core, analytics]' '  | workspace => [core, predatorPrey]'; cd "$work/lean" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: the general uses the first model"; exit 1; fi
+echo "noticed: the general uses the first model"
+broken "a name is in no list" Realization Ironstar/Names.lean 'end Ironstar' 'def extra : Nat := 0
+end Ironstar'
+# And a change that changes nothing must not be noticed.
+change $L 'if a.life ≠ log.life ∨ log.versionOf a.stream < a.expected then' 'if log.versionOf a.stream < a.expected ∨ a.life ≠ log.life then'
+(cd "$work/lean" && lake build -q Ironstar.Tried) || { echo "a harmless change was noticed"; exit 1; }
+echo "every fault was noticed, and a harmless change was not"

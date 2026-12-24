@@ -1,0 +1,21 @@
+name = "ironstar-spec"
+defaultTargets = ["Ironstar", "names", "crates", "cases"]
+
+[leanOptions]
+autoImplicit = false
+warningAsError = true
+
+[[lean_lib]]
+name = "Ironstar"
+
+[[lean_exe]]
+name = "names"
+root = "Names"
+
+[[lean_exe]]
+name = "crates"
+root = "Crates"
+
+[[lean_exe]]
+name = "cases"
+root = "Cases"

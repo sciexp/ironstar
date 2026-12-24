@@ -1,0 +1,624 @@
+import Ironstar.Feed
+import Ironstar.Workflow
+import Ironstar.Path
+
+/-!
+# Laws
+
+What holds of the functions in `Log`, `Feed`, `Run` and `Workflow`, for every log and every request. The Rust is
+tested against each of them.
+-/
+namespace Ironstar
+
+variable {State Event : Type}
+
+/-- `omega`, on versions and positions as the numbers they are. -/
+local macro "num" : tactic => `(tactic| ((try simp only [Version, Position] at *); omega))
+
+/-- Positions are above 0 and grow along the log. -/
+def Log.Ordered (log : Log Event) : Prop :=
+  (∀ r ∈ log.events, 0 < r.position) ∧ log.events.Pairwise (·.position < ·.position)
+
+/-- The versions within each stream are 1, 2, 3 and so on. -/
+def Log.Counted (log : Log Event) : Prop :=
+  ∀ stream, (log.ofStream stream).map (·.version) = List.range' 1 (log.versionOf stream)
+
+theorem View.resume_replay (v : View State Event) (first later : List Event) :
+    v.replay (first ++ later) = v.resume (v.replay first) later :=
+  List.foldl_append
+
+namespace Log
+
+theorem record_length (log : Log Event) (a : Append Event) (t : Time) :
+    (log.record a t).length = a.events.length := by simp [record]
+
+theorem record_mem {log : Log Event} {a : Append Event} {t : Time} {r : Recorded Event}
+    (h : r ∈ log.record a t) :
+    r.stream = a.stream ∧ r.command = a.command ∧ log.lastPosition < r.position := by
+  simp only [record, List.mem_mapIdx] at h
+  obtain ⟨i, _, rfl⟩ := h
+  exact ⟨rfl, rfl, by simp only; num⟩
+
+theorem record_ofStream (log : Log Event) (a : Append Event) (t : Time) :
+    (log.record a t).filter (·.stream = a.stream) = log.record a t :=
+  List.filter_eq_self.2 fun _ h => decide_eq_true (record_mem h).1
+
+/-- **All or nothing.** After an append the log is as it was, or it has exactly the
+events of the request at its end. What was there is never changed. -/
+theorem all_or_nothing [IsFinal Event] (log : Log Event) (a : Append Event) (t : Time) :
+    (log.append a t).1 = log ∨
+    (log.append a t).1 = { log with events := log.events ++ log.record a t } := by
+  unfold append; repeat' split
+  all_goals first | exact .inl rfl | exact .inr rfl
+
+/-- If the answer is `saved`, the decision was made on the stream as it then was. -/
+theorem saved_on_expected [IsFinal Event] {log : Log Event} {a : Append Event} {t : Time} {r : Receipt}
+    (h : (log.append a t).2 = .saved r) :
+    (log.append a t).1 = { log with events := log.events ++ log.record a t } ∧
+    log.versionOf a.stream = a.expected ∧ a.life = log.life ∧
+    log.isClosed a.stream = false ∧ (log.read a.stream).receiptOf a.command = none ∧
+    r = ⟨⟨log.life, log.lastPosition + a.events.length⟩, a.expected + a.events.length⟩ := by
+  unfold append at h ⊢
+  split at h
+  · simp at h
+  next n =>
+  split at h
+  · simp at h
+  next l =>
+  split at h
+  · simp at h
+  next c =>
+  split at h
+  · simp at h
+  next v =>
+  rw [not_or, Decidable.not_not] at l
+  refine ⟨by rw [ite_eq_right (not_or.2 ⟨not_not_intro l.1, l.2⟩), ite_eq_right c, ite_eq_right v], by num, l.1, by simpa using c, n, by simpa using h.symm⟩
+
+/-- **Any other answer changes nothing.** -/
+theorem not_saved_unchanged [IsFinal Event] (log : Log Event) (a : Append Event) (t : Time)
+    (h : ∀ r, (log.append a t).2 ≠ .saved r) : (log.append a t).1 = log := by
+  unfold append at h ⊢; repeat' split
+  all_goals first | rfl | simp_all
+
+theorem receiptOf_saved [IsFinal Event] {log : Log Event} {a : Append Event} {t : Time} {r : Receipt}
+    (h : (log.append a t).2 = .saved r) :
+    ((log.append a t).1.read a.stream).receiptOf a.command = some r := by
+  have s := saved_on_expected h
+  have full : (log.record a t).filter (·.command = a.command) = log.record a t :=
+    List.filter_eq_self.2 fun _ h => decide_eq_true (record_mem h).2.1
+  have pos : 0 < a.events.length := List.length_pos_iff.2 a.notEmpty
+  have lastOne : (log.record a t).getLast? = (log.record a t)[a.events.length - 1]? := by
+    rw [List.getLast?_eq_getElem?, record_length]
+  rw [s.1, s.2.2.2.2.2]; simp only [read, StreamRead.receiptOf, ofStream, List.filter_append]
+  rw [record_ofStream, full, List.getLast?_append, lastOne]
+  simp only [record, List.getElem?_mapIdx]
+  rw [List.getElem?_eq_getElem (by num : a.events.length - 1 < a.events.length)]
+  simp only [Option.map_some, Option.some_or]
+  have e₁ : log.lastPosition + (a.events.length - 1) + 1 = log.lastPosition + a.events.length := by num
+  have e₂ : a.expected + (a.events.length - 1) + 1 = a.expected + a.events.length := by num
+  rw [e₁, e₂]
+
+/-- A command that is known stays known with the same receipt, whatever is added. -/
+theorem receiptOf_stays [IsFinal Event] {log : Log Event} {stream : StreamId} {id : CommandId} {r : Receipt}
+    (b : Append Event) (t : Time) (h : (log.read stream).receiptOf id = some r) :
+    ((log.append b t).1.read stream).receiptOf id = some r := by
+  cases all_or_nothing log b t with
+  | inl e => rw [e]; exact h
+  | inr e =>
+    by_cases same : b.stream = stream ∧ b.command = id
+    · obtain ⟨rfl, rfl⟩ := same
+      have : (log.append b t).1 = log := by unfold append; rw [h]
+      rw [this]; exact h
+    · have none' : ((log.record b t).filter (·.stream = stream)).filter (·.command = id) = [] := by
+        refine List.filter_eq_nil_iff.2 fun x hx => ?_
+        have m := List.mem_filter.1 hx
+        have k := record_mem m.1
+        simp only [decide_eq_true_eq] at m ⊢
+        exact fun c => same ⟨k.1 ▸ m.2, k.2.1 ▸ c⟩
+      rw [e]; simp only [read, StreamRead.receiptOf, ofStream, List.filter_append]
+      rw [none', List.append_nil]; exact h
+
+/-- Everything others do between two attempts. -/
+def appendAll [IsFinal Event] (log : Log Event) (others : List (Append Event × Time)) : Log Event :=
+  others.foldl (fun l o => (l.append o.1 o.2).1) log
+
+/-- **A repetition takes no effect,** however much others have added in between, and
+its answer is the first receipt. -/
+theorem repeat_is_known [IsFinal Event] (log : Log Event) (a : Append Event) (t t' : Time) (r : Receipt)
+    (others : List (Append Event × Time)) (h : (log.append a t).2 = .saved r) :
+    ((log.append a t).1.appendAll others).append a t' =
+      ((log.append a t).1.appendAll others, .known r) := by
+  have k : ∀ l : Log Event, (l.read a.stream).receiptOf a.command = some r →
+      ((l.appendAll others).read a.stream).receiptOf a.command = some r := by
+    induction others with
+    | nil => exact fun _ h => h
+    | cons o os ih => exact fun l h => ih _ (receiptOf_stays o.1 o.2 h)
+  have := k _ (receiptOf_saved h)
+  generalize (log.append a t).1.appendAll others = l at this ⊢
+  unfold append; rw [this]
+
+/-- **A command that is sent again after a crash is not decided again.** The request
+is lost with the program that held it; the id is enough. -/
+theorem sent_again_is_known [IsFinal Event] {Command Refusal : Type} (d : Decider Command State Event Refusal)
+    (command : Command) (log : Log Event) (a : Append Event) (t : Time)
+    (r : Receipt) (others : List (Append Event × Time)) (h : (log.append a t).2 = .saved r) :
+    decideOn d a.stream (((log.append a t).1.appendAll others).read a.stream) a.command command
+      = .known r := by
+  have k : ∀ l : Log Event, (l.read a.stream).receiptOf a.command = some r →
+      ((l.appendAll others).read a.stream).receiptOf a.command = some r := by
+    induction others with
+    | nil => exact fun _ h => h
+    | cons o os ih => exact fun l h => ih _ (receiptOf_stays o.1 o.2 h)
+  unfold decideOn; rw [k _ (receiptOf_saved h)]
+
+/-- **A request names what it was decided on.** -/
+theorem decided_on_what_was_read [IsFinal Event] {Command Refusal : Type} (d : Decider Command State Event Refusal)
+    (command : Command) (log : Log Event) (stream : StreamId) (id : CommandId)
+    (a : Append Event) (h : decideOn d stream (log.read stream) id command = .append a) :
+    a.stream = stream ∧ a.command = id ∧ a.life = log.life ∧ a.expected = log.versionOf stream := by
+  unfold decideOn at h; repeat' split at h
+  all_goals first | (injection h with h; subst h; exact ⟨rfl, rfl, rfl, rfl⟩) | simp at h
+
+theorem versionOf_grows [IsFinal Event] (log : Log Event) (b : Append Event) (t : Time) (stream : StreamId) :
+    log.versionOf stream ≤ (log.append b t).1.versionOf stream := by
+  cases all_or_nothing log b t with
+  | inl e => rw [e]; exact Nat.le_refl _
+  | inr e => rw [e]; simp [versionOf, ofStream]
+
+/-- **A decision that came too late stays too late.** Whatever others add, the same
+request is never saved afterwards. -/
+theorem conflict_lasts [IsFinal Event] (log : Log Event) (a : Append Event) (t' : Time) (r : Receipt)
+    (others : List (Append Event × Time)) (h : a.expected < log.versionOf a.stream) :
+    ((log.appendAll others).append a t').2 ≠ .saved r := by
+  have g : ∀ l : Log Event, a.expected < l.versionOf a.stream →
+      a.expected < (l.appendAll others).versionOf a.stream := by
+    induction others with
+    | nil => exact fun _ h => h
+    | cons o os ih => exact fun l h => ih _ (Nat.lt_of_lt_of_le h (versionOf_grows l o.1 o.2 _))
+  intro s
+  have := (saved_on_expected s).2.1
+  have := g log h
+  num
+
+/-- **Two decisions on one version: only one is saved.** -/
+theorem second_decision_not_saved [IsFinal Event] (log : Log Event) (a b : Append Event) (t t' : Time) (r r' : Receipt)
+    (others : List (Append Event × Time))
+    (same : b.stream = a.stream) (version : b.expected = a.expected)
+    (h : (log.append a t).2 = .saved r) :
+    (((log.append a t).1.appendAll others).append b t').2 ≠ .saved r' := by
+  apply conflict_lasts
+  have s := saved_on_expected h
+  have pos : 0 < a.events.length := List.length_pos_iff.2 a.notEmpty
+  have v := s.2.1
+  rw [s.1, same, version]
+  simp only [versionOf, ofStream, List.filter_append, List.length_append] at v ⊢
+  rw [record_ofStream, record_length]
+  num
+
+theorem le_lastPosition {log : Log Event} (o : log.Ordered) {r : Recorded Event}
+    (h : r ∈ log.events) : r.position ≤ log.lastPosition := by
+  obtain ⟨before, z, e⟩ := List.eq_nil_or_concat log.events |>.resolve_left (List.ne_nil_of_mem h)
+  replace o := o.2; unfold lastPosition
+  rw [e] at h o ⊢
+  simp only [List.concat_eq_append, List.getLast?_append, List.getLast?_singleton, Option.some_or,
+    Option.map_some, Option.getD_some]
+  simp only [List.concat_eq_append, List.mem_append, List.mem_singleton] at h
+  rw [List.concat_eq_append, List.pairwise_append] at o
+  cases h with
+  | inl h => exact Nat.le_of_lt (o.2.2 r h z (by simp))
+  | inr h => exact h ▸ Nat.le_refl _
+
+/-- **Order is kept,** so nothing new ever appears behind a reader. -/
+theorem append_ordered [IsFinal Event] (log : Log Event) (a : Append Event) (t : Time) (o : log.Ordered) :
+    (log.append a t).1.Ordered := by
+  cases all_or_nothing log a t with
+  | inl h => rw [h]; exact o
+  | inr h =>
+    rw [h]
+    refine ⟨fun r hr => ?_, List.pairwise_append.2 ⟨o.2, ?_, ?_⟩⟩
+    · cases List.mem_append.1 hr with
+      | inl hr => exact o.1 r hr
+      | inr hr => exact Nat.zero_lt_of_lt (record_mem hr).2.2
+    · rw [List.pairwise_iff_getElem]; intro i j hi hj hij
+      simp only [record, List.getElem_mapIdx]
+      exact Nat.succ_lt_succ (Nat.add_lt_add_left hij _)
+    · intro x hx y hy; exact Nat.lt_of_le_of_lt (le_lastPosition o hx) (record_mem hy).2.2
+
+/-- **Counting is kept.** -/
+theorem append_counted [IsFinal Event] (log : Log Event) (a : Append Event) (t : Time) (c : log.Counted) :
+    (log.append a t).1.Counted := by
+  by_cases s : ∃ r, (log.append a t).2 = .saved r
+  · obtain ⟨r, s⟩ := s
+    have s := saved_on_expected s
+    intro stream
+    rw [s.1]; simp only [versionOf, ofStream, List.filter_append, List.map_append, List.length_append]
+    have c := c stream; simp only [versionOf, ofStream] at c
+    rw [c]
+    by_cases e : a.stream = stream
+    · subst e
+      have v := s.2.1; simp only [versionOf, ofStream] at v
+      rw [record_ofStream, record_length, v, ← List.range'_append_1]
+      congr 1
+      apply List.ext_getElem
+      · simp [record]
+      · intro i _ _; simp [record]; num
+    · have none' : (log.record a t).filter (·.stream = stream) = [] :=
+        List.filter_eq_nil_iff.2 fun x hx => by
+          simp only [decide_eq_true_eq]; exact fun h => e ((record_mem hx).1 ▸ h)
+      simp [none']
+  · rw [not_saved_unchanged log a t fun r h => s ⟨r, h⟩]; exact c
+
+/-- **Catching up is enough.** What a reader has up to his place, with what `after`
+gives him, is the whole log: nothing missing, nothing twice, in order. -/
+theorem after_completes (log : Log Event) (place : Place) (later : List (Recorded Event))
+    (o : log.Ordered) (h : log.after place = .events later) :
+    log.events.filter (·.position ≤ place.position) ++ later = log.events := by
+  unfold after at h; split at h
+  · next =>
+    injection h with h; subst h
+    replace o := o.2
+    generalize log.events = es at o
+    induction es with
+    | nil => rfl
+    | cons e es ih =>
+      rw [List.pairwise_cons] at o
+      by_cases c : e.position ≤ place.position
+      · simp only [List.filter_cons, c, decide_true, ite_true, List.cons_append,
+          decide_eq_true_eq, Nat.not_lt.2 c, ite_false]
+        exact congrArg _ (ih o.2)
+      · have none' : es.filter (·.position ≤ place.position) = [] :=
+          List.filter_eq_nil_iff.2 fun x hx => by have := o.1 x hx; simp; num
+        have all' : es.filter (place.position < ·.position) = es :=
+          List.filter_eq_self.2 fun x hx => by have := o.1 x hx; simp; num
+        have c' : place.position < e.position := by num
+        simp [c, c', none', all']
+  · simp at h
+
+/-- **A new reader gets everything.** -/
+theorem after_beginning (log : Log Event) (o : log.Ordered) :
+    log.after ⟨log.life, 0⟩ = .events log.events := by
+  have : log.events.filter (0 < ·.position) = log.events :=
+    List.filter_eq_self.2 fun r h => decide_eq_true (o.1 r h)
+  simp [after, this]
+
+/-- **An empty log is in order,** and so is every log that was filled by `append`. -/
+theorem empty_ordered (life : Life) : (⟨life, []⟩ : Log Event).Ordered := ⟨by simp, .nil⟩
+
+theorem empty_counted (life : Life) : (⟨life, []⟩ : Log Event).Counted := by
+  intro stream; simp [ofStream, versionOf]
+
+/-- **A stream that has ended stays so,** whatever others add. -/
+theorem closed_stays_closed [IsFinal Event] (log : Log Event) (stream : StreamId)
+    (others : List (Append Event × Time)) (h : log.isClosed stream = true) :
+    (log.appendAll others).isClosed stream = true := by
+  induction others generalizing log with
+  | nil => exact h
+  | cons o os ih =>
+    refine ih _ ?_
+    show (log.append o.1 o.2).1.isClosed stream = true
+    cases all_or_nothing log o.1 o.2 with
+    | inl e => rw [e]; exact h
+    | inr e =>
+      rw [e]; simp only [isClosed, ofStream, List.filter_append, List.any_append] at h ⊢
+      rw [h]; rfl
+
+/-- **After an end nothing more is saved** on the stream. -/
+theorem nothing_after_an_end [IsFinal Event] (log : Log Event) (a : Append Event) (t : Time) (r : Receipt)
+    (others : List (Append Event × Time)) (h : log.isClosed a.stream = true) :
+    ((log.appendAll others).append a t).2 ≠ .saved r := fun s => by
+  have c := (saved_on_expected s).2.2.2.1
+  rw [closed_stays_closed log _ others h] at c
+  exact absurd c (by simp)
+
+/-- **A reader of another life gets no events,** so two histories never mix. -/
+theorem other_life_starts_again (log : Log Event) (place : Place) (h : place.life ≠ log.life) :
+    log.after place = .startAgain log.life := by simp [after, h]
+
+end Log
+
+/-! ## Laws of the feed -/
+
+/-- What the page shows is what the log gives up to its place. A page of another life
+is neither right nor wrong: `look` builds it again. -/
+def Page.Right (v : View State (Recorded Event)) (log : Log Event) (page : Page State) : Prop :=
+  page.place.life = log.life →
+    page.place.position ≤ log.lastPosition ∧
+    page.state = v.replay (log.events.filter (·.position ≤ page.place.position))
+
+theorem Page.blank_right (v : View State (Recorded Event)) (log : Log Event) (life : Life)
+    (o : log.Ordered) : (Page.blank v life).Right v log := by
+  intro _
+  have : log.events.filter (·.position ≤ 0) = [] :=
+    List.filter_eq_nil_iff.2 fun r h => by
+      simp only [decide_eq_true_eq]; exact Nat.not_le.2 (o.1 r h)
+  refine ⟨Nat.zero_le _, ?_⟩
+  show v.initial = v.replay (log.events.filter (·.position ≤ 0))
+  rw [this]; rfl
+
+theorem Page.add_all (v : View State (Recorded Event)) (log : Log Event) (page : Page State)
+    (later : List (Recorded Event)) (o : log.Ordered) (h : page.Right v log)
+    (e : log.after page.place = .events later) :
+    (page.add v later).place = log.last ∧ (page.add v later).state = v.replay log.events := by
+  have c : page.place.life = log.life ∧ page.place.position ≤ log.lastPosition := by
+    unfold Log.after at e; split at e
+    · next c => exact c
+    · simp at e
+  have whole := Log.after_completes log page.place later o e
+  refine ⟨?_, ?_⟩
+  · have p : (later.getLast?.map (·.position)).getD page.place.position = log.lastPosition := by
+      cases l : later.getLast? with
+      | some z =>
+        unfold Log.lastPosition
+        rw [← whole, List.getLast?_append, l]; rfl
+      | none =>
+        have : later = [] := List.getLast?_eq_none_iff.1 l
+        subst this
+        rw [List.append_nil] at whole
+        refine Nat.le_antisymm c.2 ?_
+        unfold Log.lastPosition
+        cases z : log.events.getLast? with
+        | none => simp
+        | some z' =>
+          have m := List.mem_of_getLast? z
+          rw [← whole] at m
+          exact of_decide_eq_true (List.mem_filter.1 m).2
+    show Place.mk page.place.life _ = Place.mk log.life log.lastPosition
+    rw [c.1, p]
+  · show v.resume page.state later = _
+    rw [(h c.1).2, ← View.resume_replay, whole]
+
+/-- **One look is enough.** Whatever was lost before, the page then shows the whole
+log. -/
+theorem Page.look_shows_all (v : View State (Recorded Event)) (log : Log Event)
+    (page : Page State) (o : log.Ordered) (h : page.Right v log) :
+    (page.look v log).place = log.last ∧ (page.look v log).state = v.replay log.events := by
+  unfold look; split
+  · next later e => exact page.add_all v log later o h e
+  · next life e =>
+    have : life = log.life := by
+      unfold Log.after at e; split at e
+      · simp at e
+      · injection e with e; exact e.symm
+    subst this
+    have b := Log.after_beginning log o
+    rw [b]
+    exact (Page.blank v log.life).add_all v log _ o (Page.blank_right v log _ o) b
+
+/-- **What is added makes no page wrong.** It is only behind. -/
+theorem Page.right_after_append [IsFinal Event] (v : View State (Recorded Event)) (log : Log Event)
+    (page : Page State) (a : Append Event) (t : Time) (o : log.Ordered) (h : page.Right v log) :
+    page.Right v (log.append a t).1 := by
+  cases Log.all_or_nothing log a t with
+  | inl e => rw [e]; exact h
+  | inr e =>
+    have o' := Log.append_ordered log a t o
+    rw [e] at o' ⊢
+    intro life
+    have ⟨behind, shows⟩ := h life
+    have none' : (log.record a t).filter (·.position ≤ page.place.position) = [] :=
+      List.filter_eq_nil_iff.2 fun r hr => by
+        have := (Log.record_mem hr).2.2
+        simp only [decide_eq_true_eq]
+        exact Nat.not_le.2 (Nat.lt_of_le_of_lt behind this)
+    refine ⟨?_, by simp only [List.filter_append, none', List.append_nil]; exact shows⟩
+    refine Nat.le_trans behind ?_
+    unfold Log.lastPosition
+    cases l : log.events.getLast? with
+    | none => simp
+    | some z =>
+      have m : z ∈ log.events ++ log.record a t := List.mem_append_left _ (List.mem_of_getLast? l)
+      exact Log.le_lastPosition o' m
+
+theorem Page.right_after_look (v : View State (Recorded Event)) (log : Log Event)
+    (page : Page State) (o : log.Ordered) (h : page.Right v log) : (page.look v log).Right v log := by
+  intro _
+  have s := page.look_shows_all v log o h
+  rw [s.1, s.2]
+  refine ⟨Nat.le_refl _, ?_⟩
+  show _ = v.replay (log.events.filter (·.position ≤ log.lastPosition))
+  rw [List.filter_eq_self.2 fun r hr => decide_eq_true (Log.le_lastPosition o hr)]
+
+/-- **A page that arrives late does no harm.** -/
+theorem Page.newest_right (v : View State (Recorded Event)) (log : Log Event)
+    (shown arrived : Page State) (h : shown.Right v log) (h' : arrived.Right v log) :
+    (shown.newest arrived).Right v log := by
+  unfold newest; split <;> assumption
+
+/-- **It never goes back** within one life, neither by what arrives nor by looking. -/
+theorem Page.newest_forward (shown arrived : Page State)
+    (life : arrived.place.life = shown.place.life) :
+    shown.place.position ≤ (shown.newest arrived).place.position := by
+  unfold newest; split
+  · exact Nat.le_refl _
+  · next c => exact Nat.le_of_lt (Nat.not_le.1 fun h => c ⟨life, h⟩)
+
+/-- **After the log was put back** the page that comes from it is shown. -/
+theorem Page.newest_other_life (shown arrived : Page State)
+    (life : arrived.place.life ≠ shown.place.life) : shown.newest arrived = arrived := by
+  simp [newest, life]
+
+theorem Page.look_forward (v : View State (Recorded Event)) (log : Log Event) (page : Page State)
+    (o : log.Ordered) (life : page.place.life = log.life) (h : page.Right v log) :
+    page.place.position ≤ (page.look v log).place.position := by
+  rw [(page.look_shows_all v log o h).1]; exact (h life).1
+
+/-- **A page is woken exactly if it follows what has changed.** -/
+theorem woken_iff {Reader : Type} (followers : List (Reader × List Interest)) (changed : StreamId)
+    (reader : Reader) :
+    reader ∈ woken followers changed ↔
+      ∃ follows, (reader, follows) ∈ followers ∧ ∃ i ∈ follows, i.covers changed = true := by
+  simp [woken]
+
+/-- **What passes never changes the page.** -/
+theorem Page.beside_state {Value : Type} (page : Page State) (goesOn : State → Bool)
+    (value : Option Value) : (page.beside goesOn value).1 = page.state := rfl
+
+section
+variable {Input Table Failure Work : Type}
+
+/-! ## Laws of a run -/
+
+/-- **An end stands,** whatever is written after it. -/
+theorem Run.end_stands (outcome : Outcome Table Failure)
+    (later : List (RunEvent Input Table Failure)) :
+    later.foldl Run.evolve (.ended outcome) = .ended outcome := by
+  induction later with
+  | nil => rfl
+  | cons e es ih => exact ih
+
+/-- **A run decides on one event at a time.** So nothing can follow its end within
+one request; that nothing follows it later is `Log.nothing_after_an_end`. -/
+theorem Run.one_event_at_most [UsesData Input] (usable : List DataRef) [DecidableEq Table] [DecidableEq Failure]
+    (command : RunCommand Input Table Failure) (run : Run Input Table Failure)
+    (events : List (RunEvent Input Table Failure)) (h : Run.decide usable command run = .ok events) :
+    events.length ≤ 1 := by
+  unfold Run.decide at h
+  repeat' split at h
+  all_goals first | (injection h with h; subst h; simp) | simp at h
+
+/-! ## Laws of the workflow -/
+
+/-- The workflows of a file are exactly those that its events ask for: none is missing,
+none is there twice, and none without a request. -/
+def File.Complete [Asks Event Work] (file : File Event Work) : Prop :=
+  file.started = askedFor file.log.events
+
+/-- **Both or neither.** Whatever is saved, by whomever, the file stays complete. -/
+theorem File.append_complete [IsFinal Event] [Asks Event Work] (file : File Event Work)
+    (a : Append Event) (now : Time) (h : file.Complete) : (file.append a now).1.Complete := by
+  unfold append; split
+  next log receipt e =>
+    have s := (Log.saved_on_expected (r := receipt) (by rw [e])).1
+    rw [e] at s; simp only at s; subst s
+    simp only [Complete, askedFor, List.filterMap_append] at h ⊢
+    rw [h]
+  next log answer n e =>
+    have u := Log.not_saved_unchanged file.log a now fun x h => n x (by rw [e] at h; exact h)
+    rw [e] at u; simp only at u; subst u
+    exact h
+
+/-- **A repetition starts nothing,** and its answer is the first receipt. -/
+theorem File.repeat_starts_nothing [IsFinal Event] [Asks Event Work] (file : File Event Work)
+    (a : Append Event) (now : Time) (receipt : Receipt)
+    (h : (file.log.read a.stream).receiptOf a.command = some receipt) :
+    file.append a now = (file, .known receipt) := by
+  have : file.log.append a now = (file.log, .known receipt) := by unfold Log.append; rw [h]
+  unfold append; rw [this]
+
+/-- **The attempts come to an end.** When none is left, the run gets its outcome. -/
+theorem last_attempt_finishes (again : Failure → Bool) (timeout : Failure) (asked : Bool)
+    (result : Attempted Table Failure) :
+    afterAttempt again timeout asked 0 result ≠ .attempt := by
+  cases result <;> simp [afterAttempt, afterAttempt.ifNotMade] <;> split <;> simp
+
+end
+
+/-! ## The path -/
+
+section Path
+variable {Input Made Table Result Failure : Type} [UsesData Input] [DecidableEq Result] [DecidableEq Failure]
+
+omit [UsesData Input] [DecidableEq Result] [DecidableEq Failure] in
+/-- After an attempt there is another one only if some are left, and an end as cancelled
+only if somebody asked for it. -/
+theorem afterAttempt_or (again : Failure → Bool) (timeout : Failure) (asked : Bool) (left : Nat)
+    (x : Attempted Result Failure) :
+    (afterAttempt again timeout asked left x = .attempt ∧ left ≠ 0) ∨
+      ∃ o, afterAttempt again timeout asked left x = .finish o ∧ (o = .cancelled → asked = true) := by
+  have t : ∀ (f : Failure) (w : Bool),
+      (afterAttempt.ifNotMade (Table := Result) asked left f w = .attempt ∧ left ≠ 0) ∨
+        ∃ o, afterAttempt.ifNotMade (Table := Result) asked left f w = .finish o ∧ (o = .cancelled → asked = true) := by
+    intro f w
+    unfold afterAttempt.ifNotMade
+    split
+    · next h => exact .inr ⟨_, rfl, fun _ => h⟩
+    · split
+      · next h => simp at h; exact .inl ⟨rfl, h.2⟩
+      · exact .inr ⟨_, rfl, by simp⟩
+  cases x with
+  | made r => exact .inr ⟨_, rfl, by simp⟩
+  | failed f => exact t f _
+  | timedOut => exact t _ _
+
+omit [UsesData Input] [DecidableEq Result] [DecidableEq Failure] in
+theorem Run.stays_present (events : List (RunEvent Input Result Failure)) (run : Run Input Result Failure)
+    (h : run ≠ .absent) : events.foldl Run.evolve run ≠ .absent := by
+  induction events generalizing run with
+  | nil => exact h
+  | cons e es ih =>
+    refine ih _ ?_
+    cases run <;> cases e <;> simp_all [Run.evolve]
+
+/-- A cancel leaves the number of steps as it is. -/
+theorem Plan.cancel_keeps (plan : Plan Input Made Table Result Failure)
+    (state : Run Input Result Failure × Carried Result Failure) :
+    plan.stepsLeft (plan.happen state .cancelAsked) = plan.stepsLeft state := by
+  obtain ⟨run, tried, last⟩ := state
+  cases run with
+  | absent => rfl
+  | ended o => rfl
+  | waiting i a => cases a <;> rfl
+  | running i a => cases a <;> cases last <;> rfl
+
+/-- Every step of the workflow brings the end nearer. -/
+theorem Plan.step_nearer (plan : Plan Input Made Table Result Failure)
+    (state : Run Input Result Failure × Carried Result Failure) (answer : Attempted Made Failure) :
+    plan.stepsLeft (plan.happen state (.carried answer)) ≤ plan.stepsLeft state - 1 := by
+  obtain ⟨run, tried, last⟩ := state
+  cases run with
+  | absent => simp [happen, next, stepsLeft]
+  | ended o => simp [happen, next, stepsLeft]
+  | waiting i a => cases last <;> simp [happen, next, stepsLeft, Run.given, Run.decide, Run.evolve] <;> omega
+  | running i a =>
+    have ends : ∀ o : Outcome Result Failure, (o = .cancelled → a = true) →
+        (Run.running i a : Run Input Result Failure).given (.finish o) = .ended o := by
+      intro o h
+      cases o <;> cases a <;> simp_all [Run.given, Run.decide, Run.evolve]
+    cases last with
+    | none =>
+      cases a
+      · simp only [happen, next, beforeAttempt, stepsLeft, Carried.after, Bool.false_eq_true, ite_false]
+        omega
+      · simp only [happen, next, beforeAttempt, ite_true, ends .cancelled (fun _ => rfl), stepsLeft]
+        omega
+    | some x =>
+      rcases afterAttempt_or plan.again plan.timeout a (plan.retries + 1 - tried) x with ⟨e, l⟩ | ⟨o, e, h⟩
+      · simp only [happen, next, e, stepsLeft, Carried.after]; omega
+      · simp only [happen, next, e, ends o h, stepsLeft]; omega
+
+/-- **Every run ends.** Whatever the worker answers at each attempt, and whenever and
+however often a cancel is asked for: after as many steps of its workflow as were left,
+the run has an end. From a request that is the number of retries and three more. -/
+theorem Plan.every_run_ends (plan : Plan Input Made Table Result Failure) (events : List (Happens Made Failure))
+    (state : Run Input Result Failure × Carried Result Failure)
+    (exists_ : state.1 ≠ .absent) (enough : plan.stepsLeft state ≤ (events.filter (·.isStep)).length) :
+    ∃ outcome, (events.foldl plan.happen state).1 = .ended outcome := by
+  induction events generalizing state with
+  | nil =>
+    obtain ⟨run, tried, last⟩ := state
+    cases run with
+    | absent => exact absurd rfl exists_
+    | ended o => exact ⟨o, rfl⟩
+    | waiting i a => simp [stepsLeft] at enough
+    | running i a => cases last <;> simp [stepsLeft] at enough
+  | cons e es ih =>
+    have stays : (plan.happen state e).1 ≠ .absent := by
+      obtain ⟨run, tried, last⟩ := state
+      have given : ∀ c : RunCommand Input Result Failure, run.given c ≠ .absent := by
+        intro c; unfold Run.given; split
+        · exact Run.stays_present _ _ exists_
+        · exact exists_
+      cases e with
+      | cancelAsked => exact given _
+      | carried answer => simp only [happen]; split <;> first | exact given _ | exact exists_
+    refine ih _ stays ?_
+    cases e with
+    | cancelAsked => rw [plan.cancel_keeps]; simpa [Happens.isStep] using enough
+    | carried answer =>
+      have := plan.step_nearer state answer
+      have more : ((Happens.carried answer :: es).filter (·.isStep)).length = (es.filter (·.isStep)).length + 1 := rfl
+      omega
+
+end Path
+
+end Ironstar
