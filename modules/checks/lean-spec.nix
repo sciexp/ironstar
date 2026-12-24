@@ -1,5 +1,5 @@
-# The Lean specification builds, its Rust names and crates are the ones in the
-# source, and every fault that spec/lean/check.sh plants is noticed.
+# The Lean specification builds, its Rust names, cases and crates are the ones in
+# the source, and every fault that spec/lean/check.sh plants is noticed.
 { ... }:
 {
   perSystem =
@@ -38,34 +38,48 @@
         installPhase = "cp -r . $out";
         dontStrip = true;
       };
+
+      tools = {
+        nativeBuildInputs = [
+          lean
+          pkgs.python3
+          pkgs.diffutils
+        ];
+      }
+      # Lean's own compiler makes programs that need a loader the sandbox
+      # does not have.
+      // lib.optionalAttrs pkgs.stdenv.isLinux { LEAN_CC = "cc"; };
+
+      source =
+        fileset:
+        lib.fileset.toSource {
+          root = ../..;
+          inherit fileset;
+        };
+
+      # Built once: a changed line of Rust leaves it as it is.
+      built = pkgs.runCommandCC "lean-spec-built" tools ''
+        cp -r ${source ../../spec/lean}/spec/lean $out
+        chmod -R u+w $out
+        cd $out
+        HOME=$TMPDIR lake build -q
+      '';
+
+      check =
+        name: part: files:
+        pkgs.runCommandCC name tools ''
+          cp -r ${source files} source
+          chmod -R u+w source
+          mkdir -p source/spec
+          cp -r --preserve=timestamps ${built} source/spec/lean
+          chmod -R u+w source/spec
+          export HOME=$PWD
+          bash source/spec/lean/check.sh ${part} | tee $out
+        '';
     in
     lib.optionalAttrs (archives ? ${system}) {
-      checks.lean-spec =
-        pkgs.runCommandCC "lean-spec"
-          (
-            {
-              nativeBuildInputs = [
-                lean
-                pkgs.python3
-                pkgs.diffutils
-              ];
-              src = lib.fileset.toSource {
-                root = ../..;
-                fileset = lib.fileset.unions [
-                  ../../spec/lean
-                  ../../crates
-                ];
-              };
-            }
-            # Lean's own compiler makes programs that need a loader the sandbox
-            # does not have.
-            // lib.optionalAttrs pkgs.stdenv.isLinux { LEAN_CC = "cc"; }
-          )
-          ''
-            cp -r $src source
-            chmod -R u+w source
-            export HOME=$PWD
-            bash source/spec/lean/check.sh | tee $out
-          '';
+      checks.lean-spec = check "lean-spec" "source" ../../crates;
+      # Apart, because it takes minutes and reads nothing of the Rust.
+      checks.lean-spec-faults = check "lean-spec-faults" "faults" (lib.fileset.unions [ ]);
     };
 }

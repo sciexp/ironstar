@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 # Builds the specification, compares its Rust names with the source, and breaks it
 # on purpose: every fault below must be noticed by a law or by the lists.
+#   check.sh            both
+#   check.sh source     only the comparison with the source, which is quick
+#   check.sh faults     only the faults, which need nothing of the Rust
 set -euo pipefail
 cd "$(dirname "$0")"
+part=${1:-both}
+case $part in both | source | faults) ;; *) echo "not a part: $part"; exit 2 ;; esac
 lake build -q
 if grep -rnE '\b(sorry|admit|axiom|native_decide|opaque|unsafe|partial)\b' Ironstar Names.lean; then
   echo "something is left unproven"; exit 1
 fi
 
+if [ "$part" != faults ]; then
 item() { # is there a public item of this name in the crate, or re-exported by it?
   local crate=${1%%::*} name=${1##*::}
   grep -rsqE "pub (async )?(struct|enum|trait|fn|type|const) $name\b|pub use .*\b$name\b" "../../crates/${crate//_/-}/src"
@@ -53,6 +59,8 @@ files=${PELTS:-$HOME/.cache/ironstar-pelts}
 if [ -f "$files/years21.csv" ] && [ -f "$files/years91.txt" ]; then
   .lake/build/bin/cases "$files/years21.csv" "$files/years91.txt" | cut -c1-60
 else echo "NOT TRIED: the two pelt files are not in $files"; fi
+fi
+[ "$part" != source ] || exit 0
 
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 change() { # file, old text, new text: in a copy
