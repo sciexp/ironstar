@@ -363,8 +363,7 @@ impl From<CommandPipelineError> for AppError {
                             },
                         )),
                     ),
-                    CatalogErrorKind::CatalogAlreadyActive
-                    | CatalogErrorKind::NoCatalogSelected => Self::with_id(
+                    CatalogErrorKind::NoCatalogSelected => Self::with_id(
                         error_id,
                         AppErrorKind::Domain(DomainError::new(
                             DomainErrorKind::InvalidTransition {
@@ -535,15 +534,13 @@ impl From<CatalogError> for AppError {
                     actual_length: actual,
                 })),
             ),
-            CatalogErrorKind::CatalogAlreadyActive | CatalogErrorKind::NoCatalogSelected => {
-                Self::with_id(
-                    error_id,
-                    AppErrorKind::Domain(DomainError::new(DomainErrorKind::InvalidTransition {
-                        from: format!("{kind:?}"),
-                        to: "requested".to_string(),
-                    })),
-                )
-            }
+            CatalogErrorKind::NoCatalogSelected => Self::with_id(
+                error_id,
+                AppErrorKind::Domain(DomainError::new(DomainErrorKind::InvalidTransition {
+                    from: format!("{kind:?}"),
+                    to: "requested".to_string(),
+                })),
+            ),
         }
     }
 }

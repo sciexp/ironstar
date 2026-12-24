@@ -27,7 +27,6 @@ inductive CatalogEvent where
   deriving DecidableEq, Repr
 
 inductive CatalogRefusal where
-  | alreadyActive
   | noneSelected
   deriving DecidableEq, Repr
 
@@ -38,14 +37,15 @@ inductive Catalog where
 
 instance : IsFinal CatalogEvent := ⟨fun _ => false⟩
 
+/-- What another catalogue held is forgotten. -/
 def Catalog.evolve : Catalog → CatalogEvent → Catalog
-  | .none, .selected uri => .active uri []
+  | _, .selected uri => .active uri []
   | .active uri _, .refreshed datasets => .active uri datasets
   | catalog, _ => catalog
 
 def Catalog.decide : CatalogCommand → Catalog → Except CatalogRefusal (List CatalogEvent)
   | .select uri, .none => .ok [.selected uri]
-  | .select new, .active uri _ => if new = uri then .ok [] else .error .alreadyActive
+  | .select new, .active uri _ => .ok (if new = uri then [] else [.selected new])
   | .refresh _, .none => .error .noneSelected
   | .refresh datasets, .active .. => .ok [.refreshed datasets]
 
@@ -73,7 +73,6 @@ inductive QueryCommand where
   | complete (id : String) (rows millis : Nat)
   | fail (id error : String)
   | cancel (id : String) (reason : Option String)
-  | reset
   deriving DecidableEq, Repr
 
 inductive QueryEvent where
@@ -82,11 +81,11 @@ inductive QueryEvent where
   | completed (id : String) (rows millis : Nat)
   | failed (id error : String)
   | cancelled (id : String) (reason : Option String)
-  | reset
   deriving DecidableEq, Repr
 
 /-- Where the query stands. -/
 inductive QueryStatus where
+  /-- Nothing was asked yet. -/
   | idle
   /-- Asked, and not yet taken up. -/
   | pending (question : Question)
@@ -100,7 +99,7 @@ inductive QueryRefusal where
   | alreadyInProgress
   | noneInProgress
   | otherQuery
-  /-- The last one has ended, and the session was not reset. -/
+  /-- It has ended, so it cannot be cancelled. -/
   | ended
   | notNow
   deriving DecidableEq, Repr
@@ -117,26 +116,22 @@ instance : IsFinal QueryEvent := ⟨fun _ => false⟩
 /-- An event that does not fit, or speaks of another query, changes nothing. -/
 def QuerySession.evolve (session : QuerySession) (event : QueryEvent) : QuerySession :=
   match session.status, event with
-  | .idle, .started question => { session with status := .pending question }
+  | .idle, .started question | .completed .., .started question | .failed .., .started question
+  | .cancelled .., .started question => { session with status := .pending question }
   | .pending question, .began id => if question.id = id then { session with status := .executing question } else session
   | .executing question, .completed id rows millis =>
     if question.id = id then ⟨.completed id rows millis, session.answered + 1⟩ else session
   | .executing question, .failed id error => if question.id = id then ⟨.failed id error, session.answered + 1⟩ else session
   | .pending question, .cancelled id reason | .executing question, .cancelled id reason =>
     if question.id = id then { session with status := .cancelled id reason } else session
-  | .completed .., .reset | .failed .., .reset | .cancelled .., .reset => { session with status := .idle }
   | _, _ => session
 
 def QuerySession.decide (command : QueryCommand) (session : QuerySession) : Except QueryRefusal (List QueryEvent) :=
   let about (question : Question) (id : String) (event : QueryEvent) : Except QueryRefusal (List QueryEvent) :=
     if question.id = id then .ok [event] else .error .otherQuery
   match command, session.status with
-  | .start question, .idle => .ok [.started question]
   | .start _, .pending _ | .start _, .executing _ => .error .alreadyInProgress
-  | .start _, _ => .error .ended
-  | .reset, .idle => .ok []
-  | .reset, .pending _ | .reset, .executing _ => .error .notNow
-  | .reset, _ => .ok [.reset]
+  | .start question, _ => .ok [.started question]
   | _, .idle => .error .noneInProgress
   | .begin id, .pending question => about question id (.began id)
   | .complete id rows millis, .executing question => about question id (.completed id rows millis)
@@ -145,10 +140,10 @@ def QuerySession.decide (command : QueryCommand) (session : QuerySession) : Exce
   | .cancel .., _ => .error .ended
   | _, _ => .error .notNow
 
-/-- A person asks, stops and clears away. That a query runs, and what came of it, is
+/-- A person asks and stops. That a query runs, and what came of it, is
 said by the program. -/
 def QueryCommand.giver : QueryCommand → Actor
-  | .start _ | .cancel .. | .reset => .person
+  | .start _ | .cancel .. => .person
   | .begin _ | .complete .. | .fail .. => .program
 
 def querySessions : Area QueryCommand QuerySession QueryEvent QueryRefusal where

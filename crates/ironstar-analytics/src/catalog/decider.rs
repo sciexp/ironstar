@@ -41,18 +41,6 @@ fn decide(
     state: &CatalogState,
 ) -> Result<Vec<CatalogEvent>, CatalogError> {
     let result = match (command, state) {
-        // SelectCatalog from NoCatalogSelected -> emit CatalogSelected
-        (
-            CatalogCommand::SelectCatalog {
-                catalog_ref,
-                selected_at,
-            },
-            CatalogState::NoCatalogSelected,
-        ) => Ok(vec![CatalogEvent::CatalogSelected {
-            catalog_ref: catalog_ref.clone(),
-            selected_at: *selected_at,
-        }]),
-
         // SelectCatalog from CatalogActive with same ref -> idempotent
         (
             CatalogCommand::SelectCatalog { catalog_ref, .. },
@@ -62,10 +50,19 @@ fn decide(
             },
         ) if catalog_ref == active_ref => Ok(vec![]),
 
+        // SelectCatalog from NoCatalogSelected -> emit CatalogSelected
+        (
+            CatalogCommand::SelectCatalog {
+                catalog_ref,
+                selected_at,
+            },
+            _,
+        ) => Ok(vec![CatalogEvent::CatalogSelected {
+            catalog_ref: catalog_ref.clone(),
+            selected_at: *selected_at,
+        }]),
+
         // SelectCatalog from CatalogActive with different ref -> error
-        (CatalogCommand::SelectCatalog { .. }, CatalogState::CatalogActive { .. }) => {
-            Err(CatalogError::catalog_already_active())
-        }
 
         // RefreshCatalogMetadata from NoCatalogSelected -> error
         (CatalogCommand::RefreshCatalogMetadata { .. }, CatalogState::NoCatalogSelected) => {
@@ -102,7 +99,7 @@ fn evolve(state: &CatalogState, event: &CatalogEvent) -> CatalogState {
         CatalogEvent::CatalogSelected {
             catalog_ref,
             selected_at,
-        } if state.is_no_catalog_selected() => CatalogState::CatalogActive {
+        } => CatalogState::CatalogActive {
             catalog_ref: catalog_ref.clone(),
             metadata: CatalogMetadata {
                 datasets: vec![],
@@ -117,9 +114,6 @@ fn evolve(state: &CatalogState, event: &CatalogEvent) -> CatalogState {
                 metadata: metadata.clone(),
             },
         },
-
-        // An event that does not fit changes nothing.
-        CatalogEvent::CatalogSelected { .. } => state.clone(),
     }
 }
 
@@ -193,7 +187,7 @@ mod tests {
     }
 
     #[test]
-    fn select_different_catalog_fails() {
+    fn select_different_catalog_exchanges_it() {
         let r = sample_ref();
         let other = other_ref();
         let ts = sample_time();
@@ -208,7 +202,10 @@ mod tests {
                 catalog_ref: other,
                 selected_at: ts,
             })
-            .then_error(CatalogError::catalog_already_active());
+            .then(vec![CatalogEvent::CatalogSelected {
+                catalog_ref: other_ref(),
+                selected_at: ts,
+            }]);
     }
 
     // ===== RefreshCatalogMetadata tests =====

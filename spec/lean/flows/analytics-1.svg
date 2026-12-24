@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 932 486" font-family="Helvetica, Arial, sans-serif" font-size="13">
 <rect width="932" height="486" fill="#0d1117"/>
-<text x="16" y="30" font-size="17" font-weight="bold" fill="#e6edf3">A catalogue is chosen, and kept</text>
+<text x="16" y="30" font-size="17" font-weight="bold" fill="#e6edf3">A catalogue is chosen, and exchanged for another</text>
 <line x1="0" y1="56" x2="932" y2="56" stroke="#30363d"/>
 <text x="16" y="102" fill="#8b949e">a person</text>
 <rect x="298" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
@@ -33,6 +33,9 @@
 <line x1="526" y1="216" x2="526" y2="232" stroke="#8b949e"/>
 <rect x="454" y="232" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
 <text x="526" y="271" text-anchor="middle" fill="#e6edf3">refreshed</text>
+<line x1="838" y1="132" x2="838" y2="232" stroke="#8b949e"/>
+<rect x="766" y="232" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
+<text x="838" y="271" text-anchor="middle" fill="#e6edf3">selected: ducklake:b</text>
 <line x1="0" y1="308" x2="932" y2="308" stroke="#30363d"/>
 <text x="16" y="354" fill="#8b949e">the answer</text>
 <line x1="214" y1="216" x2="214" y2="316" stroke="#8b949e"/>
@@ -48,10 +51,9 @@
 <line x1="682" y1="132" x2="682" y2="316" stroke="#8b949e"/>
 <rect x="610" y="316" width="144" height="68" rx="5" fill="#1c2430" stroke="#8b949e"/>
 <text x="682" y="355" text-anchor="middle" fill="#e6edf3">nothing to do</text>
-<line x1="838" y1="132" x2="838" y2="316" stroke="#8b949e"/>
+<line x1="838" y1="300" x2="838" y2="316" stroke="#8b949e"/>
 <rect x="766" y="316" width="144" height="68" rx="5" fill="#1c2430" stroke="#8b949e"/>
-<text x="838" y="346" text-anchor="middle" fill="#e6edf3">refused:</text>
-<text x="838" y="364" text-anchor="middle" fill="#e6edf3">another is in use</text>
+<text x="838" y="355" text-anchor="middle" fill="#e6edf3">done</text>
 <line x1="0" y1="392" x2="932" y2="392" stroke="#30363d"/>
 <text x="16" y="438" fill="#8b949e">the page shows</text>
 <line x1="214" y1="384" x2="214" y2="400" stroke="#8b949e"/>
@@ -70,6 +72,5 @@
 <text x="682" y="448" text-anchor="middle" fill="#e6edf3">pelts</text>
 <line x1="838" y1="384" x2="838" y2="400" stroke="#8b949e"/>
 <rect x="766" y="400" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="838" y="430" text-anchor="middle" fill="#e6edf3">ducklake:a</text>
-<text x="838" y="448" text-anchor="middle" fill="#e6edf3">pelts</text>
+<text x="838" y="439" text-anchor="middle" fill="#e6edf3">ducklake:b</text>
 </svg>

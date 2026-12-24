@@ -4,7 +4,7 @@
 //!
 //! - **Imperative**: Named for what should happen (Create, Refresh, Invalidate)
 //! - **Validatable**: The aggregate may accept or reject them
-//! - **Carry boundary-injected values**: All timestamps, IDs, and metadata
+//! - **Carry boundary-injected values**: All timestamps and IDs
 //!   are injected at the boundary layer, not generated in the domain
 //!
 //! # Command vs Event
@@ -23,13 +23,12 @@
 //! - `user_id`: Resolved from OAuth identity at boundary
 //! - `created_at`, `refreshed_at`, `invalidated_at`: Clock reads at boundary
 //! - `expires_at`: Computed from created_at + TTL at boundary
-//! - `metadata`: Extracted from HTTP request at boundary
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::values::{OAuthProvider, SessionId, SessionMetadata, UserId};
+use crate::values::{OAuthProvider, SessionId, UserId};
 use ironstar_core::{DeciderType, Identifier};
 
 /// Commands that can be sent to the Session aggregate.
@@ -54,7 +53,6 @@ pub enum SessionCommand {
     /// - `provider`: Which OAuth provider authenticated the user
     /// - `created_at`: Current timestamp
     /// - `expires_at`: created_at + session TTL
-    /// - `metadata`: HTTP request context for audit trail
     Create {
         /// Fresh session identifier.
         session_id: SessionId,
@@ -66,8 +64,6 @@ pub enum SessionCommand {
         created_at: DateTime<Utc>,
         /// When the session expires.
         expires_at: DateTime<Utc>,
-        /// Audit trail metadata.
-        metadata: SessionMetadata,
     },
 
     /// Refresh an active session to extend its TTL.
@@ -153,7 +149,6 @@ mod tests {
             provider: OAuthProvider::GitHub,
             created_at: sample_time(),
             expires_at: sample_expires(),
-            metadata: SessionMetadata::empty(),
         };
 
         let json = serde_json::to_value(&cmd).unwrap();
@@ -194,7 +189,6 @@ mod tests {
                 provider: OAuthProvider::GitHub,
                 created_at: ts,
                 expires_at: exp,
-                metadata: SessionMetadata::empty(),
             },
             SessionCommand::Refresh {
                 session_id: sid,
@@ -226,7 +220,6 @@ mod tests {
                 provider: OAuthProvider::GitHub,
                 created_at: ts,
                 expires_at: exp,
-                metadata: SessionMetadata::empty(),
             }
             .command_type(),
             "Create"

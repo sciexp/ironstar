@@ -131,11 +131,11 @@ def todoWords : Words TodoCommand Todo TodoEvent TodoRefusal where
 
 def sessionWords : Words SessionCommand Session SessionEvent SessionRefusal where
   command
-    | .create u p _ _ => [s!"the provider says:", s!"{u.val}, by " ++ (match p with | .gitHub => "GitHub" | .google => "Google")]
-    | .refresh t => ["gives more time,", s!"until {t.millis}"] | .invalidate => ["signs out"]
+    | .create u p _ => [s!"the provider says:", s!"{u.val}, by " ++ (match p with | .gitHub => "GitHub" | .google => "Google")]
+    | .refresh now t => [s!"it is {now.millis}: more", s!"time, until {t.millis}"] | .invalidate => ["signs out"]
     | .expire now => [s!"it is {now.millis}:", "is it over?"]
   event
-    | .created u _ t _ => s!"created: {u.val}, to {t.millis}" | .refreshed t => s!"refreshed: to {t.millis}"
+    | .created u _ t => s!"created: {u.val}, to {t.millis}" | .refreshed t => s!"refreshed: to {t.millis}"
     | .invalidated => "invalidated" | .expired => "expired"
   refusal
     | .alreadyActive => "it is active" | .noActiveSession => "there is none" | .expired => "it is over"
@@ -218,20 +218,20 @@ def catalogWords : Words CatalogCommand Catalog CatalogEvent CatalogRefusal wher
   event
     | .selected u => s!"selected: {u}" | .refreshed _ => "refreshed"
   refusal
-    | .alreadyActive => "another is in use" | .noneSelected => "none is chosen"
+    | .noneSelected => "none is chosen"
   page all := match all with
     | [(_, .active u d)] => u :: d.map (·.name) | _ => ["no catalogue"]
 
 def queryWords : Words QueryCommand QuerySession QueryEvent QueryRefusal where
   command
     | .start x => ["asks", (x.sql.take 21).toString] | .begin i => [s!"takes up {i}"] | .complete i r _ => [s!"{i} is answered:", s!"{r} rows"]
-    | .fail i e => [s!"{i} failed:", e] | .cancel i _ => [s!"cancels {i}"] | .reset => ["clears away"]
+    | .fail i e => [s!"{i} failed:", e] | .cancel i _ => [s!"cancels {i}"]
   event
     | .started x => s!"started: {x.id}" | .began i => s!"began: {i}" | .completed i _ _ => s!"completed: {i}" | .failed i _ => s!"failed: {i}"
-    | .cancelled i _ => s!"cancelled: {i}" | .reset => "reset"
+    | .cancelled i _ => s!"cancelled: {i}"
   refusal
     | .alreadyInProgress => "one is under way" | .noneInProgress => "there is none" | .otherQuery => "it is another"
-    | .ended => "clear away first" | .notNow => "not now"
+    | .ended => "it has ended" | .notNow => "not now"
   page all := match all with
     | [(_, s)] => match s.status with
       | .idle => ["no query"] | .pending x => [s!"{x.id} waits"] | .executing x => [s!"{x.id} runs"] | .completed i r _ => [s!"{i}: {r} rows"]

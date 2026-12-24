@@ -12,6 +12,23 @@ theorem QuerySession.one_at_a_time (session : QuerySession) (question new : Ques
   obtain ⟨status, n⟩ := session
   rcases h with h | h <;> simp only at h <;> subst h <;> rfl
 
+/-- **A query that has ended never stands in the way of the next.** -/
+theorem QuerySession.next_can_start (session : QuerySession) (question : Question)
+    (h : ∀ q, session.status ≠ .pending q ∧ session.status ≠ .executing q) :
+    QuerySession.decide (.start question) session = .ok [.started question] ∧
+    (session.evolve (.started question)).status = .pending question := by
+  obtain ⟨status, n⟩ := session
+  cases status with
+  | pending q => exact absurd rfl (h q).1
+  | executing q => exact absurd rfl (h q).2
+  | _ => exact ⟨rfl, rfl⟩
+
+/-- **A catalogue can always be exchanged,** and nothing of the old one is left. -/
+theorem Catalog.exchanged (uri new : String) (datasets : List DatasetInfo) (h : new ≠ uri) :
+    Catalog.decide (.select new) (.active uri datasets) = .ok [.selected new] ∧
+    (Catalog.active uri datasets).evolve (.selected new) = .active new [] := by
+  simp [Catalog.decide, Catalog.evolve, h]
+
 /-- **An answer to another query changes nothing.** So one that comes too late, for a
 query that was cancelled, is not shown as the answer to the next. -/
 theorem QuerySession.other_answer_nothing (question : Question) (n rows millis : Nat) (id : String) (h : question.id ≠ id) :

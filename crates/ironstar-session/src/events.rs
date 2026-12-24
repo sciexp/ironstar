@@ -30,7 +30,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::values::{OAuthProvider, SessionId, SessionMetadata, UserId};
+use crate::values::{OAuthProvider, SessionId, UserId};
 use ironstar_core::{DeciderType, EventType, Identifier, IsFinal};
 
 /// Events emitted by the Session aggregate.
@@ -58,8 +58,6 @@ pub enum SessionEvent {
         created_at: DateTime<Utc>,
         /// When the session expires.
         expires_at: DateTime<Utc>,
-        /// Audit trail metadata (IP, user agent).
-        metadata: SessionMetadata,
     },
 
     /// The session was refreshed (TTL extended).
@@ -188,7 +186,6 @@ mod tests {
             provider: OAuthProvider::GitHub,
             created_at: sample_time(),
             expires_at: sample_expires(),
-            metadata: SessionMetadata::empty(),
         };
 
         let json = serde_json::to_value(&event).unwrap();
@@ -236,7 +233,6 @@ mod tests {
                     provider: OAuthProvider::GitHub,
                     created_at: sample_time(),
                     expires_at: sample_expires(),
-                    metadata: SessionMetadata::empty(),
                 },
                 "Created",
             ),
@@ -282,7 +278,6 @@ mod tests {
                 provider: OAuthProvider::GitHub,
                 created_at: sample_time(),
                 expires_at: sample_expires(),
-                metadata: SessionMetadata::empty(),
             },
             SessionEvent::Refreshed {
                 session_id: sample_session_id(),

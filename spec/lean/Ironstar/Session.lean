@@ -17,23 +17,19 @@ structure UserId where
   val : String
   deriving DecidableEq, Repr
 
-/-- Where a session was begun from. -/
-structure SessionMetadata where
-  ipAddress : Option String
-  userAgent : Option String
-  deriving DecidableEq, Repr
-
 inductive SessionCommand where
-  | create (user : UserId) (provider : Provider) (expires : Time) (metadata : SessionMetadata)
-  | refresh (expires : Time)
+  | create (user : UserId) (provider : Provider) (expires : Time)
+  /-- More time, asked for at a time. -/
+  | refresh (now expires : Time)
   /-- Signing out. -/
   | invalidate
   /-- Says that the time is over. -/
   | expire (now : Time)
   deriving DecidableEq, Repr
 
+/-- The log is never erased. So nothing is said in it of a person's address or browser. -/
 inductive SessionEvent where
-  | created (user : UserId) (provider : Provider) (expires : Time) (metadata : SessionMetadata)
+  | created (user : UserId) (provider : Provider) (expires : Time)
   | refreshed (expires : Time)
   | invalidated
   | expired
@@ -62,16 +58,16 @@ instance : IsFinal SessionEvent where
 
 /-- An event that does not fit changes nothing. -/
 def Session.evolve : Session → SessionEvent → Session
-  | .none, .created user _ expires _ => .active user expires
+  | .none, .created user _ expires => .active user expires
   | .active user _, .refreshed expires => .active user expires
   | .active _ _, .invalidated => .invalidated
   | .active _ _, .expired => .expired
   | session, _ => session
 
 def Session.decide : SessionCommand → Session → Except SessionRefusal (List SessionEvent)
-  | .create user provider expires metadata, .none => .ok [.created user provider expires metadata]
+  | .create user provider expires, .none => .ok [.created user provider expires]
   | .create .., .active _ _ => .error .alreadyActive
-  | .refresh expires, .active _ _ => .ok [.refreshed expires]
+  | .refresh now new, .active _ expires => if now.millis < expires.millis then .ok [.refreshed new] else .error .expired
   | .invalidate, .active _ _ => .ok [.invalidated]
   | .expire now, .active _ expires => if expires.millis ≤ now.millis then .ok [.expired] else .error .stillValid
   | _, .none => .error .noActiveSession
@@ -82,7 +78,7 @@ def Session.decide : SessionCommand → Session → Except SessionRefusal (List 
 told it. A person can only sign out. -/
 def SessionCommand.giver : SessionCommand → Actor
   | .invalidate => .person
-  | .create .. | .refresh _ | .expire _ => .program
+  | .create .. | .refresh .. | .expire _ => .program
 
 def sessions : Area SessionCommand Session SessionEvent SessionRefusal where
   kind := "session"

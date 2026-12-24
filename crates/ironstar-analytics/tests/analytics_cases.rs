@@ -195,7 +195,6 @@ fn query_command(w: &[&str]) -> QuerySessionCommand {
             reason: reason.first().map(|r| (*r).to_owned()),
             cancelled_at: at(),
         },
-        ["reset"] => C::ResetSession { reset_at: at() },
         _ => panic!("{w:?}"),
     }
 }
@@ -230,7 +229,6 @@ fn query_event(w: &[&str]) -> QuerySessionEvent {
             reason: reason.first().map(|r| (*r).to_owned()),
             cancelled_at: at(),
         },
-        ["reset"] => E::SessionReset { reset_at: at() },
         _ => panic!("{w:?}"),
     }
 }

@@ -43,7 +43,7 @@ fn decide(
     state: &QuerySessionState,
 ) -> Result<Vec<QuerySessionEvent>, QuerySessionError> {
     let result = match command {
-        // StartQuery: Idle -> Pending
+        // StartQuery: Idle or ended -> Pending
         QuerySessionCommand::StartQuery {
             query_id,
             sql,
@@ -51,7 +51,9 @@ fn decide(
             chart_config,
             started_at,
         } => {
-            if state.is_idle() {
+            if state.is_in_progress() {
+                Err(QuerySessionError::query_already_in_progress())
+            } else {
                 Ok(vec![QuerySessionEvent::QueryStarted {
                     query_id: *query_id,
                     sql: sql.clone(),
@@ -59,11 +61,6 @@ fn decide(
                     chart_config: chart_config.clone(),
                     started_at: *started_at,
                 }])
-            } else if state.is_in_progress() {
-                Err(QuerySessionError::query_already_in_progress())
-            } else {
-                // Terminal state - need reset first
-                Err(QuerySessionError::terminal_state(state.status.state_name()))
             }
         }
 
@@ -174,24 +171,6 @@ fn decide(
             QuerySessionStatus::Idle => Err(QuerySessionError::no_query_in_progress()),
             _ => Err(QuerySessionError::terminal_state(state.status.state_name())),
         },
-
-        // ResetSession: Terminal -> Idle (idempotent from Idle)
-        QuerySessionCommand::ResetSession { reset_at } => {
-            if state.is_idle() {
-                // Idempotent: already idle
-                Ok(vec![])
-            } else if state.is_terminal() {
-                Ok(vec![QuerySessionEvent::SessionReset {
-                    reset_at: *reset_at,
-                }])
-            } else {
-                // Cannot reset while query in progress
-                Err(QuerySessionError::invalid_transition(
-                    "reset session",
-                    state.status.state_name(),
-                ))
-            }
-        }
     };
     if let Ok(ref events) = result {
         tracing::debug!(event_count = events.len(), "decision complete");
@@ -293,11 +272,6 @@ fn evolve(state: &QuerySessionState, event: &QuerySessionEvent) -> QuerySessionS
             },
             query_count: state.query_count,
         },
-
-        QuerySessionEvent::SessionReset { .. } => QuerySessionState {
-            status: QuerySessionStatus::Idle,
-            query_count: state.query_count,
-        },
     }
 }
 
@@ -374,8 +348,9 @@ mod tests {
     }
 
     #[test]
-    fn start_query_from_completed_fails() {
+    fn start_query_from_completed_succeeds() {
         let query_id = sample_query_id();
+        let next = QueryId::new();
         let ts = sample_time();
 
         DeciderTestSpecification::default()
@@ -400,13 +375,19 @@ mod tests {
                 },
             ])
             .when(QuerySessionCommand::StartQuery {
-                query_id: QueryId::new(),
+                query_id: next,
                 sql: sample_sql(),
                 dataset_ref: None,
                 chart_config: None,
                 started_at: ts,
             })
-            .then_error(QuerySessionError::terminal_state("completed"));
+            .then(vec![QuerySessionEvent::QueryStarted {
+                query_id: next,
+                sql: sample_sql(),
+                dataset_ref: None,
+                chart_config: None,
+                started_at: ts,
+            }]);
     }
 
     // --- BeginExecution transitions ---
@@ -758,49 +739,6 @@ mod tests {
             .then_error(QuerySessionError::terminal_state("completed"));
     }
 
-    // --- ResetSession transitions ---
-
-    #[test]
-    fn reset_from_completed_succeeds() {
-        let query_id = sample_query_id();
-        let ts = sample_time();
-
-        DeciderTestSpecification::default()
-            .for_decider(query_session_decider())
-            .given(vec![
-                QuerySessionEvent::QueryStarted {
-                    query_id,
-                    sql: sample_sql(),
-                    dataset_ref: None,
-                    chart_config: None,
-                    started_at: ts,
-                },
-                QuerySessionEvent::ExecutionBegan {
-                    query_id,
-                    began_at: ts,
-                },
-                QuerySessionEvent::QueryCompleted {
-                    query_id,
-                    row_count: 10,
-                    duration_ms: 100,
-                    completed_at: ts,
-                },
-            ])
-            .when(QuerySessionCommand::ResetSession { reset_at: ts })
-            .then(vec![QuerySessionEvent::SessionReset { reset_at: ts }]);
-    }
-
-    #[test]
-    fn reset_from_idle_is_idempotent() {
-        let ts = sample_time();
-
-        DeciderTestSpecification::default()
-            .for_decider(query_session_decider())
-            .given(vec![])
-            .when(QuerySessionCommand::ResetSession { reset_at: ts })
-            .then(vec![]); // Idempotent: no events
-    }
-
     // --- Full lifecycle ---
 
     #[test]
@@ -848,113 +786,6 @@ mod tests {
         state = evolve(&state, &events[0]);
         assert!(state.is_terminal());
         assert_eq!(state.query_count, 1);
-
-        let events = decide(&QuerySessionCommand::ResetSession { reset_at: ts }, &state).unwrap();
-        state = evolve(&state, &events[0]);
-        assert!(state.is_idle());
-        assert_eq!(state.query_count, 1);
-    }
-
-    #[test]
-    fn reset_from_failed_succeeds() {
-        let query_id = sample_query_id();
-        let ts = sample_time();
-
-        DeciderTestSpecification::default()
-            .for_decider(query_session_decider())
-            .given(vec![
-                QuerySessionEvent::QueryStarted {
-                    query_id,
-                    sql: sample_sql(),
-                    dataset_ref: None,
-                    chart_config: None,
-                    started_at: ts,
-                },
-                QuerySessionEvent::ExecutionBegan {
-                    query_id,
-                    began_at: ts,
-                },
-                QuerySessionEvent::QueryFailed {
-                    query_id,
-                    error: "Some error".to_string(),
-                    failed_at: ts,
-                },
-            ])
-            .when(QuerySessionCommand::ResetSession { reset_at: ts })
-            .then(vec![QuerySessionEvent::SessionReset { reset_at: ts }]);
-    }
-
-    #[test]
-    fn reset_from_cancelled_succeeds() {
-        let query_id = sample_query_id();
-        let ts = sample_time();
-
-        DeciderTestSpecification::default()
-            .for_decider(query_session_decider())
-            .given(vec![
-                QuerySessionEvent::QueryStarted {
-                    query_id,
-                    sql: sample_sql(),
-                    dataset_ref: None,
-                    chart_config: None,
-                    started_at: ts,
-                },
-                QuerySessionEvent::QueryCancelled {
-                    query_id,
-                    reason: None,
-                    cancelled_at: ts,
-                },
-            ])
-            .when(QuerySessionCommand::ResetSession { reset_at: ts })
-            .then(vec![QuerySessionEvent::SessionReset { reset_at: ts }]);
-    }
-
-    #[test]
-    fn reset_from_pending_fails() {
-        let query_id = sample_query_id();
-        let ts = sample_time();
-
-        DeciderTestSpecification::default()
-            .for_decider(query_session_decider())
-            .given(vec![QuerySessionEvent::QueryStarted {
-                query_id,
-                sql: sample_sql(),
-                dataset_ref: None,
-                chart_config: None,
-                started_at: ts,
-            }])
-            .when(QuerySessionCommand::ResetSession { reset_at: ts })
-            .then_error(QuerySessionError::invalid_transition(
-                "reset session",
-                "pending",
-            ));
-    }
-
-    #[test]
-    fn reset_from_executing_fails() {
-        let query_id = sample_query_id();
-        let ts = sample_time();
-
-        DeciderTestSpecification::default()
-            .for_decider(query_session_decider())
-            .given(vec![
-                QuerySessionEvent::QueryStarted {
-                    query_id,
-                    sql: sample_sql(),
-                    dataset_ref: None,
-                    chart_config: None,
-                    started_at: ts,
-                },
-                QuerySessionEvent::ExecutionBegan {
-                    query_id,
-                    began_at: ts,
-                },
-            ])
-            .when(QuerySessionCommand::ResetSession { reset_at: ts })
-            .then_error(QuerySessionError::invalid_transition(
-                "reset session",
-                "executing",
-            ));
     }
 
     // --- State evolution: query_count semantics ---
@@ -1061,28 +892,6 @@ mod tests {
             },
         );
         assert_eq!(state.query_count, 3);
-    }
-
-    #[test]
-    fn query_count_preserved_on_reset() {
-        let query_id = sample_query_id();
-        let ts = sample_time();
-
-        // Start from completed state with count
-        let state = QuerySessionState {
-            status: QuerySessionStatus::Completed {
-                query_id,
-                row_count: 10,
-                duration_ms: 100,
-                completed_at: ts,
-            },
-            query_count: 7,
-        };
-
-        // Apply SessionReset - count preserved
-        let state = evolve(&state, &QuerySessionEvent::SessionReset { reset_at: ts });
-        assert_eq!(state.query_count, 7);
-        assert!(state.is_idle());
     }
 
     // --- Full lifecycle ---

@@ -13,12 +13,12 @@
 <text x="214" y="187" text-anchor="middle" fill="#e6edf3">ada, by GitHub</text>
 <text x="214" y="205" text-anchor="middle" fill="#e6edf3">(s1)</text>
 <rect x="298" y="148" width="144" height="68" rx="5" fill="#1c2430" stroke="#6ea3f7"/>
-<text x="370" y="169" text-anchor="middle" fill="#e6edf3">gives more time,</text>
-<text x="370" y="187" text-anchor="middle" fill="#e6edf3">until 40</text>
+<text x="370" y="169" text-anchor="middle" fill="#e6edf3">it is 29: more</text>
+<text x="370" y="187" text-anchor="middle" fill="#e6edf3">time, until 40</text>
 <text x="370" y="205" text-anchor="middle" fill="#e6edf3">(s1)</text>
 <rect x="610" y="148" width="144" height="68" rx="5" fill="#1c2430" stroke="#6ea3f7"/>
-<text x="682" y="169" text-anchor="middle" fill="#e6edf3">gives more time,</text>
-<text x="682" y="187" text-anchor="middle" fill="#e6edf3">until 50</text>
+<text x="682" y="169" text-anchor="middle" fill="#e6edf3">it is 33: more</text>
+<text x="682" y="187" text-anchor="middle" fill="#e6edf3">time, until 50</text>
 <text x="682" y="205" text-anchor="middle" fill="#e6edf3">(s1)</text>
 <line x1="0" y1="224" x2="776" y2="224" stroke="#30363d"/>
 <text x="16" y="270" fill="#8b949e">written in the log</text>

@@ -147,17 +147,16 @@ end TodoCases
 
 namespace SessionCases
 def ada : UserId := ⟨"ada"⟩
-def from_ : SessionMetadata := ⟨some "192.0.2.1", none⟩
 def refusal : SessionRefusal → String
   | .alreadyActive => "already active" | .noActiveSession => "no active session" | .expired => "expired"
   | .invalidated => "invalidated" | .stillValid => "still valid"
 def provider : Provider → String
   | .gitHub => "github" | .google => "google"
 def command : SessionCommand → List String
-  | .create u p t _ => ["create", u.val, provider p, toString t.millis] | .refresh t => ["refresh", toString t.millis]
+  | .create u p t => ["create", u.val, provider p, toString t.millis] | .refresh now t => ["refresh", toString now.millis, toString t.millis]
   | .invalidate => ["invalidate"] | .expire now => ["expire", toString now.millis]
 def event : SessionEvent → List String
-  | .created u p t _ => ["created", u.val, provider p, toString t.millis] | .refreshed t => ["refreshed", toString t.millis]
+  | .created u p t => ["created", u.val, provider p, toString t.millis] | .refreshed t => ["refreshed", toString t.millis]
   | .invalidated => ["invalidated"] | .expired => ["expired"]
 def state : Session → List String
   | .none => ["none"] | .active u t => ["active", u.val, toString t.millis] | .expired => ["expired"] | .invalidated => ["invalidated"]
@@ -177,9 +176,9 @@ def evolved (events : List SessionEvent) : String :=
 /-- Without `expire`, which the Rust does not have yet. -/
 def print : IO Unit := do
   for n in [1, 2, 3, 4] do
-    for s in lists [.create ada .gitHub ⟨30⟩ from_, .refresh ⟨60⟩, .refresh ⟨5⟩, .invalidate] n do IO.println (decided s)
+    for s in lists [.create ada .gitHub ⟨30⟩, .refresh ⟨29⟩ ⟨60⟩, .refresh ⟨30⟩ ⟨90⟩, .refresh ⟨3⟩ ⟨5⟩, .invalidate] n do IO.println (decided s)
   for n in [1, 2, 3, 4] do
-    for s in lists [.created ada .gitHub ⟨30⟩ from_, .created ada .gitHub ⟨40⟩ from_, .refreshed ⟨60⟩, .invalidated, .expired] n do IO.println (evolved s)
+    for s in lists [.created ada .gitHub ⟨30⟩, .created ada .gitHub ⟨40⟩, .refreshed ⟨60⟩, .invalidated, .expired] n do IO.println (evolved s)
 end SessionCases
 
 namespace WorkspaceCases
@@ -333,7 +332,7 @@ def catalog : Said CatalogCommand Catalog CatalogEvent CatalogRefusal where
   event
     | .selected u => ["selected", u] | .refreshed d => "refreshed" :: info d
   refusal
-    | .alreadyActive => "CatalogAlreadyActive" | .noneSelected => "NoCatalogSelected"
+    | .noneSelected => "NoCatalogSelected"
   state
     | .none => [] | .active u d => [u :: info d]
 where info (d : List DatasetInfo) : List String := d.flatMap fun i => [i.name, toString i.tables, i.schemaVersion]
@@ -343,10 +342,10 @@ def question (q : Question) : List String := [q.id, q.sql] ++ q.dataset.toList
 def query : Said QueryCommand QuerySession QueryEvent QueryRefusal where
   command
     | .start q => "start" :: question q | .begin i => ["begin", i] | .complete i r m => ["complete", i, toString r, toString m]
-    | .fail i e => ["fail", i, e] | .cancel i r => ["cancel", i] ++ r.toList | .reset => ["reset"]
+    | .fail i e => ["fail", i, e] | .cancel i r => ["cancel", i] ++ r.toList
   event
     | .started q => "started" :: question q | .began i => ["began", i] | .completed i r m => ["completed", i, toString r, toString m]
-    | .failed i e => ["failed", i, e] | .cancelled i r => ["cancelled", i] ++ r.toList | .reset => ["reset"]
+    | .failed i e => ["failed", i, e] | .cancelled i r => ["cancelled", i] ++ r.toList
   refusal
     | .alreadyInProgress => "QueryAlreadyInProgress" | .noneInProgress => "NoQueryInProgress" | .otherQuery => "QueryIdMismatch"
     | .ended => "TerminalState" | .notNow => "InvalidTransition"
@@ -361,18 +360,18 @@ def print : IO Unit := do
     (.selected "ducklake:a") [.selected "ducklake:b", .refreshed [pelts], .refreshed []]
   let (q1, q2) : Question × Question := (⟨"q1", "select 1", some "hf://a"⟩, ⟨"q2", "select 2", none⟩)
   printArea querySessions query 2 (.start q1)
-    [.start q2, .begin "q1", .begin "q2", .complete "q1" 21 8, .complete "q2" 3 4, .fail "q1" "no such column", .cancel "q1" none, .cancel "q1" (some "too slow"), .reset]
+    [.start q2, .begin "q1", .begin "q2", .complete "q1" 21 8, .complete "q2" 3 4, .fail "q1" "no such column", .cancel "q1" none, .cancel "q1" (some "too slow")]
     (.started q1)
     [.started q2, .began "q1", .began "q2", .completed "q1" 21 8, .completed "q2" 3 4, .failed "q1" "no such column", .cancelled "q1" none,
-     .cancelled "q2" (some "too slow"), .reset]
-  for s in lists [.begin "q1", .complete "q1" 21 8, .cancel "q1" none, .reset, .start q2] 4 do IO.println (decided querySessions query (.start q1 :: s))
-  for s in lists [.began "q1", .completed "q1" 21 8, .reset, .started q2] 4 do IO.println (evolved querySessions query (.started q1 :: s))
+     .cancelled "q2" (some "too slow")]
+  for s in lists [.begin "q1", .complete "q1" 21 8, .cancel "q1" none, .start q2, .begin "q2"] 4 do IO.println (decided querySessions query (.start q1 :: s))
+  for s in lists [.began "q1", .completed "q1" 21 8, .started q2, .cancelled "q2" none] 4 do IO.println (evolved querySessions query (.started q1 :: s))
 
 /-- What a page that follows the queries shows of those that have ended. -/
 def history : IO Unit := do
   let (q1, q2) : Question × Question := (⟨"q1", "select 1", some "hf://a"⟩, ⟨"q2", "select 2", none⟩)
-  for tail in lists [.began "q2", .completed "q2" 3 4, .failed "q2" "no", .cancelled "q2" none, .reset, .cancelled "q1" none, .completed "q1" 21 8] 2 do
-    for middle in [[], [.began "q1", .completed "q1" 21 8, .reset], [.cancelled "q1" none, .reset]] do
+  for tail in lists [.began "q2", .completed "q2" 3 4, .failed "q2" "no", .cancelled "q2" none, .cancelled "q1" none, .completed "q1" 21 8] 2 do
+    for middle in [[], [.began "q1", .completed "q1" 21 8], [.cancelled "q1" none]] do
       let events : List QueryEvent := .started q1 :: middle ++ .started q2 :: tail
       let ended := (queryHistory.replay events).2
       IO.println (Json.mkObj [("kind", "history"), ("events", toJson (events.map query.event)),

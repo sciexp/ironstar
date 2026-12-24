@@ -76,12 +76,6 @@ pub enum QuerySessionCommand {
         /// Timestamp when the query was cancelled (injected by application layer).
         cancelled_at: DateTime<Utc>,
     },
-
-    /// Reset the session to idle state (only from terminal states).
-    ResetSession {
-        /// Timestamp when the session was reset (injected by application layer).
-        reset_at: DateTime<Utc>,
-    },
 }
 
 impl QuerySessionCommand {
@@ -94,7 +88,6 @@ impl QuerySessionCommand {
             Self::CompleteQuery { .. } => "CompleteQuery",
             Self::FailQuery { .. } => "FailQuery",
             Self::CancelQuery { .. } => "CancelQuery",
-            Self::ResetSession { .. } => "ResetSession",
         }
     }
 
@@ -107,7 +100,6 @@ impl QuerySessionCommand {
             | Self::CompleteQuery { query_id, .. }
             | Self::FailQuery { query_id, .. }
             | Self::CancelQuery { query_id, .. } => Some(*query_id),
-            Self::ResetSession { .. } => None,
         }
     }
 }

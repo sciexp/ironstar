@@ -1,12 +1,12 @@
 //! The Rust gives the same answer as the Lean on every case in `session-cases.jsonl`,
 //! which `spec/lean/check.sh` compares with what the Lean prints.
 
-#![allow(clippy::panic, clippy::unwrap_used)]
+#![allow(clippy::indexing_slicing, clippy::panic, clippy::unwrap_used)]
 
 use chrono::{DateTime, Utc};
 use ironstar_session::{
-    OAuthProvider, SessionCommand, SessionErrorKind, SessionEvent, SessionId, SessionMetadata,
-    SessionState, UserId, session_decider,
+    OAuthProvider, SessionCommand, SessionErrorKind, SessionEvent, SessionId, SessionState, UserId,
+    session_decider,
 };
 use serde::Deserialize;
 
@@ -34,7 +34,6 @@ enum Case {
 struct Names {
     session: SessionId,
     ada: UserId,
-    metadata: SessionMetadata,
 }
 
 fn time(t: &str) -> DateTime<Utc> {
@@ -42,7 +41,7 @@ fn time(t: &str) -> DateTime<Utc> {
 }
 
 impl Names {
-    fn event(&self, words: &[String]) -> SessionEvent {
+    fn event(&self, at: &str, words: &[String]) -> SessionEvent {
         let session_id = self.session;
         let words: Vec<&str> = words.iter().map(String::as_str).collect();
         match words[..] {
@@ -52,11 +51,10 @@ impl Names {
                 provider: OAuthProvider::GitHub,
                 created_at: time("0"),
                 expires_at: time(t),
-                metadata: self.metadata.clone(),
             },
             ["refreshed", t] => SessionEvent::Refreshed {
                 session_id,
-                refreshed_at: time("0"),
+                refreshed_at: time(at),
                 new_expires_at: time(t),
             },
             ["invalidated"] => SessionEvent::Invalidated {
@@ -81,11 +79,10 @@ impl Names {
                 provider: OAuthProvider::GitHub,
                 created_at: time("0"),
                 expires_at: time(t),
-                metadata: self.metadata.clone(),
             },
-            ["refresh", t] => SessionCommand::Refresh {
+            ["refresh", now, t] => SessionCommand::Refresh {
                 session_id,
-                refreshed_at: time("0"),
+                refreshed_at: time(now),
                 new_expires_at: time(t),
             },
             ["invalidate"] => SessionCommand::Invalidate {
@@ -122,7 +119,6 @@ fn answers_as_the_lean() {
     let names = Names {
         session: SessionId::new(),
         ada: UserId::new(),
-        metadata: SessionMetadata::new(Some("192.0.2.1".to_owned()), None),
     };
     let decider = session_decider();
     let mut different = Vec::new();
@@ -142,7 +138,16 @@ fn answers_as_the_lean() {
                             now = events
                                 .iter()
                                 .fold(now.clone(), |s, e| (decider.evolve)(&s, e));
-                            events == expected.iter().map(|e| names.event(e)).collect::<Vec<_>>()
+                            events
+                                == expected
+                                    .iter()
+                                    .map(|e| {
+                                        names.event(
+                                            if command.len() == 3 { &command[1] } else { "0" },
+                                            e,
+                                        )
+                                    })
+                                    .collect::<Vec<_>>()
                         }
                         (Err(why), Answer::Refused(expected)) => {
                             expected
@@ -160,7 +165,7 @@ fn answers_as_the_lean() {
             }
             Case::Evolved { events, state } => {
                 let end = events.iter().fold((decider.initial_state)(), |s, e| {
-                    (decider.evolve)(&s, &names.event(e))
+                    (decider.evolve)(&s, &names.event("0", e))
                 });
                 names.say_state(&end) == state
             }

@@ -58,9 +58,6 @@ pub enum QuerySessionEvent {
         reason: Option<String>,
         cancelled_at: DateTime<Utc>,
     },
-
-    /// Session was reset to idle state.
-    SessionReset { reset_at: DateTime<Utc> },
 }
 
 impl QuerySessionEvent {
@@ -73,7 +70,6 @@ impl QuerySessionEvent {
             Self::QueryCompleted { .. } => "QueryCompleted",
             Self::QueryFailed { .. } => "QueryFailed",
             Self::QueryCancelled { .. } => "QueryCancelled",
-            Self::SessionReset { .. } => "SessionReset",
         }
     }
 
@@ -86,7 +82,6 @@ impl QuerySessionEvent {
             | Self::QueryCompleted { query_id, .. }
             | Self::QueryFailed { query_id, .. }
             | Self::QueryCancelled { query_id, .. } => Some(*query_id),
-            Self::SessionReset { .. } => None,
         }
     }
 }
@@ -106,7 +101,6 @@ impl EventType for QuerySessionEvent {
             Self::QueryCompleted { .. } => "QueryCompleted",
             Self::QueryFailed { .. } => "QueryFailed",
             Self::QueryCancelled { .. } => "QueryCancelled",
-            Self::SessionReset { .. } => "SessionReset",
         }
         .to_string()
     }
@@ -120,6 +114,6 @@ impl DeciderType for QuerySessionEvent {
 
 impl IsFinal for QuerySessionEvent {
     fn is_final(&self) -> bool {
-        false // Session can always be reset, never truly terminal
+        false // The next query can always follow
     }
 }

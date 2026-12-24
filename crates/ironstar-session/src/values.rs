@@ -8,7 +8,6 @@
 //! - `SessionId`: UUID wrapper for session identity
 //! - `UserId`: UUID wrapper for user identity (Shared Kernel type)
 //! - `OAuthProvider`: Authentication provider enumeration
-//! - `SessionMetadata`: Audit trail data captured at session creation
 
 pub use ironstar_shared_kernel::{OAuthProvider, UserId};
 use serde::{Deserialize, Serialize};
@@ -64,38 +63,6 @@ impl std::fmt::Display for SessionId {
     }
 }
 
-/// Metadata captured at session creation for security audit trail.
-///
-/// All fields are optional as they depend on boundary layer context.
-/// Populated from HTTP request headers at the boundary.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
-pub struct SessionMetadata {
-    /// Client IP address (X-Forwarded-For or direct).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub ip_address: Option<String>,
-    /// User-Agent header value.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub user_agent: Option<String>,
-}
-
-impl SessionMetadata {
-    /// Create empty metadata.
-    #[must_use]
-    pub fn empty() -> Self {
-        Self::default()
-    }
-
-    /// Create metadata with all fields.
-    #[must_use]
-    pub fn new(ip_address: Option<String>, user_agent: Option<String>) -> Self {
-        Self {
-            ip_address,
-            user_agent,
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -122,35 +89,6 @@ mod tests {
             let id = SessionId::from_uuid(Uuid::nil());
             let json = serde_json::to_string(&id).unwrap();
             assert_eq!(json, "\"00000000-0000-0000-0000-000000000000\"");
-        }
-    }
-
-    mod session_metadata {
-        use super::*;
-
-        #[test]
-        fn empty_creates_default() {
-            let meta = SessionMetadata::empty();
-            assert_eq!(meta.ip_address, None);
-            assert_eq!(meta.user_agent, None);
-        }
-
-        #[test]
-        fn new_with_fields() {
-            let meta = SessionMetadata::new(
-                Some("192.168.1.1".to_string()),
-                Some("Mozilla/5.0".to_string()),
-            );
-            assert_eq!(meta.ip_address, Some("192.168.1.1".to_string()));
-            assert_eq!(meta.user_agent, Some("Mozilla/5.0".to_string()));
-        }
-
-        #[test]
-        fn serializes_without_none_fields() {
-            let meta = SessionMetadata::new(Some("192.168.1.1".to_string()), None);
-            let json = serde_json::to_value(&meta).unwrap();
-            assert!(json.get("ip_address").is_some());
-            assert!(json.get("user_agent").is_none());
         }
     }
 }

@@ -207,12 +207,6 @@ fn evolve(state: &QuerySessionViewState, event: &QuerySessionEvent) -> QuerySess
                 ..*state
             }
         }
-
-        QuerySessionEvent::SessionReset { .. } => QuerySessionViewState {
-            status: QuerySessionStatus::Idle,
-            query_history: state.query_history.clone(),
-            ..*state
-        },
     }
 }
 
@@ -420,40 +414,6 @@ mod tests {
     }
 
     #[test]
-    fn session_reset_preserves_history() {
-        let view = query_session_view();
-        let qid = sample_query_id();
-        let events = vec![
-            QuerySessionEvent::QueryStarted {
-                query_id: qid,
-                sql: sample_sql(),
-                dataset_ref: None,
-                chart_config: None,
-                started_at: Utc::now(),
-            },
-            QuerySessionEvent::ExecutionBegan {
-                query_id: qid,
-                began_at: Utc::now(),
-            },
-            QuerySessionEvent::QueryCompleted {
-                query_id: qid,
-                row_count: 10,
-                duration_ms: 50,
-                completed_at: Utc::now(),
-            },
-            QuerySessionEvent::SessionReset {
-                reset_at: Utc::now(),
-            },
-        ];
-
-        let state = view.compute_new_state(None, &as_refs(&events));
-
-        assert!(state.is_idle());
-        assert_eq!(state.query_history.len(), 1);
-        assert_eq!(state.completed_count, 1);
-    }
-
-    #[test]
     fn multiple_query_lifecycle_accumulates_history() {
         let view = query_session_view();
         let qid1 = sample_query_id();
@@ -475,9 +435,6 @@ mod tests {
                 row_count: 10,
                 duration_ms: 50,
                 completed_at: Utc::now(),
-            },
-            QuerySessionEvent::SessionReset {
-                reset_at: Utc::now(),
             },
             QuerySessionEvent::QueryStarted {
                 query_id: qid2,

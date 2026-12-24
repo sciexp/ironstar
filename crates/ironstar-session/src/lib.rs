@@ -36,7 +36,6 @@
 //! - SessionId/UserId generation (UUID creation)
 //! - Timestamp injection (clock reads)
 //! - TTL enforcement (expiration checks)
-//! - SessionMetadata extraction (HTTP request context)
 //!
 //! # Shared Kernel
 //!
@@ -57,4 +56,4 @@ pub use decider::{SessionDecider, session_decider};
 pub use errors::{SessionError, SessionErrorKind};
 pub use events::SessionEvent;
 pub use state::{SessionState, SessionStatus};
-pub use values::{OAuthProvider, SessionId, SessionMetadata, UserId};
+pub use values::{OAuthProvider, SessionId, UserId};

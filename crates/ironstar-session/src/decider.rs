@@ -100,7 +100,6 @@ fn decide(
                 provider,
                 created_at,
                 expires_at,
-                metadata,
             },
             SessionState::NoSession,
         ) => Ok(vec![SessionEvent::Created {
@@ -109,7 +108,6 @@ fn decide(
             provider: *provider,
             created_at: *created_at,
             expires_at: *expires_at,
-            metadata: metadata.clone(),
         }]),
 
         // Create when already active
@@ -136,18 +134,21 @@ fn decide(
             },
             SessionState::Active {
                 session_id: active_sid,
+                expires_at,
                 ..
             },
         ) => {
-            if session_id == active_sid {
+            if session_id != active_sid {
+                Err(SessionError::no_active_session())
+            } else if refreshed_at < expires_at {
                 Ok(vec![SessionEvent::Refreshed {
                     session_id: *session_id,
                     refreshed_at: *refreshed_at,
                     new_expires_at: *new_expires_at,
                 }])
             } else {
-                // Session ID mismatch - treat as no active session
-                Err(SessionError::no_active_session())
+                // Its time is over: sign in again
+                Err(SessionError::session_expired())
             }
         }
 
@@ -271,7 +272,7 @@ mod tests {
     use chrono::{DateTime, Utc};
     use ironstar_core::DeciderTestSpecification;
 
-    use crate::values::{OAuthProvider, SessionId, SessionMetadata, UserId};
+    use crate::values::{OAuthProvider, SessionId, UserId};
 
     fn sample_session_id() -> SessionId {
         SessionId::from_uuid(uuid::Uuid::nil())
@@ -317,7 +318,6 @@ mod tests {
                 provider: OAuthProvider::GitHub,
                 created_at: ts,
                 expires_at: exp,
-                metadata: SessionMetadata::empty(),
             })
             .then(vec![SessionEvent::Created {
                 session_id: sid,
@@ -325,7 +325,6 @@ mod tests {
                 provider: OAuthProvider::GitHub,
                 created_at: ts,
                 expires_at: exp,
-                metadata: SessionMetadata::empty(),
             }]);
     }
 
@@ -344,7 +343,6 @@ mod tests {
                 provider: OAuthProvider::GitHub,
                 created_at: ts,
                 expires_at: exp,
-                metadata: SessionMetadata::empty(),
             }])
             .when(SessionCommand::Create {
                 session_id: SessionId::new(),
@@ -352,7 +350,6 @@ mod tests {
                 provider: OAuthProvider::GitHub,
                 created_at: ts,
                 expires_at: exp,
-                metadata: SessionMetadata::empty(),
             })
             .then_error(SessionError::already_active());
     }
@@ -373,7 +370,6 @@ mod tests {
                     provider: OAuthProvider::GitHub,
                     created_at: ts,
                     expires_at: exp,
-                    metadata: SessionMetadata::empty(),
                 },
                 SessionEvent::Expired {
                     session_id: sid,
@@ -386,7 +382,6 @@ mod tests {
                 provider: OAuthProvider::GitHub,
                 created_at: ts,
                 expires_at: exp,
-                metadata: SessionMetadata::empty(),
             })
             .then_error(SessionError::session_expired());
     }
@@ -409,7 +404,6 @@ mod tests {
                 provider: OAuthProvider::GitHub,
                 created_at: ts,
                 expires_at: exp,
-                metadata: SessionMetadata::empty(),
             }])
             .when(SessionCommand::Refresh {
                 session_id: sid,
@@ -456,7 +450,6 @@ mod tests {
                 provider: OAuthProvider::GitHub,
                 created_at: ts,
                 expires_at: exp,
-                metadata: SessionMetadata::empty(),
             }])
             .when(SessionCommand::Refresh {
                 session_id: SessionId::new(), // Different session ID
@@ -483,7 +476,6 @@ mod tests {
                     provider: OAuthProvider::GitHub,
                     created_at: ts,
                     expires_at: exp,
-                    metadata: SessionMetadata::empty(),
                 },
                 SessionEvent::Expired {
                     session_id: sid,
@@ -515,7 +507,6 @@ mod tests {
                     provider: OAuthProvider::GitHub,
                     created_at: ts,
                     expires_at: exp,
-                    metadata: SessionMetadata::empty(),
                 },
                 SessionEvent::Invalidated {
                     session_id: sid,
@@ -547,7 +538,6 @@ mod tests {
                 provider: OAuthProvider::GitHub,
                 created_at: ts,
                 expires_at: exp,
-                metadata: SessionMetadata::empty(),
             }])
             .when(SessionCommand::Invalidate {
                 session_id: sid,
@@ -589,7 +579,6 @@ mod tests {
                 provider: OAuthProvider::GitHub,
                 created_at: ts,
                 expires_at: exp,
-                metadata: SessionMetadata::empty(),
             }])
             .when(SessionCommand::Invalidate {
                 session_id: SessionId::new(), // Different session ID
@@ -614,7 +603,6 @@ mod tests {
                     provider: OAuthProvider::GitHub,
                     created_at: ts,
                     expires_at: exp,
-                    metadata: SessionMetadata::empty(),
                 },
                 SessionEvent::Expired {
                     session_id: sid,
@@ -644,7 +632,6 @@ mod tests {
                     provider: OAuthProvider::GitHub,
                     created_at: ts,
                     expires_at: exp,
-                    metadata: SessionMetadata::empty(),
                 },
                 SessionEvent::Invalidated {
                     session_id: sid,
@@ -676,7 +663,6 @@ mod tests {
                 provider: OAuthProvider::GitHub,
                 created_at: ts,
                 expires_at: exp,
-                metadata: SessionMetadata::empty(),
             },
             &SessionState::NoSession,
         )

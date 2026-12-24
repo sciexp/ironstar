@@ -33,6 +33,18 @@ theorem Session.same_person (user other : UserId) (expires now : Time) (events :
     | invalidated => have := (ended_stays .invalidated (.inr rfl) es now).2; simp only [evolve] at h; rw [this] at h; cases h
     | expired => have := (ended_stays .expired (.inl rfl) es now).2; simp only [evolve] at h; rw [this] at h; cases h
 
+/-- **More time is given only to whoever is still signed in.** When the time is over, he
+signs in again. -/
+theorem Session.refresh_in_time (session : Session) (now expires : Time) (events : List SessionEvent)
+    (h : Session.decide (.refresh now expires) session = .ok events) : ∃ user, session.userAt now = some user := by
+  cases session with
+  | active user until_ =>
+    simp only [decide] at h
+    split at h
+    · next l => exact ⟨user, by simp [userAt, l]⟩
+    · cases h
+  | _ => cases h
+
 /-- **"The time is over" is written only when it is:** nobody is signed out early by it. -/
 theorem Session.expired_only_then (session : Session) (now : Time)
     (h : Session.decide (.expire now) session = .ok [.expired]) : session.userAt now = Option.none := by

@@ -15,7 +15,7 @@ graph TD
     lib[lib.rs — re-exports] --> commands[commands.rs — SessionCommand enum]
     lib --> events[events.rs — SessionEvent enum]
     lib --> state[state.rs — SessionState, SessionStatus]
-    lib --> values[values.rs — SessionId, SessionMetadata]
+    lib --> values[values.rs — SessionId]
     lib --> decider[decider.rs — session_decider factory]
     lib --> errors[errors.rs — SessionError, SessionErrorKind]
     values -->|re-exports| sk[ironstar-shared-kernel — UserId, OAuthProvider]
@@ -25,7 +25,7 @@ graph TD
     decider --> errors
 ```
 
-`lib.rs` re-exports the primary public types (`SessionCommand`, `SessionEvent`, `SessionState`, `SessionStatus`, `SessionDecider`, `session_decider`, `SessionError`, `SessionErrorKind`, `SessionId`, `UserId`, `OAuthProvider`, `SessionMetadata`) for ergonomic imports.
+`lib.rs` re-exports the primary public types (`SessionCommand`, `SessionEvent`, `SessionState`, `SessionStatus`, `SessionDecider`, `session_decider`, `SessionError`, `SessionErrorKind`, `SessionId`, `UserId`, `OAuthProvider`) for ergonomic imports.
 
 ## Specification
 

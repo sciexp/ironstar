@@ -336,11 +336,17 @@ mod tests {
             .expect("complete should succeed");
         assert_eq!(events.len(), 1);
 
-        // Reset session
-        let reset = QuerySessionCommand::ResetSession { reset_at: now };
-        let events = handle_query_session_command(repo, NO_EVENT_BUS, reset)
+        // The next query follows at once
+        let next = QuerySessionCommand::StartQuery {
+            query_id: QueryId::new(),
+            sql: sample_sql(),
+            dataset_ref: None,
+            chart_config: None,
+            started_at: now,
+        };
+        let events = handle_query_session_command(repo, NO_EVENT_BUS, next)
             .await
-            .expect("reset should succeed");
+            .expect("the next query should start");
         assert_eq!(events.len(), 1);
     }
 }

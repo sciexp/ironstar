@@ -30,9 +30,6 @@ pub enum CatalogErrorKind {
     /// Catalog reference URI exceeds maximum length.
     RefTooLong { max: usize, actual: usize },
 
-    /// Cannot change to a different catalog while one is active.
-    CatalogAlreadyActive,
-
     /// Cannot refresh metadata when no catalog is selected.
     NoCatalogSelected,
 }
@@ -84,11 +81,6 @@ impl CatalogError {
         Self::new(CatalogErrorKind::RefTooLong { max, actual })
     }
 
-    /// Creates a `CatalogAlreadyActive` error.
-    pub fn catalog_already_active() -> Self {
-        Self::new(CatalogErrorKind::CatalogAlreadyActive)
-    }
-
     /// Creates a `NoCatalogSelected` error.
     pub fn no_catalog_selected() -> Self {
         Self::new(CatalogErrorKind::NoCatalogSelected)
@@ -104,9 +96,6 @@ impl fmt::Display for CatalogError {
                     f,
                     "catalog reference cannot exceed {max} characters (got {actual})"
                 )
-            }
-            CatalogErrorKind::CatalogAlreadyActive => {
-                write!(f, "cannot change active catalog; deselect first")
             }
             CatalogErrorKind::NoCatalogSelected => write!(f, "no catalog selected"),
         }
@@ -139,10 +128,6 @@ mod tests {
         assert_eq!(
             CatalogError::empty_ref().to_string(),
             "catalog reference cannot be empty"
-        );
-        assert_eq!(
-            CatalogError::catalog_already_active().to_string(),
-            "cannot change active catalog; deselect first"
         );
         assert_eq!(
             CatalogError::no_catalog_selected().to_string(),

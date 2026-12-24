@@ -60,7 +60,6 @@ def inForce : List (Lean.Name × String) :=
     (``TodoItem, "ironstar_todo::TodoItemView"),
     (``Todo.decide, "ironstar_todo::todo_decider"), (``Todo.evolve, "ironstar_todo::todo_decider"),
     (``todoItems, "ironstar_todo::todo_view"),
-    (``SessionMetadata, "ironstar_session::SessionMetadata"),
     (``SessionEvent, "ironstar_session::SessionEvent"),
     (``Session, "ironstar_session::SessionState"),
     (``Session.evolve, "ironstar_session::session_decider"),

@@ -65,10 +65,9 @@ impl QuerySessionStatus {
     pub(crate) fn fits(&self, event: &QuerySessionEvent) -> bool {
         use QuerySessionEvent as E;
         match (self, event) {
-            (Self::Idle, E::QueryStarted { .. })
-            | (
-                Self::Completed { .. } | Self::Failed { .. } | Self::Cancelled { .. },
-                E::SessionReset { .. },
+            (
+                Self::Idle | Self::Completed { .. } | Self::Failed { .. } | Self::Cancelled { .. },
+                E::QueryStarted { .. },
             ) => true,
             (
                 Self::Pending { query_id, .. },

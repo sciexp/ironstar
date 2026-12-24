@@ -223,7 +223,7 @@ pub use views::{
 // Session re-exports
 pub use session::{
     OAuthProvider, SessionCommand, SessionDecider, SessionError, SessionErrorKind, SessionEvent,
-    SessionId, SessionMetadata, SessionState, SessionStatus, UserId, session_decider,
+    SessionId, SessionState, SessionStatus, UserId, session_decider,
 };
 
 // Workspace re-exports
