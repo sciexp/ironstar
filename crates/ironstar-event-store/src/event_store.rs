@@ -340,8 +340,9 @@ where
             return Ok(Vec::new());
         }
 
-        // Start transaction with IMMEDIATE isolation for write lock
-        let mut tx = self.pool.begin().await?;
+        // Take the write lock first. A transaction that reads and then wants to write is
+        // refused at once, without waiting, when another one holds it.
+        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
 
         let mut results = Vec::with_capacity(events.len());
 
@@ -656,6 +657,38 @@ mod tests {
         let fetched = repo.fetch_events(&command).await.unwrap();
         assert_eq!(fetched.len(), 1);
         assert_eq!(fetched[0].0, event);
+    }
+
+    #[tokio::test]
+    async fn many_saves_at_once_are_all_kept() {
+        let folder = std::env::temp_dir().join(format!("ironstar-store-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let _ = std::fs::remove_file(folder.join("log.db"));
+        let url = format!("sqlite:{}?mode=rwc", folder.join("log.db").display());
+        let pool = SqlitePoolOptions::new().connect(&url).await.unwrap();
+        sqlx::raw_sql(EVENTS_MIGRATION_SQL)
+            .execute(&pool)
+            .await
+            .unwrap();
+        let repo: SqliteEventRepository<TestCommand, TestEvent> = SqliteEventRepository::new(pool);
+
+        let saves = (0..40).map(|n| {
+            let repo = &repo;
+            async move {
+                let event = TestEvent {
+                    id: format!("agg-{n}"),
+                    data: String::new(),
+                };
+                repo.save(&[event]).await.map(|saved| saved.len())
+            }
+        });
+        let refused: Vec<String> = futures::future::join_all(saves)
+            .await
+            .into_iter()
+            .filter_map(|saved| saved.err().map(|e| e.to_string()))
+            .collect();
+        let _ = std::fs::remove_dir_all(&folder);
+        assert_eq!(refused, Vec::<String>::new());
     }
 
     #[tokio::test]
