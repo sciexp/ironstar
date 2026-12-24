@@ -20,6 +20,14 @@
 //! UUID v7 is used instead of v4 because its time-ordered prefix enables
 //! natural chronological sorting of request IDs in log analysis tools.
 
+use std::net::IpAddr;
+
+use axum::extract::{Request, State};
+use axum::http::header::{HOST, ORIGIN};
+use axum::http::uri::Authority;
+use axum::http::{HeaderMap, StatusCode};
+use axum::middleware::Next;
+use axum::response::Response;
 use tower_http::request_id::MakeRequestId;
 use uuid::Uuid;
 
@@ -42,9 +50,60 @@ impl MakeRequestId for MakeRequestUuidV7 {
     }
 }
 
+/// Refuses a change that a page of another site asks for.
+///
+/// A browser sends some requests from any page to any address, also to a program on the
+/// same machine, and names in `Origin` the site of the page. That has to be the address
+/// the request went to. A program that is no browser sends no `Origin`.
+///
+/// With `only_local` the address itself has to be one of this machine: a site can let its
+/// own name point here, and then both are the same.
+pub async fn changes_from_own_pages(
+    State(only_local): State<bool>,
+    request: Request,
+    next: Next,
+) -> Result<Response, StatusCode> {
+    let changes = !request.method().is_safe();
+    if changes && !is_own(request.headers(), only_local) {
+        tracing::warn!(headers = ?request.headers().get(ORIGIN), "Refused a change from another site");
+        return Err(StatusCode::FORBIDDEN);
+    }
+    Ok(next.run(request).await)
+}
+
+fn is_own(headers: &HeaderMap, only_local: bool) -> bool {
+    let Some(host) = headers.get(HOST).and_then(|h| h.to_str().ok()) else {
+        return false;
+    };
+    let same = headers.get(ORIGIN).is_none_or(|origin| {
+        origin
+            .to_str()
+            .ok()
+            .and_then(|o| o.split_once("://"))
+            .is_some_and(|(_, address)| address.eq_ignore_ascii_case(host))
+    });
+    same && (!only_local || is_local(host))
+}
+
+fn is_local(host: &str) -> bool {
+    let Ok(authority) = host.parse::<Authority>() else {
+        return false;
+    };
+    let name = authority.host().trim_matches(['[', ']']);
+    name.eq_ignore_ascii_case("localhost")
+        || name.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback())
+}
+
 #[cfg(test)]
 #[allow(clippy::expect_used, clippy::panic)]
 mod tests {
+    use axum::Router;
+    use axum::body::Body;
+    use axum::http::Method;
+    use axum::middleware::from_fn_with_state;
+    use axum::routing::get;
+    use tower::ServiceExt;
+
     use super::*;
     use tower_http::request_id::MakeRequestId;
 
@@ -81,5 +140,67 @@ mod tests {
             .clone();
 
         assert_ne!(id1, id2);
+    }
+
+    #[tokio::test]
+    async fn only_own_pages_may_change_something() {
+        let ask = |only_local: bool, method: Method, headers: &[(&str, &str)]| {
+            let app = Router::new()
+                .route("/", get(|| async {}).post(|| async {}).delete(|| async {}))
+                .layer(from_fn_with_state(only_local, changes_from_own_pages));
+            let mut request = Request::builder().method(method);
+            for (name, value) in headers {
+                request = request.header(*name, *value);
+            }
+            let request = request.body(Body::empty()).unwrap();
+            async move { app.oneshot(request).await.unwrap().status() == StatusCode::OK }
+        };
+        let here = ("host", "localhost:3000");
+        for method in [Method::POST, Method::DELETE] {
+            // The own page, and a program that is no browser.
+            assert!(
+                ask(
+                    true,
+                    method.clone(),
+                    &[here, ("origin", "http://localhost:3000")]
+                )
+                .await
+            );
+            assert!(ask(true, method.clone(), &[here]).await);
+            assert!(ask(true, method.clone(), &[("host", "127.0.0.1:3000")]).await);
+            assert!(ask(true, method.clone(), &[("host", "[::1]:3000")]).await);
+            // A page of another site, of another program here, and of a file.
+            for origin in ["https://example.org", "http://localhost:8080", "null"] {
+                assert!(
+                    !ask(true, method.clone(), &[here, ("origin", origin)]).await,
+                    "{origin}"
+                );
+            }
+            // Another site whose name points here.
+            let theirs = [
+                ("host", "example.org:3000"),
+                ("origin", "http://example.org:3000"),
+            ];
+            assert!(!ask(true, method.clone(), &theirs).await);
+            // The same names are right when the program is open to other machines.
+            assert!(ask(false, method.clone(), &theirs).await);
+            assert!(
+                !ask(
+                    false,
+                    method.clone(),
+                    &[theirs[0], ("origin", "https://example.net")]
+                )
+                .await
+            );
+        }
+        // Reading changes nothing.
+        assert!(
+            ask(
+                true,
+                Method::GET,
+                &[here, ("origin", "https://example.org")]
+            )
+            .await
+        );
     }
 }
