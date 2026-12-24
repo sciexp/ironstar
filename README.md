@@ -1,0 +1,39 @@
+# ironstar
+
+A web application in Rust for looking at scientific data. Every change is kept as an event in SQLite, pages are rendered on the server and stay current by themselves ([Datastar](https://data-star.dev)), and tables lie in [Lance](https://lance.org) and are queried with SQL ([DataFusion](https://datafusion.apache.org)). What it decides is specified in [Lean](spec/README.md). The specification prints cases, a command and what has to follow from it, and the tests of the Rust play them.
+
+It is at its beginning. Today it shows a to-do list, which tries the way from a command to an event to the page, and a chart of a table.
+
+## Start it
+
+With [Nix](https://nixos.org/download) and flakes, on Linux (x86_64) or a Mac with Apple silicon:
+
+```sh
+nix run github:sciexp/ironstar
+```
+
+Then open <http://localhost:3000/todos>. Nix asks whether it may use the caches that ironstar names. With yes it downloads what they hold; with no, or where they hold nothing, it compiles everything, which took half an hour to an hour on our machines. The data lies in `data/` in the folder where you started it. Ctrl-C ends it.
+
+## What is missing
+
+- **Signing in.** Whoever reaches ironstar sees and changes everything, so it listens on its own machine only. Do not put it on a network without something in front of it that asks who is there. [Who can reach it](crates/ironstar/README.md#who-can-reach-it) says more.
+- **More than one user.** Everybody works on the same to-do list.
+- **Data.** The chart at `/charts/pelts` shows counted pelts of hares and lynxes. The numbers do not come with ironstar, because their file states no terms of use; [A first table](crates/ironstar/README.md#a-first-table) says how to add them.
+- **A limit on a single costly query.** Whoever asks has an answer after 60 seconds at the latest, but one call of a function can go on computing after that and use much memory. The limits do not make it safe to let strangers ask.
+- **Versions.** There are none yet. Name a commit if you build on it.
+
+## Work on it
+
+```sh
+nix develop   # or direnv allow
+just          # the areas; `just rust` lists the recipes of one
+just rust serve
+```
+
+`just nix check-fast` runs every check. The crates are described in [crates/](crates/README.md), and the [guides](https://ironstar.scientistexperience.net) cover the tools around them; parts of the guides are older than the program.
+
+This repository is published from another one, in which ironstar is developed.
+
+## Licence
+
+[Apache License 2.0](LICENSE). Files from others keep theirs: [THIRD-PARTY.md](THIRD-PARTY.md).
