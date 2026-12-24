@@ -33,7 +33,7 @@
       ...
     }:
     let
-      rustToolchainVersion = "1.94.1";
+      rustToolchainVersion = "1.95.0";
 
       # Rust toolchain via rust-overlay (replaces rust-flake config.rust-project.toolchain)
       rustToolchainFor =
