@@ -1,0 +1,51 @@
+# Decisions
+
+What ironstar is made of today, and why. The reasons are an account of December 2026, written from the code and the old notes. This is the only record of it. A decision that is replaced leaves this page; the history of the file keeps it.
+
+The check `decisions` compares the page with `Cargo.toml`: every package from outside stands in the first table, each package there is used by a crate, and none from the second table has come in. Who adds a package adds its line here.
+
+## What is used
+
+| For | Packages | Instead of what, and why |
+|---|---|---|
+| Deciding | `fmodel-rust` | A command and the state give events, without waiting and without a database, so the rules can be tested alone and compared with their Lean. `cqrs-es` changes its state in place. A refused command is an error and no event: the log holds what happened. |
+| The log | `sqlx` | SQLite in the program's own folder. A server for a database would be a second thing to run. Sessions, once there is sign-in, are to lie in the same file, so there is one to save. |
+| Waking the pages | `zenoh` | The bus only says that something was saved; the page then reads the log. A lost, late or repeated notice therefore makes no page wrong. Inside one program a channel of `tokio` could do this too. Zenoh is kept for several programs that wake each other without a server between them, which do not exist yet. |
+| Tables and SQL | `datafusion`, `lance`, `lance-namespace`, `lance-namespace-impls` | A table is a folder that keeps its versions. A query reads the tables and nothing else on the machine. With DuckDB a query could write a file, and cancelling it stopped nothing. |
+| Web server | `axum`, `axum-extra`, `cookie`, `http`, `mime_guess`, `tower`, `tower-http` | Each handler names in its signature what it needs from the request. |
+| Pages | `datastar`, `hypertext` | The server sends finished HTML and pushes changes; the browser holds none of the page's data. `hypertext` finds a tag that is not closed when it is compiled, and escapes what is put in. |
+| Files of the frontend | `rust-embed` | They are part of the program, so it is one file to copy. |
+| Types shared with the browser | `ts-rs` | The TypeScript is written from the Rust, not a second time by hand. |
+| Numbers about the program | `metrics`, `metrics-exporter-prometheus` | |
+| Its log | `tracing`, `tracing-subscriber` | |
+| Session names | `base64`, `rand` | |
+| Checksums of data files | `sha2` | A file that differs from the one named is refused. |
+| Running at once | `async-trait`, `futures`, `tokio` | |
+| Common ground | `chrono`, `serde`, `serde_json`, `thiserror`, `uuid` | |
+
+Outside of Rust: styles are plain CSS with Open Props, because Tailwind has to scan every template and cannot see a class name that the server puts together. The frontend is bundled with Rolldown. Everything is built with Nix, each crate on its own through crate2nix, so a changed line does not build the dependencies again.
+
+## What is not used
+
+| Package | Why |
+|---|---|
+| `duckdb` | See tables and SQL. |
+| `moka`, `rkyv` | They kept answers of DuckDB, which is gone. See caches. |
+| `redb` | It was meant for the sessions, for which SQLite is enough. |
+
+## Caches
+
+There is none today, on purpose. Every query opens its tables and is computed anew. A cache comes when a measurement on a table of real size asks for it, and not before.
+
+| What could be kept | By which key | Wrong when | What would call for it |
+|---|---|---|---|
+| Descriptions of tables and opened indices, in one session of Lance for all queries | kept by Lance | Never. Its limits, 6 GiB and 1 GiB, lie outside the memory limit of the queries and have to be set. | Opening a table takes a noticeable part of a query. |
+| Finished answers | the query, its parameters, and the version of each table with its e_tag | The e_tag is missing, since a table that was deleted and made again begins at version 1 again; or the query uses `now()` or `random()`. | Slow answers are asked for again while the table has not changed. |
+| The newest version of a table, kept open | the table | Another program writes the table, as is the case today. | ironstar writes its tables itself. |
+| Pieces of the files of a table | file and place | Never for files with data. The list of versions must not be kept. | Tables lie in object storage. |
+
+Nothing has to be emptied by a message: a changed table has another version, and so another key.
+
+## The old notes
+
+`docs/notes` holds plans, comparisons and guides, most of them from the winter of 2025. Many describe what was planned and never built, or built and replaced. Where they differ from this page, this page holds.
