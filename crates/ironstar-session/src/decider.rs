@@ -1,7 +1,7 @@
 //! Pure Session Decider implementing fmodel-rust patterns.
 //!
 //! The Decider is the core decision-making component that embodies the
-//! state machine from `spec/Session/Session.idr`. It is a pure function with
+//! state machine from `spec/lean/Ironstar/Session.lean`. It is a pure function with
 //! no side effects: all I/O (OAuth callbacks, timestamps) happens at boundaries.
 //!
 //! # State Machine
@@ -48,7 +48,7 @@ pub type SessionDecider<'a> = Decider<'a, SessionCommand, SessionState, SessionE
 
 /// Factory function creating a pure Session Decider.
 ///
-/// The decider embodies the state machine from `spec/Session/Session.idr`:
+/// The decider embodies the state machine from `spec/lean/Ironstar/Session.lean`:
 /// - NoSession -> Active (Create)
 /// - Active -> Active (Refresh - extends TTL)
 /// - Active -> Invalidated (Invalidate)
@@ -220,43 +220,48 @@ fn decide(
     fields(aggregate_type = "Session")
 )]
 fn evolve(state: &SessionState, event: &SessionEvent) -> SessionState {
-    match event {
-        // Created: NoSession -> Active
-        SessionEvent::Created {
-            session_id,
-            user_id,
-            expires_at,
-            ..
-        } => SessionState::Active {
+    match (state, event) {
+        (
+            SessionState::NoSession,
+            SessionEvent::Created {
+                session_id,
+                user_id,
+                expires_at,
+                ..
+            },
+        ) => SessionState::Active {
             session_id: *session_id,
             user_id: *user_id,
             expires_at: *expires_at,
         },
 
-        // Refreshed: Active -> Active (with new expires_at)
-        SessionEvent::Refreshed {
-            session_id,
-            new_expires_at,
-            ..
-        } => match state {
-            SessionState::Active { user_id, .. } => SessionState::Active {
-                session_id: *session_id,
-                user_id: *user_id,
-                expires_at: *new_expires_at,
+        (
+            SessionState::Active { user_id, .. },
+            SessionEvent::Refreshed {
+                session_id,
+                new_expires_at,
+                ..
             },
-            // Defensive: shouldn't happen if decide is correct
-            other => other.clone(),
+        ) => SessionState::Active {
+            session_id: *session_id,
+            user_id: *user_id,
+            expires_at: *new_expires_at,
         },
 
-        // Invalidated: Active -> Invalidated
-        SessionEvent::Invalidated { session_id, .. } => SessionState::Invalidated {
-            session_id: *session_id,
-        },
+        (SessionState::Active { .. }, SessionEvent::Invalidated { session_id, .. }) => {
+            SessionState::Invalidated {
+                session_id: *session_id,
+            }
+        }
 
-        // Expired: Active -> Expired (boundary-generated)
-        SessionEvent::Expired { session_id, .. } => SessionState::Expired {
-            session_id: *session_id,
-        },
+        (SessionState::Active { .. }, SessionEvent::Expired { session_id, .. }) => {
+            SessionState::Expired {
+                session_id: *session_id,
+            }
+        }
+
+        // An event that does not fit changes nothing.
+        _ => state.clone(),
     }
 }
 

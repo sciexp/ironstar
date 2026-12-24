@@ -3,7 +3,8 @@ import Lean.Data.Json
 open Ironstar Pelts Lean
 
 /-! `cases data` prints data sets with the answer of `Shape.accept` for each, one JSON object in a
-line, and `cases todo` command lists of the to-do list with what comes of them. The Rust
+line, and `cases todo` and `cases session` lists of commands and events with what comes
+of them. The Rust
 is given the same and must answer the same. With the paths of the two real
 files it tries those instead and prints the answers only. -/
 
@@ -100,6 +101,11 @@ def good : String := "# a remark\nYear, Lynx, Hare\n1901, 6.1, 47.2\n1902, 9.8, 
 def spaced : String := "1901 47.2 6.1 \n\n1902 70.2  9.8\r\n1903 77.4 35.2"
 def of (text : String) : SourceFile := { years21File with checksum := Sha256.digest text }
 
+/-- Every list of so many things. -/
+def lists {A : Type} (all : List A) : Nat → List (List A)
+  | 0 => [[]]
+  | n + 1 => (lists all n).flatMap fun s => all.map (· :: s)
+
 namespace TodoCases
 def refusal : TodoRefusal → String
   | .emptyText => "empty text" | .textTooLong n => s!"text too long: {n}" | .alreadyExists => "already exists"
@@ -129,10 +135,6 @@ def decided (commands : List TodoCommand) : String := Id.run do
 def evolved (events : List TodoEvent) : String :=
   (Json.mkObj [("events", toJson (events.map event)), ("state", toJson (state (events.foldl Todo.evolve .absent)))]).compress
 
-def lists {A : Type} (all : List A) : Nat → List (List A)
-  | 0 => [[]]
-  | n + 1 => (lists all n).flatMap fun s => all.map (· :: s)
-
 def print : IO Unit := do
   let many (n : Nat) (c : Char) := String.ofList (List.replicate n c)
   for n in [1, 2, 3, 4] do
@@ -143,8 +145,46 @@ def print : IO Unit := do
     for s in lists [.created ⟨"a"⟩, .textUpdated ⟨"b"⟩, .completed, .uncompleted, .deleted] n do IO.println (evolved s)
 end TodoCases
 
+namespace SessionCases
+def ada : UserId := ⟨"ada"⟩
+def from_ : SessionMetadata := ⟨some "192.0.2.1", none⟩
+def refusal : SessionRefusal → String
+  | .alreadyActive => "already active" | .noActiveSession => "no active session" | .expired => "expired"
+  | .invalidated => "invalidated" | .stillValid => "still valid"
+def provider : Provider → String
+  | .gitHub => "github" | .google => "google"
+def command : SessionCommand → List String
+  | .create u p t _ => ["create", u.val, provider p, toString t.millis] | .refresh t => ["refresh", toString t.millis]
+  | .invalidate => ["invalidate"] | .expire now => ["expire", toString now.millis]
+def event : SessionEvent → List String
+  | .created u p t _ => ["created", u.val, provider p, toString t.millis] | .refreshed t => ["refreshed", toString t.millis]
+  | .invalidated => ["invalidated"] | .expired => ["expired"]
+def state : Session → List String
+  | .none => ["none"] | .active u t => ["active", u.val, toString t.millis] | .expired => ["expired"] | .invalidated => ["invalidated"]
+
+def decided (commands : List SessionCommand) : String := Id.run do
+  let mut now := Session.none
+  let mut answers : List Json := []
+  for c in commands do
+    match Session.decide c now with
+    | .ok es => answers := answers ++ [Json.mkObj [("wrote", toJson (es.map event))]]; now := es.foldl Session.evolve now
+    | .error r => answers := answers ++ [Json.mkObj [("refused", refusal r)]]
+  return (Json.mkObj [("commands", toJson (commands.map command)), ("answers", Json.arr answers.toArray), ("state", toJson (state now))]).compress
+
+def evolved (events : List SessionEvent) : String :=
+  (Json.mkObj [("events", toJson (events.map event)), ("state", toJson (state (events.foldl Session.evolve .none)))]).compress
+
+/-- Without `expire`, which the Rust does not have yet. -/
+def print : IO Unit := do
+  for n in [1, 2, 3, 4] do
+    for s in lists [.create ada .gitHub ⟨30⟩ from_, .refresh ⟨60⟩, .refresh ⟨5⟩, .invalidate] n do IO.println (decided s)
+  for n in [1, 2, 3, 4] do
+    for s in lists [.created ada .gitHub ⟨30⟩ from_, .created ada .gitHub ⟨40⟩ from_, .refreshed ⟨60⟩, .invalidated, .expired] n do IO.println (evolved s)
+end SessionCases
+
 def main (args : List String) : IO UInt32 := do
   if args = ["todo"] then TodoCases.print; return 0
+  if args = ["session"] then SessionCases.print; return 0
   if let [a, b] := args then
     let mut bad := false
     for (shape, file, path) in [(years21, years21File, a), (years91, years91File, b)] do

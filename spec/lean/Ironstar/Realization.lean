@@ -9,6 +9,7 @@ import Ironstar.Pelts
 import Ironstar.Papers
 import Ironstar.Flow
 import Ironstar.Todo
+import Ironstar.Session
 
 /-!
 # Which Rust stands for which name
@@ -56,16 +57,23 @@ def inForce : List (Lean.Name × String) :=
     (``TodoText.of, "ironstar_todo::TodoText::new"),
     (``TodoItem, "ironstar_todo::TodoItemView"),
     (``Todo.decide, "ironstar_todo::todo_decider"), (``Todo.evolve, "ironstar_todo::todo_decider"),
-    (``todoItems, "ironstar_todo::todo_view") ]
+    (``todoItems, "ironstar_todo::todo_view"),
+    (``SessionMetadata, "ironstar_session::SessionMetadata"),
+    (``SessionEvent, "ironstar_session::SessionEvent"),
+    (``Session, "ironstar_session::SessionState"),
+    (``Session.evolve, "ironstar_session::session_decider") ]
 
 /-- Names that today's Rust has already. That says nothing about what they do. -/
 def realized : List (Lean.Name × String) :=
-  [ (``Decider, "ironstar_core::Decider"),
+  [ (``SessionCommand, "ironstar_session::SessionCommand"), (``SessionRefusal, "ironstar_session::SessionErrorKind"),
+    (``Decider, "ironstar_core::Decider"),
     (``View, "ironstar_core::View"),
     (``IsFinal, "ironstar_core::IsFinal") ]
 
 def planned : List (Lean.Name × String) :=
-  [ (``Area, "ironstar_core::Area"), (``Answer, "ironstar_core::Answer"), (``Area.give, "ironstar_core::Area::give"), (``change, "ironstar_core::change"), (``Area.all, "ironstar_core::Area::all"), (``todos, "ironstar_todo::todos"), (``leftToDo, "ironstar_todo::left_to_do"), (``Actor, "ironstar_core::Actor"), (``CommandId.actor, "ironstar_core::CommandId::actor"),
+  [ (``Provider, "ironstar_core::OAuthProvider"), (``UserId, "ironstar_core::UserId"),
+    (``Session.decide, "ironstar_session::SessionCommand::decide"), (``SessionCommand.giver, "ironstar_session::SessionCommand::giver"), (``sessions, "ironstar_session::sessions"), (``Session.userAt, "ironstar_session::SessionState::user_at"),
+    (``Area, "ironstar_core::Area"), (``Answer, "ironstar_core::Answer"), (``Area.give, "ironstar_core::Area::give"), (``change, "ironstar_core::change"), (``Area.all, "ironstar_core::Area::all"), (``todos, "ironstar_todo::todos"), (``leftToDo, "ironstar_todo::left_to_do"), (``Actor, "ironstar_core::Actor"), (``CommandId.actor, "ironstar_core::CommandId::actor"),
     (``RunCommand.giver, "ironstar_run::RunCommand::giver"),
     (``Project, "ironstar_analysis::Project"), (``Paper, "ironstar_analysis::Paper"), (``FromProject, "ironstar_analysis::FromProject"), (``How, "ironstar_analysis::How"), (``PaperLink, "ironstar_analysis::PaperLink"), (``LookedUp, "ironstar_analysis::LookedUp"), (``PaperEntry, "ironstar_analysis::PaperEntry"), (``KnownPapers, "ironstar_analysis::KnownPapers"), (``LookedUp.links, "ironstar_analysis::LookedUp::links"), (``lastAnswers, "ironstar_analysis::last_answers"), (``papersOf, "ironstar_analysis::papers_of"),
     (``DataSetId, "ironstar_run::DataSetId"),
@@ -208,7 +216,7 @@ def authored : CoreM (List Name) := do
     let some i := env.getModuleIdxFor? n | continue
     let m := env.header.moduleNames[i.toNat]!
     unless [`Ironstar.Names, `Ironstar.Decider, `Ironstar.Log, `Ironstar.Laws,
-        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Data, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.Area, `Ironstar.Todo, `Ironstar.CrateGraph].contains m do continue
+        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Data, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.Area, `Ironstar.Todo, `Ironstar.Session, `Ironstar.CrateGraph].contains m do continue
     if n.isInternalDetail || isAuxRecursor env n || isNoConfusion env n || Meta.isInstanceCore env n then continue
     if (`Ironstar.Tried).isPrefixOf n || (`Ironstar.TriedRun).isPrefixOf n then continue
     -- what Lean or `deriving` made

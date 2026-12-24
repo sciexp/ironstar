@@ -9,7 +9,6 @@
 |||
 ||| Bounded contexts:
 ||| - Analytics (Core domain): DuckLake catalogs, query sessions, chart specs
-||| - Session (Supporting): OAuth authentication, session lifecycle
 ||| - Workspace (Supporting): Dashboards, saved queries, user preferences
 |||
 ||| Core abstractions:
@@ -36,9 +35,6 @@ import public Core.Event
 
 -- Analytics bounded context (Core domain)
 import public Analytics.Analytics
-
--- Session bounded context (Supporting domain)
-import public Session.Session
 
 -- Workspace bounded context (Supporting domain)
 import public Workspace.Workspace

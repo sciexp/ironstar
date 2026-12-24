@@ -18,6 +18,9 @@ import Ironstar.Area
 import Ironstar.Todo
 import Ironstar.AreaLaws
 import Ironstar.TodoTried
+import Ironstar.Session
+import Ironstar.SessionLaws
+import Ironstar.SessionTried
 import Ironstar.Verdict
 import Ironstar.VerdictLaws
 import Ironstar.VerdictTried

@@ -1,0 +1,1120 @@
+{"answers":[{"wrote":[["created","ada","github","30"]]}],"commands":[["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"}],"commands":[["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"}],"commands":[["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"}],"commands":[["invalidate"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"}],"commands":[["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","60"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","5"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["invalidate"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]}],"commands":[["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","60"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]}],"commands":[["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","5"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]}],"commands":[["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["invalidate"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"refused":"already active"}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"}],"commands":[["refresh","60"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"}],"commands":[["refresh","5"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"}],"commands":[["invalidate"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"refused":"already active"}],"commands":[["create","ada","github","30"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","60"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","5"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["invalidate"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"refused":"already active"}],"commands":[["create","ada","github","30"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","60"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","5"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["invalidate"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["create","ada","github","30"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","60"],["invalidate"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","5"],["invalidate"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["invalidate"],["invalidate"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","60"]]}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]}],"commands":[["refresh","60"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]}],"commands":[["refresh","5"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]}],"commands":[["invalidate"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","60"]]}],"commands":[["create","ada","github","30"],["refresh","60"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","60"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","60"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","60"],["refresh","60"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","60"]]}],"commands":[["create","ada","github","30"],["refresh","5"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","5"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","5"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","5"],["refresh","60"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["refresh","60"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["invalidate"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["invalidate"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["invalidate"],["refresh","60"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","5"]]}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]}],"commands":[["refresh","60"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]}],"commands":[["refresh","5"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]}],"commands":[["invalidate"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","5"]]}],"commands":[["create","ada","github","30"],["refresh","60"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","60"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","60"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","60"],["refresh","5"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","5"]]}],"commands":[["create","ada","github","30"],["refresh","5"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","5"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","5"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","5"],["refresh","5"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["refresh","5"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["invalidate"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["invalidate"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["invalidate"],["refresh","5"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["invalidated"]]}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]}],"commands":[["refresh","60"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]}],"commands":[["refresh","5"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]}],"commands":[["invalidate"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["invalidated"]]}],"commands":[["create","ada","github","30"],["refresh","60"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","60"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","60"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","60"],["invalidate"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["invalidated"]]}],"commands":[["create","ada","github","30"],["refresh","5"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","5"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","5"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","5"],["invalidate"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["invalidate"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["invalidate"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["invalidate"],["invalidate"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"refused":"already active"},{"refused":"already active"}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"refused":"already active"}],"commands":[["refresh","60"],["create","ada","github","30"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"refused":"already active"}],"commands":[["refresh","5"],["create","ada","github","30"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"refused":"already active"}],"commands":[["invalidate"],["create","ada","github","30"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"refused":"already active"},{"refused":"already active"}],"commands":[["create","ada","github","30"],["refresh","60"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"}],"commands":[["refresh","60"],["refresh","60"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"}],"commands":[["refresh","5"],["refresh","60"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"}],"commands":[["invalidate"],["refresh","60"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"refused":"already active"},{"refused":"already active"}],"commands":[["create","ada","github","30"],["refresh","5"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"}],"commands":[["refresh","60"],["refresh","5"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"}],"commands":[["refresh","5"],["refresh","5"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"}],"commands":[["invalidate"],["refresh","5"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["create","ada","github","30"],["create","ada","github","30"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"}],"commands":[["refresh","60"],["invalidate"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"}],"commands":[["refresh","5"],["invalidate"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"}],"commands":[["invalidate"],["invalidate"],["create","ada","github","30"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","60"]]},{"refused":"already active"}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"refused":"already active"}],"commands":[["refresh","60"],["create","ada","github","30"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"refused":"already active"}],"commands":[["refresh","5"],["create","ada","github","30"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"refused":"already active"}],"commands":[["invalidate"],["create","ada","github","30"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","60"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","60"]]},{"refused":"already active"}],"commands":[["create","ada","github","30"],["refresh","60"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","60"],["refresh","60"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","5"],["refresh","60"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["invalidate"],["refresh","60"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","60"]]},{"refused":"already active"}],"commands":[["create","ada","github","30"],["refresh","5"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","60"],["refresh","5"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","5"],["refresh","5"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["invalidate"],["refresh","5"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["refresh","60"],["create","ada","github","30"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","60"],["invalidate"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","5"],["invalidate"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["invalidate"],["invalidate"],["refresh","60"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","5"]]},{"refused":"already active"}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"refused":"already active"}],"commands":[["refresh","60"],["create","ada","github","30"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"refused":"already active"}],"commands":[["refresh","5"],["create","ada","github","30"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"refused":"already active"}],"commands":[["invalidate"],["create","ada","github","30"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","5"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","5"]]},{"refused":"already active"}],"commands":[["create","ada","github","30"],["refresh","60"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","60"],["refresh","60"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","5"],["refresh","60"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["invalidate"],["refresh","60"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","5"]]},{"refused":"already active"}],"commands":[["create","ada","github","30"],["refresh","5"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","60"],["refresh","5"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","5"],["refresh","5"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["invalidate"],["refresh","5"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["refresh","5"],["create","ada","github","30"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","60"],["invalidate"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","5"],["invalidate"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["invalidate"],["invalidate"],["refresh","5"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["invalidate"],["create","ada","github","30"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["refresh","60"],["create","ada","github","30"],["invalidate"],["create","ada","github","30"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["refresh","5"],["create","ada","github","30"],["invalidate"],["create","ada","github","30"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["invalidate"],["create","ada","github","30"],["invalidate"],["create","ada","github","30"]],"state":["invalidated"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["refresh","60"],["invalidate"],["create","ada","github","30"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","60"],["refresh","60"],["invalidate"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","5"],["refresh","60"],["invalidate"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["invalidate"],["refresh","60"],["invalidate"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["refresh","5"],["invalidate"],["create","ada","github","30"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","60"],["refresh","5"],["invalidate"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","5"],["refresh","5"],["invalidate"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["invalidate"],["refresh","5"],["invalidate"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["invalidate"],["create","ada","github","30"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","60"],["invalidate"],["invalidate"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["refresh","5"],["invalidate"],["invalidate"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]}],"commands":[["invalidate"],["invalidate"],["invalidate"],["create","ada","github","30"]],"state":["active","ada","30"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"refused":"already active"},{"wrote":[["refreshed","60"]]}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","60"]]}],"commands":[["refresh","60"],["create","ada","github","30"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","60"]]}],"commands":[["refresh","5"],["create","ada","github","30"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","60"]]}],"commands":[["invalidate"],["create","ada","github","30"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"refused":"already active"},{"wrote":[["refreshed","60"]]}],"commands":[["create","ada","github","30"],["refresh","60"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]}],"commands":[["refresh","60"],["refresh","60"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]}],"commands":[["refresh","5"],["refresh","60"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]}],"commands":[["invalidate"],["refresh","60"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"refused":"already active"},{"wrote":[["refreshed","60"]]}],"commands":[["create","ada","github","30"],["refresh","5"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]}],"commands":[["refresh","60"],["refresh","5"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]}],"commands":[["refresh","5"],["refresh","5"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]}],"commands":[["invalidate"],["refresh","5"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["create","ada","github","30"],["refresh","60"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]}],"commands":[["refresh","60"],["invalidate"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]}],"commands":[["refresh","5"],["invalidate"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]}],"commands":[["invalidate"],["invalidate"],["create","ada","github","30"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","60"]]}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["refresh","60"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","60"]]}],"commands":[["refresh","60"],["create","ada","github","30"],["refresh","60"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","60"]]}],"commands":[["refresh","5"],["create","ada","github","30"],["refresh","60"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","60"]]}],"commands":[["invalidate"],["create","ada","github","30"],["refresh","60"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","60"]]}],"commands":[["create","ada","github","30"],["refresh","60"],["refresh","60"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","60"],["refresh","60"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","60"],["refresh","60"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","60"],["refresh","60"],["refresh","60"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","60"]]}],"commands":[["create","ada","github","30"],["refresh","5"],["refresh","60"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","5"],["refresh","60"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","5"],["refresh","60"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","5"],["refresh","60"],["refresh","60"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["refresh","60"],["refresh","60"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["invalidate"],["refresh","60"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["invalidate"],["refresh","60"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["invalidate"],["refresh","60"],["refresh","60"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","60"]]}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["refresh","5"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","60"]]}],"commands":[["refresh","60"],["create","ada","github","30"],["refresh","5"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","60"]]}],"commands":[["refresh","5"],["create","ada","github","30"],["refresh","5"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","60"]]}],"commands":[["invalidate"],["create","ada","github","30"],["refresh","5"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","60"]]}],"commands":[["create","ada","github","30"],["refresh","60"],["refresh","5"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","60"],["refresh","5"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","60"],["refresh","5"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","60"],["refresh","5"],["refresh","60"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","60"]]}],"commands":[["create","ada","github","30"],["refresh","5"],["refresh","5"],["refresh","60"]],"state":["active","ada","60"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","5"],["refresh","5"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","5"],["refresh","5"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","5"],["refresh","5"],["refresh","60"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["refresh","5"],["refresh","60"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["invalidate"],["refresh","5"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["invalidate"],["refresh","5"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["invalidate"],["refresh","5"],["refresh","60"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["invalidate"],["refresh","60"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["refresh","60"],["create","ada","github","30"],["invalidate"],["refresh","60"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["refresh","5"],["create","ada","github","30"],["invalidate"],["refresh","60"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["invalidate"],["create","ada","github","30"],["invalidate"],["refresh","60"]],"state":["invalidated"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["refresh","60"],["invalidate"],["refresh","60"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","60"],["invalidate"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","60"],["invalidate"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","60"],["invalidate"],["refresh","60"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["refresh","5"],["invalidate"],["refresh","60"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","5"],["invalidate"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","5"],["invalidate"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","5"],["invalidate"],["refresh","60"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["invalidate"],["refresh","60"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["invalidate"],["invalidate"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["invalidate"],["invalidate"],["refresh","60"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["invalidate"],["invalidate"],["refresh","60"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"refused":"already active"},{"wrote":[["refreshed","5"]]}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","5"]]}],"commands":[["refresh","60"],["create","ada","github","30"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","5"]]}],"commands":[["refresh","5"],["create","ada","github","30"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","5"]]}],"commands":[["invalidate"],["create","ada","github","30"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"refused":"already active"},{"wrote":[["refreshed","5"]]}],"commands":[["create","ada","github","30"],["refresh","60"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]}],"commands":[["refresh","60"],["refresh","60"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]}],"commands":[["refresh","5"],["refresh","60"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]}],"commands":[["invalidate"],["refresh","60"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"refused":"already active"},{"wrote":[["refreshed","5"]]}],"commands":[["create","ada","github","30"],["refresh","5"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]}],"commands":[["refresh","60"],["refresh","5"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]}],"commands":[["refresh","5"],["refresh","5"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]}],"commands":[["invalidate"],["refresh","5"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["create","ada","github","30"],["refresh","5"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]}],"commands":[["refresh","60"],["invalidate"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]}],"commands":[["refresh","5"],["invalidate"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]}],"commands":[["invalidate"],["invalidate"],["create","ada","github","30"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","5"]]}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["refresh","60"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","5"]]}],"commands":[["refresh","60"],["create","ada","github","30"],["refresh","60"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","5"]]}],"commands":[["refresh","5"],["create","ada","github","30"],["refresh","60"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","5"]]}],"commands":[["invalidate"],["create","ada","github","30"],["refresh","60"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","5"]]}],"commands":[["create","ada","github","30"],["refresh","60"],["refresh","60"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","60"],["refresh","60"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","60"],["refresh","60"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","60"],["refresh","60"],["refresh","5"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","5"]]}],"commands":[["create","ada","github","30"],["refresh","5"],["refresh","60"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","5"],["refresh","60"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","5"],["refresh","60"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","5"],["refresh","60"],["refresh","5"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["refresh","60"],["refresh","5"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["invalidate"],["refresh","60"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["invalidate"],["refresh","60"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["invalidate"],["refresh","60"],["refresh","5"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","5"]]}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["refresh","5"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","5"]]}],"commands":[["refresh","60"],["create","ada","github","30"],["refresh","5"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","5"]]}],"commands":[["refresh","5"],["create","ada","github","30"],["refresh","5"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","5"]]}],"commands":[["invalidate"],["create","ada","github","30"],["refresh","5"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","5"]]}],"commands":[["create","ada","github","30"],["refresh","60"],["refresh","5"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","60"],["refresh","5"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","60"],["refresh","5"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","60"],["refresh","5"],["refresh","5"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","5"]]}],"commands":[["create","ada","github","30"],["refresh","5"],["refresh","5"],["refresh","5"]],"state":["active","ada","5"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","5"],["refresh","5"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","5"],["refresh","5"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","5"],["refresh","5"],["refresh","5"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["refresh","5"],["refresh","5"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["invalidate"],["refresh","5"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["invalidate"],["refresh","5"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["invalidate"],["refresh","5"],["refresh","5"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["invalidate"],["refresh","5"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["refresh","60"],["create","ada","github","30"],["invalidate"],["refresh","5"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["refresh","5"],["create","ada","github","30"],["invalidate"],["refresh","5"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["invalidate"],["create","ada","github","30"],["invalidate"],["refresh","5"]],"state":["invalidated"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["refresh","60"],["invalidate"],["refresh","5"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","60"],["invalidate"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","60"],["invalidate"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","60"],["invalidate"],["refresh","5"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["refresh","5"],["invalidate"],["refresh","5"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","5"],["invalidate"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","5"],["invalidate"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","5"],["invalidate"],["refresh","5"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["invalidate"],["refresh","5"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["invalidate"],["invalidate"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["invalidate"],["invalidate"],["refresh","5"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["invalidate"],["invalidate"],["refresh","5"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"refused":"already active"},{"wrote":[["invalidated"]]}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["invalidated"]]}],"commands":[["refresh","60"],["create","ada","github","30"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["invalidated"]]}],"commands":[["refresh","5"],["create","ada","github","30"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["invalidated"]]}],"commands":[["invalidate"],["create","ada","github","30"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"refused":"already active"},{"wrote":[["invalidated"]]}],"commands":[["create","ada","github","30"],["refresh","60"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]}],"commands":[["refresh","60"],["refresh","60"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]}],"commands":[["refresh","5"],["refresh","60"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]}],"commands":[["invalidate"],["refresh","60"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"refused":"already active"},{"wrote":[["invalidated"]]}],"commands":[["create","ada","github","30"],["refresh","5"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]}],"commands":[["refresh","60"],["refresh","5"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]}],"commands":[["refresh","5"],["refresh","5"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]}],"commands":[["invalidate"],["refresh","5"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]}],"commands":[["refresh","60"],["invalidate"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]}],"commands":[["refresh","5"],["invalidate"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]}],"commands":[["invalidate"],["invalidate"],["create","ada","github","30"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","60"]]},{"wrote":[["invalidated"]]}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["refresh","60"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["invalidated"]]}],"commands":[["refresh","60"],["create","ada","github","30"],["refresh","60"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["invalidated"]]}],"commands":[["refresh","5"],["create","ada","github","30"],["refresh","60"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["invalidated"]]}],"commands":[["invalidate"],["create","ada","github","30"],["refresh","60"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["invalidated"]]}],"commands":[["create","ada","github","30"],["refresh","60"],["refresh","60"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","60"],["refresh","60"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","60"],["refresh","60"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","60"],["refresh","60"],["invalidate"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["invalidated"]]}],"commands":[["create","ada","github","30"],["refresh","5"],["refresh","60"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","5"],["refresh","60"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","5"],["refresh","60"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","5"],["refresh","60"],["invalidate"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["refresh","60"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["invalidate"],["refresh","60"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["invalidate"],["refresh","60"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["invalidate"],["refresh","60"],["invalidate"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["refreshed","5"]]},{"wrote":[["invalidated"]]}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["refresh","5"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["invalidated"]]}],"commands":[["refresh","60"],["create","ada","github","30"],["refresh","5"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["invalidated"]]}],"commands":[["refresh","5"],["create","ada","github","30"],["refresh","5"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["invalidated"]]}],"commands":[["invalidate"],["create","ada","github","30"],["refresh","5"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["invalidated"]]}],"commands":[["create","ada","github","30"],["refresh","60"],["refresh","5"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","60"],["refresh","5"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","60"],["refresh","5"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","60"],["refresh","5"],["invalidate"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["invalidated"]]}],"commands":[["create","ada","github","30"],["refresh","5"],["refresh","5"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","5"],["refresh","5"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","5"],["refresh","5"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","5"],["refresh","5"],["invalidate"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["refresh","5"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["invalidate"],["refresh","5"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["invalidate"],["refresh","5"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["invalidate"],["refresh","5"],["invalidate"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"refused":"already active"},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["create","ada","github","30"],["invalidate"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["refresh","60"],["create","ada","github","30"],["invalidate"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["refresh","5"],["create","ada","github","30"],["invalidate"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["invalidate"],["create","ada","github","30"],["invalidate"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","60"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["refresh","60"],["invalidate"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","60"],["invalidate"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","60"],["invalidate"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","60"],["invalidate"],["invalidate"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["refreshed","5"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["refresh","5"],["invalidate"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["refresh","5"],["invalidate"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["refresh","5"],["invalidate"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["refresh","5"],["invalidate"],["invalidate"]],"state":["none"]}
+{"answers":[{"wrote":[["created","ada","github","30"]]},{"wrote":[["invalidated"]]},{"refused":"invalidated"},{"refused":"invalidated"}],"commands":[["create","ada","github","30"],["invalidate"],["invalidate"],["invalidate"]],"state":["invalidated"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","60"],["invalidate"],["invalidate"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["refresh","5"],["invalidate"],["invalidate"],["invalidate"]],"state":["none"]}
+{"answers":[{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"},{"refused":"no active session"}],"commands":[["invalidate"],["invalidate"],["invalidate"],["invalidate"]],"state":["none"]}
+{"events":[["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["refreshed","60"]],"state":["none"]}
+{"events":[["invalidated"]],"state":["none"]}
+{"events":[["expired"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["refreshed","60"]],"state":["none"]}
+{"events":[["invalidated"],["refreshed","60"]],"state":["none"]}
+{"events":[["expired"],["refreshed","60"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"]],"state":["none"]}
+{"events":[["invalidated"],["invalidated"]],"state":["none"]}
+{"events":[["expired"],["invalidated"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"]],"state":["none"]}
+{"events":[["invalidated"],["expired"]],"state":["none"]}
+{"events":[["expired"],["expired"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["expired"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["invalidated"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["invalidated"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["expired"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["expired"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["expired"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["invalidated"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["invalidated"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["expired"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["expired"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["expired"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["expired"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["refreshed","60"],["refreshed","60"]],"state":["none"]}
+{"events":[["invalidated"],["refreshed","60"],["refreshed","60"]],"state":["none"]}
+{"events":[["expired"],["refreshed","60"],["refreshed","60"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["refreshed","60"]],"state":["none"]}
+{"events":[["invalidated"],["invalidated"],["refreshed","60"]],"state":["none"]}
+{"events":[["expired"],["invalidated"],["refreshed","60"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["refreshed","60"]],"state":["none"]}
+{"events":[["invalidated"],["expired"],["refreshed","60"]],"state":["none"]}
+{"events":[["expired"],["expired"],["refreshed","60"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["refreshed","60"],["invalidated"]],"state":["none"]}
+{"events":[["invalidated"],["refreshed","60"],["invalidated"]],"state":["none"]}
+{"events":[["expired"],["refreshed","60"],["invalidated"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["invalidated"]],"state":["none"]}
+{"events":[["invalidated"],["invalidated"],["invalidated"]],"state":["none"]}
+{"events":[["expired"],["invalidated"],["invalidated"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["invalidated"]],"state":["none"]}
+{"events":[["invalidated"],["expired"],["invalidated"]],"state":["none"]}
+{"events":[["expired"],["expired"],["invalidated"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["refreshed","60"],["expired"]],"state":["none"]}
+{"events":[["invalidated"],["refreshed","60"],["expired"]],"state":["none"]}
+{"events":[["expired"],["refreshed","60"],["expired"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["expired"]],"state":["none"]}
+{"events":[["invalidated"],["invalidated"],["expired"]],"state":["none"]}
+{"events":[["expired"],["invalidated"],["expired"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["expired"]],"state":["none"]}
+{"events":[["invalidated"],["expired"],["expired"]],"state":["none"]}
+{"events":[["expired"],["expired"],["expired"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["expired"],["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["refreshed","60"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["refreshed","60"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["refreshed","60"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["invalidated"],["created","ada","github","30"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["created","ada","github","30"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["invalidated"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["invalidated"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["expired"],["created","ada","github","30"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["created","ada","github","30"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["expired"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["expired"],["created","ada","github","30"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["expired"],["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["refreshed","60"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["refreshed","60"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["expired"],["refreshed","60"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["invalidated"],["created","ada","github","40"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["created","ada","github","40"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["invalidated"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["expired"],["invalidated"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["expired"],["created","ada","github","40"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["created","ada","github","40"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["expired"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["expired"],["expired"],["created","ada","github","40"],["created","ada","github","30"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["created","ada","github","30"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["expired"],["created","ada","github","30"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["created","ada","github","40"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["expired"],["created","ada","github","40"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["refreshed","60"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["refreshed","60"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["refreshed","60"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["invalidated"],["refreshed","60"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["refreshed","60"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["invalidated"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["invalidated"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["expired"],["refreshed","60"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["refreshed","60"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["expired"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["expired"],["refreshed","60"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","30"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","30"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","40"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","40"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["refreshed","60"],["invalidated"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["refreshed","60"],["invalidated"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["refreshed","60"],["invalidated"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["invalidated"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["invalidated"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["invalidated"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["invalidated"],["invalidated"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["invalidated"],["invalidated"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["expired"],["invalidated"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["invalidated"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["invalidated"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["expired"],["invalidated"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["expired"],["invalidated"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","30"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","30"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","40"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","40"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["refreshed","60"],["refreshed","60"],["expired"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["refreshed","60"],["expired"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["refreshed","60"],["expired"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["invalidated"],["expired"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["expired"],["created","ada","github","30"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["expired"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["invalidated"],["expired"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["invalidated"],["expired"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["expired"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["expired"],["created","ada","github","30"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["expired"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["expired"],["expired"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["expired"],["expired"],["expired"],["created","ada","github","30"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["expired"],["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["refreshed","60"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["refreshed","60"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["expired"],["refreshed","60"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["invalidated"],["created","ada","github","30"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["created","ada","github","30"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["invalidated"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["expired"],["invalidated"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["expired"],["created","ada","github","30"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["created","ada","github","30"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["expired"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["expired"],["expired"],["created","ada","github","30"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["invalidated"],["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["expired"],["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","30"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["refreshed","60"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["refreshed","60"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["refreshed","60"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["invalidated"],["created","ada","github","40"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["created","ada","github","40"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["invalidated"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["invalidated"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["expired"],["created","ada","github","40"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["created","ada","github","40"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["expired"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["expired"],["created","ada","github","40"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["created","ada","github","30"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["expired"],["created","ada","github","30"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["created","ada","github","40"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["expired"],["created","ada","github","40"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["refreshed","60"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["refreshed","60"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["refreshed","60"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["invalidated"],["refreshed","60"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["refreshed","60"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["invalidated"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["invalidated"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["expired"],["refreshed","60"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["refreshed","60"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["expired"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["expired"],["refreshed","60"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","30"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","30"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","40"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","40"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["refreshed","60"],["invalidated"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["refreshed","60"],["invalidated"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["refreshed","60"],["invalidated"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["invalidated"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["invalidated"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["invalidated"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["invalidated"],["invalidated"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["invalidated"],["invalidated"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["expired"],["invalidated"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["invalidated"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["invalidated"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["expired"],["invalidated"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["expired"],["invalidated"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","30"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","30"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","40"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","40"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["refreshed","60"],["refreshed","60"],["expired"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["refreshed","60"],["expired"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["refreshed","60"],["expired"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["invalidated"],["expired"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["expired"],["created","ada","github","40"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["expired"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["invalidated"],["expired"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["invalidated"],["expired"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["expired"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["expired"],["created","ada","github","40"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["expired"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["invalidated"],["expired"],["expired"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["expired"],["expired"],["expired"],["created","ada","github","40"]],"state":["active","ada","40"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["created","ada","github","30"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["expired"],["created","ada","github","30"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["created","ada","github","40"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["expired"],["created","ada","github","40"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["refreshed","60"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["refreshed","60"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["expired"],["refreshed","60"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["invalidated"],["created","ada","github","30"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["created","ada","github","30"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["invalidated"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["expired"],["invalidated"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["expired"],["created","ada","github","30"],["refreshed","60"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["created","ada","github","30"],["refreshed","60"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["expired"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["expired"],["expired"],["created","ada","github","30"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["created","ada","github","30"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["expired"],["created","ada","github","30"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["created","ada","github","40"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["expired"],["created","ada","github","40"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["refreshed","60"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["refreshed","60"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["expired"],["refreshed","60"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["invalidated"],["created","ada","github","40"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["created","ada","github","40"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["invalidated"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["expired"],["invalidated"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["expired"],["created","ada","github","40"],["refreshed","60"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["created","ada","github","40"],["refreshed","60"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["expired"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["expired"],["expired"],["created","ada","github","40"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["refreshed","60"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["refreshed","60"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["refreshed","60"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["created","ada","github","30"],["refreshed","60"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["expired"],["created","ada","github","30"],["refreshed","60"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["refreshed","60"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["refreshed","60"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["refreshed","60"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["invalidated"],["created","ada","github","40"],["refreshed","60"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["expired"],["created","ada","github","40"],["refreshed","60"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["refreshed","60"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["refreshed","60"],["refreshed","60"]],"state":["active","ada","60"]}
+{"events":[["refreshed","60"],["refreshed","60"],["refreshed","60"],["refreshed","60"]],"state":["none"]}
+{"events":[["invalidated"],["refreshed","60"],["refreshed","60"],["refreshed","60"]],"state":["none"]}
+{"events":[["expired"],["refreshed","60"],["refreshed","60"],["refreshed","60"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["invalidated"],["refreshed","60"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["refreshed","60"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["refreshed","60"],["refreshed","60"]],"state":["none"]}
+{"events":[["invalidated"],["invalidated"],["refreshed","60"],["refreshed","60"]],"state":["none"]}
+{"events":[["expired"],["invalidated"],["refreshed","60"],["refreshed","60"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["expired"],["refreshed","60"],["refreshed","60"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["refreshed","60"],["refreshed","60"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["refreshed","60"],["refreshed","60"]],"state":["none"]}
+{"events":[["invalidated"],["expired"],["refreshed","60"],["refreshed","60"]],"state":["none"]}
+{"events":[["expired"],["expired"],["refreshed","60"],["refreshed","60"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","30"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","30"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","40"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","40"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["refreshed","60"],["invalidated"],["refreshed","60"]],"state":["none"]}
+{"events":[["invalidated"],["refreshed","60"],["invalidated"],["refreshed","60"]],"state":["none"]}
+{"events":[["expired"],["refreshed","60"],["invalidated"],["refreshed","60"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["invalidated"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["invalidated"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["invalidated"],["refreshed","60"]],"state":["none"]}
+{"events":[["invalidated"],["invalidated"],["invalidated"],["refreshed","60"]],"state":["none"]}
+{"events":[["expired"],["invalidated"],["invalidated"],["refreshed","60"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["expired"],["invalidated"],["refreshed","60"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["invalidated"],["refreshed","60"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["invalidated"],["refreshed","60"]],"state":["none"]}
+{"events":[["invalidated"],["expired"],["invalidated"],["refreshed","60"]],"state":["none"]}
+{"events":[["expired"],["expired"],["invalidated"],["refreshed","60"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","30"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","30"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","40"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","40"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["refreshed","60"],["refreshed","60"],["expired"],["refreshed","60"]],"state":["none"]}
+{"events":[["invalidated"],["refreshed","60"],["expired"],["refreshed","60"]],"state":["none"]}
+{"events":[["expired"],["refreshed","60"],["expired"],["refreshed","60"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["invalidated"],["expired"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["expired"],["refreshed","60"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["expired"],["refreshed","60"]],"state":["none"]}
+{"events":[["invalidated"],["invalidated"],["expired"],["refreshed","60"]],"state":["none"]}
+{"events":[["expired"],["invalidated"],["expired"],["refreshed","60"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["expired"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["expired"],["refreshed","60"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["expired"],["refreshed","60"]],"state":["none"]}
+{"events":[["invalidated"],["expired"],["expired"],["refreshed","60"]],"state":["none"]}
+{"events":[["expired"],["expired"],["expired"],["refreshed","60"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","30"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","30"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","40"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","40"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["refreshed","60"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["refreshed","60"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["refreshed","60"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["invalidated"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["invalidated"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["invalidated"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["expired"],["created","ada","github","30"],["invalidated"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["created","ada","github","30"],["invalidated"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["expired"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["expired"],["created","ada","github","30"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","30"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","30"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","40"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","40"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["refreshed","60"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["refreshed","60"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["refreshed","60"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["invalidated"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["invalidated"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["invalidated"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["expired"],["created","ada","github","40"],["invalidated"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["created","ada","github","40"],["invalidated"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["expired"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["expired"],["created","ada","github","40"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","30"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","30"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","40"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","40"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["refreshed","60"],["refreshed","60"],["invalidated"]],"state":["none"]}
+{"events":[["invalidated"],["refreshed","60"],["refreshed","60"],["invalidated"]],"state":["none"]}
+{"events":[["expired"],["refreshed","60"],["refreshed","60"],["invalidated"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["invalidated"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["refreshed","60"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["refreshed","60"],["invalidated"]],"state":["none"]}
+{"events":[["invalidated"],["invalidated"],["refreshed","60"],["invalidated"]],"state":["none"]}
+{"events":[["expired"],["invalidated"],["refreshed","60"],["invalidated"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["expired"],["refreshed","60"],["invalidated"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["refreshed","60"],["invalidated"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["refreshed","60"],["invalidated"]],"state":["none"]}
+{"events":[["invalidated"],["expired"],["refreshed","60"],["invalidated"]],"state":["none"]}
+{"events":[["expired"],["expired"],["refreshed","60"],["invalidated"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","30"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","30"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","40"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","40"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["refreshed","60"],["invalidated"],["invalidated"]],"state":["none"]}
+{"events":[["invalidated"],["refreshed","60"],["invalidated"],["invalidated"]],"state":["none"]}
+{"events":[["expired"],["refreshed","60"],["invalidated"],["invalidated"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["invalidated"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["invalidated"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["invalidated"],["invalidated"]],"state":["none"]}
+{"events":[["invalidated"],["invalidated"],["invalidated"],["invalidated"]],"state":["none"]}
+{"events":[["expired"],["invalidated"],["invalidated"],["invalidated"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["expired"],["invalidated"],["invalidated"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["invalidated"],["invalidated"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["invalidated"],["invalidated"]],"state":["none"]}
+{"events":[["invalidated"],["expired"],["invalidated"],["invalidated"]],"state":["none"]}
+{"events":[["expired"],["expired"],["invalidated"],["invalidated"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","30"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","30"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","40"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","40"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["refreshed","60"],["refreshed","60"],["expired"],["invalidated"]],"state":["none"]}
+{"events":[["invalidated"],["refreshed","60"],["expired"],["invalidated"]],"state":["none"]}
+{"events":[["expired"],["refreshed","60"],["expired"],["invalidated"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["invalidated"],["expired"],["invalidated"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["expired"],["invalidated"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["expired"],["invalidated"]],"state":["none"]}
+{"events":[["invalidated"],["invalidated"],["expired"],["invalidated"]],"state":["none"]}
+{"events":[["expired"],["invalidated"],["expired"],["invalidated"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["expired"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["expired"],["invalidated"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["expired"],["invalidated"]],"state":["none"]}
+{"events":[["invalidated"],["expired"],["expired"],["invalidated"]],"state":["none"]}
+{"events":[["expired"],["expired"],["expired"],["invalidated"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","30"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","30"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","40"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","40"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["refreshed","60"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["refreshed","60"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["refreshed","60"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["invalidated"],["created","ada","github","30"],["expired"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["created","ada","github","30"],["expired"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["invalidated"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["invalidated"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["expired"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["expired"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["expired"],["created","ada","github","30"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","30"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","30"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","40"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","40"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["refreshed","60"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["refreshed","60"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["refreshed","60"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["invalidated"],["created","ada","github","40"],["expired"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["created","ada","github","40"],["expired"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["invalidated"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["invalidated"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["expired"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["expired"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["expired"],["created","ada","github","40"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","30"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","30"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","40"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","40"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["refreshed","60"],["refreshed","60"],["expired"]],"state":["none"]}
+{"events":[["invalidated"],["refreshed","60"],["refreshed","60"],["expired"]],"state":["none"]}
+{"events":[["expired"],["refreshed","60"],["refreshed","60"],["expired"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["invalidated"],["refreshed","60"],["expired"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["refreshed","60"],["expired"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["refreshed","60"],["expired"]],"state":["none"]}
+{"events":[["invalidated"],["invalidated"],["refreshed","60"],["expired"]],"state":["none"]}
+{"events":[["expired"],["invalidated"],["refreshed","60"],["expired"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["expired"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["refreshed","60"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["refreshed","60"],["expired"]],"state":["none"]}
+{"events":[["invalidated"],["expired"],["refreshed","60"],["expired"]],"state":["none"]}
+{"events":[["expired"],["expired"],["refreshed","60"],["expired"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","30"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","30"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["invalidated"],["created","ada","github","40"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["expired"],["created","ada","github","40"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["refreshed","60"],["invalidated"],["expired"]],"state":["none"]}
+{"events":[["invalidated"],["refreshed","60"],["invalidated"],["expired"]],"state":["none"]}
+{"events":[["expired"],["refreshed","60"],["invalidated"],["expired"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["invalidated"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["invalidated"],["expired"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["invalidated"],["expired"]],"state":["none"]}
+{"events":[["invalidated"],["invalidated"],["invalidated"],["expired"]],"state":["none"]}
+{"events":[["expired"],["invalidated"],["invalidated"],["expired"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["expired"],["invalidated"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["invalidated"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["invalidated"],["expired"]],"state":["none"]}
+{"events":[["invalidated"],["expired"],["invalidated"],["expired"]],"state":["none"]}
+{"events":[["expired"],["expired"],["invalidated"],["expired"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["created","ada","github","30"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","30"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","30"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","30"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","30"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["created","ada","github","40"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["created","ada","github","40"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["created","ada","github","40"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["invalidated"],["created","ada","github","40"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["expired"],["created","ada","github","40"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","30"],["refreshed","60"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["refreshed","60"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["refreshed","60"],["expired"],["expired"]],"state":["none"]}
+{"events":[["invalidated"],["refreshed","60"],["expired"],["expired"]],"state":["none"]}
+{"events":[["expired"],["refreshed","60"],["expired"],["expired"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["invalidated"],["expired"],["expired"]],"state":["invalidated"]}
+{"events":[["created","ada","github","40"],["invalidated"],["expired"],["expired"]],"state":["invalidated"]}
+{"events":[["refreshed","60"],["invalidated"],["expired"],["expired"]],"state":["none"]}
+{"events":[["invalidated"],["invalidated"],["expired"],["expired"]],"state":["none"]}
+{"events":[["expired"],["invalidated"],["expired"],["expired"]],"state":["none"]}
+{"events":[["created","ada","github","30"],["expired"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["created","ada","github","40"],["expired"],["expired"],["expired"]],"state":["expired"]}
+{"events":[["refreshed","60"],["expired"],["expired"],["expired"]],"state":["none"]}
+{"events":[["invalidated"],["expired"],["expired"],["expired"]],"state":["none"]}
+{"events":[["expired"],["expired"],["expired"],["expired"]],"state":["none"]}

@@ -1,7 +1,7 @@
 # ironstar-session-store
 
 Infrastructure crate providing SQLite-based session persistence with TTL cleanup.
-This crate has no direct spec counterpart -- it realizes the session storage implied by the [Session domain](../../spec/Session/README.md).
+This crate has no direct spec counterpart -- it realizes the session storage implied by the [Session domain](../../spec/lean/Ironstar/Session.lean).
 See the [crate DAG](../README.md) for how this crate fits into the workspace dependency graph.
 
 ## Module structure
@@ -44,4 +44,4 @@ The table uses SQLite STRICT mode with TEXT columns for timestamps and a partial
 ## Cross-links
 
 - [ironstar-session](../ironstar-session/README.md) -- domain types for the Session bounded context
-- [spec/Session](../../spec/Session/README.md) -- domain specification that this infrastructure layer realizes
+- [Specification](../../spec/lean/Ironstar/Session.lean) -- domain specification that this infrastructure layer realizes

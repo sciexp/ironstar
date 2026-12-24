@@ -39,9 +39,12 @@ P
 [ -n "$(manifests)" ] || { echo "no crates were compared"; exit 1; }
 cases=../../crates/ironstar-predator-prey/tests/data-cases.jsonl
 diff "$cases" <(.lake/build/bin/cases) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases > $cases"; exit 1; }
-todo=../../crates/ironstar-todo/tests/todo-cases.jsonl
-diff "$todo" <(.lake/build/bin/cases todo) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases todo > $todo"; exit 1; }
-echo "$(wc -l < "$cases") and $(wc -l < "$todo") cases for the Rust are as the Lean prints them"
+for area in todo session; do
+  file=../../crates/ironstar-$area/tests/$area-cases.jsonl
+  diff "$file" <(.lake/build/bin/cases $area) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases $area > $file"; exit 1; }
+  echo "$(wc -l < "$file") cases for ironstar-$area are as the Lean prints them"
+done
+echo "$(wc -l < "$cases") cases for the Rust are as the Lean prints them"
 diff <(.lake/build/bin/crates now | LC_ALL=C sort) <(manifests | LC_ALL=C sort) || { echo "the crates of today are not as listed"; exit 1; }
 if cmp -s <(.lake/build/bin/crates) <(.lake/build/bin/crates now); then echo "the change of the crates is complete: delete the list \`today\`"; exit 1; fi
 echo "the crates of today are as listed"
@@ -139,6 +142,13 @@ broken "blanks count as a text" TodoTried $T 'if text.isEmpty then' 'if typed.is
 broken "a text one letter too long is taken" TodoTried $T 'if longest < text.length' 'if longest + 1 < text.length'
 broken "a deleted entry is still shown" TodoTried $T '    | _ => none' '    | (id, _) => some ⟨id, "", true⟩'
 broken "a changed text loses its mark" TodoTried $T '| .completed _, .textUpdated text => .completed text' '| .completed _, .textUpdated text => .active text'
+S=Ironstar/Session.lean
+broken "a session is over one moment too late" SessionTried $S 'if now.millis < expires.millis then' 'if now.millis ≤ expires.millis then'
+broken "a session is ended before its time" SessionTried $S 'if expires.millis ≤ now.millis then' 'if expires.millis ≤ now.millis + 1 then'
+broken "a person says himself who he is" SessionTried $S '| .create .. | .refresh _ | .expire _ => .program' '| .create .. => .person | .refresh _ | .expire _ => .program'
+broken "a refresh does nothing" SessionTried $S '| .active user _, .refreshed expires => .active user expires' '| .active user old, .refreshed _ => .active user old'
+broken "signing out leaves the session open" SessionTried $S '| .active _ _, .invalidated => .invalidated' '| .active user expires, .invalidated => .active user expires'
+broken "an ended session begins again" SessionTried $S '| .none, .created user _ expires _ => .active user expires' '| _, .created user _ expires _ => .active user expires'
 broken "a command from the wrong hand is taken" TodoTried $A 'if id.actor ≠ area.giver command then' 'if id.actor ≠ area.giver command ∧ False then'
 broken "a change goes to the first entry" TodoTried $A 'if id = stream then (id, f state) :: rest' 'if id = stream ∨ id = "a" then (id, f state) :: rest'
 G=Ironstar/CrateGraph.lean

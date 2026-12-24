@@ -2,7 +2,7 @@
 //!
 //! The Session decider is a pure function that embodies the state machine
 //! for managing authentication session lifecycles. It implements the patterns
-//! from `spec/Session/Session.idr`.
+//! from `spec/lean/Ironstar/Session.lean`.
 //!
 //! # State Machine
 //!

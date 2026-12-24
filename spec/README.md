@@ -1,6 +1,6 @@
 # Ironstar specification
 
-Part of ironstar is specified in Lean, in [lean/](lean/): data sets, runs, the log, and the to-do list. An area moves there when the Rust gives the same answers as its Lean, and its Idris2 is then removed.
+Part of ironstar is specified in Lean, in [lean/](lean/): data sets, runs, the log, the to-do list, and sign-in. An area moves there when the Rust gives the same answers as its Lean, and its Idris2 is then removed.
 
 This directory contains a dependently-typed algebraic specification in Idris2 that defines the domain model, algebraic laws, and correctness proofs for the ironstar template.
 The Rust implementation in [crates/](../crates/README.md) realizes these specifications as concrete types and trait implementations.
@@ -33,10 +33,6 @@ flowchart TD
         Chart["Analytics.Chart"]
     end
 
-    subgraph Session["Session (supporting)"]
-        SessionMod["Session.Session"]
-    end
-
     subgraph Workspace["Workspace (supporting)"]
         WorkspaceTop["Workspace.Workspace"]
         WorkspaceAgg["Workspace.WorkspaceAggregate"]
@@ -48,7 +44,6 @@ flowchart TD
 
     IronstarSpec --> Core
     IronstarSpec --> Analytics
-    IronstarSpec --> Session
     IronstarSpec --> Workspace
 
     AnalyticsTop --> Catalog
@@ -76,12 +71,6 @@ flowchart TD
     AnalyticsTop --> Decider
     AnalyticsTop --> View
     AnalyticsTop --> Event
-
-    SessionMod --> Decider
-    SessionMod --> View
-    SessionMod --> Event
-    SessionMod --> Effect
-    SessionMod --> UserId
 
     WorkspaceTop --> Decider
     Dashboard --> Chart
@@ -114,7 +103,6 @@ The divergences column notes where the Idris2 formalization and the Rust impleme
 | Analytics.QuerySession | `QueryCommand`/`Event`/`State`, `queryDecider` | ironstar-analytics | `query_session::Command`/`Event`/`State` | Direct correspondence |
 | Analytics.Chart | `ChartType`, `ChartConfig`, `ChartOptions` | ironstar-analytics | `values::ChartType`, `values::ChartConfig` | Direct correspondence |
 | Analytics.Analytics | `analyticsDecider` (combined via `Sum`) | ironstar-analytics | `combined_decider()` | Direct correspondence |
-| Session.Session | `SessionCommand`/`Event`/`State`, `sessionDecider` | ironstar-session | `Command`/`Event`/`State`, `decider()` | Direct correspondence |
 | SharedKernel.UserId | `UserId (provider, externalId)`, `OAuthProvider` | ironstar-shared-kernel | `UserId(Uuid)`, `OAuthProvider` | Spec uses composite key (provider, externalId); Rust uses canonical UUID with separate lookup table |
 | Workspace.Workspace | `Sum5`, `combine5`, `workspaceContextDecider` | ironstar-workspace | 5 subdirectory modules | Direct correspondence |
 | Workspace.WorkspaceAggregate | `WorkspaceCommand`/`Event`/`State`, `workspaceDecider` | ironstar-workspace | `workspace_aggregate::*` | Direct correspondence |
@@ -147,7 +135,7 @@ See [Core patterns](Core/README.md) for the full treatment of these properties.
 
 - [Core patterns](Core/README.md) -- Decider, View, Saga, Effect, Event
 - [Analytics](Analytics/README.md) -- Catalog, QuerySession, Chart
-- [Session](Session/README.md) -- Authentication lifecycle
+- Session: specified in Lean, [lean/Ironstar/Session.lean](lean/Ironstar/Session.lean)
 - [SharedKernel](SharedKernel/README.md) -- Cross-context identity
 - Todo: specified in Lean, [lean/Ironstar/Todo.lean](lean/Ironstar/Todo.lean)
 - [Workspace](Workspace/README.md) -- Workspace management

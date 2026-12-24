@@ -129,9 +129,24 @@ def todoWords : Words TodoCommand Todo TodoEvent TodoRefusal where
     | [] => ["an empty list"]
     | items => items.map fun i => (if i.completed then "☑ " else "☐ ") ++ i.text
 
+def sessionWords : Words SessionCommand Session SessionEvent SessionRefusal where
+  command
+    | .create u p _ _ => [s!"the provider says:", s!"{u.val}, by " ++ (match p with | .gitHub => "GitHub" | .google => "Google")]
+    | .refresh t => ["gives more time,", s!"until {t.millis}"] | .invalidate => ["signs out"]
+    | .expire now => [s!"it is {now.millis}:", "is it over?"]
+  event
+    | .created u _ t _ => s!"created: {u.val}, to {t.millis}" | .refreshed t => s!"refreshed: to {t.millis}"
+    | .invalidated => "invalidated" | .expired => "expired"
+  refusal
+    | .alreadyActive => "it is active" | .noActiveSession => "there is none" | .expired => "it is over"
+    | .invalidated => "signed out" | .stillValid => "not over yet"
+  page all := all.map fun (id, s) => s!"{id}: " ++ match s with
+    | .active u t => s!"{u.val}, to {t.millis}" | .none => "nobody" | .expired => "over" | .invalidated => "signed out"
+
 def main (args : List String) : IO Unit := do
   let folder := args.headD "."
   let write (area : String) (pictures : List String) : IO Unit := do
     for (p, i) in pictures.zipIdx do IO.FS.writeFile s!"{folder}/{area}-{i + 1}.svg" p
   write "run" (all.map drawRun)
   write "todo" (TriedTodo.courses.map (drawArea todos todoWords))
+  write "session" (TriedSession.courses.map (drawArea sessions sessionWords))
