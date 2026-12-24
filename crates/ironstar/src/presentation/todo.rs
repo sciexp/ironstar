@@ -17,18 +17,13 @@
 use axum::Json;
 use axum::Router;
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, StatusCode};
-use axum::response::{
-    Html, IntoResponse,
-    sse::{Event, Sse},
-};
+use axum::http::StatusCode;
+use axum::response::sse::Event;
+use axum::response::{Html, IntoResponse};
 use axum::routing::{delete as route_delete, get, post};
 use chrono::Utc;
-use futures::Stream;
-use futures::stream::StreamExt;
 use hypertext::Renderable;
 use serde::Deserialize;
-use std::convert::Infallible;
 use std::sync::Arc;
 use tracing::{instrument, warn};
 use uuid::Uuid;
@@ -40,10 +35,9 @@ use crate::domain::todo::events::TodoEvent;
 use crate::domain::todo::values::TodoId;
 use crate::infrastructure::assets::AssetManifest;
 use crate::infrastructure::event_bus::ZenohEventBus;
-use crate::infrastructure::event_store::SqliteEventRepository;
+use crate::infrastructure::event_store::{EventStoreError, SqliteEventRepository};
 use crate::infrastructure::key_expr::aggregate_type_pattern;
-use crate::infrastructure::sse_stream::SseStreamBuilder;
-use crate::presentation::datastar_bridge::ToDatastarEvents;
+use crate::infrastructure::sse_stream::{follow, notices};
 use crate::presentation::error::AppError;
 use crate::presentation::todo_templates::todo_page;
 use crate::state::AppState;
@@ -80,7 +74,7 @@ pub struct TodoAppState {
 /// - `POST /api/:id/uncomplete` - Open a completed todo again (JSON)
 /// - `DELETE /api/:id` - Delete todo (JSON)
 /// - `DELETE /api/completed` - Delete all completed todos (JSON)
-/// - `GET /api/feed` - SSE feed (placeholder)
+/// - `GET /api/feed` - the list of an open page (SSE)
 pub fn routes() -> Router<AppState> {
     let router = Router::new()
         // HTML page endpoint
@@ -93,7 +87,6 @@ pub fn routes() -> Router<AppState> {
         .route("/api/{id}/complete", post(complete_todo))
         .route("/api/{id}/uncomplete", post(uncomplete_todo))
         .route("/api/completed", route_delete(clear_completed))
-        // SSE feed endpoint (placeholder for now)
         .route("/api/feed", get(todo_feed_handler));
 
     // Test-only: purge endpoint for E2E test isolation (debug builds only)
@@ -118,66 +111,23 @@ async fn todo_page_handler(
     Ok(Html(html.into_inner()))
 }
 
-/// GET /api/feed - SSE stream for real-time todo updates.
+/// GET /api/feed - the list of an open page, whole each time something has changed.
 ///
-/// Provides a Datastar-formatted SSE feed for the Todo aggregate. The feed
-/// projects domain events through the Todo View to produce HTML fragments
-/// that Datastar morphs into the DOM via `datastar-patch-elements` events.
-///
-/// 1. Supports reconnection via `Last-Event-ID` header
-/// 2. Replays all historical events since the client's last known position,
-///    folding them into a `TodoViewState` and emitting the rendered HTML
-/// 3. Streams live events by applying each to the running view state and
-///    emitting updated HTML fragments
-/// 4. Sends keep-alive comments every 15 seconds
-///
-/// # Critical invariant: subscribe-before-replay
-///
-/// The Zenoh subscription is established **before** querying historical events.
-/// This prevents race conditions where events arrive during replay and get missed.
+/// `Last-Event-ID` is not asked for: a page that comes back needs the whole list too. It gets
+/// `datastar-patch-elements` events, the last with the place in the log as its `id`.
 ///
 /// # Response
 ///
 /// - `200 OK` with `text/event-stream` content type
 /// - `503 Service Unavailable` if event bus is not configured
-///
-/// # SSE event format
-///
-/// Each event is a `datastar-patch-elements` event with HTML fragments:
-///
-/// ```text
-/// event: datastar-patch-elements
-/// id: 3
-/// data: selector #todo-list
-/// data: elements <ul id="todo-list"><li>...</li></ul>
-///
-/// event: datastar-patch-elements
-/// data: selector #todo-app footer
-/// data: elements <footer>...</footer>
-///
-/// : keepalive
-/// ```
-#[instrument(name = "handler.todo.feed", skip(state, headers))]
+#[instrument(name = "handler.todo.feed", skip(state))]
 async fn todo_feed_handler(
     State(state): State<TodoAppState>,
-    headers: HeaderMap,
-) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>> + Send>, StatusCode> {
-    // Require event bus for SSE feed
+) -> Result<impl IntoResponse, StatusCode> {
     let event_bus = state.event_bus.as_ref().ok_or_else(|| {
         warn!("Todo feed requested but event bus not configured");
         StatusCode::SERVICE_UNAVAILABLE
     })?;
-
-    // Extract Last-Event-ID for reconnection support
-    let last_event_id: i64 = headers
-        .get("Last-Event-ID")
-        .and_then(|h| h.to_str().ok())
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(0);
-
-    // CRITICAL INVARIANT: Subscribe BEFORE loading historical events.
-    // This prevents race conditions where events arrive during replay and get missed.
-    // Events published while we query historical data are buffered by the subscriber.
     let subscriber = event_bus
         .session()
         .declare_subscriber(aggregate_type_pattern("Todo"))
@@ -187,108 +137,52 @@ async fn todo_feed_handler(
             StatusCode::INTERNAL_SERVER_ERROR
         })?;
 
-    // Query historical events AFTER subscribing
-    let historical_events = state
-        .repo
-        .query_since_sequence(last_event_id)
-        .await
-        .map_err(|e| {
-            warn!(error = %e, "Failed to query historical events for Todo feed");
-            StatusCode::INTERNAL_SERVER_ERROR
-        })?;
-
-    // Fold historical events into view state
-    let view = todo_view();
-    let mut view_state = TodoViewState::default();
-    let mut latest_seq: i64 = 0;
-    for stored in &historical_events {
-        view_state = (view.evolve)(&view_state, &stored.event);
-        latest_seq = stored.sequence;
-    }
-
-    // Create replay stream: render projected state as Datastar PatchElements events.
-    // Set the Last-Event-ID on the final event so clients can reconnect from this point.
-    let replay_events = view_state_to_sse_events(&view_state, latest_seq);
-    let replay_stream = futures::stream::iter(replay_events);
-
-    // Create live stream: apply each Zenoh event to the running view state and
-    // emit updated HTML fragments. State is threaded through using scan.
-    let event_stream = futures::stream::unfold(subscriber, |sub| async move {
-        match sub.recv_async().await {
-            Ok(sample) => Some((sample, sub)),
-            Err(_) => None,
-        }
-    });
-
-    let live_stream = event_stream
-        .filter_map(|sample| async move {
-            let payload = sample.payload().to_bytes();
-            match serde_json::from_slice::<TodoEvent>(&payload) {
-                Ok(event) => Some(event),
-                Err(e) => {
-                    warn!(
-                        key_expr = %sample.key_expr(),
-                        error = %e,
-                        "Failed to deserialize Zenoh sample in Todo feed, skipping"
-                    );
-                    None
-                }
-            }
-        })
-        .scan(view_state, |state, event| {
-            let view = todo_view();
-            *state = (view.evolve)(state, &event);
-            let events: Vec<Result<Event, Infallible>> =
-                state.to_datastar_events().into_iter().map(Ok).collect();
-            futures::future::ready(Some(futures::stream::iter(events)))
-        })
-        .flatten();
-
-    // Build combined stream with 15-second keep-alive
-    let builder = SseStreamBuilder::new().with_keep_alive_secs(15);
-    let stream = builder.build_with_streams(replay_stream, live_stream);
-
-    Ok(Sse::new(stream))
+    let repo = state.repo;
+    follow(notices(vec![subscriber]), NOTHING_SENT, move |known| {
+        list_since(Arc::clone(&repo), known)
+    })
+    .await
+    .map_err(|e| {
+        warn!(error = %e, "Failed to read the Todo events for the feed");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })
 }
 
-/// Convert a `TodoViewState` into SSE events with optional Last-Event-ID tracking.
-///
-/// Renders the view state as Datastar `PatchElements` events. When `latest_seq` is
-/// non-zero (historical events were replayed), the sequence number is set as the
-/// SSE event ID on the final event to support `Last-Event-ID` reconnection.
-fn view_state_to_sse_events(
-    view_state: &TodoViewState,
-    latest_seq: i64,
-) -> Vec<Result<Event, Infallible>> {
+/// Before the first event of any log, so that an empty list is sent too.
+const NOTHING_SENT: i64 = -1;
+
+/// The list as it is now, if something was written after `known`.
+async fn list_since(
+    repo: Arc<SqliteEventRepository<TodoCommand, TodoEvent>>,
+    known: i64,
+) -> Result<(i64, Vec<Event>), EventStoreError> {
+    let events = repo.fetch_since(&["Todo"], 0).await?;
+    let latest = events.last().map_or(0, |e| e.sequence);
+    if latest == known {
+        return Ok((known, Vec::new()));
+    }
+    let view = todo_view();
+    let shown = events.iter().fold((view.initial_state)(), |shown, stored| {
+        (view.evolve)(&shown, &stored.event)
+    });
+    Ok((latest, view_state_to_sse_events(&shown, latest)))
+}
+
+/// Convert a `TodoViewState` into SSE events, the last with the place in the log.
+fn view_state_to_sse_events(view_state: &TodoViewState, latest_seq: i64) -> Vec<Event> {
     use crate::presentation::datastar_bridge::render_patch_elements_with_selector;
     use crate::presentation::todo_templates::{todo_footer, todo_list};
 
-    let mut events = Vec::new();
-
-    // Render the todo list targeting #todo-list
-    let id_str = if latest_seq > 0 {
-        Some(latest_seq.to_string())
-    } else {
-        None
-    };
-
-    // Always emit both list and footer events. The footer element is
-    // always present in the DOM (hidden when empty) so Datastar can
-    // morph it when transitioning from zero to non-zero todos. The
-    // sequence ID goes on the last event for reconnection support.
-    events.push(Ok(render_patch_elements_with_selector(
-        todo_list(&view_state.todos),
-        "#todo-list",
-        None,
-    )));
-    let active = view_state.active_count();
-    events.push(Ok(render_patch_elements_with_selector(
-        todo_footer(active, view_state.completed_count),
-        "#todo-app footer",
-        id_str.as_deref(),
-    )));
-
-    events
+    // The footer is always there, hidden when the list is empty, so Datastar can morph it.
+    let id = (latest_seq > 0).then(|| latest_seq.to_string());
+    vec![
+        render_patch_elements_with_selector(todo_list(&view_state.todos), "#todo-list", None),
+        render_patch_elements_with_selector(
+            todo_footer(view_state.active_count(), view_state.completed_count),
+            "#todo-app footer",
+            id.as_deref(),
+        ),
+    ]
 }
 
 /// Response type for the todo list endpoint.

@@ -91,7 +91,7 @@ pub type ZenohSubscriber =
 /// let subscriber = factory.subscribe_workspace().await?;
 ///
 /// // Load historical events...
-/// // Build SSE stream with zenoh_to_sse_stream(subscriber, converter)
+/// // Pass it to `ironstar_event_store::follow`, which reads the log after each notice
 /// ```
 #[derive(Clone)]
 pub struct WorkspaceSubscriberFactory {

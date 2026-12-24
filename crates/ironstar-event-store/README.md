@@ -5,7 +5,7 @@ title: ironstar-event-store
 # ironstar-event-store
 
 Infrastructure crate implementing the event persistence layer for ironstar.
-It realizes `LogStore` of the [specification](../../spec/Ironstar/Log.lean) as `SqliteEventRepository`, providing append-only event storage with optimistic locking and SSE stream composition utilities.
+It realizes `LogStore` of the [specification](../../spec/Ironstar/Log.lean) as `SqliteEventRepository`, providing append-only event storage with optimistic locking, and the stream of an open page.
 See the [crate DAG](../README.md) for where this crate fits in the workspace dependency graph.
 
 ## Module structure
@@ -14,7 +14,7 @@ See the [crate DAG](../README.md) for where this crate fits in the workspace dep
 flowchart TD
     lib["lib.rs\n(re-exports)"]
     es["event_store.rs\n(SqliteEventRepository,\nStoredEvent, EventRepository impl)"]
-    sse["sse_stream.rs\n(SseStreamBuilder,\nKeepAliveStream,\nzenoh_to_sse_stream)"]
+    sse["sse_stream.rs\n(notices, follow)"]
     err["error.rs\n(EventStoreError,\nEventStoreErrorKind)"]
     sql["events_migration.sql\n(DDL schema)"]
 
@@ -33,7 +33,7 @@ flowchart TD
 |------------|---------------------|--------------|
 | `append` | `save_with_command` | Append events in one transaction |
 | `read` | `fetch_events` | Fetch the events of a command's aggregate, in order |
-| `after` | `query_since_sequence` | Fetch the events after a global sequence, for a reader that comes back |
+| `after` | `fetch_since` | Fetch the events of some kinds after a place in the log, for a page that looks for what is new |
 
 The fmodel-rust `EventRepository` trait is implemented directly:
 
@@ -57,10 +57,7 @@ impl<C, E> SqliteEventRepository<C, E>
 where
     E: DeserializeOwned + Clone,
 {
-    pub async fn query_all(&self) -> Result<Vec<StoredEvent<E>>, EventStoreError>;
-    pub async fn query_since_sequence(&self, since: i64) -> Result<Vec<StoredEvent<E>>, EventStoreError>;
-    pub async fn earliest_sequence(&self) -> Result<Option<i64>, EventStoreError>;
-    pub async fn latest_sequence(&self) -> Result<Option<i64>, EventStoreError>;
+    pub async fn fetch_since(&self, aggregate_types: &[&str], since: i64) -> Result<Vec<StoredEvent<E>>, EventStoreError>;
     pub async fn fetch_all_events_by_type(&self, aggregate_type: &str) -> Result<Vec<(E, String)>, EventStoreError>;
     pub async fn fetch_events_by_aggregate(&self, aggregate_type: &str, aggregate_id: &str) -> Result<Vec<(E, String)>, EventStoreError>;
 }
@@ -88,21 +85,14 @@ The global `id` column provides monotonic ordering across all aggregates for SSE
 
 Four triggers enforce invariants at the database level: immutability (no UPDATE or DELETE), first-event validation (NULL `previous_id` only for the first event per aggregate), same-aggregate chain integrity, and finalization (no appends to a finalized stream).
 
-## SSE stream composition
+## The stream of an open page
 
-The `sse_stream` module provides utilities for composing SSE event streams from historical replay and live Zenoh subscriptions.
-`SseStreamBuilder` chains a finite replay stream (from `query_since_sequence`) with an infinite live stream (from a Zenoh subscriber), interleaving keep-alive comments to prevent proxy timeouts.
+`sse_stream` does what `Page.look` in [Feed.lean](../../spec/Ironstar/Feed.lean) says: what a page gets is built from the log at every look. The event bus only says *when* to look. So a notice that comes twice, late or not at all makes no page wrong, and neither does a lost connection.
 
-The subscribe-before-replay invariant is critical: subscribe to the Zenoh event bus *before* loading historical events from the store.
-This prevents a race condition where events arriving during replay are missed.
+- `notices` turns subscribers of the event bus into a stream of notices.
+- `follow` looks at once and after each notice, and keeps a quiet connection open with a comment every 15 seconds. When the log cannot be read, the stream ends and the browser comes back.
 
-Key components:
-
-- `SseStreamBuilder` constructs SSE streams with configurable keep-alive intervals (default 15 seconds).
-- `KeepAliveStream` yields SSE comment events (`: keepalive`) at regular intervals.
-- `zenoh_to_sse_stream` transforms a Zenoh subscriber into an SSE-compatible `Stream`, deserializing JSON payloads and skipping malformed samples.
-- `stored_events_to_stream` converts a `Vec<StoredEvent>` into a finite replay stream.
-- `event_with_sequence` creates an SSE event with the global sequence number as the event ID.
+Subscribe before calling `follow`. What is written between then and the first look comes with that look, and its notice finds nothing new.
 
 ## Cross-links
 

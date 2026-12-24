@@ -12,10 +12,8 @@
 //!
 //! # Extension methods
 //!
-//! Beyond the `EventRepository` trait, this module provides:
-//! - `query_all()` — projection rebuild on startup
-//! - `query_since_sequence(since)` — SSE reconnection via Last-Event-ID
-//! - `earliest_sequence()` / `latest_sequence()` — stream bounds
+//! Beyond the `EventRepository` trait, this module provides `fetch_since`, for a page that
+//! looks for what is new.
 //!
 //! # Schema versioning
 //!
@@ -188,58 +186,13 @@ where
         Ok(events)
     }
 
-    /// Query all events across all aggregates, ordered by global sequence.
-    ///
-    /// Used for projection rebuild on application startup.
-    #[instrument(name = "event_store.query_all", skip(self), fields(event_count))]
-    pub async fn query_all(&self) -> Result<Vec<StoredEvent<E>>, EventStoreError> {
-        let rows = sqlx::query(
-            r#"
-            SELECT id, event_id, aggregate_type, aggregate_id, event_type,
-                   schema_version, payload, command_id, final, created_at
-            FROM events
-            ORDER BY id
-            "#,
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        let mut events = Vec::with_capacity(rows.len());
-        for row in rows {
-            let payload: String = row.get("payload");
-            let event: E = serde_json::from_str(&payload)?;
-            events.push(StoredEvent {
-                sequence: row.get("id"),
-                event_id: row.get("event_id"),
-                aggregate_type: row.get("aggregate_type"),
-                aggregate_id: row.get("aggregate_id"),
-                event_type: row.get("event_type"),
-                schema_version: row.get("schema_version"),
-                event,
-                command_id: row.get("command_id"),
-                is_final: row.get::<i64, _>("final") != 0,
-                created_at: row.get("created_at"),
-            });
-        }
-
-        tracing::Span::current().record("event_count", events.len());
-        tracing::debug!(
-            event_count = events.len(),
-            "queried all events for projection rebuild"
-        );
-        Ok(events)
-    }
-
-    /// Query events since a global sequence (exclusive).
-    ///
-    /// Used for SSE reconnection via Last-Event-ID header.
-    #[instrument(
-        name = "event_store.query_since",
-        skip(self),
-        fields(since = since, event_count),
-    )]
-    pub async fn query_since_sequence(
+    /// The events of some kinds after a place in the log, in order. The kinds are read
+    /// together: of two readings the second could see an event that is later than one the
+    /// first has missed.
+    #[instrument(name = "event_store.fetch_since", skip(self), fields(event_count))]
+    pub async fn fetch_since(
         &self,
+        aggregate_types: &[&str],
         since: i64,
     ) -> Result<Vec<StoredEvent<E>>, EventStoreError> {
         let rows = sqlx::query(
@@ -247,61 +200,32 @@ where
             SELECT id, event_id, aggregate_type, aggregate_id, event_type,
                    schema_version, payload, command_id, final, created_at
             FROM events
-            WHERE id > ?
+            WHERE id > ? AND aggregate_type IN (SELECT value FROM json_each(?))
             ORDER BY id
             "#,
         )
         .bind(since)
+        .bind(serde_json::to_string(aggregate_types)?)
         .fetch_all(&self.pool)
         .await?;
 
-        let mut events = Vec::with_capacity(rows.len());
-        for row in rows {
-            let payload: String = row.get("payload");
-            let event: E = serde_json::from_str(&payload)?;
-            events.push(StoredEvent {
-                sequence: row.get("id"),
-                event_id: row.get("event_id"),
-                aggregate_type: row.get("aggregate_type"),
-                aggregate_id: row.get("aggregate_id"),
-                event_type: row.get("event_type"),
-                schema_version: row.get("schema_version"),
-                event,
-                command_id: row.get("command_id"),
-                is_final: row.get::<i64, _>("final") != 0,
-                created_at: row.get("created_at"),
-            });
-        }
-
-        tracing::Span::current().record("event_count", events.len());
-        tracing::debug!(
-            event_count = events.len(),
-            since = since,
-            "queried events since sequence for SSE reconnection"
-        );
-        Ok(events)
-    }
-
-    /// Get the earliest global sequence in the event store.
-    ///
-    /// Returns `None` if the event store is empty.
-    #[instrument(name = "event_store.earliest_sequence", skip(self))]
-    pub async fn earliest_sequence(&self) -> Result<Option<i64>, EventStoreError> {
-        let row = sqlx::query("SELECT MIN(id) as min_id FROM events")
-            .fetch_one(&self.pool)
-            .await?;
-        Ok(row.get("min_id"))
-    }
-
-    /// Get the latest global sequence in the event store.
-    ///
-    /// Returns `None` if the event store is empty.
-    #[instrument(name = "event_store.latest_sequence", skip(self))]
-    pub async fn latest_sequence(&self) -> Result<Option<i64>, EventStoreError> {
-        let row = sqlx::query("SELECT MAX(id) as max_id FROM events")
-            .fetch_one(&self.pool)
-            .await?;
-        Ok(row.get("max_id"))
+        tracing::Span::current().record("event_count", rows.len());
+        rows.iter()
+            .map(|row| {
+                Ok(StoredEvent {
+                    sequence: row.get("id"),
+                    event_id: row.get("event_id"),
+                    aggregate_type: row.get("aggregate_type"),
+                    aggregate_id: row.get("aggregate_id"),
+                    event_type: row.get("event_type"),
+                    schema_version: row.get("schema_version"),
+                    event: serde_json::from_str(row.get("payload"))?,
+                    command_id: row.get("command_id"),
+                    is_final: row.get::<i64, _>("final") != 0,
+                    created_at: row.get("created_at"),
+                })
+            })
+            .collect()
     }
 }
 
@@ -728,7 +652,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_query_all_and_since_sequence() {
+    async fn test_fetch_since() {
         let pool = create_test_pool().await;
         let repo: SqliteEventRepository<TestCommand, TestEvent> = SqliteEventRepository::new(pool);
 
@@ -750,35 +674,16 @@ mod tests {
         repo.save(&[event2]).await.unwrap();
         repo.save(&[event3]).await.unwrap();
 
-        // Query all
-        let all_events = repo.query_all().await.unwrap();
-        assert_eq!(all_events.len(), 3);
-
-        // Query since sequence 1 (should get events 2 and 3)
-        let since_events = repo.query_since_sequence(1).await.unwrap();
-        assert_eq!(since_events.len(), 2);
-        assert_eq!(since_events[0].sequence, 2);
-        assert_eq!(since_events[1].sequence, 3);
-    }
-
-    #[tokio::test]
-    async fn test_sequence_bounds() {
-        let pool = create_test_pool().await;
-        let repo: SqliteEventRepository<TestCommand, TestEvent> = SqliteEventRepository::new(pool);
-
-        // Empty store
-        assert_eq!(repo.earliest_sequence().await.unwrap(), None);
-        assert_eq!(repo.latest_sequence().await.unwrap(), None);
-
-        // Add events
-        let event = TestEvent {
-            id: "agg-1".to_string(),
-            data: "test".to_string(),
+        let sequences = |events: Vec<StoredEvent<TestEvent>>| -> Vec<i64> {
+            events.iter().map(|e| e.sequence).collect()
         };
-        repo.save(&[event]).await.unwrap();
-
-        assert_eq!(repo.earliest_sequence().await.unwrap(), Some(1));
-        assert_eq!(repo.latest_sequence().await.unwrap(), Some(1));
+        let since = |kinds, since| repo.fetch_since(kinds, since);
+        assert_eq!(sequences(since(&["Test"], 0).await.unwrap()), [1, 2, 3]);
+        assert_eq!(
+            sequences(since(&["Test", "Other"], 1).await.unwrap()),
+            [2, 3]
+        );
+        assert_eq!(sequences(since(&["Other"], 0).await.unwrap()), [0; 0]);
     }
 
     // Test helper: event that marks aggregate as finalized
@@ -845,7 +750,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_is_final_flag_round_trip() {
-        // Verify that is_final=true is correctly stored and retrieved via query_all()
+        // Verify that is_final=true is correctly stored and retrieved
         let pool = create_test_pool().await;
         let repo: SqliteEventRepository<TestCommand, FinalTestEvent> =
             SqliteEventRepository::new(pool);
@@ -856,7 +761,7 @@ mod tests {
         };
         repo.save(&[final_event]).await.unwrap();
 
-        let stored_events = repo.query_all().await.unwrap();
+        let stored_events = repo.fetch_since(&["Test"], 0).await.unwrap();
         assert_eq!(stored_events.len(), 1);
         assert!(
             stored_events[0].is_final,
@@ -877,7 +782,7 @@ mod tests {
         };
         repo.save(&[event]).await.unwrap();
 
-        let stored_events = repo.query_all().await.unwrap();
+        let stored_events = repo.fetch_since(&["Test"], 0).await.unwrap();
         assert_eq!(stored_events.len(), 1);
         assert!(
             !stored_events[0].is_final,

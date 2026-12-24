@@ -10017,11 +10017,17 @@ let
         ];
         hasLib = true;
         integrationTestNames = [
+          "feeds"
           "layout_integration"
           "second_start"
           "todo_feed"
         ];
         testTargets = [
+          {
+            name = "feeds";
+            path = "tests/feeds.rs";
+            requiredFeatures = [ ];
+          }
           {
             name = "layout_integration";
             path = "tests/layout_integration.rs";
@@ -10043,6 +10049,7 @@ let
         sourceRoots = [
           "src/lib.rs"
           "src/main.rs"
+          "tests/feeds.rs"
           "tests/layout_integration.rs"
           "tests/second_start.rs"
           "tests/todo_feed.rs"
@@ -10607,11 +10614,6 @@ let
               "full"
               "test-util"
             ];
-          }
-          {
-            name = "tokio-stream";
-            packageId = "tokio-stream";
-            features = [ "time" ];
           }
           "tracing"
           {

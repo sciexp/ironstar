@@ -146,11 +146,8 @@ pub mod analytics {
 }
 
 pub mod sse_stream {
-    //! SSE stream utilities re-exports from `ironstar-event-store` crate.
-    pub use ironstar_event_store::{
-        DEFAULT_KEEP_ALIVE_SECS, KEEP_ALIVE_COMMENT, KeepAliveStream, SseStreamBuilder,
-        event_with_sequence, stored_events_to_stream, zenoh_to_sse_stream,
-    };
+    //! The stream of an open page, from the `ironstar-event-store` crate.
+    pub use ironstar_event_store::{follow, notices};
 }
 
 // Original code modules kept as real files
@@ -186,7 +183,4 @@ pub use session_store::{
     SESSIONS_MIGRATION_SQL, Session, SessionStore, SessionStoreError, SessionStoreErrorKind,
     SqliteSessionStore, generate_session_id, spawn_session_cleanup,
 };
-pub use sse_stream::{
-    DEFAULT_KEEP_ALIVE_SECS, KEEP_ALIVE_COMMENT, KeepAliveStream, SseStreamBuilder,
-    event_with_sequence, stored_events_to_stream, zenoh_to_sse_stream,
-};
+pub use sse_stream::{follow, notices};

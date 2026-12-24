@@ -23,12 +23,11 @@ use axum::Json;
 use axum::Router;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
-use axum::response::sse::{Event, Sse};
+use axum::response::IntoResponse;
+use axum::response::sse::Event;
 use axum::routing::{delete as route_delete, get, post};
 use chrono::Utc;
-use futures::Stream;
 use serde::{Deserialize, Serialize};
-use std::convert::Infallible;
 use std::sync::Arc;
 use tracing::{instrument, warn};
 use uuid::Uuid;
@@ -38,7 +37,6 @@ use crate::application::query_session::{
     RunningQuery, handle_query_session_command_with_spawn, handle_query_session_command_zenoh,
     query_query_history, query_session_state,
 };
-use crate::domain::traits::EventType;
 use crate::domain::views::{CatalogViewState, QueryHistoryEntry, QuerySessionViewState};
 use crate::domain::{
     CatalogCommand, CatalogEvent, CatalogMetadata, CatalogRef, DatasetInfo, QueryId,
@@ -47,11 +45,9 @@ use crate::domain::{
 use crate::infrastructure::analytics::Tables;
 use crate::infrastructure::error::InfrastructureError;
 use crate::infrastructure::event_bus::ZenohEventBus;
-use crate::infrastructure::event_store::{SqliteEventRepository, StoredEvent};
+use crate::infrastructure::event_store::{EventStoreError, SqliteEventRepository};
 use crate::infrastructure::key_expr::aggregate_type_pattern;
-use crate::infrastructure::sse_stream::{
-    SseStreamBuilder, stored_events_to_stream, zenoh_to_sse_stream,
-};
+use crate::infrastructure::sse_stream::{follow, notices};
 use crate::presentation::error::AppError;
 use crate::state::AppState;
 
@@ -94,17 +90,23 @@ pub fn routes() -> Router<AppState> {
 // SSE feed
 // =============================================================================
 
-/// GET /api/feed - Combined SSE stream for all Analytics events.
+/// The kinds of events that the feed sends.
+const KINDS: [&str; 2] = ["Catalog", "QuerySession"];
+
+/// GET /api/feed - the events of the catalogue and of the queries, each once and in order.
 ///
-/// Streams both Catalog and QuerySession events on a single SSE connection.
-/// Supports `Last-Event-ID` reconnection. Subscribe-before-replay invariant
-/// is maintained: Zenoh subscriptions are established before querying historical
-/// events.
+/// Each event has the name of its kind, its place in the log as `id`, and itself as JSON. A
+/// page that comes back with `Last-Event-ID` gets what is after it.
+///
+/// # Response
+///
+/// - `200 OK` with `text/event-stream` content type
+/// - `503 Service Unavailable` if event bus is not configured
 #[instrument(name = "handler.analytics.feed", skip(state, headers))]
 async fn analytics_feed_handler(
     State(state): State<AnalyticsAppState>,
     headers: HeaderMap,
-) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>> + Send>, StatusCode> {
+) -> Result<impl IntoResponse, StatusCode> {
     let event_bus = state.event_bus.as_ref().ok_or_else(|| {
         warn!("Analytics feed requested but event bus not configured");
         StatusCode::SERVICE_UNAVAILABLE
@@ -116,106 +118,46 @@ async fn analytics_feed_handler(
         .and_then(|s| s.parse().ok())
         .unwrap_or(0);
 
-    // Subscribe BEFORE loading historical events (critical invariant).
-    let catalog_sub = event_bus
-        .session()
-        .declare_subscriber(aggregate_type_pattern("Catalog"))
-        .await
-        .map_err(|e| {
-            warn!(error = %e, "Failed to create Zenoh subscriber for Catalog feed");
-            StatusCode::INTERNAL_SERVER_ERROR
-        })?;
-
-    let qs_sub = event_bus
-        .session()
-        .declare_subscriber(aggregate_type_pattern("QuerySession"))
-        .await
-        .map_err(|e| {
-            warn!(error = %e, "Failed to create Zenoh subscriber for QuerySession feed");
-            StatusCode::INTERNAL_SERVER_ERROR
-        })?;
-
-    // Query historical events AFTER subscribing, from both repos.
-    let catalog_events = state
-        .catalog_repo
-        .query_since_sequence(last_event_id)
-        .await
-        .map_err(|e| {
-            warn!(error = %e, "Failed to query historical Catalog events");
-            StatusCode::INTERNAL_SERVER_ERROR
-        })?;
-
-    let qs_events = state
-        .query_session_repo
-        .query_since_sequence(last_event_id)
-        .await
-        .map_err(|e| {
-            warn!(error = %e, "Failed to query historical QuerySession events");
-            StatusCode::INTERNAL_SERVER_ERROR
-        })?;
-
-    // Merge historical events sorted by global sequence for correct SSE ordering.
-    let mut all_sse: Vec<(i64, Event)> = Vec::with_capacity(catalog_events.len() + qs_events.len());
-    for stored in catalog_events {
-        let seq = stored.sequence;
-        all_sse.push((seq, stored_catalog_event_to_sse(stored)));
+    let mut subscribers = Vec::with_capacity(KINDS.len());
+    for kind in KINDS {
+        let subscriber = event_bus
+            .session()
+            .declare_subscriber(aggregate_type_pattern(kind))
+            .await
+            .map_err(|e| {
+                warn!(error = %e, kind, "Failed to create Zenoh subscriber for the feed");
+                StatusCode::INTERNAL_SERVER_ERROR
+            })?;
+        subscribers.push(subscriber);
     }
-    for stored in qs_events {
-        let seq = stored.sequence;
-        all_sse.push((seq, stored_qs_event_to_sse(stored)));
-    }
-    all_sse.sort_by_key(|(seq, _)| *seq);
 
-    let replay_stream =
-        stored_events_to_stream(all_sse.into_iter().map(|(_, event)| event).collect(), |e| e);
-
-    // Merge live streams from both subscribers.
-    let catalog_live = zenoh_to_sse_stream(catalog_sub, live_catalog_event_to_sse);
-    let qs_live = zenoh_to_sse_stream(qs_sub, live_qs_event_to_sse);
-    let combined_live = futures::stream::select(catalog_live, qs_live);
-
-    let builder = SseStreamBuilder::new().with_keep_alive_secs(15);
-    let stream = builder.build_with_streams(replay_stream, combined_live);
-
-    Ok(Sse::new(stream))
+    let log = SqliteEventRepository::new(state.query_session_repo.pool().clone());
+    follow(notices(subscribers), last_event_id, move |known| {
+        events_since(log.clone(), known)
+    })
+    .await
+    .map_err(|e| {
+        warn!(error = %e, "Failed to read the events for the feed");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })
 }
 
-fn stored_catalog_event_to_sse(stored: StoredEvent<CatalogEvent>) -> Event {
-    Event::default()
-        .id(stored.sequence.to_string())
-        .event(stored.event_type)
-        .data(serde_json::to_string(&stored.event).unwrap_or_else(|e| {
-            warn!(error = %e, "Failed to serialize stored CatalogEvent");
-            "{}".to_string()
-        }))
-}
-
-fn stored_qs_event_to_sse(stored: StoredEvent<QuerySessionEvent>) -> Event {
-    Event::default()
-        .id(stored.sequence.to_string())
-        .event(stored.event_type)
-        .data(serde_json::to_string(&stored.event).unwrap_or_else(|e| {
-            warn!(error = %e, "Failed to serialize stored QuerySessionEvent");
-            "{}".to_string()
-        }))
-}
-
-fn live_catalog_event_to_sse(event: CatalogEvent) -> Event {
-    Event::default()
-        .event(event.event_type())
-        .data(serde_json::to_string(&event).unwrap_or_else(|e| {
-            warn!(error = %e, "Failed to serialize live CatalogEvent");
-            "{}".to_string()
-        }))
-}
-
-fn live_qs_event_to_sse(event: QuerySessionEvent) -> Event {
-    Event::default()
-        .event(event.event_type())
-        .data(serde_json::to_string(&event).unwrap_or_else(|e| {
-            warn!(error = %e, "Failed to serialize live QuerySessionEvent");
-            "{}".to_string()
-        }))
+async fn events_since(
+    log: SqliteEventRepository<(), serde_json::Value>,
+    known: i64,
+) -> Result<(i64, Vec<Event>), EventStoreError> {
+    let events = log.fetch_since(&KINDS, known).await?;
+    let latest = events.last().map_or(known, |e| e.sequence);
+    let sent = events
+        .into_iter()
+        .map(|stored| {
+            Event::default()
+                .id(stored.sequence.to_string())
+                .event(stored.event_type)
+                .data(stored.event.to_string())
+        })
+        .collect();
+    Ok((latest, sent))
 }
 
 // =============================================================================

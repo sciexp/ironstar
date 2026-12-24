@@ -93,10 +93,7 @@ Event store spans follow the pattern `event_store.{operation}`:
 - `event_store.fetch_by_aggregate` — fetch events for specific aggregate instance
 - `event_store.append` — append events to store (transaction with optimistic locking)
 - `event_store.save` — save events (fmodel trait method, delegates to append)
-- `event_store.query_all` — query all events for projection rebuild
-- `event_store.query_since` — query events since global sequence (SSE reconnection)
-- `event_store.earliest_sequence` — get earliest global sequence
-- `event_store.latest_sequence` — get latest global sequence
+- `event_store.fetch_since` — query the events of some kinds after a place in the log
 - `event_store.version_provider` — get latest event_id for optimistic locking
 
 ### Recorded span fields
@@ -106,7 +103,7 @@ Event store spans record the following fields where applicable:
 - `aggregate_type` — the aggregate type (e.g., "Todo", "Session")
 - `aggregate_id` — the aggregate instance identifier
 - `event_count` — number of events fetched or persisted
-- `since` — global sequence number for query_since operations
+- `since` — global sequence number for fetch_since operations
 
 Fields are recorded either at span creation (via `fields()` attribute) or dynamically during execution via `tracing::Span::current().record("field_name", value)`.
 
