@@ -265,6 +265,7 @@ async fn main() -> Result<(), StartupError> {
     if let Some(bus) = event_bus {
         app_state = app_state.with_event_bus(bus);
     }
+    let analytics_to_close = analytics.clone();
     if let Some(pool) = analytics {
         app_state = app_state.with_analytics(pool);
     }
@@ -298,6 +299,13 @@ async fn main() -> Result<(), StartupError> {
         .with_graceful_shutdown(shutdown_signal(config.shutdown_timeout))
         .await
         .map_err(StartupError::Bind)?;
+
+    // DuckDB clears up on threads of its own, and crashes if the process ends meanwhile.
+    if let Some(pool) = analytics_to_close
+        && let Err(error) = pool.close().await
+    {
+        tracing::warn!(%error, "DuckDB was not closed");
+    }
 
     tracing::info!("Shutdown complete");
     Ok(())
