@@ -21,11 +21,13 @@
 //! 13. Compose router
 //! 14. Start server with graceful shutdown
 
+use axum::extract::FromRef;
 use ironstar::config::Config;
 use ironstar::infrastructure::{
     AnalyticsCache, AssetManifest, CachedAnalyticsService, DuckDBService, ZenohEventBus,
     embedded_catalogs, init_prometheus_recorder, open_embedded_session, spawn_cache_invalidation,
 };
+use ironstar::presentation::analytics::AnalyticsAppState;
 use ironstar::presentation::app_router;
 use ironstar::state::AppState;
 use sqlx::sqlite::SqlitePoolOptions;
@@ -268,6 +270,16 @@ async fn main() -> Result<(), StartupError> {
     }
     if let Some(cached) = cached_analytics {
         app_state = app_state.with_cached_analytics(cached);
+    }
+
+    match ironstar::application::query_session::end_interrupted_query(
+        AnalyticsAppState::from_ref(&app_state).query_session_repo,
+    )
+    .await
+    {
+        Ok(true) => tracing::info!("Ended a query that was cut off when the program stopped"),
+        Ok(false) => {}
+        Err(e) => tracing::warn!(error = %e, "Could not end a query that was cut off"),
     }
 
     // 13. Compose router

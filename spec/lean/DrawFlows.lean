@@ -248,5 +248,5 @@ def main (args : List String) : IO Unit := do
     drawArea savedQueries savedQueryWords TriedWorkspace.query, drawArea userPreferences userPreferencesWords TriedWorkspace.settings,
     drawArea workspacePreferences workspacePreferencesWords TriedWorkspace.catalog]
   write "analytics" [drawArea catalogs catalogWords TriedAnalytics.catalog, drawArea querySessions queryWords TriedAnalytics.answered,
-    drawArea querySessions queryWords TriedAnalytics.late]
+    drawArea querySessions queryWords TriedAnalytics.late, drawArea querySessions queryWords TriedAnalytics.cutOff]
   write "session" (TriedSession.courses.map (drawArea sessions sessionWords))

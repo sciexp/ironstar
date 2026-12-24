@@ -116,21 +116,20 @@ fn decide(
             )),
         },
 
-        // FailQuery: Executing -> Failed
+        // FailQuery: Pending or Executing -> Failed
         QuerySessionCommand::FailQuery {
             query_id,
             error,
             failed_at,
         } => match &state.status {
-            QuerySessionStatus::Executing {
-                query_id: executing_id,
-                ..
+            QuerySessionStatus::Pending {
+                query_id: open_id, ..
+            }
+            | QuerySessionStatus::Executing {
+                query_id: open_id, ..
             } => {
-                if *executing_id != *query_id {
-                    return Err(QuerySessionError::query_id_mismatch(
-                        *executing_id,
-                        *query_id,
-                    ));
+                if *open_id != *query_id {
+                    return Err(QuerySessionError::query_id_mismatch(*open_id, *query_id));
                 }
                 Ok(vec![QuerySessionEvent::QueryFailed {
                     query_id: *query_id,

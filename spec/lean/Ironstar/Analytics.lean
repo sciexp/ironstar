@@ -71,6 +71,8 @@ inductive QueryCommand where
   | start (question : Question)
   | begin (id : String)
   | complete (id : String) (rows millis : Nat)
+  /-- Also before it was taken up: when the program starts, nothing runs, so a query that
+  the log still calls open was cut off. -/
   | fail (id error : String)
   | cancel (id : String) (reason : Option String)
   deriving DecidableEq, Repr
@@ -121,7 +123,8 @@ def QuerySession.evolve (session : QuerySession) (event : QueryEvent) : QuerySes
   | .pending question, .began id => if question.id = id then { session with status := .executing question } else session
   | .executing question, .completed id rows millis =>
     if question.id = id then ⟨.completed id rows millis, session.answered + 1⟩ else session
-  | .executing question, .failed id error => if question.id = id then ⟨.failed id error, session.answered + 1⟩ else session
+  | .pending question, .failed id error | .executing question, .failed id error =>
+    if question.id = id then ⟨.failed id error, session.answered + 1⟩ else session
   | .pending question, .cancelled id reason | .executing question, .cancelled id reason =>
     if question.id = id then { session with status := .cancelled id reason } else session
   | _, _ => session
@@ -135,7 +138,7 @@ def QuerySession.decide (command : QueryCommand) (session : QuerySession) : Exce
   | _, .idle => .error .noneInProgress
   | .begin id, .pending question => about question id (.began id)
   | .complete id rows millis, .executing question => about question id (.completed id rows millis)
-  | .fail id error, .executing question => about question id (.failed id error)
+  | .fail id error, .pending question | .fail id error, .executing question => about question id (.failed id error)
   | .cancel id reason, .pending question | .cancel id reason, .executing question => about question id (.cancelled id reason)
   | .cancel .., _ => .error .ended
   | _, _ => .error .notNow
@@ -151,6 +154,12 @@ def querySessions : Area QueryCommand QuerySession QueryEvent QueryRefusal where
   decider := ⟨QuerySession.decide, QuerySession.evolve, ⟨.idle, 0⟩⟩
   giver := QueryCommand.giver
 
+/-- What the program does when it starts: it ends the query that was cut off. -/
+def QuerySession.onStart (session : QuerySession) : Option QueryCommand :=
+  match session.status with
+  | .pending question | .executing question => some (.fail question.id "the program stopped")
+  | _ => none
+
 /-- What was asked, and how it ended. -/
 structure Ended where
   question : Question
@@ -162,7 +171,7 @@ def queryHistory : View (QuerySession × List Ended) QueryEvent where
   evolve now event :=
     let next := now.1.evolve event
     match now.1.status, next.status with
-    | .pending question, .cancelled .. | .executing question, .completed .. | .executing question, .failed ..
+    | .pending question, .cancelled .. | .pending question, .failed .. | .executing question, .completed .. | .executing question, .failed ..
     | .executing question, .cancelled .. => (next, now.2 ++ [⟨question, next.status⟩])
     | _, _ => (next, now.2)
   initial := (⟨.idle, 0⟩, [])

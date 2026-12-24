@@ -23,6 +23,19 @@ theorem QuerySession.next_can_start (session : QuerySession) (question : Questio
   | executing q => exact absurd rfl (h q).2
   | _ => exact ⟨rfl, rfl⟩
 
+/-- **After a start nothing is left open:** whatever stood in the log, the next query can
+begin. -/
+theorem QuerySession.start_frees (session : QuerySession) (next : Question) :
+    ∃ events, (match session.onStart with
+        | some command => QuerySession.decide command session
+        | none => .ok []) = .ok events ∧
+      QuerySession.decide (.start next) (events.foldl QuerySession.evolve session) = .ok [.started next] := by
+  obtain ⟨status, n⟩ := session
+  cases status with
+  | pending q => exact ⟨[.failed q.id "the program stopped"], by simp [onStart, decide], by simp [decide, evolve]⟩
+  | executing q => exact ⟨[.failed q.id "the program stopped"], by simp [onStart, decide], by simp [decide, evolve]⟩
+  | _ => exact ⟨[], rfl, rfl⟩
+
 /-- **A catalogue can always be exchanged,** and nothing of the old one is left. -/
 theorem Catalog.exchanged (uri new : String) (datasets : List DatasetInfo) (h : new ≠ uri) :
     Catalog.decide (.select new) (.active uri datasets) = .ok [.selected new] ∧

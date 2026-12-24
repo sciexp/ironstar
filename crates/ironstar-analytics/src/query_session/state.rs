@@ -3,6 +3,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+use super::commands::QuerySessionCommand;
 use super::events::QuerySessionEvent;
 use crate::values::{ChartConfig, DatasetRef, QueryId, SqlQuery};
 
@@ -79,14 +80,14 @@ impl QuerySessionStatus {
                 Self::Executing { query_id, .. },
                 E::QueryCompleted {
                     query_id: other, ..
-                }
-                | E::QueryFailed {
-                    query_id: other, ..
                 },
             )
             | (
                 Self::Pending { query_id, .. } | Self::Executing { query_id, .. },
-                E::QueryCancelled {
+                E::QueryFailed {
+                    query_id: other, ..
+                }
+                | E::QueryCancelled {
                     query_id: other, ..
                 },
             ) => query_id == other,
@@ -155,6 +156,23 @@ pub struct QuerySessionState {
 }
 
 impl QuerySessionState {
+    /// What the program does when it starts. Nothing runs then, so a query that the log
+    /// still calls open was cut off, and stands in the way of every other.
+    #[must_use]
+    pub fn on_start(&self, now: DateTime<Utc>) -> Option<QuerySessionCommand> {
+        match &self.status {
+            QuerySessionStatus::Pending { query_id, .. }
+            | QuerySessionStatus::Executing { query_id, .. } => {
+                Some(QuerySessionCommand::FailQuery {
+                    query_id: *query_id,
+                    error: "the program stopped".to_owned(),
+                    failed_at: now,
+                })
+            }
+            _ => None,
+        }
+    }
+
     /// Check if the session is idle.
     #[must_use]
     pub fn is_idle(&self) -> bool {

@@ -198,6 +198,27 @@ pub async fn handle_query_session_command_with_spawn(
     Ok(saved_events)
 }
 
+/// Ends a query that was cut off when the program stopped. To be called once at the
+/// start, before anybody can ask.
+pub async fn end_interrupted_query(
+    event_repository: Arc<SqliteEventRepository<QuerySessionCommand, QuerySessionEvent>>,
+) -> Result<bool, CommandPipelineError> {
+    let decider = query_session_decider();
+    let events = event_repository
+        .fetch_events_by_aggregate("QuerySession", "default-session")
+        .await?;
+    let session = events
+        .iter()
+        .fold((decider.initial_state)(), |s, (event, _)| {
+            (decider.evolve)(&s, event)
+        });
+    let Some(command) = session.on_start(chrono::Utc::now()) else {
+        return Ok(false);
+    };
+    handle_query_session_command_zenoh(event_repository, None, command).await?;
+    Ok(true)
+}
+
 #[cfg(test)]
 #[allow(clippy::expect_used, clippy::panic)]
 mod tests {
@@ -348,5 +369,44 @@ mod tests {
             .await
             .expect("the next query should start");
         assert_eq!(events.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_query_that_was_cut_off_is_ended_at_the_start() {
+        for begun in [false, true] {
+            let repo = Arc::new(SqliteEventRepository::new(create_test_pool().await));
+            let start = |query_id| QuerySessionCommand::StartQuery {
+                query_id,
+                sql: sample_sql(),
+                dataset_ref: None,
+                chart_config: None,
+                started_at: Utc::now(),
+            };
+            let give =
+                |command| handle_query_session_command(Arc::clone(&repo), NO_EVENT_BUS, command);
+            let query_id = QueryId::new();
+            give(start(query_id)).await.expect("start");
+            if begun {
+                give(QuerySessionCommand::BeginExecution {
+                    query_id,
+                    began_at: Utc::now(),
+                })
+                .await
+                .expect("begin");
+            }
+            assert!(give(start(QueryId::new())).await.is_err());
+
+            assert!(
+                end_interrupted_query(Arc::clone(&repo))
+                    .await
+                    .expect("the start")
+            );
+            assert!(
+                !end_interrupted_query(Arc::clone(&repo))
+                    .await
+                    .expect("another start")
+            );
+            give(start(QueryId::new())).await.expect("the next query");
+        }
     }
 }
