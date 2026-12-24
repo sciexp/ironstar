@@ -236,10 +236,24 @@ test.describe("Datastar hypermedia interactions", () => {
 			`RapidTest ${tag} C`,
 		];
 
+		// Each entry reaches the server only after the last one was sent.
+		let sentAll = () => {};
+		const allSent = new Promise<void>((resolve) => {
+			sentAll = resolve;
+		});
+		await page.route("**/todos/api", async (route) => {
+			await allSent;
+			// Fails for a request that the page has cancelled; the entry is missing then.
+			await route.continue().catch(() => {});
+		});
+
 		for (const todoText of todos) {
+			const sent = page.waitForRequest("**/todos/api");
 			await input.fill(todoText);
 			await submitButton.click();
+			await sent;
 		}
+		sentAll();
 
 		// Verify all submitted todos are present by text content
 		for (const todoText of todos) {

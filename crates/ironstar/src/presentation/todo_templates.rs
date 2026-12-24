@@ -46,11 +46,14 @@ pub fn todo_app(todos: &[TodoItemView]) -> impl Renderable {
 }
 
 /// Form for adding new todos.
+///
+/// By default Datastar cancels the request a form still has running when the form sends the
+/// next one, and the entry sent first would be lost.
 fn add_todo_form() -> impl Renderable {
     maud! {
         form
             class="cluster"
-            "data-on:submit__prevent"="@post('/todos/api', {payload: {text: $input}}); $input = ''"
+            "data-on:submit__prevent"="@post('/todos/api', {payload: {text: $input}, requestCancellation: 'disabled'}); $input = ''"
             "data-indicator"="isFetching"
         {
             (text_field(
