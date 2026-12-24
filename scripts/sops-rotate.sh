@@ -13,7 +13,7 @@ read -p "Install/upload the new key, then press Enter to continue..." _
 echo
 echo "Step 2/3: Verify new key works..."
 echo "Testing decryption..."
-if just show-secrets > /dev/null 2>&1; then
+if just secrets show > /dev/null 2>&1; then
   echo "✅ Decryption works!"
 else
   echo "❌ Decryption failed. Fix the issue before finalizing."
@@ -26,5 +26,5 @@ if [[ $REPLY =~ ^[Yy]$ ]]; then
   scripts/sops-finalize-rotation.sh "$ROLE"
 else
   echo "Rotation not finalized. Run manually when ready:"
-  echo "  just sops-finalize-rotation $ROLE"
+  echo "  just secrets finalize-rotation $ROLE"
 fi

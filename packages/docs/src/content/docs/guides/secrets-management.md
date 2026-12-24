@@ -58,64 +58,64 @@ This guide documents the complete workflow for managing SOPS keys and secrets fo
 
 ```bash
 # 1. Generate dev key
-just sops-bootstrap dev
+just secrets bootstrap dev
 
 # Output shows private key - copy to password manager
 # Then install locally:
-just sops-add-key
+just secrets add-key
 # Paste the private key when prompted
 
 # 2. Generate CI key
-just sops-bootstrap ci
+just secrets bootstrap ci
 
 # Output shows private key - save to Bitwarden
 # The recipe automatically adds it to vars/shared.yaml
 
 # 3. Edit secrets with actual values
-just edit-secrets
+just secrets edit
 # Replace all REPLACE_ME values with actual secrets
 
 # 4. Check requirements
-just sops-check-requirements
+just secrets requirements
 # Verify all required secrets are present
 
 # 5. Upload SOPS_AGE_KEY to GitHub
-just sops-upload-github-key
+just secrets upload-github-key
 # Choose option 2 to extract from vars/shared.yaml
 
 # 6. Upload other secrets to GitHub
-just sops-setup-github
+just secrets setup-github
 # Uploads CACHIX_AUTH_TOKEN, GITGUARDIAN_API_KEY, etc.
 
 # 7. Verify
 gh secret list
 gh variable list
-just show-secrets
+just secrets show
 
 # 8. Test CI
-just gh-ci-run --debug=true
+gh workflow run release.yaml  # a dry run, which needs the key
 ```
 
 ### Key rotation (dev key)
 
 ```bash
 # Option A: Quick rotation (guided)
-just sops-rotate dev
+just secrets rotate-key dev
 
 # Option B: Manual steps
 # 1. Bootstrap new dev key
-just sops-bootstrap dev
+just secrets bootstrap dev
 # Adds as dev-next, saves private key
 
 # 2. Install new key locally
-just sops-add-key
+just secrets add-key
 # Paste the new private key
 
 # 3. Verify decryption works with new key
-just show-secrets
+just secrets show
 
 # 4. Finalize rotation (remove old key)
-just sops-finalize-rotation dev
+just secrets finalize-rotation dev
 
 # 5. Update Bitwarden - mark old key as revoked
 ```
@@ -124,28 +124,28 @@ just sops-finalize-rotation dev
 
 ```bash
 # 1. Bootstrap new CI key
-just sops-bootstrap ci
+just secrets bootstrap ci
 # Adds as ci-next, saves private key to Bitwarden
 
 # 2. Add new key to vars/shared.yaml
-just edit-secrets
+just secrets edit
 # Update CI_AGE_KEY field with new private key
 
 # 3. Upload new key to GitHub
-just sops-upload-github-key
+just secrets upload-github-key
 # Choose option 1, paste from Bitwarden
 
 # 4. Test CI with new key
-just gh-ci-run --debug=true
+gh workflow run release.yaml  # a dry run, which needs the key
 
 # 5. Verify workflow succeeds with new key
-just gh-workflow-status
+gh run list --limit 5
 
 # 6. Finalize rotation (remove old key)
-just sops-finalize-rotation ci
+just secrets finalize-rotation ci
 
 # 7. Update vars/shared.yaml to remove old CI_AGE_KEY
-just edit-secrets
+just secrets edit
 # (The old value is fine to keep or remove)
 ```
 
@@ -153,7 +153,7 @@ just edit-secrets
 
 ```bash
 # 1. Edit encrypted file
-just edit-secrets
+just secrets edit
 
 # 2. Add new secret
 # NEW_SECRET_NAME: new_secret_value
@@ -170,7 +170,7 @@ sops exec-env vars/shared.yaml \
 ```bash
 # Option 1: Share existing dev key (small team)
 # Send developer the dev private key via secure channel
-just sops-add-key
+just secrets add-key
 # Paste the shared dev key
 
 # Option 2: Generate individual dev key (recommended)
@@ -183,12 +183,12 @@ EOF
 sed -i '/- \*dev/a\          - \*dev-alice' .sops.yaml
 
 # 2. Re-encrypt all files with new key
-just updatekeys
+just secrets update-keys
 
 # 3. Commit and push .sops.yaml
 
 # 4. Developer adds their private key
-just sops-add-key
+just secrets add-key
 ```
 
 ### Emergency key recovery
@@ -206,10 +206,10 @@ AGE-SECRET-KEY-...
 EOF
 
 # 3. Now can decrypt secrets
-just show-secrets
+just secrets show
 
 # 4. Rotate dev key
-just sops-bootstrap dev
+just secrets bootstrap dev
 
 # 5. Remove temporary CI key from ~/.config/sops/age/keys.txt
 ```
@@ -217,33 +217,29 @@ just sops-bootstrap dev
 ## Recipe reference
 
 ### Bootstrap and rotation
-- `just sops-bootstrap <role> [method]` - Generate new key (role: dev|ci, method: age|ssh)
-- `just sops-rotate <role>` - Quick rotation workflow with guided steps
-- `just sops-finalize-rotation <role>` - Remove old key after verifying new one
+- `just secrets bootstrap <role> [method]` - Generate new key (role: dev|ci, method: age|ssh)
+- `just secrets rotate-key <role>` - Quick rotation workflow with guided steps
+- `just secrets finalize-rotation <role>` - Remove old key after verifying new one
 
 ### Secret management
-- `just edit-secrets` - Edit vars/shared.yaml (decrypts, opens editor, re-encrypts)
-- `just show-secrets` - Display decrypted secrets
-- `just set-secret <name> <value>` - Set specific secret value
-- `just rotate-secret <name>` - Rotate specific secret value
-- `just validate-secrets` - Verify all encrypted files can be decrypted
+- `just secrets edit` - Edit vars/shared.yaml (decrypts, opens editor, re-encrypts)
+- `just secrets show` - Display decrypted secrets
+- `just secrets set <name> <value>` - Set specific secret value
+- `just secrets rotate <name>` - Rotate specific secret value
+- `just secrets validate` - Verify all encrypted files can be decrypted
 
 ### GitHub integration
-- `just sops-check-requirements` - Analyze workflows and show required secrets
-- `just sops-upload-github-key [repo]` - Upload SOPS_AGE_KEY to GitHub
-- `just sops-setup-github [repo]` - Upload all secrets and variables (except SOPS_AGE_KEY)
-- `just ghsecrets [repo]` - Upload specific secrets from vars/shared.yaml
-- `just ghvars [repo]` - Upload variables from environment
+- `just secrets requirements` - Analyze workflows and show required secrets
+- `just secrets upload-github-key [repo]` - Upload SOPS_AGE_KEY to GitHub
+- `just secrets setup-github [repo]` - Upload all secrets and variables (except SOPS_AGE_KEY)
 
 ### Key management
-- `just sops-init` - Generate new age key for current user
-- `just sops-add-key` - Add existing age key to local config
-- `just updatekeys` - Update all encrypted files with current keys from .sops.yaml
+- `make setup-user` - Generate new age key for current user
+- `just secrets add-key` - Add existing age key to local config
+- `just secrets update-keys` - Update all encrypted files with current keys from .sops.yaml
 
 ### Testing
-- `just test-build` - Test CI build job locally with act
-- `just test-deploy` - Test CI deploy job locally with act
-- `just gh-ci-run` - Trigger CI workflow on GitHub
+- `gh workflow run release.yaml` - Start a dry run of the release on GitHub, which needs the key
 
 ## File structure
 
@@ -299,7 +295,7 @@ gh secret list | grep SOPS_AGE_KEY
 age-keygen -y <<< "AGE-SECRET-KEY-..."
 
 # Re-upload key
-just sops-upload-github-key
+just secrets upload-github-key
 ```
 
 ### Rotation left system in inconsistent state
@@ -312,7 +308,7 @@ cp .sops.yaml.backup .sops.yaml
 # - Remove -next suffix from new key
 # - Remove old key line
 # - Update all files
-just updatekeys
+just secrets update-keys
 ```
 
 ## Advanced usage
@@ -368,8 +364,8 @@ creation_rules:
 
 ```bash
 # Edit environment-specific secrets
-just edit-secrets vars/dev.yaml
-just edit-secrets vars/prod.yaml
+sops vars/dev.yaml
+sops vars/prod.yaml
 ```
 
 ### Multi-repository shared secrets
@@ -399,74 +395,70 @@ done
 
 ```bash
 # 1. Generate and install dev key
-just sops-bootstrap dev
-just sops-add-key  # Paste private key
+just secrets bootstrap dev
+just secrets add-key  # Paste private key
 
 # 2. Generate CI key
-just sops-bootstrap ci
+just secrets bootstrap ci
 # Save private key to Bitwarden
 
 # 3. Edit secrets
-just edit-secrets
+just secrets edit
 # Replace all REPLACE_ME values
 
 # 4. Upload to GitHub
-just sops-upload-github-key  # Option 2: from vars/shared.yaml
-just sops-setup-github       # Other secrets and variables
+just secrets upload-github-key  # Option 2: from vars/shared.yaml
+just secrets setup-github       # Other secrets and variables
 
 # 5. Verify
-just sops-check-requirements
+just secrets requirements
 gh secret list
-just gh-ci-run
+gh workflow run release.yaml  # a dry run, which needs the key
 ```
 
 #### Daily usage
 
 ```bash
 # View secrets
-just show-secrets
+just secrets show
 
 # Edit secrets
-just edit-secrets
+just secrets edit
 
 # Set specific secret
-just set-secret CLOUDFLARE_API_TOKEN "new-value"
+just secrets set CLOUDFLARE_API_TOKEN "new-value"
 
 # Run command with secrets
-just run-with-secrets 'echo $CLOUDFLARE_API_TOKEN'
+just secrets run 'echo $CLOUDFLARE_API_TOKEN'
 
 # Validate all secrets decrypt
-just validate-secrets
+just secrets validate
 ```
 
 #### Key rotation
 
 ```bash
 # Quick rotation (guided)
-just sops-rotate dev    # or 'ci'
+just secrets rotate-key dev    # or 'ci'
 
 # Manual rotation
-just sops-bootstrap dev
-just sops-add-key
-just show-secrets  # Verify works
-just sops-finalize-rotation dev
+just secrets bootstrap dev
+just secrets add-key
+just secrets show  # Verify works
+just secrets finalize-rotation dev
 ```
 
 #### GitHub sync
 
 ```bash
 # Check what secrets are needed
-just sops-check-requirements
+just secrets requirements
 
 # Upload SOPS_AGE_KEY
-just sops-upload-github-key
+just secrets upload-github-key
 
-# Upload all other secrets
-just sops-setup-github
-
-# Or upload individually
-just ghsecrets  # Secrets from vars/shared.yaml
-just ghvars     # Variables from environment
+# Upload all other secrets and the variables
+just secrets setup-github
 ```
 
 #### Troubleshooting
@@ -477,33 +469,31 @@ grep "public key:" ~/.config/sops/age/keys.txt
 cat .sops.yaml  # Is your key listed?
 
 # Update keys after changing .sops.yaml
-just updatekeys
+just secrets update-keys
 
 # CI failing?
 gh secret list | grep SOPS_AGE_KEY
-just gh-logs  # Check error message
+gh run view --log-failed  # Asks which run
 ```
 
 ### Recipe quick reference
 
 | Recipe | Purpose |
 |--------|---------|
-| `sops-bootstrap <role>` | Generate new dev/ci key |
-| `sops-rotate <role>` | Quick rotation workflow |
-| `sops-finalize-rotation <role>` | Remove old key after rotation |
-| `sops-add-key` | Install key locally |
-| `sops-init` | Generate new age key |
-| `edit-secrets` | Edit vars/shared.yaml |
-| `show-secrets` | View decrypted secrets |
-| `set-secret <name> <value>` | Set specific secret |
-| `rotate-secret <name>` | Rotate specific secret value |
-| `validate-secrets` | Verify all files decrypt |
-| `updatekeys` | Update encrypted files after key changes |
-| `sops-check-requirements` | Show required secrets from workflows |
-| `sops-upload-github-key` | Upload SOPS_AGE_KEY to GitHub |
-| `sops-setup-github` | Upload all secrets/vars to GitHub |
-| `ghsecrets [repo]` | Upload secrets from SOPS |
-| `ghvars [repo]` | Upload variables |
+| `just secrets bootstrap <role>` | Generate new dev/ci key |
+| `just secrets rotate-key <role>` | Quick rotation workflow |
+| `just secrets finalize-rotation <role>` | Remove old key after rotation |
+| `just secrets add-key` | Install key locally |
+| `make setup-user` | Generate new age key |
+| `just secrets edit` | Edit vars/shared.yaml |
+| `just secrets show` | View decrypted secrets |
+| `just secrets set <name> <value>` | Set specific secret |
+| `just secrets rotate <name>` | Rotate specific secret value |
+| `just secrets validate` | Verify all files decrypt |
+| `just secrets update-keys` | Update encrypted files after key changes |
+| `just secrets requirements` | Show required secrets from workflows |
+| `just secrets upload-github-key` | Upload SOPS_AGE_KEY to GitHub |
+| `just secrets setup-github` | Upload all secrets/vars to GitHub |
 
 ### File locations
 

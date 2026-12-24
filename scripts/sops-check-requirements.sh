@@ -24,9 +24,9 @@ for secret in $WORKFLOW_SECRETS; do
   if [ "$secret" = "GITHUB_TOKEN" ]; then
     echo "   ✓ $secret (automatic, provided by GitHub)"
   elif [ "$secret" = "SOPS_AGE_KEY" ]; then
-    echo "   ! $secret (CI age key - upload with: just sops-upload-github-key)"
+    echo "   ! $secret (CI age key - upload with: just secrets upload-github-key)"
   else
-    echo "   → $secret (can be in vars/shared.yaml and uploaded via just ghsecrets)"
+    echo "   → $secret (can be in vars/shared.yaml and uploaded via just secrets setup-github)"
   fi
 done
 
@@ -39,7 +39,7 @@ if [ -z "$WORKFLOW_VARS" ]; then
   echo "   (none found)"
 else
   for var in $WORKFLOW_VARS; do
-    echo "   → $var (upload with: just ghvars)"
+    echo "   → $var (upload with: just secrets setup-github)"
   done
 fi
 
@@ -50,12 +50,12 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 
 if [ ! -f vars/shared.yaml ]; then
   echo "   ❌ vars/shared.yaml not found"
-  echo "   Run: just sops-bootstrap dev"
+  echo "   Run: just secrets bootstrap dev"
 else
   # Try to decrypt and check contents
   if ! SOPS_SECRETS=$(sops -d vars/shared.yaml 2>/dev/null); then
     echo "   ❌ Cannot decrypt vars/shared.yaml"
-    echo "   Ensure you have the dev key installed: just sops-add-key"
+    echo "   Ensure you have the dev key installed: just secrets add-key"
   else
     # Check each secret
     SECRET_KEYS=$(echo "$SOPS_SECRETS" | grep -E '^[A-Z_]+:' | cut -d: -f1 || true)
@@ -63,7 +63,7 @@ else
     for key in $SECRET_KEYS; do
       VALUE=$(echo "$SOPS_SECRETS" | grep "^$key:" | cut -d: -f2- | xargs)
       if [ "$VALUE" = "REPLACE_ME" ] || [ -z "$VALUE" ]; then
-        echo "   ❌ $key (NOT SET - edit with: just edit-secrets)"
+        echo "   ❌ $key (NOT SET - edit with: just secrets edit)"
       else
         # Show first/last few chars for verification
         DISPLAY="${VALUE:0:4}...${VALUE: -4}"
@@ -95,16 +95,16 @@ echo "💡 NEXT STEPS"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo
 echo "1. Ensure dev key is installed:"
-echo "   just sops-add-key"
+echo "   just secrets add-key"
 echo
 echo "2. Edit secrets to add missing values:"
-echo "   just edit-secrets"
+echo "   just secrets edit"
 echo
 echo "3. Upload SOPS_AGE_KEY to GitHub:"
-echo "   just sops-upload-github-key"
+echo "   just secrets upload-github-key"
 echo
 echo "4. Upload other secrets and variables to GitHub:"
-echo "   just sops-setup-github"
+echo "   just secrets setup-github"
 echo
 echo "5. Verify GitHub secrets are set:"
 echo "   gh secret list"

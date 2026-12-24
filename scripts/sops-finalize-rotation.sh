@@ -21,7 +21,7 @@ fi
 # Check if -next key exists
 if ! grep -q "\&${ROLE}-next" .sops.yaml; then
   echo "❌ No ${ROLE}-next key found in .sops.yaml"
-  echo "   Nothing to finalize. Run rotation first: just sops-bootstrap $ROLE"
+  echo "   Nothing to finalize. Run rotation first: just secrets bootstrap $ROLE"
   exit 1
 fi
 
@@ -48,7 +48,7 @@ rm .sops.yaml.tmp
 echo "📝 Updated .sops.yaml"
 echo
 echo "🔄 Updating encrypted files to remove old key..."
-just updatekeys
+just secrets update-keys
 
 echo
 echo "✅ Rotation finalized!"

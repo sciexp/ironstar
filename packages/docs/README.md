@@ -40,12 +40,12 @@ packages/docs/
 
 ```bash
 # Start dev server
-just dev
+just docs dev
 # or
 bun run --filter '@ironstar/docs' dev
 
 # Build
-just build
+just docs build
 # or
 bun run --filter '@ironstar/docs' build
 ```
@@ -112,7 +112,7 @@ bun run preview
 bun run deploy
 
 # Or use justfile from root
-just cf-deploy-production
+just docs deploy-production
 ```
 
 ## Adding content

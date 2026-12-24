@@ -4,7 +4,7 @@
 // allowing proper cache invalidation independent of other bundles.
 //
 // Vendored from official jsDelivr CDN distribution.
-// Update via: just download-datastar
+// Update via: just bun datastar
 // Version tracked in justfile variable: datastar-version
 //
 // Includes full engine with all plugins (GET, POST, Bind, On, Show, etc.)

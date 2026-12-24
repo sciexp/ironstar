@@ -16,7 +16,7 @@ const port = process.env.IRONSTAR_PORT || "3000";
 /**
  * Playwright configuration for ironstar E2E testing.
  *
- * The webServer directive compiles and runs the Rust server via `just rust-serve`.
+ * The webServer directive compiles and runs the Rust server via `just rust serve`.
  * The readiness probe at /health/ready gates test execution until the server
  * is fully initialized (database migrations complete, event bus ready).
  *
@@ -82,7 +82,7 @@ export default defineConfig({
 	// nix-built binary (pre-cached via cachix). Locally, falls back to cargo run.
 	// The readiness probe gates test execution until migrations and subsystems are ready.
 	webServer: {
-		command: process.env.IRONSTAR_BINARY || "just rust-serve",
+		command: process.env.IRONSTAR_BINARY || "just rust serve",
 		url: `http://localhost:${port}/health/ready`,
 		reuseExistingServer: !process.env.CI,
 		timeout: 180_000,

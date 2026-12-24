@@ -14,9 +14,9 @@ The triggering events are a dependency add or removal, or a workspace rearchitec
 This is always an explicit human decision, never an automated gate and never a per-PR step.
 
 The review session has three steps.
-First, regenerate the committed snapshot with `just regenerate-build-graph-snapshot`.
+First, regenerate the committed snapshot with `just nix graph-snapshot`.
 Second, inspect the change with `git diff -- modules/apps/build-graph-snapshot/snapshot.json`; this diff is the review surface (see the next section).
-Third, build the queryable and visual build-graph report with `just build-graph-report` and work through the queries and checklist below.
+Third, build the queryable and visual build-graph report with `just nix graph-report` and work through the queries and checklist below.
 
 ## Diff substrate
 

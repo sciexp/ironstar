@@ -71,7 +71,7 @@ bun install
 ### 4. Start development server
 
 ```bash
-just dev
+just docs dev
 ```
 
 Visit `http://localhost:4321` in your browser to see your site.
@@ -102,29 +102,29 @@ See [Architecture decisions](/reference/architecture) for design rationale.
 
 ```bash
 # Start dev server
-just dev
+just docs dev
 
 # Build for production
-just build
+just docs build
 
 # Preview production build
-just preview
+just docs preview
 ```
 
 ### Testing
 
 ```bash
 # Run all tests
-just test
+just docs test
 
 # Run unit tests only
-just test-unit
+just docs test-unit
 
 # Run E2E tests only
-just test-e2e
+just docs test-e2e
 
 # Watch mode
-just test-watch
+just docs test-watch
 ```
 
 See [Testing guide](/guides/testing) for comprehensive documentation.
@@ -133,13 +133,13 @@ See [Testing guide](/guides/testing) for comprehensive documentation.
 
 ```bash
 # Format code
-just format
+just docs fix
 
 # Lint code
-just lint
+just docs lint
 
 # Check and fix
-just check
+just docs fix
 ```
 
 ### Nix environment
@@ -233,7 +233,7 @@ cd packages/docs
 bun run deploy
 
 # Or use justfile
-just cf-deploy-production
+just docs deploy-production
 ```
 
 See [CI/CD setup guide](/guides/ci-cd-setup) for automated deployment.
@@ -290,7 +290,7 @@ bun install
 
 **Solution:** Check TypeScript paths and ensure all imports are correct:
 ```bash
-just check  # Run biome check
+just docs fix  # Run biome check
 ```
 
 ---
@@ -315,8 +315,8 @@ nix develop --rebuild
 
 **Solution:** Ensure dev server is running or build is complete:
 ```bash
-just build  # Build before E2E tests
-just test-e2e
+just docs build  # Build before E2E tests
+just docs test-e2e
 ```
 
 ## Getting help

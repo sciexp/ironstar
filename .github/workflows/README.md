@@ -104,7 +104,7 @@ The `workspace-test` check is a zero-cost `linkFarm` aggregate over those eleven
 The `workspace-clippy` check runs a single workspace-wide `cargo clippy --all-targets -- -D warnings` over `combinedSrc` with offline deps from `rustPlatform.importCargoLock`.
 
 Structural regulators gate the build graph itself.
-`cargo-nix-lock-sync` is a pure no-network check diffing the `Cargo.lock` `[[package]]` set against the `Cargo.nix` `crateName/version` set, failing on a stale `Cargo.nix` with an actionable `just regenerate-cargo-nix` message.
+`cargo-nix-lock-sync` is a pure no-network check diffing the `Cargo.lock` `[[package]]` set against the `Cargo.nix` `crateName/version` set, failing on a stale `Cargo.nix` with an actionable `just nix cargo-nix` message.
 `structure-package-set-invariant` asserts that every package has a corresponding check (and vice versa where intended), computed at outer eval time over the attribute-name lists.
 
 Formatting and secrets run over the unfiltered repository.

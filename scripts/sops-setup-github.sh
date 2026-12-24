@@ -34,7 +34,7 @@ else
     scripts/sops-upload-github-key.sh "$REPO"
   else
     echo "   Skipping SOPS_AGE_KEY upload."
-    echo "   Run later: just sops-upload-github-key"
+    echo "   Run later: just secrets upload-github-key"
   fi
 fi
 
@@ -43,7 +43,7 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo "📤 Uploading GitHub variables..."
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-just ghvars "$REPO"
+scripts/github-variables.sh "$REPO"
 
 echo
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -75,7 +75,7 @@ sops exec-env vars/shared.yaml "
   fi
 
   echo
-  echo '   ℹ️  SOPS_AGE_KEY skipped (upload separately with: just sops-upload-github-key)'
+  echo '   ℹ️  SOPS_AGE_KEY skipped (upload separately with: just secrets upload-github-key)'
 "
 
 echo
@@ -88,4 +88,4 @@ echo "  gh secret list --repo=$REPO"
 echo "  gh variable list --repo=$REPO"
 echo
 echo "Test CI:"
-echo "  just gh-ci-run"
+echo "  gh workflow run release.yaml"

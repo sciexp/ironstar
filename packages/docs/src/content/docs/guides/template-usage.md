@@ -275,13 +275,13 @@ bun install
 
 ```bash
 # Build
-just build
+just docs build
 
 # Run tests
-just test
+just docs test
 
 # Run in development
-just dev
+just docs dev
 ```
 
 ### 3. Verify Nix flake
@@ -294,7 +294,7 @@ nix flake check --impure
 
 ```bash
 # Dry run to verify configuration
-just test-release
+just release dry-run
 ```
 
 ### 5. Update secrets
@@ -303,15 +303,15 @@ If using SOPS for secrets management:
 
 ```bash
 # Generate new age keys
-just sops-bootstrap dev
-just sops-bootstrap ci
+just secrets bootstrap dev
+just secrets bootstrap ci
 
 # Add secrets
-just edit-secrets
+just secrets edit
 
 # Upload to GitHub
-just sops-upload-github-key
-just sops-setup-github
+just secrets upload-github-key
+just secrets setup-github
 ```
 
 See [Secrets management guide](/guides/secrets-management) for details.
@@ -381,7 +381,7 @@ matrix:
 ```bash
 cd ../..
 bun install
-just test-pkg new-package
+bun run --filter '*/new-package' test
 ```
 
 ## Removing template-specific content

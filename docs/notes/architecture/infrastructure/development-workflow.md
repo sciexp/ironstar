@@ -9,11 +9,10 @@ First-time setup for new developers:
 1. Clone repository and enter directory
 2. Enter Nix development shell: `nix develop`
 3. Install frontend dependencies: `cd web-components && pnpm install && cd ..`
-4. Initialize database: `just db-init` or `sqlite3 data/ironstar.db < schema.sql`
-5. Start all development processes: `just dev`
-6. Verify at http://localhost:3000
+4. Start all development processes: `just platform up`; the program creates its database
+5. Verify at http://localhost:3000
 
-For ongoing development, only step 5 is needed.
+For ongoing development, only step 4 is needed.
 
 ---
 
@@ -282,42 +281,9 @@ TS_RS_EXPORT_DIR=web-components/types cargo test --lib
 
 ## Build commands
 
-### justfile integration
+### justfile
 
-```justfile
-# Start full development environment
-dev:
-    process-compose up
-
-# Run development environment in background
-dev-bg:
-    process-compose up -d
-
-# Generate TypeScript types from Rust
-gen-types:
-    TS_RS_EXPORT_DIR=web-components/types cargo test --lib
-
-# Build frontend assets (production)
-build-frontend:
-    cd web-components && pnpm build
-
-# Build backend (production)
-build-backend:
-    cargo build --release
-
-# Full production build
-build: gen-types build-frontend build-backend
-
-# Run tests
-test:
-    cargo test
-
-# Clean build artifacts
-clean:
-    cargo clean
-    rm -rf static/dist/
-    rm -rf web-components/dist/
-```
+`just` lists the areas and `just <area>` the recipes of one; each area is a file in `justfiles/`.
 
 ### Nix flake integration
 
@@ -431,46 +397,22 @@ Event sourcing provides data durability independent of schema versions.
 
 Ironstar uses standard Rust and TypeScript tooling for formatting, linting, and type checking.
 
-### justfile targets
-
-Add these commands to `justfile`:
-
-```justfile
-# Format code
-fmt:
-    cargo fmt
-    cd web-components && pnpm format
-
-# Lint
-lint:
-    cargo clippy -- -D warnings
-    cd web-components && pnpm lint
-
-# Type check (no compilation)
-check:
-    cargo check
-    cd web-components && pnpm typecheck
-
-# All quality checks
-ci: fmt lint check test
-```
-
 ### Pre-commit workflow
 
 Run before committing:
 
 ```bash
-just fmt    # Auto-format Rust and TypeScript
-just lint   # Check for common issues
-just check  # Verify types without building
+just nix fmt     # Format everything
+just rust check  # Formatting, lints and tests of the Rust
+just docs lint   # Lint the documentation site
 ```
 
 ### CI integration
 
-The `ci` target runs all checks in sequence, suitable for pre-push hooks or GitHub Actions:
+`just nix check-fast` runs what CI runs:
 
 ```bash
-just ci
+just nix check-fast
 ```
 
 Failures in any step will halt the pipeline.
@@ -590,65 +532,11 @@ See `~/.claude/commands/preferences/secrets.md` for detailed secrets management 
 D2 diagrams in `docs/notes/event-modeling/d2/` can be rendered to SVG and optionally converted to PNG.
 Output goes to `docs/notes/event-modeling/rendered/` (gitignored).
 
-Basic usage:
-
 ```bash
-just d2-render              # D2 → SVG only
-just d2-render-png          # D2 → SVG → PNG (fast, 1x zoom)
-just d2-render-png 2 true   # D2 → SVG → PNG (2x zoom, optimized)
+just docs diagrams
 ```
 
-<details>
-<summary>Full SVG/PNG workflow reference</summary>
-
-### Available recipes
-
-| Recipe | Description |
-|--------|-------------|
-| `just svg-to-png input.svg [zoom] [optimize] [output]` | Single file conversion |
-| `just svg-to-png-dir path/to/svgs [zoom] [optimize]` | Batch convert directory |
-| `just d2-render-png [zoom] [optimize]` | Full D2 → SVG → PNG pipeline |
-| `just d2-watch-png [zoom] [optimize]` | Watch mode with PNG output |
-
-### Usage examples
-
-```bash
-# SVG only
-just d2-render
-
-# Fast PNG (development) - default 1x zoom, no optimization
-just d2-render-png
-
-# Higher resolution
-just d2-render-png 2
-
-# Optimized PNG (slow, for distribution)
-just d2-render-png 2 true
-
-# Convert single SVG
-just svg-to-png docs/notes/event-modeling/rendered/bounded-contexts.svg
-just svg-to-png docs/notes/event-modeling/rendered/bounded-contexts.svg 2 true
-```
-
-### Output location
-
-PNGs are placed alongside SVGs in `docs/notes/event-modeling/rendered/` (already gitignored).
-
-### Parameters
-
-| Parameter | Default | Description |
-|-----------|---------|-------------|
-| `zoom` | `1` | Scale factor (1x, 2x, 3x, etc.) |
-| `optimize` | `false` | Enable slow zopfli compression |
-
-### Tooling
-
-- **resvg**: Fast SVG → PNG rendering (always runs)
-- **oxipng --zopfli**: Lossless compression (only when `optimize=true`)
-
-Both are available in the Nix devShell.
-
-</details>
+`resvg` in the development shell turns one of them into a PNG: `resvg -z 2 input.svg output.png`.
 
 ---
 

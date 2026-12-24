@@ -123,18 +123,18 @@ SOPSEOF
     echo "$PRIVATE_KEY" > /tmp/bootstrap-key.txt
     SOPS_AGE_KEY_FILE=/tmp/bootstrap-key.txt sops --config /tmp/sops-bootstrap.yaml -e vars/shared-template.yaml > vars/shared.yaml
     rm /tmp/bootstrap-key.txt /tmp/sops-bootstrap.yaml vars/shared-template.yaml
-    echo "✅ Created vars/shared.yaml (edit with: just edit-secrets)"
-    echo "   Note: After generating CI key, run 'just updatekeys' to add it"
+    echo "✅ Created vars/shared.yaml (edit with: just secrets edit)"
+    echo "   Note: After generating CI key, run 'just secrets update-keys' to add it"
   else
     echo "⚠️  Cannot encrypt without dev key. Create dev key first."
     echo "   Unencrypted template at: /tmp/shared-template.yaml"
-    echo "   Run: just sops-bootstrap dev"
+    echo "   Run: just secrets bootstrap dev"
     rm -f /tmp/shared-template.yaml
   fi
 else
   echo
   echo "🔄 Updating keys for existing encrypted files..."
-  just updatekeys
+  just secrets update-keys
   echo "✅ Keys updated"
 fi
 
@@ -168,7 +168,7 @@ if [ "$ROLE" = "dev" ]; then
   echo "📥 To install this dev key locally:"
   echo
   echo "   Option 1: Use sops-add-key recipe (interactive)"
-  echo "   just sops-add-key"
+  echo "   just secrets add-key"
   echo
   echo "   Option 2: Manual installation"
   echo "   mkdir -p ~/.config/sops/age"
@@ -178,18 +178,18 @@ if [ "$ROLE" = "dev" ]; then
   echo "   ${PRIVATE_KEY}"
   echo "   KEYEOF"
   echo
-  echo "   Then test: just show-secrets"
+  echo "   Then test: just secrets show"
 elif [ "$ROLE" = "ci" ]; then
   echo "📤 To use this CI key:"
   echo
   echo "   1. Save private key to Bitwarden (for backup/recovery)"
   echo
   echo "   2. Add to vars/shared.yaml as CI_AGE_KEY:"
-  echo "   just edit-secrets"
+  echo "   just secrets edit"
   echo "   # Add line: CI_AGE_KEY: ${PRIVATE_KEY}"
   echo
   echo "   3. Upload to GitHub secrets:"
-  echo "   just sops-upload-github-key"
+  echo "   just secrets upload-github-key"
   echo "   # Paste the private key when prompted"
 fi
 
@@ -197,15 +197,15 @@ echo
 echo "📋 Next steps:"
 if [ "$IS_ROTATION" = true ]; then
   echo "   1. Install/upload the new key (see instructions above)"
-  echo "   2. Test decryption works: just show-secrets"
-  echo "   3. Test CI workflow: just gh-ci-run"
-  echo "   4. After verification, remove old key: just sops-finalize-rotation ${ROLE}"
+  echo "   2. Test decryption works: just secrets show"
+  echo "   3. Test CI workflow: gh workflow run release.yaml"
+  echo "   4. After verification, remove old key: just secrets finalize-rotation ${ROLE}"
 else
   echo "   1. Install/upload the key (see instructions above)"
-  echo "   2. If bootstrapping dev key, generate CI key: just sops-bootstrap ci"
-  echo "   3. Edit secrets: just edit-secrets"
-  echo "   4. Check requirements: just sops-check-requirements"
-  echo "   5. Upload to GitHub: just sops-setup-github"
+  echo "   2. If bootstrapping dev key, generate CI key: just secrets bootstrap ci"
+  echo "   3. Edit secrets: just secrets edit"
+  echo "   4. Check requirements: just secrets requirements"
+  echo "   5. Upload to GitHub: just secrets setup-github"
 fi
 
 echo

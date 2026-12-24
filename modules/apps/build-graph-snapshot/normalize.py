@@ -209,7 +209,7 @@ def main() -> int:
             "hash-free build-graph snapshot keyed on "
             "(system, logical_pname, version, build_class, profile, member_scope); "
             "duplication = distinct store hashes per logical key; "
-            "regenerate with `just regenerate-build-graph-snapshot`"
+            "regenerate with `just nix graph-snapshot`"
         ),
         "provenance": {
             "cargo_nix_sha256": cargo_nix_sha256,

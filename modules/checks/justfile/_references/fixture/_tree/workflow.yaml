@@ -1,0 +1,7 @@
+jobs:
+  lint:
+    steps:
+      - run: just lint
+      - run: just removed
+      - just removed-item
+      - just lint

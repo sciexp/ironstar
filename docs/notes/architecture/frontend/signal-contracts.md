@@ -311,24 +311,7 @@ uuid = { version = "1", features = ["v4", "serde"] }
 
 ### Build integration
 
-```justfile
-# justfile
-
-# Generate TypeScript types from Rust signal definitions
-gen-types:
-    TS_RS_EXPORT_DIR=web-components/types cargo test --lib 2>&1 | grep -E "^test|export_bindings"
-    @echo "Generated types in web-components/types/"
-
-# Run all builds
-build: gen-types
-    cd web-components && pnpm build
-    cargo build --release
-
-# Development with type generation
-dev:
-    @just gen-types
-    # Start watchers...
-```
+`just rust types` runs the tests, which write the types.
 
 ---
 
@@ -462,7 +445,7 @@ Ironstar recommends Option A for development experience, with CI verification.
 
 ts-rs generates types via `cargo test`, not `cargo build`. This is intentional: type generation is a development-time concern, not a runtime concern.
 
-Workaround: Run `just gen-types` before `pnpm build` in your development workflow.
+Workaround: Run `just rust types` before `pnpm build` in your development workflow.
 
 ### Generic types require concrete specifications
 

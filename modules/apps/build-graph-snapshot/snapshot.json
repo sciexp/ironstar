@@ -21,7 +21,7 @@
     "zenoh": 6
   },
   "missing_roots": [],
-  "note": "hash-free build-graph snapshot keyed on (system, logical_pname, version, build_class, profile, member_scope); duplication = distinct store hashes per logical key; regenerate with `just regenerate-build-graph-snapshot`",
+  "note": "hash-free build-graph snapshot keyed on (system, logical_pname, version, build_class, profile, member_scope); duplication = distinct store hashes per logical key; regenerate with `just nix graph-snapshot`",
   "per_root": {
     "checks.cargo-nix-lock-sync": {
       "logical_edges": 3664,

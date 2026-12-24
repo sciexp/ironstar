@@ -24,16 +24,16 @@ nix develop
 bun install
 
 # Run all tests
-just test
+just docs test
 
 # Run tests in watch mode
-just test-watch
+just docs test-watch
 
 # Run E2E tests with UI
-just test-ui
+just docs test-ui
 
 # Generate coverage report
-just test-coverage
+just docs test-coverage
 ```
 
 ## Test structure
@@ -87,13 +87,13 @@ describe("capitalizeFirst", () => {
 
 ```bash
 # Run all unit tests
-just test-unit
+just docs test-unit
 
 # Watch mode for development
-just test-watch
+just docs test-watch
 
 # With coverage
-just test-coverage
+just docs test-coverage
 ```
 
 ### Test Patterns
@@ -175,10 +175,10 @@ test.describe("Homepage", () => {
 
 ```bash
 # Run E2E tests
-just test-e2e
+just docs test-e2e
 
 # Run with UI (interactive mode)
-just test-ui
+just docs test-ui
 
 # Run specific test file
 bun run test:e2e e2e/homepage.spec.ts
@@ -251,10 +251,10 @@ The test job runs after `nixci` and before `build`:
 
 ```bash
 # Check workflow status
-just gh-workflow-status
+gh run list --limit 5
 
 # View logs for latest run
-just gh-logs
+gh run view --log
 
 # Download test artifacts from GitHub
 gh run download
@@ -307,8 +307,6 @@ gh run download
 
 **Browsers not installed**
 ```bash
-just playwright-install
-# or
 bunx playwright install --with-deps
 ```
 
@@ -338,7 +336,7 @@ echo $PLAYWRIGHT_BROWSERS_PATH
 bun install @vitest/coverage-v8
 
 # Run with coverage flag
-just test-coverage
+just docs test-coverage
 ```
 
 ## Best Practices

@@ -3,7 +3,7 @@
 # A pure, no-network derivation that derives the package set (name@version pairs)
 # independently from Cargo.lock and from Cargo.nix and fails on any mismatch. It is
 # the belt-and-suspenders for the CI auto-regen in regenerate-lock-files.yaml: a
-# developer who bumps Cargo.lock locally without running `just regenerate-cargo-nix`
+# developer who bumps Cargo.lock locally without running `just nix cargo-nix`
 # (on a PR the CI trigger paths do not catch) is caught here.
 #
 # Inputs are content-addressed on exactly the two files via builtins.path with fixed
@@ -73,7 +73,7 @@
               echo "" >&2
               sed 's/^/    /' set.diff >&2
               echo "" >&2
-              echo "Run \`just regenerate-cargo-nix\` and commit the updated Cargo.nix." >&2
+              echo "Run \`just nix cargo-nix\` and commit the updated Cargo.nix." >&2
               exit 1
             fi
 

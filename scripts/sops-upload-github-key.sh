@@ -39,7 +39,7 @@ elif [ "$OPTION" = "2" ]; then
 
   if [ -z "$PRIVATE_KEY" ] || [ "$PRIVATE_KEY" = "REPLACE_ME" ]; then
     echo "❌ CI_AGE_KEY not set in vars/shared.yaml"
-    echo "   Run: just edit-secrets"
+    echo "   Run: just secrets edit"
     exit 1
   fi
 else
@@ -56,4 +56,4 @@ echo "Verify with:"
 echo "  gh secret list --repo=$REPO | grep SOPS_AGE_KEY"
 echo
 echo "Test with:"
-echo "  just gh-ci-run --debug=true"
+echo "  gh workflow run release.yaml"

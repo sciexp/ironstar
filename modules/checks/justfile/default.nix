@@ -1,0 +1,119 @@
+# Holds a project's justfile to one form: the justfile only imports and names
+# modules, each recipe is a call and not a program, and every `just` command
+# named in the project's texts exists.
+#
+# The original is kit/justfile in the repository this comes from. A project
+# that has to build alone holds a copy in its modules/checks/justfile and sets
+# `justfile` in a file of its own beside it; the copy itself is not edited.
+{ config, lib, ... }:
+let
+  cfg = config.justfile;
+  types = lib.types;
+in
+{
+  options.justfile = {
+    root = lib.mkOption {
+      type = types.path;
+      description = "The project's directory, which holds its justfile.";
+    };
+    scan = lib.mkOption {
+      type = types.listOf types.str;
+      description = "Directories and files below the root, beside the justfiles themselves, whose `just` and `make` commands must exist.";
+    };
+    exceptions = lib.mkOption {
+      default = [ ];
+      description = "Recipes that are more than a call, each with the hash of its body, which the check prints, and the reason.";
+      type = types.listOf (
+        types.submodule {
+          options = {
+            recipe = lib.mkOption { type = types.str; };
+            bodySha256 = lib.mkOption { type = types.str; };
+            reason = lib.mkOption { type = types.str; };
+          };
+        }
+      );
+    };
+    allowances = lib.mkOption {
+      default = [ ];
+      description = "Commands in the scanned texts that name no recipe on purpose, with the reason.";
+      type = types.listOf (
+        types.submodule {
+          options = {
+            file = lib.mkOption { type = types.str; };
+            name = lib.mkOption { type = types.str; };
+            reason = lib.mkOption { type = types.str; };
+          };
+        }
+      );
+    };
+  };
+
+  config.perSystem =
+    { pkgs, ... }:
+    let
+      python = pkgs.python3.interpreter;
+      json = name: value: pkgs.writeText "justfile-${name}.json" (builtins.toJSON value);
+      files = map (lib.path.append cfg.root);
+      existing = map lib.fileset.maybeMissing;
+      source = lib.fileset.toSource {
+        inherit (cfg) root;
+        fileset = lib.fileset.difference (lib.fileset.unions (
+          existing (files [
+            "justfile"
+            "justfiles"
+            "Makefile"
+          ])
+          ++ files cfg.scan
+        )) (lib.fileset.intersection cfg.root ./.);
+      };
+      # Rule names: a name opening a line, a colon not starting an assignment, no special targets.
+      targets = ''
+        targets() { if [ -e "$1" ]; then grep -E '^[A-Za-z0-9_.-]+(:|::)([^:=]|$)' "$1" | sed 's/:.*//' | grep -v '^\.'; fi; }
+      '';
+      # Each judge first has to find what is planted in its fixture.
+      check =
+        name: script:
+        pkgs.runCommand name { nativeBuildInputs = [ pkgs.just ]; } ''
+          export HOME=$TMPDIR
+          ${targets}
+          judged() { # findings, what is expected
+            diff -u "$2" "$1" || { echo "${name}: $3" >&2; exit 1; }
+          }
+          ${script}
+          touch $out
+        '';
+    in
+    {
+      checks.justfile-entry-points = check "justfile-entry-points" ''
+        fixture=${./_entry-points/fixture}
+        just --justfile $fixture/justfile --dump --dump-format json > fixture.json
+        ${python} ${./_entry-points/judge.py} --dump fixture.json \
+          --exceptions $fixture/exceptions.json --source-root $fixture > planted.txt
+        judged planted.txt $fixture/expected.txt "a planted fault is not found as expected"
+        just --justfile ${source}/justfile --dump --dump-format json > tree.json
+        ${python} ${./_entry-points/judge.py} --dump tree.json --exceptions ${
+          json "exceptions" (
+            lib.listToAttrs (map (entry: lib.nameValuePair entry.recipe entry.bodySha256) cfg.exceptions)
+          )
+        } --source-root ${source} > findings.txt
+        ${python} ${./_entry-points/only-modules.py} ${source}/justfile >> findings.txt
+        judged findings.txt /dev/null "the lines with + have to go"
+      '';
+      checks.justfile-references = check "justfile-references" ''
+        fixture=${./_references/fixture}
+        targets $fixture/Makefile > planted-targets.txt
+        just --justfile $fixture/justfile --dump --dump-format json > fixture.json
+        ${python} ${./_references/judge.py} --dump fixture.json --root $fixture/_tree --scan . \
+          --allowances $fixture/allowances.json --exceptions $fixture/exceptions.json \
+          --make-targets planted-targets.txt > planted.txt
+        judged planted.txt $fixture/expected.txt "a planted fault is not found as expected"
+        targets ${source}/Makefile > targets.txt
+        just --justfile ${source}/justfile --dump --dump-format json > tree.json
+        ${python} ${./_references/judge.py} --dump tree.json --root ${source} \
+          --scan justfile justfiles ${lib.escapeShellArgs cfg.scan} --allowances ${
+            json "allowances" (map (entry: { inherit (entry) file name; }) cfg.allowances)
+          } --exceptions ${json "none" [ ]} --make-targets targets.txt > findings.txt
+        judged findings.txt /dev/null "the lines with + have to go"
+      '';
+    };
+}
