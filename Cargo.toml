@@ -34,7 +34,6 @@ datastar = { version = "0.3.1", features = ["axum"] }
 
 # Database and persistence
 sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite", "json"] }
-redb = { version = "3.1" }
 
 # Tables and queries. Lance decides which DataFusion fits.
 datafusion = { version = "55.0.0", default-features = false, features = [
@@ -91,8 +90,6 @@ chrono = { version = "0.4", features = ["serde"] }
 rand = { version = "0.10", features = ["std_rng"] }
 base64 = "0.22"
 
-# Analytics caching (from architecture-decisions.md)
-
 # Event bus (distribution-ready pub/sub)
 zenoh = { version = "1.7", default-features = false, features = [
   "transport_tcp",
@@ -120,7 +117,6 @@ ironstar-workspace = { path = "crates/ironstar-workspace" }
 # Async stream utilities
 async-trait = { version = "0.1" }
 futures = { version = "0.3" }
-tokio-stream = { version = "0.1", features = ["time"] }
 
 # Testing utilities
 tower = { version = "0.5" }

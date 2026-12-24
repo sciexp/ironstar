@@ -2,7 +2,7 @@
 
 Binary crate that wires all domain and infrastructure crates together behind axum HTTP handlers, SSE endpoints, and hypertext templates.
 This crate has no spec counterpart -- it is the effect boundary where pure domain logic meets the outside world.
-See the [crate dependency DAG](../README.md) for how this crate relates to the 10 library crates.
+See the [crate dependency DAG](../README.md) for how this crate relates to the library crates.
 
 ## Composition diagram
 
@@ -12,7 +12,6 @@ flowchart TD
 
     subgraph Foundation["Foundation"]
         core["ironstar-core"]
-        shared["ironstar-shared-kernel"]
     end
 
     subgraph Domain["Domain"]
@@ -30,7 +29,6 @@ flowchart TD
     end
 
     app --> core
-    app --> shared
     app --> todo
     app --> session
     app --> analytics
@@ -41,7 +39,7 @@ flowchart TD
     app --> sstore
 ```
 
-The binary crate depends on all 10 library crates.
+The binary crate depends on the library crates, except for `ironstar-shared-kernel`, which it reaches through them.
 Foundation and domain crates provide pure types and logic.
 Infrastructure crates provide effectful implementations.
 The composition root wires them together at startup and routes HTTP traffic to the appropriate handlers.

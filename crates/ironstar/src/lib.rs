@@ -6,7 +6,7 @@
 //! - `config`: Application configuration from environment variables
 //! - `domain`: Algebraic types (aggregates, events, commands, values, signals)
 //! - `application`: Pure business logic (command/query handlers, projections)
-//! - `infrastructure`: Effect implementations (SQLite, redb, Lance, broadcast)
+//! - `infrastructure`: Effect implementations (SQLite, Lance, Zenoh)
 //! - `pelts`: The command that makes a table of counted pelts
 //! - `presentation`: HTTP handlers and hypertext templates
 //! - `state`: Application state container with FromRef implementations

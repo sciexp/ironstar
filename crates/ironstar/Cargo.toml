@@ -25,7 +25,6 @@ tokio = { workspace = true }
 hypertext = { workspace = true }
 datastar = { workspace = true }
 sqlx = { workspace = true }
-redb = { workspace = true }
 ts-rs = { workspace = true }
 rust-embed = { workspace = true }
 serde = { workspace = true }
@@ -36,12 +35,6 @@ tracing-subscriber = { workspace = true }
 uuid = { workspace = true }
 chrono = { workspace = true }
 futures = { workspace = true }
-tokio-stream = { workspace = true }
-
-# Analytics caching
-
-# Event bus
-zenoh = { workspace = true }
 
 # Workspace-internal crates
 ironstar-analytics-infra = { workspace = true }
@@ -50,13 +43,8 @@ ironstar-event-bus = { workspace = true }
 ironstar-event-store = { workspace = true }
 ironstar-session = { workspace = true }
 ironstar-session-store = { workspace = true }
-ironstar-shared-kernel = { workspace = true }
 ironstar-todo = { workspace = true }
 ironstar-workspace = { workspace = true }
-
-# Session ID generation
-rand = { workspace = true }
-base64 = { workspace = true }
 
 # HTTP utilities for static file serving
 tower-http = { workspace = true }

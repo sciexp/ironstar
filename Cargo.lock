@@ -2858,7 +2858,6 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "axum-extra",
- "base64 0.22.1",
  "chrono",
  "cookie",
  "datastar",
@@ -2874,28 +2873,23 @@ dependencies = [
  "ironstar-run",
  "ironstar-session",
  "ironstar-session-store",
- "ironstar-shared-kernel",
  "ironstar-todo",
  "ironstar-workspace",
  "metrics",
  "metrics-exporter-prometheus",
  "mime_guess",
- "rand 0.10.0",
- "redb",
  "rust-embed",
  "serde",
  "serde_json",
  "sqlx",
  "thiserror",
  "tokio",
- "tokio-stream",
  "tower",
  "tower-http",
  "tracing",
  "tracing-subscriber",
  "ts-rs",
  "uuid",
- "zenoh",
 ]
 
 [[package]]
@@ -2924,7 +2918,6 @@ dependencies = [
  "lance-namespace-impls",
  "serde_json",
  "tokio",
- "tracing",
  "uuid",
 ]
 
@@ -5176,15 +5169,6 @@ checksum = "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91"
 dependencies = [
  "crossbeam-deque",
  "crossbeam-utils",
-]
-
-[[package]]
-name = "redb"
-version = "3.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ae323eb086579a3769daa2c753bb96deb95993c534711e0dbe881b5192906a06"
-dependencies = [
- "libc",
 ]
 
 [[package]]

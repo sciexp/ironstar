@@ -88,7 +88,7 @@ def edgeLines : List String :=
 /-- What each crate's manifest names now, without the prefix `ironstar-`. -/
 def today : List (String × List String) :=
   [ ("", ["analytics", "analytics-infra", "core", "event-bus", "event-store", "predator-prey", "run", "session",
-          "session-store", "shared-kernel", "todo", "workspace"]),
+          "session-store", "todo", "workspace"]),
     ("analytics", ["core"]), ("analytics-infra", ["core"]),
     ("event-bus", ["core"]), ("event-store", ["core"]),
     ("predator-prey", ["run"]), ("run", []),

@@ -164,11 +164,7 @@ let
     # The directories whose `.cargo/config.toml` is read with
     # `dotCargoConfig = true`, innermost first: the workspace root and its
     # parents, as far as they are in the same source.
-    dotCargoConfigDirs = [
-      ./.
-      ../.
-      ../..
-    ];
+    dotCargoConfigDirs = [ ./. ];
 
     # Build and dependency information for crates (`internal.crates`).
     # Many of the fields are passed one-to-one to buildRustCrate.
@@ -10078,10 +10074,6 @@ let
             features = [ "cookie" ];
           }
           {
-            name = "base64";
-            packageId = "base64 0.22.1";
-          }
-          {
             name = "chrono";
             packageId = "chrono";
             features = [ "serde" ];
@@ -10104,18 +10096,11 @@ let
           "ironstar-run"
           "ironstar-session"
           "ironstar-session-store"
-          "ironstar-shared-kernel"
           "ironstar-todo"
           "ironstar-workspace"
           "metrics"
           "metrics-exporter-prometheus"
           "mime_guess"
-          {
-            name = "rand";
-            packageId = "rand 0.10.0";
-            features = [ "std_rng" ];
-          }
-          "redb"
           {
             name = "rust-embed";
             packageId = "rust-embed";
@@ -10150,11 +10135,6 @@ let
             ];
           }
           {
-            name = "tokio-stream";
-            packageId = "tokio-stream";
-            features = [ "time" ];
-          }
-          {
             name = "tower-http";
             packageId = "tower-http";
             features = [
@@ -10187,15 +10167,6 @@ let
               "serde"
               "v4"
               "v7"
-            ];
-          }
-          {
-            name = "zenoh";
-            packageId = "zenoh";
-            usesDefaultFeatures = false;
-            features = [
-              "transport_tcp"
-              "transport_tls"
             ];
           }
         ];
@@ -10375,7 +10346,6 @@ let
               "test-util"
             ];
           }
-          "tracing"
           {
             name = "uuid";
             packageId = "uuid";
@@ -18287,27 +18257,6 @@ let
         ];
         features = {
           "web_spin_lock" = [ "dep:wasm_sync" ];
-        };
-      };
-      "redb" = rec {
-        crateName = "redb";
-        version = "3.1.0";
-        edition = "2024";
-        readme = "README.md";
-        sha256 = "01kaj29526w8pq6iww9lqn9mkffyjsxm7ix2v9lkg6jphsq3wcmf";
-        hasBuildScript = true;
-        authors = [ "Christopher Berner <me@cberner.com>" ];
-        dependencies = [
-          {
-            name = "libc";
-            packageId = "libc";
-            target = { target, features }: ("wasi" == target."os" or null);
-          }
-        ];
-        features = {
-          "chrono_v0_4" = [ "dep:chrono_v0_4" ];
-          "logging" = [ "dep:log" ];
-          "uuid" = [ "dep:uuid" ];
         };
       };
       "redox_syscall 0.5.18" = rec {

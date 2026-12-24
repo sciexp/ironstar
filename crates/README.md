@@ -49,7 +49,6 @@ flowchart TD
 
     %% Binary crate dependencies
     app --> core
-    app --> shared
     app --> todo
     app --> session
     app --> analytics
