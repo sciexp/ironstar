@@ -9,6 +9,7 @@
 //!
 //! | Variable | Default | Description |
 //! |----------|---------|-------------|
+//! | `IRONSTAR_HOST` | 127.0.0.1 | IPv4 address to listen on; `0.0.0.0` lets other machines in |
 //! | `IRONSTAR_PORT` | 3000 | HTTP server port |
 //! | `IRONSTAR_DATABASE_URL` | `sqlite:./data/ironstar.db?mode=rwc` | SQLite database path |
 //! | `IRONSTAR_ENABLE_ZENOH` | true | Enable Zenoh event bus |
@@ -24,7 +25,7 @@
 //! | `RUST_LOG` | `ironstar=debug,tower_http=debug` | Tracing filter |
 
 use std::env;
-use std::net::SocketAddr;
+use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -33,6 +34,9 @@ use std::time::Duration;
 /// Use [`Config::from_env()`] to load configuration at startup.
 #[derive(Debug, Clone)]
 pub struct Config {
+    /// Address to listen on. Nobody signs in, so whoever reaches it may do everything.
+    pub host: Ipv4Addr,
+
     /// HTTP server port.
     pub port: u16,
 
@@ -73,6 +77,8 @@ impl Config {
     /// Invalid values are logged as warnings and fall back to defaults.
     #[must_use]
     pub fn from_env() -> Self {
+        let host = host_from(env::var("IRONSTAR_HOST").ok().as_deref());
+
         let port = env::var("IRONSTAR_PORT")
             .ok()
             .and_then(|s| {
@@ -126,6 +132,7 @@ impl Config {
             .unwrap_or(30);
 
         Self {
+            host,
             port,
             database_url,
             enable_zenoh,
@@ -139,7 +146,7 @@ impl Config {
     /// Get the socket address to bind the HTTP server to.
     #[must_use]
     pub fn socket_addr(&self) -> SocketAddr {
-        SocketAddr::from(([0, 0, 0, 0], self.port))
+        SocketAddr::from((self.host, self.port))
     }
 
     /// Get the database path for directory creation.
@@ -168,6 +175,7 @@ impl Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            host: Ipv4Addr::LOCALHOST,
             port: 3000,
             database_url: "sqlite:./data/ironstar.db?mode=rwc".to_string(),
             enable_zenoh: true,
@@ -177,6 +185,17 @@ impl Default for Config {
             shutdown_timeout: Duration::from_secs(30),
         }
     }
+}
+
+/// Only this machine, unless another address is named.
+fn host_from(value: Option<&str>) -> Ipv4Addr {
+    let Some(value) = value else {
+        return Ipv4Addr::LOCALHOST;
+    };
+    value.parse().unwrap_or_else(|_| {
+        tracing::warn!(value = %value, "Invalid IRONSTAR_HOST value, using default");
+        Ipv4Addr::LOCALHOST
+    })
 }
 
 #[cfg(test)]
@@ -201,7 +220,14 @@ mod tests {
             port: 8080,
             ..Default::default()
         };
-        assert_eq!(config.socket_addr(), SocketAddr::from(([0, 0, 0, 0], 8080)));
+        assert_eq!(config.socket_addr().to_string(), "127.0.0.1:8080");
+    }
+
+    #[test]
+    fn only_a_setting_opens_it_to_others() {
+        assert_eq!(host_from(None), Ipv4Addr::LOCALHOST);
+        assert_eq!(host_from(Some("0.0.0.0")), Ipv4Addr::UNSPECIFIED);
+        assert_eq!(host_from(Some("everybody")), Ipv4Addr::LOCALHOST);
     }
 
     #[test]

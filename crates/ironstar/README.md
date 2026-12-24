@@ -121,6 +121,10 @@ The `main.rs` entry point follows a deterministic 14-step initialization.
 
 Each optional subsystem (Zenoh, DuckDB, analytics cache) degrades gracefully if unavailable, logging a warning and continuing with reduced functionality.
 
+## Who can reach it
+
+ironstar listens on `127.0.0.1`, so only programs on the same machine reach it. Nobody signs in yet: whoever reaches it may see and change everything. To let other machines in, a container for example, set `IRONSTAR_HOST=0.0.0.0`. All settings are listed in [src/config.rs](src/config.rs).
+
 ## Effect boundary
 
 This crate is where the spec's pure/effectful split materializes in running code.
