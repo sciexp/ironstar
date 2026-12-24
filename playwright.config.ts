@@ -1,5 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Chromium-only in CI for speed, all browsers locally
+const browsers = [
+	{ name: "chromium", use: { ...devices["Desktop Chrome"] } },
+	...(process.env.CI
+		? []
+		: [
+				{ name: "firefox", use: { ...devices["Desktop Firefox"] } },
+				{ name: "webkit", use: { ...devices["Desktop Safari"] } },
+			]),
+];
+
 /**
  * Playwright configuration for ironstar E2E testing.
  *
@@ -51,28 +62,19 @@ export default defineConfig({
 		video: "retain-on-failure",
 	},
 
-	// Chromium-only in CI for speed, all browsers locally
-	projects: process.env.CI
-		? [
-				{
-					name: "chromium",
-					use: { ...devices["Desktop Chrome"] },
-				},
-			]
-		: [
-				{
-					name: "chromium",
-					use: { ...devices["Desktop Chrome"] },
-				},
-				{
-					name: "firefox",
-					use: { ...devices["Desktop Firefox"] },
-				},
-				{
-					name: "webkit",
-					use: { ...devices["Desktop Safari"] },
-				},
-			],
+	projects: [
+		...browsers.map((project) => ({
+			...project,
+			testIgnore: "controls.spec.ts",
+		})),
+		// It clears the entries of the other tests, so it waits for them.
+		{
+			name: "controls",
+			testMatch: "controls.spec.ts",
+			dependencies: browsers.map(({ name }) => name),
+			use: { ...devices["Desktop Chrome"] },
+		},
+	],
 
 	// Start the server before tests. In CI, IRONSTAR_BINARY points to the
 	// nix-built binary (pre-cached via cachix). Locally, falls back to cargo run.

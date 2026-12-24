@@ -54,6 +54,7 @@ fn command(id: TodoId, at: DateTime<Utc>, words: &[String]) -> TodoCommand {
             uncompleted_at: at,
         },
         ["delete"] => TodoCommand::Delete { id, deleted_at: at },
+        ["clear"] => TodoCommand::Clear { id, cleared_at: at },
         _ => panic!("{words:?}"),
     }
 }

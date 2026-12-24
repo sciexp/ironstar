@@ -132,7 +132,7 @@ def realized : List (Lean.Name × String) :=
     (``IsFinal, "ironstar_core::IsFinal") ]
 
 def planned : List (Lean.Name × String) :=
-  [ (``QuerySession.onStart, "ironstar_analytics::QuerySessionState::on_start"), (``CatalogCommand.giver, "ironstar_analytics::CatalogCommand::giver"), (``QueryCommand.giver, "ironstar_analytics::QuerySessionCommand::giver"), (``catalogs, "ironstar_analytics::catalogs"), (``querySessions, "ironstar_analytics::query_sessions"),
+  [ (``clearCompleted, "ironstar::presentation::todo::clear_completed"), (``QuerySession.onStart, "ironstar_analytics::QuerySessionState::on_start"), (``CatalogCommand.giver, "ironstar_analytics::CatalogCommand::giver"), (``QueryCommand.giver, "ironstar_analytics::QuerySessionCommand::giver"), (``catalogs, "ironstar_analytics::catalogs"), (``querySessions, "ironstar_analytics::query_sessions"),
     (``workspaces, "ironstar_workspace::workspaces"), (``workspacePreferences, "ironstar_workspace::workspace_preferences_area"), (``dashboards, "ironstar_workspace::dashboards"), (``savedQueries, "ironstar_workspace::saved_queries"), (``userPreferences, "ironstar_workspace::user_preferences_area"), (``WorkspacePreferencesCommand.giver, "ironstar_workspace::WorkspacePreferencesCommand::giver"), (``UserPreferencesCommand.giver, "ironstar_workspace::UserPreferencesCommand::giver"),
     (``Provider, "ironstar_core::OAuthProvider"), (``UserId, "ironstar_core::UserId"),
     (``Session.decide, "ironstar_session::SessionCommand::decide"), (``SessionCommand.giver, "ironstar_session::SessionCommand::giver"), (``sessions, "ironstar_session::sessions"), (``Session.userAt, "ironstar_session::SessionState::user_at"),

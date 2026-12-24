@@ -95,6 +95,14 @@ pub enum TodoCommand {
         /// When deletion was requested (injected at boundary).
         deleted_at: DateTime<Utc>,
     },
+
+    /// Delete a todo item if it is completed.
+    Clear {
+        /// Which todo to clear.
+        id: TodoId,
+        /// When clearing was requested (injected at boundary).
+        cleared_at: DateTime<Utc>,
+    },
 }
 
 impl TodoCommand {
@@ -108,7 +116,8 @@ impl TodoCommand {
             | Self::UpdateText { id, .. }
             | Self::Complete { id, .. }
             | Self::Uncomplete { id, .. }
-            | Self::Delete { id, .. } => *id,
+            | Self::Delete { id, .. }
+            | Self::Clear { id, .. } => *id,
         }
     }
 
@@ -121,6 +130,7 @@ impl TodoCommand {
             Self::Complete { .. } => "Complete",
             Self::Uncomplete { .. } => "Uncomplete",
             Self::Delete { .. } => "Delete",
+            Self::Clear { .. } => "Clear",
         }
     }
 }

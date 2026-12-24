@@ -77,7 +77,9 @@ pub struct TodoAppState {
 /// - `GET /api/:id` - Get single todo (JSON)
 /// - `POST /api` - Create todo (JSON)
 /// - `POST /api/:id/complete` - Complete todo (JSON)
+/// - `POST /api/:id/uncomplete` - Open a completed todo again (JSON)
 /// - `DELETE /api/:id` - Delete todo (JSON)
+/// - `DELETE /api/completed` - Delete all completed todos (JSON)
 /// - `GET /api/feed` - SSE feed (placeholder)
 pub fn routes() -> Router<AppState> {
     let router = Router::new()
@@ -89,6 +91,8 @@ pub fn routes() -> Router<AppState> {
         .route("/api/{id}", get(get_todo))
         .route("/api/{id}", route_delete(delete_todo))
         .route("/api/{id}/complete", post(complete_todo))
+        .route("/api/{id}/uncomplete", post(uncomplete_todo))
+        .route("/api/completed", route_delete(clear_completed))
         // SSE feed endpoint (placeholder for now)
         .route("/api/feed", get(todo_feed_handler));
 
@@ -563,6 +567,62 @@ pub async fn complete_todo(
     };
 
     Ok((StatusCode::ACCEPTED, Json(response)))
+}
+
+/// POST /api/todos/:id/uncomplete - Open a completed todo again.
+///
+/// Answers as [`complete_todo`] does.
+#[instrument(name = "handler.todo.uncomplete", skip(state), fields(todo_id = %id))]
+pub async fn uncomplete_todo(
+    State(state): State<TodoAppState>,
+    Path(id): Path<Uuid>,
+) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
+    let command = TodoCommand::Uncomplete {
+        id: TodoId::from_uuid(id),
+        uncompleted_at: Utc::now(),
+    };
+    let events =
+        handle_todo_command_zenoh(Arc::clone(&state.repo), state.event_bus.as_deref(), command)
+            .await?;
+
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(CommandResponse {
+            id,
+            events_count: events.len(),
+        }),
+    ))
+}
+
+/// Response body of [`clear_completed`].
+#[derive(Debug, serde::Serialize)]
+pub struct ClearedResponse {
+    /// How many todos were deleted.
+    pub cleared: usize,
+}
+
+/// DELETE /api/todos/completed - Delete all completed todos.
+///
+/// Each one is a command of its own, decided on what the todo is by then: one that was
+/// opened again meanwhile stays. After an error the rest is not cleared; asking again
+/// goes on from there.
+#[instrument(name = "handler.todo.clear_completed", skip(state))]
+pub async fn clear_completed(
+    State(state): State<TodoAppState>,
+) -> Result<(StatusCode, Json<ClearedResponse>), AppError> {
+    let shown = query_all_todos(&state.repo).await?;
+    let mut cleared = 0;
+    for todo in shown.todos.into_iter().filter(|todo| todo.completed) {
+        let command = TodoCommand::Clear {
+            id: TodoId::from_uuid(todo.id),
+            cleared_at: Utc::now(),
+        };
+        cleared +=
+            handle_todo_command_zenoh(Arc::clone(&state.repo), state.event_bus.as_deref(), command)
+                .await?
+                .len();
+    }
+    Ok((StatusCode::ACCEPTED, Json(ClearedResponse { cleared })))
 }
 
 /// DELETE /api/todos/:id - Delete a todo.

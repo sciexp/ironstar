@@ -62,9 +62,36 @@ pub fn base_layout(manifest: &AssetManifest, content: impl Renderable) -> impl R
                 @if cfg!(debug_assertions) {
                     div "data-init"="@get('/reload', {retryMaxCount: 1000, retryInterval:20, retryMaxWaitMs:200})" {}
                 }
+                (notice())
                 (content)
             }
         }
+    }
+}
+
+/// Says on every page when a request fails, whichever control sent it.
+///
+/// Datastar reports the course of every request as an event on the document. A request
+/// that the server answers with an error is not repeated; one that it does not answer is.
+fn notice() -> impl Renderable {
+    let on_fetch = "\
+        evt.detail.type === 'started' ? ($_refused = '') \
+        : evt.detail.type === 'error' ? ($_lost = false, $_refused = \
+            (evt.detail.argsRaw.status < '500' ? 'The server refused this' : 'There was an error in the server') \
+            + ' (' + evt.detail.argsRaw.status + ').') \
+        : evt.detail.type === 'retrying' ? ($_lost = true) \
+        : evt.detail.type === 'retries-failed' ? ($_refused = 'The server does not answer. Load the page again.') \
+        : ($_lost = false)";
+    maud! {
+        div
+            role="alert"
+            class="card"
+            style="display: none; position: sticky; top: 0; z-index: 1;"
+            "data-signals"="{_refused: '', _lost: false}"
+            "data-on:datastar-fetch"=(on_fetch)
+            "data-show"="$_refused || $_lost"
+            "data-text"="$_refused || 'The server does not answer. Trying again.'"
+        {}
     }
 }
 

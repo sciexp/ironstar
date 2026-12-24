@@ -87,9 +87,14 @@ pub fn todo_item(todo: &TodoItemView) -> impl Renderable {
     let id = todo.id.to_string();
     let indicator_signal = format!("fetching_{}", todo.id);
 
+    // What a change of the box means depends on what it showed.
+    let change = if todo.completed {
+        "uncomplete"
+    } else {
+        "complete"
+    };
     let checkbox_attrs = format!(
-        r#"data-on:change="@post('/todos/api/{}/complete')" data-indicator="{}""#,
-        id, indicator_signal
+        r#"data-on:change="@post('/todos/api/{id}/{change}')" data-indicator="{indicator_signal}""#
     );
 
     let delete_attrs = format!(

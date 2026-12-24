@@ -22,7 +22,10 @@ def mistakes : Course TodoCommand := ⟨"What is refused, and what needs nothing
 def changed : Course TodoCommand := ⟨"A text is changed, and the entry is opened again",
   [on "a" 1 (.create "Buy milk"), on "a" 2 .complete, on "a" 3 (.updateText "Buy oat milk"), on "a" 4 .uncomplete,
    on "a" 4 .uncomplete]⟩
-def courses := [aDay, mistakes, changed]
+def cleared : Course TodoCommand := ⟨"What is done is cleared, and one is opened again before its turn",
+  [on "a" 1 (.create "Buy milk"), on "b" 2 (.create "Walk the dog"), on "c" 3 (.create "Water the plants"),
+   on "a" 4 .complete, on "b" 5 .complete, on "a" 6 .clear, on "b" 7 .uncomplete, on "b" 8 .clear]⟩
+def courses := [aDay, mistakes, changed, cleared]
 
 def answers (c : Course TodoCommand) := (todos.play c).map (·.answer)
 def shown (c : Course TodoCommand) := (todos.play c).map fun d => todoItems d.page
@@ -36,6 +39,12 @@ def shown (c : Course TodoCommand) := (todos.play c).map fun d => todoItems d.pa
 #guard (shown changed).getLast? = some [⟨"a", "Buy oat milk", false⟩]
 #guard (shown changed)[2]? = some [⟨"a", "Buy oat milk", true⟩]
 
+#guard (shown cleared).getLast? = some [⟨"b", "Walk the dog", false⟩, ⟨"c", "Water the plants", false⟩]
+#guard (answers cleared).drop 5 = [.wrote [.deleted], .wrote [.uncompleted], .nothingToDo]
+-- Before the first is cleared, two are done; afterwards there is nothing to clear.
+#guard ((todos.play cleared)[4]?.map fun d => clearCompleted d.page) = some [("a", .clear), ("b", .clear)]
+#guard ((todos.play cleared).getLast?.map fun d => clearCompleted d.page) = some []
+
 def many (n : Nat) (c : Char) := String.ofList (List.replicate n c)
 #guard text (many 500 'ä') = "taken: " ++ many 500 'ä'
 #guard text (many 501 'a') = "too long: 501"
@@ -46,7 +55,7 @@ def many (n : Nat) (c : Char) := String.ofList (List.replicate n c)
 -- The program gives none of these commands.
 #guard (todos.give ⟨⟨"first"⟩, []⟩ "a" (.step "x") (.create "Buy milk") ⟨0⟩).2 = .notYours
 
-def everyCommand : List TodoCommand := [.create "a", .create " ", .updateText "b", .complete, .uncomplete, .delete]
+def everyCommand : List TodoCommand := [.create "a", .create " ", .updateText "b", .complete, .uncomplete, .delete, .clear]
 def sequences : Nat → List (List TodoCommand)
   | 0 => [[]]
   | n + 1 => (sequences n).flatMap fun s => everyCommand.map (· :: s)

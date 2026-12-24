@@ -169,6 +169,15 @@ fn decide(command: &TodoCommand, state: &Option<TodoState>) -> Result<Vec<TodoEv
             Ok(vec![]) // Idempotent: already deleted
         }
         (TodoCommand::Delete { .. }, None) => Err(TodoError::cannot_delete()),
+        // Clear: Completed → Deleted, and nothing for one that is open or gone
+        (TodoCommand::Clear { id, cleared_at }, Some(s)) if s.is_completed() => {
+            Ok(vec![TodoEvent::Deleted {
+                id: *id,
+                deleted_at: *cleared_at,
+            }])
+        }
+        (TodoCommand::Clear { .. }, Some(_)) => Ok(vec![]),
+        (TodoCommand::Clear { .. }, None) => Err(TodoError::cannot_delete()),
         // Fallback for Any Some state not covered above (e.g., NotCreated status)
         // This should never happen in normal operation but provides exhaustiveness
         (TodoCommand::Delete { .. }, Some(_)) => Err(TodoError::cannot_delete()),

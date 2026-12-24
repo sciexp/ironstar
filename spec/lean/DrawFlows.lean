@@ -119,6 +119,7 @@ def todoWords : Words TodoCommand Todo TodoEvent TodoRefusal where
   command
     | .create t => ["creates", s!"\"{trimBlanks t}\""] | .updateText t => ["changes the text", s!"\"{t}\""]
     | .complete => ["it is done"] | .uncomplete => ["it is not done"] | .delete => ["deletes it"]
+    | .clear => ["clears it, if done"]
   event
     | .created t => s!"created: {t.value}" | .textUpdated _ => "text updated" | .completed => "completed"
     | .uncompleted => "uncompleted" | .deleted => "deleted"

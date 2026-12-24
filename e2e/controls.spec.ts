@@ -1,0 +1,175 @@
+import { expect, type Page, test } from "@playwright/test";
+
+// Every control is pressed, and its effect is looked at: on the page, and once more after
+// the page is loaded again. The project for this file runs after all others, because
+// "Clear completed" clears the entries of other tests too.
+
+const entry = (page: Page, text: string) =>
+	page.locator("#todo-list li", { hasText: text });
+const box = (page: Page, text: string) =>
+	entry(page, text).getByRole("checkbox");
+const button = (page: Page, name: string) => page.getByRole("button", { name });
+const notice = (page: Page) => page.getByRole("alert");
+
+async function open(page: Page) {
+	const feed = page.waitForResponse((r) => r.url().includes("/todos/api/feed"));
+	await page.goto("/todos");
+	await feed;
+}
+
+async function add(page: Page, text: string) {
+	await page.getByRole("textbox").fill(text);
+	await button(page, "Add").click();
+	await expect(entry(page, text)).toBeVisible();
+}
+
+const unique = (text: string) =>
+	`${text} ${Math.random().toString(36).slice(2, 8)}`;
+
+test.describe.configure({ mode: "serial" });
+
+test("the to-do page has no control that is not pressed here", async ({
+	page,
+}) => {
+	await open(page);
+	const text = unique("Counted");
+	await add(page, text);
+	await box(page, text).click();
+	await expect(button(page, "Clear completed")).toBeVisible();
+
+	const controls = await page
+		.locator("a, button, input, select, textarea, [contenteditable]")
+		.evaluateAll((all) =>
+			all.map((e) => {
+				const type = e.getAttribute("type");
+				return e.tagName === "INPUT"
+					? `${type ?? "text"} field`
+					: e.textContent;
+			}),
+		);
+	expect([...new Set(controls)].sort()).toEqual([
+		"Add",
+		"Clear completed",
+		"Delete",
+		"checkbox field",
+		"text field",
+	]);
+});
+
+test("Add, by the button and by the Enter key", async ({ page }) => {
+	await open(page);
+	await add(page, unique("By button"));
+
+	const text = unique("By Enter");
+	await page.getByRole("textbox").fill(text);
+	await page.getByRole("textbox").press("Enter");
+	await expect(entry(page, text)).toBeVisible();
+	await expect(page.getByRole("textbox")).toHaveValue("");
+
+	await page.reload();
+	await expect(entry(page, text)).toHaveCount(1);
+});
+
+test("ticking an entry, and unticking it", async ({ page }) => {
+	await open(page);
+	const text = unique("Ticked");
+	await add(page, text);
+
+	await box(page, text).click();
+	await expect(entry(page, text).locator(".completed")).toBeVisible();
+	await page.reload();
+	await expect(box(page, text)).toBeChecked();
+
+	await box(page, text).click();
+	await expect(entry(page, text).locator(".completed")).toHaveCount(0);
+	await expect(box(page, text)).not.toBeChecked();
+	await page.reload();
+	await expect(box(page, text)).not.toBeChecked();
+
+	await box(page, text).click();
+	await expect(entry(page, text).locator(".completed")).toBeVisible();
+	await expect(box(page, text)).toBeChecked();
+});
+
+test("Delete", async ({ page }) => {
+	await open(page);
+	const [gone, kept] = [unique("Gone"), unique("Kept")];
+	await add(page, gone);
+	await add(page, kept);
+	await entry(page, gone).getByRole("button", { name: "Delete" }).click();
+	await expect(entry(page, gone)).toHaveCount(0);
+	await page.reload();
+	await expect(entry(page, kept)).toBeVisible();
+	await expect(entry(page, gone)).toHaveCount(0);
+});
+
+test("Clear completed takes what is done and leaves the rest", async ({
+	page,
+}) => {
+	await open(page);
+	const [one, two, open_, reopened] = ["One", "Two", "Open", "Reopened"].map(
+		unique,
+	);
+	for (const text of [one, two, open_, reopened]) await add(page, text);
+	for (const text of [one, two, reopened]) {
+		await box(page, text).click();
+		await expect(entry(page, text).locator(".completed")).toBeVisible();
+	}
+	await box(page, reopened).click();
+	await expect(entry(page, reopened).locator(".completed")).toHaveCount(0);
+
+	await button(page, "Clear completed").click();
+	await expect(entry(page, one)).toHaveCount(0);
+	await expect(entry(page, two)).toHaveCount(0);
+	await expect(button(page, "Clear completed")).toHaveCount(0);
+	await page.reload();
+	await expect(entry(page, open_)).toBeVisible();
+	await expect(entry(page, reopened)).toBeVisible();
+	await expect(entry(page, one)).toHaveCount(0);
+});
+
+test("what the server refuses is said on the page", async ({ page }) => {
+	await open(page);
+	await expect(notice(page)).toBeHidden();
+	await page.getByRole("textbox").fill("   ");
+	await button(page, "Add").click();
+	await expect(notice(page)).toContainText("refused");
+
+	await add(page, unique("Taken"));
+	await expect(notice(page)).toBeHidden();
+});
+
+test("an error in the server is said, whichever control it was", async ({
+	page,
+}) => {
+	await open(page);
+	const text = unique("Failing");
+	await add(page, text);
+	await page.route("**/todos/api/**", (route) =>
+		route.fulfill({ status: 500, json: { message: "broken" } }),
+	);
+	await entry(page, text).getByRole("button", { name: "Delete" }).click();
+	await expect(notice(page)).toContainText("error in the server");
+	await expect(entry(page, text)).toBeVisible();
+});
+
+test("a lost connection is said, and that it is back", async ({ page }) => {
+	await open(page);
+	const text = unique("Unreachable");
+	await add(page, text);
+	await page.route("**/todos/api/**", (route) => route.abort());
+	await entry(page, text).getByRole("button", { name: "Delete" }).click();
+	await expect(notice(page)).toContainText("does not answer");
+
+	await page.unroute("**/todos/api/**");
+	await expect(entry(page, text)).toHaveCount(0);
+	await expect(notice(page)).toBeHidden();
+});
+
+test("the chart page says when it gets no data", async ({ page }) => {
+	await page.route("**/charts/api/**", (route) =>
+		route.fulfill({ status: 503, json: { message: "off" } }),
+	);
+	await page.goto("/charts/astronauts");
+	await expect(notice(page)).toContainText("error in the server");
+});

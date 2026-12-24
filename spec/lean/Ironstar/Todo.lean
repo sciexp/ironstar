@@ -46,6 +46,8 @@ inductive TodoCommand where
   | complete
   | uncomplete
   | delete
+  /-- Delete it if it is done. -/
+  | clear
   deriving DecidableEq, Repr
 
 /-- Which entry it is about is said by the stream, and when it was by the log. -/
@@ -95,6 +97,9 @@ def Todo.decide : TodoCommand → Todo → Except TodoRefusal (List TodoEvent)
   | .delete, .active _ | .delete, .completed _ => .ok [.deleted]
   | .delete, .deleted => .ok []
   | .delete, .absent => .error .cannotDelete
+  | .clear, .completed _ => .ok [.deleted]
+  | .clear, .active _ | .clear, .deleted => .ok []
+  | .clear, .absent => .error .cannotDelete
 
 def todos : Area TodoCommand Todo TodoEvent TodoRefusal where
   kind := "todo"
@@ -115,6 +120,11 @@ def todoItems (all : List (String × Todo)) : List TodoItem :=
     | (id, .active text) => some ⟨id, text.value, false⟩
     | (id, .completed text) => some ⟨id, text.value, true⟩
     | _ => none
+
+/-- "Clear completed": one command for each entry that is done when the program looks. Each
+is decided on what the entry is by then, so one that was opened again meanwhile stays. -/
+def clearCompleted (all : List (String × Todo)) : List (String × TodoCommand) :=
+  ((todoItems all).filter (·.completed)).map fun item => (item.id, .clear)
 
 def leftToDo (items : List TodoItem) : Nat := (items.filter (!·.completed)).length
 

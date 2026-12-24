@@ -113,7 +113,7 @@ def refusal : TodoRefusal → String
   | .cannotDelete => "cannot delete"
 def command : TodoCommand → List String
   | .create t => ["create", t] | .updateText t => ["updateText", t] | .complete => ["complete"]
-  | .uncomplete => ["uncomplete"] | .delete => ["delete"]
+  | .uncomplete => ["uncomplete"] | .delete => ["delete"] | .clear => ["clear"]
 def event : TodoEvent → List String
   | .created t => ["created", t.value] | .textUpdated t => ["textUpdated", t.value] | .completed => ["completed"]
   | .uncompleted => ["uncompleted"] | .deleted => ["deleted"]
@@ -138,7 +138,7 @@ def evolved (events : List TodoEvent) : String :=
 def print : IO Unit := do
   let many (n : Nat) (c : Char) := String.ofList (List.replicate n c)
   for n in [1, 2, 3, 4] do
-    for s in lists [.create "a", .updateText "b", .updateText " ", .complete, .uncomplete, .delete] n do IO.println (decided s)
+    for s in lists [.create "a", .updateText "b", .updateText " ", .complete, .uncomplete, .delete, .clear] n do IO.println (decided s)
   for t in ["", " ", " a ", "\u00a0\u2003 a b \u3000", "\u00a0", "\u200b", "\t\n", many 500 'ä', many 501 'a', " " ++ many 500 'a' ++ "\n", many 501 'ä'] do
     IO.println (decided [.create t, .updateText t])
   for n in [1, 2, 3, 4] do

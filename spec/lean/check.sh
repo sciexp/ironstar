@@ -148,6 +148,9 @@ A=Ironstar/Area.lean
 broken "a deleted entry comes back" TodoTried $T '  | .complete, _ => .error .cannotComplete' '  | .complete, _ => .ok [.completed]'
 broken "blanks count as a text" TodoTried $T 'if text.isEmpty then' 'if typed.isEmpty then'
 broken "a text one letter too long is taken" TodoTried $T 'if longest < text.length' 'if longest + 1 < text.length'
+broken "clearing takes what is not done" TodoTried $T '  | .clear, .active _ | .clear, .deleted => .ok []' '  | .clear, .active _ => .ok [.deleted]
+  | .clear, .deleted => .ok []'
+broken "clearing takes nothing" TodoTried $T 'filter (·.completed)' 'filter (!·.completed)'
 broken "a deleted entry is still shown" TodoTried $T '    | _ => none' '    | (id, _) => some ⟨id, "", true⟩'
 broken "a changed text loses its mark" TodoTried $T '| .completed _, .textUpdated text => .completed text' '| .completed _, .textUpdated text => .active text'
 S=Ironstar/Session.lean
