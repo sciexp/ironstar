@@ -29,7 +29,7 @@
     }:
     let
       system = "x86_64-linux";
-      perMemberTestRoots = map (member: "checks.${member}-test") [
+      perMemberTestRoots = map (member: "checks.${member}-tests") [
         "ironstar"
         "ironstar-core"
         "ironstar-shared-kernel"

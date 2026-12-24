@@ -36,15 +36,19 @@
       rustToolchainVersion = "1.94.1";
 
       # Rust toolchain via rust-overlay (replaces rust-flake config.rust-project.toolchain)
-      rustToolchain = pkgs.rust-bin.stable.${rustToolchainVersion}.default.override {
-        extensions = [
-          "rust-src"
-          "rust-analyzer"
-          "clippy"
-          "rustfmt"
-          "llvm-tools-preview"
-        ];
-      };
+      rustToolchainFor =
+        p:
+        p.rust-bin.stable.${rustToolchainVersion}.default.override {
+          extensions = [
+            "rust-src"
+            "rust-analyzer"
+            "clippy"
+            "rustfmt"
+            "llvm-tools-preview"
+          ];
+        };
+
+      rustToolchain = rustToolchainFor pkgs;
 
       # Cargo source filter: directories, `.rs`/`.toml` files, `Cargo.lock`, and
       # `.cargo/config`, plus the `.sql` allowlist this repo adds for include_str!
@@ -58,21 +62,6 @@
         || lib.hasSuffix ".sql" path
         || baseNameOf path == "Cargo.lock"
         || (baseNameOf (dirOf path) == ".cargo" && baseNameOf path == "config");
-
-      # Source filtering: builtins.path with a fixed name produces a content-addressed
-      # store path whose hash depends only on filtered content, not on the flake's
-      # self identity, preventing full rebuilds when unrelated files change.
-      #
-      # The filter admits every directory unconditionally, so a directory is
-      # retained even when nothing inside it survives the file predicate. Adding
-      # a directory anywhere in the repository therefore changes this source and
-      # invalidates the workspace gates built from it, while adding a filtered-out
-      # file beside existing files does not.
-      src = builtins.path {
-        path = self;
-        name = "ironstar-src";
-        filter = cargoSourceFilter;
-      };
 
       # Content-addressed source paths for derivation hash stability.
       # builtins.path produces store paths that only change when actual
@@ -119,125 +108,6 @@
           runHook postInstall
         '';
       });
-
-      # Combined source: Rust source + frontend assets + migrations.
-      # cargoSourceFilter drops non-cargo files, so we must explicitly include the
-      # directories needed by compile-time macros:
-      # - static/dist/ for rust-embed
-      # - crates/ironstar/migrations/ for include_str! in sqlx queries
-      combinedSrc = pkgs.runCommand "ironstar-src" { } ''
-        cp -r ${src} $out
-        chmod -R u+w $out
-        mkdir -p $out/static
-        cp -r ${frontendAssets} $out/static/dist
-        # Remove any empty migrations dir from cleaned source, then copy real migrations
-        rm -rf $out/crates/ironstar/migrations
-        cp -r ${migrationsSrc} $out/crates/ironstar/migrations
-      '';
-
-      # Read version from the workspace Cargo.toml at eval time, avoiding IFD:
-      # ./Cargo.toml is a plain file in the flake source, not a derivation output.
-      # Single source of truth: [workspace.package] version in Cargo.toml.
-      cargoTomlContents = builtins.fromTOML (builtins.readFile (self + "/Cargo.toml"));
-      workspaceVersion = cargoTomlContents.workspace.package.version;
-
-      # Workspace clippy gate (single workspace-wide cargo invocation).
-      #
-      # Offline vendored deps come from the canonical nixpkgs idiom
-      # rustPlatform.importCargoLock + cargoSetupHook (no IFD: the lockfile is a
-      # plain file read at eval time, and all 565 crates.io checksums plus 0 git
-      # sources make vendoring fully offline with no outputHashes).
-      #
-      # The pinned 1.94.1 rustToolchain (which carries the clippy extension)
-      # supplies cargo/rustc/clippy so the gate matches fmt and the devshell. The
-      # native deps are the full set the single-derivation workspace compile needs:
-      # cc (libduckdb-sys C++ amalgamation), cmake + perl (aws-lc-sys), perl (ring),
-      # pkg-config + sqlite (libsqlite3-sys). HOME=/tmp guards any build-time
-      # DuckDB extension write.
-      # Pin the lockfile to a content-addressed store path of Cargo.lock alone, so
-      # the vendor dir's hash tracks only the lockfile content. Reading `self +
-      # "/Cargo.lock"` would tie it to the whole flake-source identity, rebuilding
-      # the vendor dir on any unrelated commit.
-      cargoLockSrc = builtins.path {
-        path = self + "/Cargo.lock";
-        name = "ironstar-cargo-lock";
-      };
-      # nixpkgs' importCargoLock resolves crates.io to the api/v1 download
-      # endpoint, which rejects the `curl/<ver> Nix/<ver>` user agent fetchurl
-      # sends and answers 403 on every crate; the static CDN serves the same
-      # bytes to any user agent. Upstream fixed this by re-pointing the registry
-      # default (nixpkgs c0a89c37, NixOS/nixpkgs#524985), which our pin predates.
-      # That default is not exposed as a parameter, and `extraRegistries` cannot
-      # stand in for it: keys there only add registries, and each one also appends
-      # a `[source."<url>"]` stanza to the generated .cargo/config.toml, so naming
-      # the crates.io index makes cargo abort with `crates-io` defined twice.
-      # Rewriting the URL inside the fetchurl this builder receives yields
-      # upstream's URLs alongside upstream's unmodified cargo config. A nixpkgs
-      # bump past c0a89c37 makes the wrapper a no-op and retires it.
-      # See https://github.com/rust-lang/crates.io/issues/13482
-      importCargoLock = pkgs.rustPlatform.importCargoLock.override {
-        fetchurl =
-          args:
-          pkgs.fetchurl (
-            args
-            // {
-              url =
-                lib.replaceString "https://crates.io/api/v1/crates/" "https://static.crates.io/crates/"
-                  args.url;
-            }
-          );
-      };
-      cargoVendorDeps = importCargoLock {
-        lockFile = cargoLockSrc;
-      };
-
-      workspaceGateNativeBuildInputs = [
-        rustToolchain
-        pkgs.rustPlatform.cargoSetupHook
-        pkgs.stdenv.cc
-        pkgs.cmake
-        pkgs.perl
-        pkgs.pkg-config
-      ];
-
-      # workspace-clippy is the sole monolithic gate: a single workspace-wide cargo
-      # clippy over combinedSrc with `--profile dev` for parity with the dev-profile
-      # binary build. (The test gate is the 11 per-member runTests checks aggregated
-      # below, not a monolithic nextest.)
-      workspaceClippy = pkgs.stdenv.mkDerivation {
-        pname = "ironstar-clippy";
-        version = workspaceVersion;
-        src = combinedSrc;
-        cargoDeps = cargoVendorDeps;
-        strictDeps = true;
-        nativeBuildInputs = workspaceGateNativeBuildInputs;
-        buildInputs = lib.optionals pkgs.stdenv.isLinux [ pkgs.sqlite ];
-        # libsqlite3-sys finds sqlite via pkg-config; provide the dev lib on Linux.
-        HOME = "/tmp";
-        # cmake's setup hook injects a configurePhase that does not apply to a
-        # cargo workspace; neutralize it so cargoSetupHook's vendoring stands.
-        dontUseCmakeConfigure = true;
-        buildPhase = ''
-          runHook preBuild
-          cargo --version
-          cargo clippy --profile dev --locked --all-targets -- --deny warnings
-          runHook postBuild
-        '';
-        installPhase = ''
-          runHook preInstall
-          mkdir -p $out
-          runHook postInstall
-        '';
-        doCheck = false;
-      };
-
-      # crate2nix substrate (the Rust build substrate).
-      #
-      # The committed ./Cargo.nix emits one buildRustCrate derivation per crate,
-      # giving per-dependency-crate nix cache granularity. It is imported with the
-      # pinned 1.94.1 rustToolchain threaded into buildRustCrateForPkgs so per-crate
-      # builds match fmt and the devshell, and with ironstarCrateOverrides merged
-      # onto pkgs.defaultCrateOverrides.
 
       # Per-member derived source trees re-establishing the parent layout that the
       # two rust-embed reads require. Under crate2nix each local member's src is its
@@ -289,118 +159,95 @@
         cp -r ${ducklakeCatalogsSrc} $out/assets/ducklake-catalogs
       '';
 
-      # Per-crate overrides merged onto pkgs.defaultCrateOverrides. A crateName-keyed
-      # override is applied as `crate // (override crate)` inside buildRustCrate
-      # (nixpkgs build-rust-crate/default.nix line 329), so it can add native inputs,
-      # set env, and override src.
-      #
-      # In the pinned nixpkgs there is no aws-lc-sys / ring / libduckdb-sys default
-      # override, so these three are additive; libsqlite3-sys keeps the nixpkgs default
-      # (pkg-config + sqlite). No workspace-wide pkg-config; no Linux openssl buildInput.
-      ironstarCrateOverrides = p: {
-        libduckdb-sys = attrs: {
-          nativeBuildInputs = (attrs.nativeBuildInputs or [ ]) ++ [ p.stdenv.cc ];
-          # libduckdb-sys bundles a C++ amalgamation; HOME guards any build-time write.
-          HOME = "/tmp";
+      memberNames = map baseNameOf (lib.importTOML ../Cargo.toml).workspace.members;
+
+      # The committed ../Cargo.nix gives one derivation for each crate. A
+      # setting under `localCrates` reaches our crates only, so it never
+      # rebuilds a dependency; one under `allCrates`, the toolchain, or an
+      # entry for a dependency does.
+      crateSettings =
+        { lib, ... }:
+        {
+          toolchain.package = rustToolchainFor;
+          # Clippy as a check of each crate needs crate2nix's own builder.
+          buildRustCrateForPkgs = inputs.crate2nix.lib.buildRustCrateForPkgs;
+
+          # Builds as cargo does, with the profiles and lints of Cargo.toml, and
+          # resolves one set of features for all members. Resolved for each
+          # member, a dependency is built once for every different set.
+          baseConfig = "0.16";
+          # .cargo/config.toml is for cargo in the working tree.
+          dotCargoConfig = false;
+
+          localCratesFileset = { src, ... }: lib.fileset.fileFilter (file: !file.hasExt "md") src;
+
+          localCrates = {
+            # A member's source does not hold the workspace's clippy.toml.
+            env.CLIPPY_CONF_DIR = "${lib.fileset.toSource {
+              root = ../.;
+              fileset = ../clippy.toml;
+            }}";
+            checks = {
+              clippy = {
+                enable = true;
+                tests = true;
+              };
+            };
+            # DuckDB writes extensions below HOME.
+            test.run."*".preRun = "export HOME=$TMPDIR";
+          };
+
+          crates = {
+            libduckdb-sys.env.HOME = "/tmp";
+            aws-lc-sys.nativeBuildInputs = [
+              pkgs.cmake
+              pkgs.perl
+            ];
+            ring.nativeBuildInputs = [ pkgs.perl ];
+            ironstar = {
+              src = ironstarSrcInjected;
+              workspaceMember = "crates/ironstar";
+            };
+            ironstar-analytics-infra = {
+              src = ironstarAnalyticsInfraSrcInjected;
+              workspaceMember = "crates/ironstar-analytics-infra";
+            };
+          };
         };
-        aws-lc-sys = attrs: {
-          nativeBuildInputs = (attrs.nativeBuildInputs or [ ]) ++ [
-            p.cmake
-            p.perl
+
+      importCargoNix =
+        settings:
+        import ../Cargo.nix {
+          inherit pkgs;
+          crate2nixLib = inputs.crate2nix.lib;
+          crate2nixConfig = [
+            crateSettings
+            settings
           ];
         };
-        ring = attrs: {
-          nativeBuildInputs = (attrs.nativeBuildInputs or [ ]) ++ [ p.perl ];
-        };
-        # src is the full derived tree (member at crates/<name>, asset dirs two levels
-        # up); workspace_member cd's buildRustCrate into the member subdir so
-        # CARGO_MANIFEST_DIR is crates/<name> and `../../<asset>` resolves to the
-        # re-materialized sibling dirs (configure-crate.nix lines 60-61, 160).
-        ironstar = attrs: {
-          src = ironstarSrcInjected;
-          workspace_member = "crates/ironstar";
-          # On aarch64-darwin the dev profile (-C debuginfo=2) emits a bin/ironstar.dSYM
-          # directory beside the executable. The crate2nix test runner stages the real
-          # binary with a non-recursive `cp ${crate}/bin/*` (templates/nix/crate2nix
-          # default.nix:191-193) which aborts under set -e on that directory, so the
-          # ironstar member's tests never run. buildRustCrate runs postInstall after
-          # installing bin/ (extraDerivationAttrs wins the final // merge), so stripping
-          # the dSYM here leaves a bare bin/ironstar and unblocks the test stage.
-          postInstall = (attrs.postInstall or "") + ''
-            rm -rf "$out"/bin/*.dSYM
-          '';
-        };
-        ironstar-analytics-infra = attrs: {
-          src = ironstarAnalyticsInfraSrcInjected;
-          workspace_member = "crates/ironstar-analytics-infra";
-        };
+      dev = importCargoNix { cargoProfile = "dev"; };
+      optimized = importCargoNix { cargoProfile = "release"; };
+
+      # ironstar-core with one fault that only a lint of Cargo.toml finds.
+      faulty = importCargoNix {
+        cargoProfile = "dev";
+        crates.ironstar-core.src = pkgs.runCommand "faulty-crate" { } ''
+          mkdir -p $out/src
+          echo 'pub fn planted(x: Option<u8>) -> u8 { x.unwrap() }' > $out/src/lib.rs
+        '';
       };
 
-      # `release` is a top-level Cargo.nix argument baked into each crate config at
-      # import time (crate2nix default.nix threads it into buildByPackageIdImpl; it is
-      # not a `.build.override` argument), so dev and release builds need separate
-      # imports. crate2nix defaults release = true, so dev passes release = false.
-      mkCargoNix =
-        release:
-        import (self + "/Cargo.nix") {
-          inherit pkgs release;
-          buildRustCrateForPkgs =
-            p:
-            p.buildRustCrate.override {
-              rustc = rustToolchain;
-              cargo = rustToolchain;
-              defaultCrateOverrides = p.defaultCrateOverrides // ironstarCrateOverrides p;
-            };
-        };
-      cargoNixDev = mkCargoNix false;
-      cargoNixRelease = mkCargoNix true;
-
-      # Per-member test checks, one per workspace member.
-      #
-      # Each member's dev-profile crate is reused (one build serves both the binary
-      # and its tests) and overridden with runTests = true, which routes through
-      # crate2nix's crateWithTest: it compiles the lib unit tests and, for the
-      # ironstar binary member, its tests/ integration targets (the pinned nixpkgs
-      # build-rust-crate builds both), then runs each compiled test binary directly,
-      # tee'ing the run log to the captured passthru.test derivation. A test failure
-      # fails that derivation by construction (set -e; non-zero exit propagates), so
-      # each per-member check can fail. testPreRun mirrors the gate's HOME=/tmp for
-      # DuckDB extension writes. The src/workspace_member injection on ironstar and
-      # ironstar-analytics-infra propagates into the test build automatically because
-      # crateWithTest inherits the crate's src and crateOverrides.
-      #
-      # The 5 network #[ignore] tests are skipped by default (no --ignored flag).
-      workspaceMemberNames = [
-        "ironstar"
-        "ironstar-core"
-        "ironstar-shared-kernel"
-        "ironstar-todo"
-        "ironstar-session"
-        "ironstar-analytics"
-        "ironstar-workspace"
-        "ironstar-event-store"
-        "ironstar-event-bus"
-        "ironstar-analytics-infra"
-        "ironstar-session-store"
-      ];
-      memberTest =
-        name:
-        (cargoNixDev.workspaceMembers.${name}.build.override {
-          runTests = true;
-          testPreRun = "export HOME=/tmp";
-        }).passthru.test;
-      perMemberTestChecks = lib.genAttrs (map (name: "${name}-test") workspaceMemberNames) (
-        checkName: memberTest (lib.removeSuffix "-test" checkName)
-      );
-
-      # Zero-build-cost aggregate preserving the workspace-test check name. A
-      # linkFarm over the 11 per-member test outputs forces each to build (the run
-      # logs are realized) while adding no compiler closure of its own, so the
-      # devshell inputsFrom and CI ergonomics that referenced workspace-test persist
-      # without the monolithic gate's recompile-everything cost.
-      workspaceTestAggregate = pkgs.linkFarm "ironstar-workspace-test" (
-        lib.mapAttrsToList (name: path: { inherit name path; }) perMemberTestChecks
-      );
+      ofEachMember =
+        name: suffixes:
+        pkgs.linkFarm "ironstar-${name}" (
+          lib.concatMap (
+            member:
+            map (suffix: {
+              name = "${member}-${suffix}";
+              path = dev.checks."${member}-${suffix}";
+            }) suffixes
+          ) memberNames
+        );
     in
     {
       options.ironstar.rustToolchain = lib.mkOption {
@@ -415,10 +262,8 @@
         packages = {
           default = self'.packages.ironstar;
 
-          # crate2nix is the Rust build substrate: the dev build is ironstar, the
-          # release build is ironstar-release.
-          ironstar = cargoNixDev.workspaceMembers."ironstar".build;
-          ironstar-release = cargoNixRelease.workspaceMembers."ironstar".build;
+          ironstar = dev.workspaceMembers.ironstar.build;
+          ironstar-release = optimized.workspaceMembers.ironstar.build;
           inherit frontendAssets;
         };
 
@@ -428,22 +273,31 @@
           inherit (self'.packages) ironstar ironstar-docs;
           "dev-platform" = self'.packages.dev-platform;
 
-          # workspace-clippy: single workspace-wide cargo clippy gate.
-          workspace-clippy = workspaceClippy;
+          workspace-clippy = ofEachMember "workspace-clippy" [
+            "clippy"
+            "clippyTests"
+          ];
+          workspace-test = ofEachMember "workspace-test" [ "tests" ];
 
-          # workspace-test: zero-cost linkFarm aggregate over the 11 per-member
-          # crate2nix runTests checks. The name persists for the devshell inputsFrom
-          # and CI ergonomics; the work is the finer per-member regulators below.
-          workspace-test = workspaceTestAggregate;
-
-          # Doctests disabled (doctest = false); examples live as integration tests
-          # in crates/*/tests/. See CLAUDE.md "Testing conventions" for rationale.
+          # Passes only while the lint checks refuse the faulty crate: a wrong
+          # setting can silence clippy without a sign.
+          lints-refuse =
+            pkgs.runCommand "ironstar-lints-refuse"
+              {
+                refusals = map pkgs.testers.testBuildFailure [
+                  faulty.workspaceMembers.ironstar-core.checks.clippy
+                  faulty.workspaceMembers.ironstar-core.checks.clippyTests
+                ];
+              }
+              ''
+                for refusal in $refusals; do
+                  grep -F 'clippy::unwrap' $refusal/testBuildFailure.log
+                done
+                touch $out
+              '';
         }
-        # Per-member test checks (ironstar-core-test ... ironstar-test): finer
-        # regulators at per-member granularity. Each reruns only on its own member +
-        # reverse-dep cone change, delivering per-crate test cache granularity.
-        # workspace-test (above) aggregates all 11 at zero extra cost.
-        // perMemberTestChecks;
+        # Doctests are off; examples live as integration tests in crates/*/tests/.
+        // dev.checks;
       };
     };
 }

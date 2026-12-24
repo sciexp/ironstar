@@ -25,8 +25,10 @@
               config.treefmt.build.wrapper
             ];
             text = ''
-              repo_root=$(git rev-parse --show-toplevel)
-              cd "$repo_root"
+              if [ ! -e Cargo.lock ]; then
+                echo "run this in the directory of ironstar's Cargo.lock" >&2
+                exit 1
+              fi
               echo "Regenerating bun.nix from bun.lock using pinned bun2nix..."
               bun2nix --lock-file ./bun.lock --output-file ./bun.nix
               echo "Formatting bun.nix with treefmt..."
@@ -45,14 +47,24 @@
             name = "regenerate-cargo-nix";
             runtimeInputs = [
               inputs'.crate2nix.packages.default
+              config.ironstar.rustToolchain
               pkgs.git
               config.treefmt.build.wrapper
             ];
             text = ''
-              repo_root=$(git rev-parse --show-toplevel)
-              cd "$repo_root"
+              if [ ! -e Cargo.lock ]; then
+                echo "run this in the directory of ironstar's Cargo.lock" >&2
+                exit 1
+              fi
               echo "Regenerating Cargo.nix from Cargo.lock using the flake-pinned crate2nix..."
-              crate2nix generate
+              # crate2nix writes down every directory up to the root of the
+              # repository, so it runs on a copy that is a root itself.
+              copy=$(mktemp -d)
+              trap 'rm -rf "$copy"' EXIT
+              mkdir "$copy/.git"
+              git ls-files -z | xargs -0 tar -c | tar -x -C "$copy"
+              (cd "$copy" && crate2nix generate)
+              cp "$copy/Cargo.nix" Cargo.nix
               echo "Formatting Cargo.nix with treefmt..."
               treefmt ./Cargo.nix
               git --no-pager diff --stat -- ./Cargo.nix || true
