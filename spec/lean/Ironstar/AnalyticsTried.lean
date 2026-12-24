@@ -21,7 +21,7 @@ def answered : Course QueryCommand := ⟨"A query is answered, and the next one 
   [q 1 (.start years), q 2 (.begin "q1"), q 3 (.start all), q 4 (.complete "q1" 21 8), q 5 (.start all), q 6 .reset, q 7 (.start all)]⟩
 def late : Course QueryCommand := ⟨"A query is cancelled, and its answer comes too late",
   [q 1 (.start years), q 2 (.begin "q1"), q 3 (.cancel "q1" none), q 4 (.complete "q1" 21 8), q 5 .reset, q 6 (.start all), q 7 (.begin "q2"),
-   q 8 (.complete "q1" 21 8), q 9 (.fail "q2" "no such column")]⟩
+   q 8 (.complete "q1" 21 8), q 9 (.fail "q2" "no such table")]⟩
 
 section
 variable {Command State Event Refusal : Type} [IsFinal Event]
@@ -37,8 +37,8 @@ end
 #guard answers querySessions answered = [.wrote [.started years], .wrote [.began "q1"], .refused .alreadyInProgress, .wrote [.completed "q1" 21 8],
   .refused .ended, .wrote [.reset], .wrote [.started all]]
 #guard answers querySessions late = [.wrote [.started years], .wrote [.began "q1"], .wrote [.cancelled "q1" none], .refused .notNow,
-  .wrote [.reset], .wrote [.started all], .wrote [.began "q2"], .refused .otherQuery, .wrote [.failed "q2" "no such column"]]
-#guard last querySessions late = [("s", ⟨.failed "q2" "no such column", 1⟩)]
+  .wrote [.reset], .wrote [.started all], .wrote [.began "q2"], .refused .otherQuery, .wrote [.failed "q2" "no such table"]]
+#guard last querySessions late = [("s", ⟨.failed "q2" "no such table", 1⟩)]
 
 -- A person cannot say that a query was answered.
 #guard (querySessions.give ⟨⟨"first"⟩, []⟩ "s" (.given "1") (.complete "q1" 21 8) ⟨0⟩).2 = .notYours

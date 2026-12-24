@@ -35,7 +35,7 @@
 <text x="1306" y="205" text-anchor="middle" fill="#e6edf3">(s)</text>
 <rect x="1390" y="148" width="144" height="68" rx="5" fill="#1c2430" stroke="#6ea3f7"/>
 <text x="1462" y="169" text-anchor="middle" fill="#e6edf3">q2 failed:</text>
-<text x="1462" y="187" text-anchor="middle" fill="#e6edf3">no such column</text>
+<text x="1462" y="187" text-anchor="middle" fill="#e6edf3">no such table</text>
 <text x="1462" y="205" text-anchor="middle" fill="#e6edf3">(s)</text>
 <line x1="0" y1="224" x2="1556" y2="224" stroke="#30363d"/>
 <text x="16" y="270" fill="#8b949e">written in the log</text>
@@ -120,5 +120,5 @@
 <line x1="1462" y1="384" x2="1462" y2="400" stroke="#8b949e"/>
 <rect x="1390" y="400" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
 <text x="1462" y="430" text-anchor="middle" fill="#e6edf3">q2 failed:</text>
-<text x="1462" y="448" text-anchor="middle" fill="#e6edf3">no such column</text>
+<text x="1462" y="448" text-anchor="middle" fill="#e6edf3">no such table</text>
 </svg>
