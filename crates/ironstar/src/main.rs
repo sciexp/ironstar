@@ -273,17 +273,8 @@ async fn main() -> Result<(), StartupError> {
         app_state = app_state.with_cached_analytics(cached);
     }
 
-    match ironstar::application::query_session::end_interrupted_query(
-        AnalyticsAppState::from_ref(&app_state).query_session_repo,
-    )
-    .await
-    {
-        Ok(true) => tracing::info!("Ended a query that was cut off when the program stopped"),
-        Ok(false) => {}
-        Err(e) => tracing::warn!(error = %e, "Could not end a query that was cut off"),
-    }
-
     // 13. Compose router
+    let query_sessions = AnalyticsAppState::from_ref(&app_state).query_session_repo;
     let app = app_router(app_state);
 
     // 14. Start server with graceful shutdown
@@ -294,6 +285,13 @@ async fn main() -> Result<(), StartupError> {
     socket.set_reuseaddr(true).map_err(StartupError::Bind)?;
     socket.bind(addr).map_err(StartupError::Bind)?;
     let listener = socket.listen(1024).map_err(StartupError::Bind)?;
+
+    // Only now: a second start fails above, and the first one's query is still running.
+    match ironstar::application::query_session::end_interrupted_query(query_sessions).await {
+        Ok(true) => tracing::info!("Ended a query that was cut off when the program stopped"),
+        Ok(false) => {}
+        Err(e) => tracing::warn!(error = %e, "Could not end a query that was cut off"),
+    }
 
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal(config.shutdown_timeout))
