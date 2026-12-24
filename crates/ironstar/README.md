@@ -117,7 +117,7 @@ The `main.rs` entry point follows a deterministic 14-step initialization.
 11. Initialize analytics cache layer (moka)
 12. Spawn cache invalidation subscriber (Zenoh key expression matching)
 13. Construct `AppState` and compose the axum router
-14. Start HTTP server with graceful shutdown (SIGINT/SIGTERM)
+14. Start HTTP server; after SIGINT or SIGTERM open requests have `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` to finish, then DuckDB as long to close
 
 Each optional subsystem (Zenoh, DuckDB, analytics cache) degrades gracefully if unavailable, logging a warning and continuing with reduced functionality.
 

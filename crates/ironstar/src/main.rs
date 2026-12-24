@@ -297,28 +297,58 @@ async fn main() -> Result<(), StartupError> {
         Err(e) => tracing::warn!(error = %e, "Could not end a query that was cut off"),
     }
 
-    axum::serve(listener, app)
-        .with_graceful_shutdown(shutdown_signal(config.shutdown_timeout))
+    serve_until(listener, app, shutdown_signal(), config.shutdown_timeout)
         .await
         .map_err(StartupError::Bind)?;
 
     // DuckDB clears up on threads of its own, and crashes if the process ends meanwhile.
-    if let Some(pool) = analytics_to_close
-        && let Err(error) = pool.close().await
-    {
-        tracing::warn!(%error, "DuckDB was not closed");
+    if let Some(pool) = analytics_to_close {
+        match tokio::time::timeout(config.shutdown_timeout, pool.close()).await {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => tracing::warn!(%error, "DuckDB was not closed"),
+            Err(_) => tracing::warn!("DuckDB still works on a query, stopping without closing it"),
+        }
     }
 
     tracing::info!("Shutdown complete");
     Ok(())
 }
 
-/// Wait for shutdown signal (SIGINT or SIGTERM).
+/// Serves until `stop`, and then no longer than `limit`.
 ///
-/// Returns when a shutdown signal is received, then waits for the configured
-/// timeout to allow in-flight requests to complete.
+/// Requests that are being answered may finish within the limit. An open page
+/// holds a stream of events that has no end, so without it the program would
+/// run for as long as somebody has a page open.
+async fn serve_until(
+    listener: tokio::net::TcpListener,
+    app: axum::Router,
+    stop: impl Future<Output = ()> + Send + 'static,
+    limit: std::time::Duration,
+) -> std::io::Result<()> {
+    let (stopping, stopped) = tokio::sync::oneshot::channel();
+    let server = axum::serve(listener, app).with_graceful_shutdown(async move {
+        stop.await;
+        tracing::info!(limit_secs = limit.as_secs(), "Waiting for open requests");
+        let _ = stopping.send(());
+    });
+    tokio::select! {
+        served = server => served,
+        () = async {
+            // The sender goes unused only if the server ends by itself.
+            if stopped.await.is_err() {
+                std::future::pending::<()>().await;
+            }
+            tokio::time::sleep(limit).await;
+        } => {
+            tracing::info!("Closing the requests that are still open");
+            Ok(())
+        }
+    }
+}
+
+/// Wait for shutdown signal (SIGINT or SIGTERM).
 #[expect(clippy::expect_used, reason = "signal handlers must succeed or panic")]
-async fn shutdown_signal(timeout: std::time::Duration) {
+async fn shutdown_signal() {
     let ctrl_c = async {
         signal::ctrl_c()
             .await
@@ -344,10 +374,64 @@ async fn shutdown_signal(timeout: std::time::Duration) {
             tracing::info!("Received SIGTERM, starting graceful shutdown");
         }
     }
+}
 
-    // Give in-flight requests time to complete
-    tracing::info!(
-        timeout_secs = timeout.as_secs(),
-        "Waiting for in-flight requests to complete"
-    );
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    /// Asks for `/`, stops the server, and says whether it ended within the limit and what came.
+    async fn stop_during(answer: axum::routing::MethodRouter, limit: Duration) -> (bool, String) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
+        let app = axum::Router::new().route("/", answer);
+        let server = tokio::spawn(serve_until(
+            listener,
+            app,
+            async move { stopped.await.unwrap() },
+            limit,
+        ));
+
+        let mut client = tokio::net::TcpStream::connect(address).await.unwrap();
+        client
+            .write_all(b"GET / HTTP/1.1\r\nhost: x\r\n\r\n")
+            .await
+            .unwrap();
+        let mut got = vec![0; 1024];
+        let head = client.peek(&mut got[..1]);
+        let _ = tokio::time::timeout(Duration::from_millis(200), head).await;
+        stop.send(()).unwrap();
+
+        let ended = tokio::time::timeout(limit + Duration::from_secs(5), server)
+            .await
+            .is_ok();
+        let n = tokio::time::timeout(Duration::from_millis(200), client.read(&mut got))
+            .await
+            .map_or(0, Result::unwrap_or_default);
+        (ended, String::from_utf8_lossy(&got[..n]).into_owned())
+    }
+
+    #[tokio::test]
+    async fn an_open_page_does_not_keep_the_program_running() {
+        let page = axum::routing::get(|| async {
+            axum::body::Body::from_stream(futures::stream::pending::<
+                Result<axum::body::Bytes, std::convert::Infallible>,
+            >())
+        });
+        let (ended, _) = stop_during(page, Duration::from_millis(300)).await;
+        assert!(ended);
+    }
+
+    #[tokio::test]
+    async fn a_request_that_ends_within_the_limit_is_answered() {
+        let slow = axum::routing::get(|| async {
+            tokio::time::sleep(Duration::from_millis(600)).await;
+            "done"
+        });
+        let (ended, answer) = stop_during(slow, Duration::from_secs(20)).await;
+        assert!(ended && answer.ends_with("done"), "{answer}");
+    }
 }
