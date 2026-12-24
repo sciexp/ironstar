@@ -47,35 +47,91 @@ def pageShows (p : P) : List String :=
 
 def esc (s : String) : String := ((s.replace "&" "&amp;").replace "<" "&lt;").replace ">" "&gt;"
 
-def draw (f : F) : String := Id.run do
-  let lanes : List (String × (List P → P → List String) × String × String) :=
-    [("a person", fun _ => person, "#17281f", "#3fbf77"), ("the workflow", workflow, "#1c2430", "#6ea3f7"),
-     ("the worker", fun _ => worker, "#1c2430", "#8b949e"), ("written in the log", fun _ => log, "#2b2412", "#e0b040"),
-     ("the page shows", fun _ => pageShows, "#17281f", "#3fbf77")]
-  let played := play f
-  let (w, h, left, top) := (156, 84, 140, 56)
-  let width := left + w * played.length + 12
-  let height := top + h * lanes.length + 10
-  let mut out := s!"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {height}\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\">\n<rect width=\"{width}\" height=\"{height}\" fill=\"#0d1117\"/>\n<text x=\"16\" y=\"30\" font-size=\"17\" font-weight=\"bold\" fill=\"#e6edf3\">{esc f.name}</text>\n"
-  for ((name, _), i) in lanes.zipIdx do
-    let y := top + i * h
-    out := out ++ s!"<line x1=\"0\" y1=\"{y}\" x2=\"{width}\" y2=\"{y}\" stroke=\"#30363d\"/>\n<text x=\"16\" y=\"{y + h / 2 + 4}\" fill=\"#8b949e\">{name}</text>\n"
-  for (p, c) in played.zipIdx do
-    let x := left + c * w
-    let mut last : Option Nat := none
-    for ((_, words, fill, stroke), i) in lanes.zipIdx do
-      let ls := words (played.take c) p
+structure Lane where
+  name : String
+  /-- The words of each column. -/
+  words : List (List String)
+  fill : String
+  stroke : String
+
+def green := ("#17281f", "#3fbf77")
+def blue := ("#1c2430", "#6ea3f7")
+def grey := ("#1c2430", "#8b949e")
+def yellow := ("#2b2412", "#e0b040")
+
+def lane (name : String) (colour : String × String) (words : List (List String)) : Lane := ⟨name, words, colour.1, colour.2⟩
+
+/-- The lines of the tallest box decide the height of a lane. -/
+def draw (name : String) (lanes : List Lane) : String := Id.run do
+  let columns := (lanes.map (·.words.length)).foldl max 0
+  let (w, left, top) := (156, 140, 56)
+  let height (l : Lane) := 30 + 18 * max 3 ((l.words.map (·.length)).foldl max 0)
+  let width := left + w * columns + 12
+  let total := top + (lanes.map height).sum + 10
+  let mut out := s!"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {total}\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\">\n<rect width=\"{width}\" height=\"{total}\" fill=\"#0d1117\"/>\n<text x=\"16\" y=\"30\" font-size=\"17\" font-weight=\"bold\" fill=\"#e6edf3\">{esc name}</text>\n"
+  let mut last : List (Option Nat) := List.replicate columns none
+  let mut y0 := top
+  for l in lanes do
+    let h := height l
+    out := out ++ s!"<line x1=\"0\" y1=\"{y0}\" x2=\"{width}\" y2=\"{y0}\" stroke=\"#30363d\"/>\n<text x=\"16\" y=\"{y0 + h / 2 + 4}\" fill=\"#8b949e\">{l.name}</text>\n"
+    for (ls, c) in l.words.zipIdx do
       if ls.isEmpty then continue
-      let y := top + i * h + 8
-      if let some from_ := last then
-        out := out ++ s!"<line x1=\"{x + w / 2 - 4}\" y1=\"{from_}\" x2=\"{x + w / 2 - 4}\" y2=\"{y}\" stroke=\"#8b949e\"/>\n"
-      last := some (y + h - 16)
-      out := out ++ s!"<rect x=\"{x + 2}\" y=\"{y}\" width=\"{w - 12}\" height=\"{h - 16}\" rx=\"5\" fill=\"{fill}\" stroke=\"{stroke}\"/>\n"
-      let y0 := y + (h - 16) / 2 + 5 - 9 * (ls.length - 1)
-      for (l, k) in ls.zipIdx do
-        out := out ++ s!"<text x=\"{x + w / 2 - 4}\" y=\"{y0 + 18 * k}\" text-anchor=\"middle\" fill=\"#e6edf3\">{esc l}</text>\n"
+      let (x, y) := (left + c * w, y0 + 8)
+      let middle := x + w / 2 - 4
+      if let some (some from_) := last[c]? then
+        out := out ++ s!"<line x1=\"{middle}\" y1=\"{from_}\" x2=\"{middle}\" y2=\"{y}\" stroke=\"#8b949e\"/>\n"
+      last := last.set c (some (y + h - 16))
+      out := out ++ s!"<rect x=\"{x + 2}\" y=\"{y}\" width=\"{w - 12}\" height=\"{h - 16}\" rx=\"5\" fill=\"{l.fill}\" stroke=\"{l.stroke}\"/>\n"
+      let first := y + (h - 16) / 2 + 5 - 9 * (ls.length - 1)
+      for (t, k) in ls.zipIdx do
+        out := out ++ s!"<text x=\"{middle}\" y=\"{first + 18 * k}\" text-anchor=\"middle\" fill=\"#e6edf3\">{esc t}</text>\n"
+    y0 := y0 + h
   return out ++ "</svg>\n"
+
+def drawRun (f : F) : String :=
+  let played := play f
+  draw f.name [lane "a person" green (played.map person),
+    lane "the workflow" blue (played.zipIdx.map fun (p, i) => workflow (played.take i) p),
+    lane "the worker" grey (played.map worker), lane "written in the log" yellow (played.map log),
+    lane "the page shows" green (played.map pageShows)]
+
+/-- The words for one area. -/
+structure Words (Command State Event Refusal : Type) where
+  command : Command → List String
+  event : Event → String
+  refusal : Refusal → String
+  page : List (String × State) → List String
+
+def drawArea {Command State Event Refusal : Type} [IsFinal Event] (area : Area Command State Event Refusal)
+    (say : Words Command State Event Refusal) (course : Course Command) : String :=
+  let done := area.play course
+  let by_ (who : Actor) := done.map fun d => if d.deed.id.actor = who then say.command d.deed.command ++ [s!"({d.deed.stream})"] else []
+  let program := by_ .program
+  draw course.name ([lane "a person" green (by_ .person)] ++
+    (if program.all (·.isEmpty) then [] else [lane "the program" blue program]) ++
+    [lane "written in the log" yellow (done.map fun d => match d.answer with | .wrote es => es.map say.event | _ => []),
+     lane "the answer" grey (done.map fun d => match d.answer with
+      | .wrote _ => ["done"] | .nothingToDo => ["nothing to do"] | .known => ["was done", "before"]
+      | .refused r => ["refused:", say.refusal r] | .notYours => ["refused:", "not his to ask"] | .notSaved => ["not saved"]),
+     lane "the page shows" green (done.map fun d => say.page d.page)])
+
+def todoWords : Words TodoCommand Todo TodoEvent TodoRefusal where
+  command
+    | .create t => ["creates", s!"\"{trimBlanks t}\""] | .updateText t => ["changes the text", s!"\"{t}\""]
+    | .complete => ["it is done"] | .uncomplete => ["it is not done"] | .delete => ["deletes it"]
+  event
+    | .created t => s!"created: {t.value}" | .textUpdated _ => "text updated" | .completed => "completed"
+    | .uncompleted => "uncompleted" | .deleted => "deleted"
+  refusal
+    | .emptyText => "no text" | .textTooLong n => s!"too long: {n}" | .alreadyExists => "it exists" | .notFound => "not there"
+    | .cannotComplete | .cannotUncomplete | .cannotDelete => "it is not there"
+  page all := match todoItems all with
+    | [] => ["an empty list"]
+    | items => items.map fun i => (if i.completed then "☑ " else "☐ ") ++ i.text
 
 def main (args : List String) : IO Unit := do
   let folder := args.headD "."
-  for (f, i) in all.zipIdx do IO.FS.writeFile s!"{folder}/flow-{i + 1}.svg" (draw f)
+  let write (area : String) (pictures : List String) : IO Unit := do
+    for (p, i) in pictures.zipIdx do IO.FS.writeFile s!"{folder}/{area}-{i + 1}.svg" p
+  write "run" (all.map drawRun)
+  write "todo" (TriedTodo.courses.map (drawArea todos todoWords))

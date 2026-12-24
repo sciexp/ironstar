@@ -57,7 +57,7 @@ def all : List F := [answered, notAllowed, again, stopped, killed]
 -- Nobody but the workflow writes that a run started or ended, and nobody but a person
 -- asks for one or for its stop.
 #guard all.all fun f => (play f).all fun p => p.wrote.all fun
-  | .started | .ended _ => p.act.actor = .workflow
+  | .started | .ended _ => p.act.actor = .program
   | .requested _ | .cancelAsked => p.act.actor = .person
 
 /-- A command from somebody who may not give it changes nothing. -/

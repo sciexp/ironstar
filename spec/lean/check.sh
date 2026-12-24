@@ -24,7 +24,7 @@ done < <(.lake/build/bin/names)
 echo "$n Rust names compared"
 
 drawn=$(mktemp -d); .lake/build/bin/flows "$drawn"
-for f in "$drawn"/flow-*.svg; do cmp -s "$f" "flows/${f##*/}" || { echo "a picture is not what the Lean plays: .lake/build/bin/flows flows"; exit 1; }; done
+for f in "$drawn"/*.svg; do cmp -s "$f" "flows/${f##*/}" || { echo "a picture is not what the Lean plays: .lake/build/bin/flows flows"; exit 1; }; done
 [ "$(ls flows | wc -l)" -eq "$(ls "$drawn" | wc -l)" ] || { echo "a picture has no flow"; exit 1; }; rm -rf "$drawn"
 echo "$(ls flows | wc -l | tr -d ' ') pictures of flows are as played"
 
@@ -39,7 +39,9 @@ P
 [ -n "$(manifests)" ] || { echo "no crates were compared"; exit 1; }
 cases=../../crates/ironstar-predator-prey/tests/data-cases.jsonl
 diff "$cases" <(.lake/build/bin/cases) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases > $cases"; exit 1; }
-echo "$(wc -l < "$cases") cases for the Rust are as the Lean prints them"
+todo=../../crates/ironstar-todo/tests/todo-cases.jsonl
+diff "$todo" <(.lake/build/bin/cases todo) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases todo > $todo"; exit 1; }
+echo "$(wc -l < "$cases") and $(wc -l < "$todo") cases for the Rust are as the Lean prints them"
 diff <(.lake/build/bin/crates now | LC_ALL=C sort) <(manifests | LC_ALL=C sort) || { echo "the crates of today are not as listed"; exit 1; }
 if cmp -s <(.lake/build/bin/crates) <(.lake/build/bin/crates now); then echo "the change of the crates is complete: delete the list \`today\`"; exit 1; fi
 echo "the crates of today are as listed"
@@ -129,7 +131,16 @@ broken "a later table replaces the first" Tried $W '  | some first => (kept, fir
 broken "a table is taken for another input" Tried $W 'kept.lookup (run, input)' '(List.find? (fun k => k.1.1 = run ∨ k.1.2 = input) kept).map (·.2)'
 broken "a person can end a run" Flows $P 'if id.actor = command.giver then' 'if id.actor = command.giver ∨ id.actor = .person then'
 broken "the workflow can ask to stop" Flows Ironstar/Run.lean '| .request _ | .askCancel => .person' '| .request _ => .person
-  | .askCancel => .workflow'
+  | .askCancel => .program'
+T=Ironstar/Todo.lean
+A=Ironstar/Area.lean
+broken "a deleted entry comes back" TodoTried $T '  | .complete, _ => .error .cannotComplete' '  | .complete, _ => .ok [.completed]'
+broken "blanks count as a text" TodoTried $T 'if text.isEmpty then' 'if typed.isEmpty then'
+broken "a text one letter too long is taken" TodoTried $T 'if longest < text.length' 'if longest + 1 < text.length'
+broken "a deleted entry is still shown" TodoTried $T '    | _ => none' '    | (id, _) => some ⟨id, "", true⟩'
+broken "a changed text loses its mark" TodoTried $T '| .completed _, .textUpdated text => .completed text' '| .completed _, .textUpdated text => .active text'
+broken "a command from the wrong hand is taken" TodoTried $A 'if id.actor ≠ area.giver command then' 'if id.actor ≠ area.giver command ∧ False then'
+broken "a change goes to the first entry" TodoTried $A 'if id = stream then (id, f state) :: rest' 'if id = stream ∨ id = "a" then (id, f state) :: rest'
 G=Ironstar/CrateGraph.lean
 if (change $G '| analysis | analyticsInfra | workflow => [core, run]' '| analysis | analyticsInfra | workflow => [core, run, session]'; cd "$work/lean" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: an adapter uses a domain"; exit 1; fi
 echo "noticed: an adapter uses a domain"

@@ -22,5 +22,4 @@ modules = IronstarSpec,
           Workspace.UserPreferences,
           Workspace.Workspace,
           Workspace.WorkspaceAggregate,
-          Workspace.WorkspacePreferences,
-          Todo.Todo
+          Workspace.WorkspacePreferences

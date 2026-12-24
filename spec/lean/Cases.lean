@@ -2,8 +2,9 @@ import Ironstar
 import Lean.Data.Json
 open Ironstar Pelts Lean
 
-/-! Prints data sets with the answer of `Shape.accept` for each, one JSON object in a
-line. The Rust is given the same and must answer the same. With the paths of the two real
+/-! `cases data` prints data sets with the answer of `Shape.accept` for each, one JSON object in a
+line, and `cases todo` command lists of the to-do list with what comes of them. The Rust
+is given the same and must answer the same. With the paths of the two real
 files it tries those instead and prints the answers only. -/
 
 namespace Sha256
@@ -99,7 +100,51 @@ def good : String := "# a remark\nYear, Lynx, Hare\n1901, 6.1, 47.2\n1902, 9.8, 
 def spaced : String := "1901 47.2 6.1 \n\n1902 70.2  9.8\r\n1903 77.4 35.2"
 def of (text : String) : SourceFile := { years21File with checksum := Sha256.digest text }
 
+namespace TodoCases
+def refusal : TodoRefusal → String
+  | .emptyText => "empty text" | .textTooLong n => s!"text too long: {n}" | .alreadyExists => "already exists"
+  | .notFound => "not found" | .cannotComplete => "cannot complete" | .cannotUncomplete => "cannot uncomplete"
+  | .cannotDelete => "cannot delete"
+def command : TodoCommand → List String
+  | .create t => ["create", t] | .updateText t => ["updateText", t] | .complete => ["complete"]
+  | .uncomplete => ["uncomplete"] | .delete => ["delete"]
+def event : TodoEvent → List String
+  | .created t => ["created", t.value] | .textUpdated t => ["textUpdated", t.value] | .completed => ["completed"]
+  | .uncompleted => ["uncompleted"] | .deleted => ["deleted"]
+def state : Todo → List String
+  | .absent => ["absent"] | .active t => ["active", t.value] | .completed t => ["completed", t.value] | .deleted => ["deleted"]
+
+/-- A list of commands on one entry, each decided on what came before. -/
+def decided (commands : List TodoCommand) : String := Id.run do
+  let mut now := Todo.absent
+  let mut answers : List Json := []
+  for c in commands do
+    match Todo.decide c now with
+    | .ok es => answers := answers ++ [Json.mkObj [("wrote", toJson (es.map event))]]; now := es.foldl Todo.evolve now
+    | .error r => answers := answers ++ [Json.mkObj [("refused", refusal r)]]
+  let shown := (todoItems [("a", now)]).map fun i => [i.text, if i.completed then "done" else "open"]
+  return (Json.mkObj [("commands", toJson (commands.map command)), ("answers", Json.arr answers.toArray), ("state", toJson (state now)), ("shown", toJson shown)]).compress
+
+/-- Events in any order, also such as nobody would write. -/
+def evolved (events : List TodoEvent) : String :=
+  (Json.mkObj [("events", toJson (events.map event)), ("state", toJson (state (events.foldl Todo.evolve .absent)))]).compress
+
+def lists {A : Type} (all : List A) : Nat → List (List A)
+  | 0 => [[]]
+  | n + 1 => (lists all n).flatMap fun s => all.map (· :: s)
+
+def print : IO Unit := do
+  let many (n : Nat) (c : Char) := String.ofList (List.replicate n c)
+  for n in [1, 2, 3, 4] do
+    for s in lists [.create "a", .updateText "b", .updateText " ", .complete, .uncomplete, .delete] n do IO.println (decided s)
+  for t in ["", " ", " a ", "\u00a0\u2003 a b \u3000", "\u00a0", "\u200b", "\t\n", many 500 'ä', many 501 'a', " " ++ many 500 'a' ++ "\n", many 501 'ä'] do
+    IO.println (decided [.create t, .updateText t])
+  for n in [1, 2, 3, 4] do
+    for s in lists [.created ⟨"a"⟩, .textUpdated ⟨"b"⟩, .completed, .uncompleted, .deleted] n do IO.println (evolved s)
+end TodoCases
+
 def main (args : List String) : IO UInt32 := do
+  if args = ["todo"] then TodoCases.print; return 0
   if let [a, b] := args then
     let mut bad := false
     for (shape, file, path) in [(years21, years21File, a), (years91, years91File, b)] do

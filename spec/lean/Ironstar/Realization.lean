@@ -8,6 +8,7 @@ import Ironstar.Compare
 import Ironstar.Pelts
 import Ironstar.Papers
 import Ironstar.Flow
+import Ironstar.Todo
 
 /-!
 # Which Rust stands for which name
@@ -45,7 +46,17 @@ def inForce : List (Lean.Name × String) :=
     (``Pelts.years91, "ironstar_predator_prey::years_91"), (``Pelts.owner, "ironstar_predator_prey::OWNER"),
     (``Pelts.years21File, "ironstar_predator_prey::years_21_file"), (``Pelts.years91File, "ironstar_predator_prey::years_91_file"),
     (``Pelts.years21Id, "ironstar_predator_prey::YEARS_21"), (``Pelts.years91Id, "ironstar_predator_prey::YEARS_91"),
-    (``Pelts.shape, "ironstar_predator_prey::PeltShape") ]
+    (``Pelts.shape, "ironstar_predator_prey::PeltShape"),
+    (``TodoCommand, "ironstar_todo::TodoCommand"),
+    (``TodoEvent, "ironstar_todo::TodoEvent"),
+    (``Todo, "ironstar_todo::TodoState"),
+    (``TodoRefusal, "ironstar_todo::TodoErrorKind"),
+    (``TodoText, "ironstar_todo::TodoText"),
+    (``TodoText.longest, "ironstar_todo::TODO_TEXT_MAX_LENGTH"),
+    (``TodoText.of, "ironstar_todo::TodoText::new"),
+    (``TodoItem, "ironstar_todo::TodoItemView"),
+    (``Todo.decide, "ironstar_todo::todo_decider"), (``Todo.evolve, "ironstar_todo::todo_decider"),
+    (``todoItems, "ironstar_todo::todo_view") ]
 
 /-- Names that today's Rust has already. That says nothing about what they do. -/
 def realized : List (Lean.Name × String) :=
@@ -54,7 +65,7 @@ def realized : List (Lean.Name × String) :=
     (``IsFinal, "ironstar_core::IsFinal") ]
 
 def planned : List (Lean.Name × String) :=
-  [ (``Actor, "ironstar_core::Actor"), (``CommandId.actor, "ironstar_core::CommandId::actor"),
+  [ (``Area, "ironstar_core::Area"), (``Answer, "ironstar_core::Answer"), (``Area.give, "ironstar_core::Area::give"), (``change, "ironstar_core::change"), (``Area.all, "ironstar_core::Area::all"), (``todos, "ironstar_todo::todos"), (``leftToDo, "ironstar_todo::left_to_do"), (``Actor, "ironstar_core::Actor"), (``CommandId.actor, "ironstar_core::CommandId::actor"),
     (``RunCommand.giver, "ironstar_run::RunCommand::giver"),
     (``Project, "ironstar_analysis::Project"), (``Paper, "ironstar_analysis::Paper"), (``FromProject, "ironstar_analysis::FromProject"), (``How, "ironstar_analysis::How"), (``PaperLink, "ironstar_analysis::PaperLink"), (``LookedUp, "ironstar_analysis::LookedUp"), (``PaperEntry, "ironstar_analysis::PaperEntry"), (``KnownPapers, "ironstar_analysis::KnownPapers"), (``LookedUp.links, "ironstar_analysis::LookedUp::links"), (``lastAnswers, "ironstar_analysis::last_answers"), (``papersOf, "ironstar_analysis::papers_of"),
     (``DataSetId, "ironstar_run::DataSetId"),
@@ -173,7 +184,9 @@ private def flow : String := "plays what the functions say, for people and for t
 private def law : String := "stated only for the laws"
 
 def specOnly : List (Lean.Name × String) :=
-  [ (``Act, flow), (``Act.actor, flow), (``Flow, flow), (``Moment, flow), (``Played, flow), (``Moment.play, flow), (``Flow.play, flow),
+  [ (``Deed, flow), (``Course, flow), (``Done, flow), (``Area.play, flow),
+    (``isBlank, "Rust's own `char::is_whitespace`"), (``trimBlanks, "Rust's own `str::trim`"),
+    (``Act, flow), (``Act.actor, flow), (``Flow, flow), (``Moment, flow), (``Played, flow), (``Moment.play, flow), (``Flow.play, flow),
     (``Kept, "the kept tables as a value; in Rust they are in the store of tables"),
     (``Plan.attempt, "one attempt with the store as a value; the Rust asks and awaits, and is compared by its answers"),
     (``Going, "all that lasts, as one value"),
@@ -195,7 +208,7 @@ def authored : CoreM (List Name) := do
     let some i := env.getModuleIdxFor? n | continue
     let m := env.header.moduleNames[i.toNat]!
     unless [`Ironstar.Names, `Ironstar.Decider, `Ironstar.Log, `Ironstar.Laws,
-        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Data, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.CrateGraph].contains m do continue
+        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Data, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.Area, `Ironstar.Todo, `Ironstar.CrateGraph].contains m do continue
     if n.isInternalDetail || isAuxRecursor env n || isNoConfusion env n || Meta.isInstanceCore env n then continue
     if (`Ironstar.Tried).isPrefixOf n || (`Ironstar.TriedRun).isPrefixOf n then continue
     -- what Lean or `deriving` made

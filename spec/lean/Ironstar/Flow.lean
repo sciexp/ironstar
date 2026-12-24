@@ -30,7 +30,7 @@ structure Flow (Question Made Failure : Type) where
 
 def Act.actor : Act Question Made Failure → Actor
   | .allows .. | .asks _ | .cancels => .person
-  | .goesOn _ | .killed _ => .workflow
+  | .goesOn _ | .killed _ => .program
 
 /-- Everything at one moment: the log's events of data sets, and the run with all that
 lasts. -/

@@ -11,7 +11,6 @@
 ||| - Analytics (Core domain): DuckLake catalogs, query sessions, chart specs
 ||| - Session (Supporting): OAuth authentication, session lifecycle
 ||| - Workspace (Supporting): Dashboards, saved queries, user preferences
-||| - Todo (Generic Example): Canonical CQRS/ES demonstration
 |||
 ||| Core abstractions:
 ||| - Decider: Pure command handling (decide, evolve, initialState)
@@ -43,8 +42,5 @@ import public Session.Session
 
 -- Workspace bounded context (Supporting domain)
 import public Workspace.Workspace
-
--- Todo bounded context (Generic Example domain)
-import public Todo.Todo
 
 %default total

@@ -20,16 +20,16 @@ inductive CommandId where
   | step (name : String)
   deriving DecidableEq, Repr
 
-/-- Who acts. A program that carries workflows acts for no person, and a person does
+/-- Who acts. The program itself acts for no person, and a person does
 nothing in its place. -/
 inductive Actor where
-  | person | workflow
+  | person | program
   deriving DecidableEq, Repr
 
 /-- The kind of a command's id says who gave it. -/
 def CommandId.actor : CommandId → Actor
   | .given _ => .person
-  | .step _ => .workflow
+  | .step _ => .program
 
 /-- How many events a stream holds. A decision names the version it was made on. -/
 abbrev Version := Nat

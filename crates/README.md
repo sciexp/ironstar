@@ -70,7 +70,7 @@ flowchart TD
 |-------|--------|-----------------|
 | ironstar-core | [README](ironstar-core/README.md) | [spec/Core/](../spec/Core/README.md) |
 | ironstar-shared-kernel | [README](ironstar-shared-kernel/README.md) | [spec/SharedKernel/](../spec/SharedKernel/README.md) |
-| ironstar-todo | [README](ironstar-todo/README.md) | [spec/Todo/](../spec/Todo/README.md) |
+| ironstar-todo | [README](ironstar-todo/README.md) | [spec/lean/](../spec/lean/Ironstar/Todo.lean) |
 | ironstar-session | [README](ironstar-session/README.md) | [spec/Session/](../spec/Session/README.md) |
 | ironstar-analytics | [README](ironstar-analytics/README.md) | [spec/Analytics/](../spec/Analytics/README.md) |
 | ironstar-workspace | [README](ironstar-workspace/README.md) | [spec/Workspace/](../spec/Workspace/README.md) |

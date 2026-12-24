@@ -66,7 +66,7 @@ inductive RunCommand (Input Table Failure : Type) where
 /-- Who may give which command. -/
 def RunCommand.giver {Input Table Failure : Type} : RunCommand Input Table Failure → Actor
   | .request _ | .askCancel => .person
-  | .start | .finish _ => .workflow
+  | .start | .finish _ => .program
 
 inductive RunRefusal where
   /-- These versions are not in the log as usable. -/

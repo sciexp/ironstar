@@ -1,7 +1,7 @@
 //! Pure Todo Decider implementing fmodel-rust patterns.
 //!
 //! The Decider is the core decision-making component that embodies the
-//! state machine from `spec/Todo/Todo.idr`. It is a pure function with
+//! state machine from `spec/lean/Ironstar/Todo.lean`. It is a pure function with
 //! no side effects: all I/O (timestamps, persistence) happens at boundaries.
 //!
 //! # State Machine
@@ -51,7 +51,7 @@ pub type TodoDecider<'a> = Decider<'a, TodoCommand, Option<TodoState>, TodoEvent
 
 /// Factory function creating a pure Todo Decider.
 ///
-/// The decider embodies the state machine from `spec/Todo/Todo.idr`:
+/// The decider embodies the state machine from `spec/lean/Ironstar/Todo.lean`:
 /// - NonExistent → Active → Completed ↔ Active → Deleted (terminal)
 /// - Idempotent operations return `Ok(vec![])` when already in target state
 /// - Precondition violations return `Err(TodoError::X)`
@@ -190,13 +190,14 @@ fn decide(command: &TodoCommand, state: &Option<TodoState>) -> Result<Vec<TodoEv
     fields(aggregate_type = "Todo")
 )]
 fn evolve(state: &Option<TodoState>, event: &TodoEvent) -> Option<TodoState> {
-    match event {
+    let alive = || state.as_ref().filter(|s| !s.is_deleted());
+    let next = match event {
         // Created: None → Some(Active)
         TodoEvent::Created {
             id,
             text,
             created_at,
-        } => Some(TodoState {
+        } if state.is_none() => Some(TodoState {
             id: Some(*id),
             text: Some(text.clone()),
             created_at: Some(*created_at),
@@ -205,33 +206,37 @@ fn evolve(state: &Option<TodoState>, event: &TodoEvent) -> Option<TodoState> {
             deleted_at: None,
         }),
 
+        TodoEvent::Created { .. } => None,
+
         // TextUpdated: update text field
-        TodoEvent::TextUpdated { text, .. } => state.as_ref().map(|s| TodoState {
+        TodoEvent::TextUpdated { text, .. } => alive().map(|s| TodoState {
             text: Some(text.clone()),
             ..s.clone()
         }),
 
         // Completed: Active → Completed
-        TodoEvent::Completed { completed_at, .. } => state.as_ref().map(|s| TodoState {
+        TodoEvent::Completed { completed_at, .. } => alive().map(|s| TodoState {
             status: TodoStatus::Completed,
             completed_at: Some(*completed_at),
             ..s.clone()
         }),
 
         // Uncompleted: Completed → Active
-        TodoEvent::Uncompleted { .. } => state.as_ref().map(|s| TodoState {
+        TodoEvent::Uncompleted { .. } => alive().map(|s| TodoState {
             status: TodoStatus::Active,
             completed_at: None,
             ..s.clone()
         }),
 
         // Deleted: Any → Deleted
-        TodoEvent::Deleted { deleted_at, .. } => state.as_ref().map(|s| TodoState {
+        TodoEvent::Deleted { deleted_at, .. } => alive().map(|s| TodoState {
             status: TodoStatus::Deleted,
             deleted_at: Some(*deleted_at),
             ..s.clone()
         }),
-    }
+    };
+    // An event that does not fit changes nothing.
+    next.or_else(|| state.clone())
 }
 
 #[cfg(test)]
