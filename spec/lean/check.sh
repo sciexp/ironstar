@@ -39,10 +39,10 @@ P
 [ -n "$(manifests)" ] || { echo "no crates were compared"; exit 1; }
 cases=../../crates/ironstar-predator-prey/tests/data-cases.jsonl
 diff "$cases" <(.lake/build/bin/cases) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases > $cases"; exit 1; }
-for area in todo session; do
-  file=../../crates/ironstar-$area/tests/$area-cases.jsonl
+for pair in todo:todo session:session workspace:workspace workspace:name analytics:analytics; do
+  area=${pair#*:} file=../../crates/ironstar-${pair%:*}/tests/${pair#*:}-cases.jsonl
   diff "$file" <(.lake/build/bin/cases $area) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases $area > $file"; exit 1; }
-  echo "$(wc -l < "$file") cases for ironstar-$area are as the Lean prints them"
+  echo "$(wc -l < "$file") $area cases are as the Lean prints them"
 done
 echo "$(wc -l < "$cases") cases for the Rust are as the Lean prints them"
 diff <(.lake/build/bin/crates now | LC_ALL=C sort) <(manifests | LC_ALL=C sort) || { echo "the crates of today are not as listed"; exit 1; }
@@ -149,6 +149,25 @@ broken "a person says himself who he is" SessionTried $S '| .create .. | .refres
 broken "a refresh does nothing" SessionTried $S '| .active user _, .refreshed expires => .active user expires' '| .active user old, .refreshed _ => .active user old'
 broken "signing out leaves the session open" SessionTried $S '| .active _ _, .invalidated => .invalidated' '| .active user expires, .invalidated => .active user expires'
 broken "an ended session begins again" SessionTried $S '| .none, .created user _ expires _ => .active user expires' '| _, .created user _ expires _ => .active user expires'
+W=Ironstar/Workspace.lean
+broken "a name of blanks is taken" WorkspaceTried $W 'if text.isEmpty ∨ longest < text.length then none' 'if longest < text.length then none'
+broken "a private workspace stays private" WorkspaceTried $W '| .active name owner _, .visibilityChanged _ new => .active name owner new' '| .active name owner old, .visibilityChanged _ _ => .active name owner old'
+broken "a chart is put on twice" WorkspaceTried $W 'if board.has placement.chart then []' 'if board.has "" then []'
+broken "a chart goes to a tab that is not there" WorkspaceTried $W 'else if !board.hasTab tab then .error .tabNotFound' 'else if board.tabs.isEmpty then .error .tabNotFound'
+broken "moving one chart moves all" WorkspaceTried $W 'if p.chart = chart then { p with tab := some tab } else p' 'if p.chart = chart then { p with tab := some tab } else { p with tab := some tab }'
+broken "a tab goes and leaves its charts" WorkspaceTried $W 'charts := board.charts.filter (·.tab ≠ some tab)' 'charts := board.charts'
+broken "a tab goes and takes all tabs' charts" WorkspaceTried $W '(·.tab ≠ some tab)' '(fun p => p.tab = none ∧ p.tab ≠ some tab)'
+broken "a deleted query can be renamed" WorkspaceTried $W '| .kept .., .deleted => .absent' '| .kept w n s d, .deleted => .kept w n s d'
+broken "a setting is changed before there are any" WorkspaceTried $W '| .setTheme new, .set theme _ _ => .ok' '| .setTheme _, .none => .ok [] | .setTheme new, .set theme _ _ => .ok'
+broken "the usual catalogue cannot be taken back" WorkspaceTried $W '| .set _ layout, .defaultCatalogCleared => .set Option.none layout' '| .set catalog layout, .defaultCatalogCleared => .set catalog layout'
+Q=Ironstar/Analytics.lean
+broken "another catalogue is taken as the same" AnalyticsTried $Q 'if new = uri then .ok []' 'if new = uri ∨ new ≠ "" then .ok []'
+broken "a second query is begun beside the first" AnalyticsTried $Q '| .start _, .pending _ | .start _, .executing _ => .error .alreadyInProgress' '| .start _, .pending _ => .error .alreadyInProgress | .start question, .executing _ => .ok [.started question]'
+broken "an answer to another query is taken" AnalyticsTried $Q 'if question.id = id then .ok [event] else .error .otherQuery' 'if question.id = id then .ok [event] else .ok [event]'
+broken "a cancelled query counts as answered" AnalyticsTried $Q 'if question.id = id then { session with status := .cancelled id reason } else session' 'if question.id = id then ⟨.cancelled id reason, session.answered + 1⟩ else session'
+broken "a late ending of another query is kept" AnalyticsTried $Q 'if question.id = id then { session with status := .cancelled id reason } else session' 'if question.id = id then { session with status := .cancelled id reason } else ⟨.cancelled id reason, 0⟩'
+broken "a cancelled query is missing in the history" AnalyticsTried $Q '| .pending question, .cancelled .. | .executing question, .completed ..' '| .executing question, .completed ..'
+broken "a person answers his own query" AnalyticsTried $Q '| .begin _ | .complete .. | .fail .. => .program' '| .complete .. => .person | .begin _ | .fail .. => .program'
 broken "a command from the wrong hand is taken" TodoTried $A 'if id.actor ≠ area.giver command then' 'if id.actor ≠ area.giver command ∧ False then'
 broken "a change goes to the first entry" TodoTried $A 'if id = stream then (id, f state) :: rest' 'if id = stream ∨ id = "a" then (id, f state) :: rest'
 G=Ironstar/CrateGraph.lean

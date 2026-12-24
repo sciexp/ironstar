@@ -81,6 +81,9 @@ pub fn query_session_view<'a>() -> QuerySessionView<'a> {
 
 /// Pure evolve function: (State, Event) -> State
 fn evolve(state: &QuerySessionViewState, event: &QuerySessionEvent) -> QuerySessionViewState {
+    if !state.status.fits(event) {
+        return state.clone();
+    }
     match event {
         QuerySessionEvent::QueryStarted {
             query_id,
@@ -371,6 +374,10 @@ mod tests {
                 chart_config: None,
                 started_at: Utc::now(),
             },
+            QuerySessionEvent::ExecutionBegan {
+                query_id: qid,
+                began_at: Utc::now(),
+            },
             QuerySessionEvent::QueryFailed {
                 query_id: qid,
                 error: "table not found".to_string(),
@@ -424,6 +431,10 @@ mod tests {
                 chart_config: None,
                 started_at: Utc::now(),
             },
+            QuerySessionEvent::ExecutionBegan {
+                query_id: qid,
+                began_at: Utc::now(),
+            },
             QuerySessionEvent::QueryCompleted {
                 query_id: qid,
                 row_count: 10,
@@ -455,6 +466,10 @@ mod tests {
                 chart_config: None,
                 started_at: Utc::now(),
             },
+            QuerySessionEvent::ExecutionBegan {
+                query_id: qid1,
+                began_at: Utc::now(),
+            },
             QuerySessionEvent::QueryCompleted {
                 query_id: qid1,
                 row_count: 10,
@@ -470,6 +485,10 @@ mod tests {
                 dataset_ref: None,
                 chart_config: None,
                 started_at: Utc::now(),
+            },
+            QuerySessionEvent::ExecutionBegan {
+                query_id: qid2,
+                began_at: Utc::now(),
             },
             QuerySessionEvent::QueryFailed {
                 query_id: qid2,

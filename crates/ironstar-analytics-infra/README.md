@@ -1,7 +1,7 @@
 # ironstar-analytics-infra
 
 Infrastructure crate providing DuckDB analytics query execution, moka in-memory cache with TTL, and Zenoh-based cache invalidation.
-This crate has no direct spec counterpart -- it implements the infrastructure layer that the [Analytics domain](../../spec/Analytics/README.md) delegates to at effect boundaries.
+This crate has no direct spec counterpart -- it implements the infrastructure layer that the [Analytics domain](../../spec/lean/Ironstar/Analytics.lean) delegates to at effect boundaries.
 See the [crate DAG](../README.md) for how this crate fits into the workspace dependency graph.
 
 ## Module structure
@@ -74,4 +74,4 @@ The `cache_invalidation` module imports `CacheDependency` and the `ALL_EVENTS` k
 
 - [ironstar-analytics](../ironstar-analytics/README.md) -- domain types consumed by this crate's query and caching infrastructure
 - [ironstar-event-bus](../ironstar-event-bus/README.md) -- provides `CacheDependency` and Zenoh session for event-driven cache invalidation
-- [spec/Analytics](../../spec/Analytics/README.md) -- domain specification that this infrastructure layer realizes
+- [Specification](../../spec/lean/Ironstar/Analytics.lean) -- domain specification that this infrastructure layer realizes

@@ -1,7 +1,7 @@
 //! Pure Workspace Decider implementing fmodel-rust patterns.
 //!
 //! The Decider is the core decision-making component that embodies the
-//! state machine from `spec/Workspace/WorkspaceAggregate.idr`. It is a pure function with
+//! state machine from `spec/lean/Ironstar/Workspace.lean`. It is a pure function with
 //! no side effects: all I/O (timestamps, persistence) happens at boundaries.
 //!
 //! # State Machine
@@ -47,7 +47,7 @@ pub type WorkspaceDecider<'a> =
 
 /// Factory function creating a pure Workspace Decider.
 ///
-/// The decider embodies the state machine from `spec/Workspace/WorkspaceAggregate.idr`:
+/// The decider embodies the state machine from `spec/lean/Ironstar/Workspace.lean`:
 /// - NotCreated → Active (Create)
 /// - Active → Active (Rename, SetVisibility)
 /// - Idempotent operations return `Ok(vec![])` when already in target state
@@ -211,7 +211,7 @@ fn evolve(state: &WorkspaceState, event: &WorkspaceEvent) -> WorkspaceState {
             owner_id,
             visibility,
             created_at,
-        } => WorkspaceState {
+        } if state.status == WorkspaceStatus::NotCreated => WorkspaceState {
             id: Some(*workspace_id),
             name: Some(name.clone()),
             owner_id: Some(*owner_id),
@@ -221,16 +221,25 @@ fn evolve(state: &WorkspaceState, event: &WorkspaceEvent) -> WorkspaceState {
         },
 
         // Renamed: Active → Active (with new name)
-        WorkspaceEvent::Renamed { new_name, .. } => WorkspaceState {
-            name: Some(new_name.clone()),
-            ..state.clone()
-        },
+        WorkspaceEvent::Renamed { new_name, .. } if state.status == WorkspaceStatus::Active => {
+            WorkspaceState {
+                name: Some(new_name.clone()),
+                ..state.clone()
+            }
+        }
 
         // VisibilityChanged: Active → Active (with new visibility)
-        WorkspaceEvent::VisibilityChanged { new_visibility, .. } => WorkspaceState {
-            visibility: Some(*new_visibility),
-            ..state.clone()
-        },
+        WorkspaceEvent::VisibilityChanged { new_visibility, .. }
+            if state.status == WorkspaceStatus::Active =>
+        {
+            WorkspaceState {
+                visibility: Some(*new_visibility),
+                ..state.clone()
+            }
+        }
+
+        // An event that does not fit changes nothing.
+        _ => state.clone(),
     }
 }
 

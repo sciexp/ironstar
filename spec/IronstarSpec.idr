@@ -7,10 +7,6 @@
 ||| 1. Single import point for external consumers needing full spec access
 ||| 2. Type-checking verification that all modules compose correctly
 |||
-||| Bounded contexts:
-||| - Analytics (Core domain): DuckLake catalogs, query sessions, chart specs
-||| - Workspace (Supporting): Dashboards, saved queries, user preferences
-|||
 ||| Core abstractions:
 ||| - Decider: Pure command handling (decide, evolve, initialState)
 ||| - View: Event projection to read models
@@ -32,11 +28,5 @@ import public Core.View
 import public Core.Saga
 import public Core.Effect
 import public Core.Event
-
--- Analytics bounded context (Core domain)
-import public Analytics.Analytics
-
--- Workspace bounded context (Supporting domain)
-import public Workspace.Workspace
 
 %default total

@@ -69,11 +69,11 @@ flowchart TD
 | Crate | README | Spec counterpart |
 |-------|--------|-----------------|
 | ironstar-core | [README](ironstar-core/README.md) | [spec/Core/](../spec/Core/README.md) |
-| ironstar-shared-kernel | [README](ironstar-shared-kernel/README.md) | [spec/SharedKernel/](../spec/SharedKernel/README.md) |
+| ironstar-shared-kernel | [README](ironstar-shared-kernel/README.md) | [spec/lean/](../spec/lean/Ironstar/Session.lean) |
 | ironstar-todo | [README](ironstar-todo/README.md) | [spec/lean/](../spec/lean/Ironstar/Todo.lean) |
 | ironstar-session | [README](ironstar-session/README.md) | [spec/lean/](../spec/lean/Ironstar/Session.lean) |
-| ironstar-analytics | [README](ironstar-analytics/README.md) | [spec/Analytics/](../spec/Analytics/README.md) |
-| ironstar-workspace | [README](ironstar-workspace/README.md) | [spec/Workspace/](../spec/Workspace/README.md) |
+| ironstar-analytics | [README](ironstar-analytics/README.md) | [spec/lean/](../spec/lean/Ironstar/Analytics.lean) |
+| ironstar-workspace | [README](ironstar-workspace/README.md) | [spec/lean/](../spec/lean/Ironstar/Workspace.lean) |
 | ironstar-event-store | [README](ironstar-event-store/README.md) | [spec/Core/Effect](../spec/Core/README.md) |
 | ironstar-event-bus | [README](ironstar-event-bus/README.md) | [spec/Core/Effect](../spec/Core/README.md) |
 | ironstar-analytics-infra | [README](ironstar-analytics-infra/README.md) | (no spec counterpart) |

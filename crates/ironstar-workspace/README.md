@@ -7,7 +7,7 @@ title: ironstar-workspace
 Rust implementation of the Workspace bounded context with 5 sub-aggregates composed via fmodel-rust `Decider` instances.
 This is a supporting domain crate managing workspace lifecycle, dashboard layouts, saved queries, and user/workspace preferences.
 
-See the [specification](../../spec/Workspace/README.md) for the formal Idris2 model and the [crate DAG](../README.md) for dependency relationships.
+See the [specification](../../spec/lean/Ironstar/Workspace.lean) in Lean and the [crate DAG](../README.md) for dependency relationships.
 
 ## Module structure
 
@@ -63,53 +63,13 @@ flowchart TB
     views --> v_workspace["workspace.rs"]
 ```
 
-## Spec-to-implementation correspondence
+## Specification
 
-| Spec (Idris2) | Rust type | Module |
-|---|---|---|
-| `WorkspaceCommand` | `WorkspaceCommand` | `workspace::commands` |
-| `WorkspaceEvent` | `WorkspaceEvent` | `workspace::events` |
-| `WorkspaceState` | `WorkspaceState` | `workspace::state` |
-| `workspaceDecider` | `workspace_decider()` -> `WorkspaceDecider` | `workspace::decider` |
-| `WorkspaceId` | `WorkspaceId` | `workspace::values` |
-| `WorkspaceName` | `WorkspaceName` | `workspace::values` |
-| `Visibility` | `Visibility` | `workspace::values` |
-| `WorkspaceStatus` (implicit) | `WorkspaceStatus` | `workspace::state` |
-| `DashboardCommand` | `DashboardCommand` | `dashboard::commands` |
-| `DashboardEvent` | `DashboardEvent` | `dashboard::events` |
-| `DashboardState` | `DashboardState` | `dashboard::state` |
-| `dashboardDecider` | `dashboard_decider()` -> `DashboardDecider` | `dashboard::decider` |
-| `DashboardId` | `DashboardId` | `dashboard::values` |
-| `ChartPlacement` | `ChartPlacement` | `dashboard::values` |
-| `ChartDefinitionRef` | `ChartDefinitionRef` | `dashboard::values` |
-| `TabId` / `TabInfo` | `TabId` / `TabInfo` | `dashboard::values` |
-| `GridPosition` / `GridSize` | `GridPosition` | `dashboard::values` |
-| `ChartId` | `ChartId` | `dashboard::values` |
-| `SavedQueryCommand` | `SavedQueryCommand` | `saved_query::commands` |
-| `SavedQueryEvent` | `SavedQueryEvent` | `saved_query::events` |
-| `SavedQueryState` | `SavedQueryState` | `saved_query::state` |
-| `savedQueryDecider` | `saved_query_decider()` -> `SavedQueryDecider` | `saved_query::decider` |
-| `SavedQueryId` | `SavedQueryId` | `saved_query::values` |
-| `QueryName` | `QueryName` | `saved_query::values` |
-| `PreferencesCommand` | `UserPreferencesCommand` | `user_preferences::commands` |
-| `PreferencesEvent` | `UserPreferencesEvent` | `user_preferences::events` |
-| `PreferencesState` | `UserPreferencesState` | `user_preferences::state` |
-| `preferencesDecider` | `user_preferences_decider()` -> `UserPreferencesDecider` | `user_preferences::decider` |
-| `PreferencesId` | `PreferencesId` | `user_preferences::values` |
-| `Theme` | `Theme` | `user_preferences::values` |
-| `Locale` | `Locale` | `user_preferences::values` |
-| `WorkspacePreferencesCommand` | `WorkspacePreferencesCommand` | `workspace_preferences::commands` |
-| `WorkspacePreferencesEvent` | `WorkspacePreferencesEvent` | `workspace_preferences::events` |
-| `WorkspacePreferencesState` | `WorkspacePreferencesState` | `workspace_preferences::state` |
-| `workspacePreferencesDecider` | `workspace_preferences_decider()` -> `WorkspacePreferencesDecider` | `workspace_preferences::decider` |
-| `CatalogName` | `CatalogUri` | `workspace_preferences::values` |
-| `LayoutDefaults` (implicit) | `LayoutDefaults` | `workspace_preferences::values` |
-
-The `views/workspace.rs` module provides four read-side projections not present in the specification: `WorkspaceListView`, `DashboardLayoutView`, `SavedQueryListView`, and `UserPreferencesView`.
+`spec/lean/Ironstar/Workspace.lean` says what each command and event does, for each of the five kinds of streams. `tests/workspace_cases.rs` compares the five deciders and the short texts with it on the cases beside it, which the Lean prints. The identifiers and the times that the Rust types carry stand in the Lean in the stream and in the log.
 
 ## Cross-links
 
-- [Specification](../../spec/Workspace/README.md)
+- [Specification](../../spec/lean/Ironstar/Workspace.lean)
 - [Crate DAG](../README.md)
 - [ironstar-core](../ironstar-core/README.md) (Decider, View traits)
 - [ironstar-shared-kernel](../ironstar-shared-kernel/README.md) (UserId)

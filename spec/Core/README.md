@@ -72,7 +72,7 @@ combine : Decider c1 s1 e1 err -> Decider c2 s2 e2 err -> Decider (Sum c1 c2) (s
 ```
 
 The `Sum`, `Sum3`, and `Sum5` progression supports bounded contexts of increasing breadth.
-`Sum` and `Sum3` are defined in `Core.Decider`; `Sum5` is defined in `Workspace.Workspace` for the five-aggregate workspace context.
+`Sum` and `Sum3` are defined in `Core.Decider`.
 Each aggregate's commands and events are routed through the tagged union while their states remain isolated in the product tuple.
 
 The Rust realization uses `fmodel_rust::Decider` with `Box<dyn Fn>` wrappers and `Send + Sync` bounds that the Idris2 specification eliminates as incidental complexity.
@@ -191,14 +191,6 @@ In Rust, these invariants are maintained by convention, runtime assertions, and 
 The Idris2 spec makes the obligations explicit so that violations are detectable during specification review even when the Rust compiler cannot enforce them.
 
 ## Navigation
-
-Bounded contexts that use these core patterns:
-
-- [Todo](../Todo/) -- single-aggregate context using Decider directly
-- [Session](../Session/) -- session aggregate with TTL lifecycle
-- [Analytics](../Analytics/) -- combined Decider (Catalog + QuerySession) using `combine`
-- [Workspace](../Workspace/) -- five-aggregate context using `Sum5` and `combine5`
-- [SharedKernel](../SharedKernel/) -- cross-context value objects (UserId, OAuthProvider)
 
 Rust implementation counterparts:
 

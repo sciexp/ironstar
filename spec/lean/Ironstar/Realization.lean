@@ -10,6 +10,8 @@ import Ironstar.Papers
 import Ironstar.Flow
 import Ironstar.Todo
 import Ironstar.Session
+import Ironstar.Workspace
+import Ironstar.Analytics
 
 /-!
 # Which Rust stands for which name
@@ -61,7 +63,67 @@ def inForce : List (Lean.Name × String) :=
     (``SessionMetadata, "ironstar_session::SessionMetadata"),
     (``SessionEvent, "ironstar_session::SessionEvent"),
     (``Session, "ironstar_session::SessionState"),
-    (``Session.evolve, "ironstar_session::session_decider") ]
+    (``Session.evolve, "ironstar_session::session_decider"),
+    (``WorkspaceCommand, "ironstar_workspace::WorkspaceCommand"),
+    (``WorkspaceEvent, "ironstar_workspace::WorkspaceEvent"),
+    (``Workspace, "ironstar_workspace::WorkspaceState"),
+    (``Workspace.decide, "ironstar_workspace::workspace_decider"),
+    (``Workspace.evolve, "ironstar_workspace::workspace_decider"),
+    (``WorkspaceRefusal, "ironstar_workspace::WorkspaceErrorKind"),
+    (``WorkspacePreferencesCommand, "ironstar_workspace::WorkspacePreferencesCommand"),
+    (``WorkspacePreferencesEvent, "ironstar_workspace::WorkspacePreferencesEvent"),
+    (``WorkspacePreferences, "ironstar_workspace::WorkspacePreferencesState"),
+    (``WorkspacePreferences.decide, "ironstar_workspace::workspace_preferences_decider"),
+    (``WorkspacePreferences.evolve, "ironstar_workspace::workspace_preferences_decider"),
+    (``DashboardCommand, "ironstar_workspace::DashboardCommand"),
+    (``DashboardEvent, "ironstar_workspace::DashboardEvent"),
+    (``Dashboard, "ironstar_workspace::DashboardState"),
+    (``Dashboard.decide, "ironstar_workspace::dashboard_decider"),
+    (``Dashboard.evolve, "ironstar_workspace::dashboard_decider"),
+    (``DashboardRefusal, "ironstar_workspace::DashboardErrorKind"),
+    (``SavedQueryCommand, "ironstar_workspace::SavedQueryCommand"),
+    (``SavedQueryEvent, "ironstar_workspace::SavedQueryEvent"),
+    (``SavedQuery, "ironstar_workspace::SavedQueryState"),
+    (``SavedQuery.decide, "ironstar_workspace::saved_query_decider"),
+    (``SavedQuery.evolve, "ironstar_workspace::saved_query_decider"),
+    (``SavedQueryRefusal, "ironstar_workspace::SavedQueryErrorKind"),
+    (``UserPreferencesCommand, "ironstar_workspace::UserPreferencesCommand"),
+    (``UserPreferencesEvent, "ironstar_workspace::UserPreferencesEvent"),
+    (``UserPreferences, "ironstar_workspace::UserPreferencesState"),
+    (``UserPreferences.decide, "ironstar_workspace::user_preferences_decider"),
+    (``UserPreferences.evolve, "ironstar_workspace::user_preferences_decider"),
+    (``PreferencesRefusal, "ironstar_workspace::UserPreferencesErrorKind"),
+    (``Visibility, "ironstar_workspace::Visibility"),
+    (``Theme, "ironstar_workspace::Theme"),
+    (``Placement, "ironstar_workspace::ChartPlacement"),
+    (``Tab, "ironstar_workspace::TabInfo"),
+    (``workspaceNameLongest, "ironstar_workspace::WORKSPACE_NAME_MAX_LENGTH"),
+    (``dashboardNameLongest, "ironstar_core::DASHBOARD_TITLE_MAX_LENGTH"),
+    (``tabNameLongest, "ironstar_core::TAB_TITLE_MAX_LENGTH"),
+    (``queryNameLongest, "ironstar_workspace::QUERY_NAME_MAX_LENGTH"),
+    (``localeLongest, "ironstar_workspace::LOCALE_MAX_LENGTH"),
+    (``shortText, "ironstar_core::BoundedString"),
+    (``Board, "ironstar_workspace::DashboardState"),
+    (``Board.change, "ironstar_workspace::dashboard_decider"),
+    (``Board.has, "ironstar_workspace::dashboard_decider"),
+    (``Board.hasTab, "ironstar_workspace::dashboard_decider"),
+    (``DatasetInfo, "ironstar_analytics::DatasetInfo"),
+    (``CatalogCommand, "ironstar_analytics::CatalogCommand"),
+    (``CatalogEvent, "ironstar_analytics::CatalogEvent"),
+    (``CatalogRefusal, "ironstar_analytics::CatalogErrorKind"),
+    (``Catalog, "ironstar_analytics::CatalogState"),
+    (``Catalog.decide, "ironstar_analytics::catalog_decider"),
+    (``Catalog.evolve, "ironstar_analytics::catalog_decider"),
+    (``Question, "ironstar_analytics::QuerySessionStatus"),
+    (``QueryCommand, "ironstar_analytics::QuerySessionCommand"),
+    (``QueryEvent, "ironstar_analytics::QuerySessionEvent"),
+    (``QueryStatus, "ironstar_analytics::QuerySessionStatus"),
+    (``QueryRefusal, "ironstar_analytics::QuerySessionErrorKind"),
+    (``QuerySession, "ironstar_analytics::QuerySessionState"),
+    (``QuerySession.decide, "ironstar_analytics::query_session_decider"),
+    (``QuerySession.evolve, "ironstar_analytics::query_session_decider"),
+    (``Ended, "ironstar_analytics::QueryHistoryEntry"),
+    (``queryHistory, "ironstar_analytics::query_session_view") ]
 
 /-- Names that today's Rust has already. That says nothing about what they do. -/
 def realized : List (Lean.Name × String) :=
@@ -71,7 +133,9 @@ def realized : List (Lean.Name × String) :=
     (``IsFinal, "ironstar_core::IsFinal") ]
 
 def planned : List (Lean.Name × String) :=
-  [ (``Provider, "ironstar_core::OAuthProvider"), (``UserId, "ironstar_core::UserId"),
+  [ (``CatalogCommand.giver, "ironstar_analytics::CatalogCommand::giver"), (``QueryCommand.giver, "ironstar_analytics::QuerySessionCommand::giver"), (``catalogs, "ironstar_analytics::catalogs"), (``querySessions, "ironstar_analytics::query_sessions"),
+    (``workspaces, "ironstar_workspace::workspaces"), (``workspacePreferences, "ironstar_workspace::workspace_preferences_area"), (``dashboards, "ironstar_workspace::dashboards"), (``savedQueries, "ironstar_workspace::saved_queries"), (``userPreferences, "ironstar_workspace::user_preferences_area"), (``WorkspacePreferencesCommand.giver, "ironstar_workspace::WorkspacePreferencesCommand::giver"), (``UserPreferencesCommand.giver, "ironstar_workspace::UserPreferencesCommand::giver"),
+    (``Provider, "ironstar_core::OAuthProvider"), (``UserId, "ironstar_core::UserId"),
     (``Session.decide, "ironstar_session::SessionCommand::decide"), (``SessionCommand.giver, "ironstar_session::SessionCommand::giver"), (``sessions, "ironstar_session::sessions"), (``Session.userAt, "ironstar_session::SessionState::user_at"),
     (``Area, "ironstar_core::Area"), (``Answer, "ironstar_core::Answer"), (``Area.give, "ironstar_core::Area::give"), (``change, "ironstar_core::change"), (``Area.all, "ironstar_core::Area::all"), (``todos, "ironstar_todo::todos"), (``leftToDo, "ironstar_todo::left_to_do"), (``Actor, "ironstar_core::Actor"), (``CommandId.actor, "ironstar_core::CommandId::actor"),
     (``RunCommand.giver, "ironstar_run::RunCommand::giver"),
@@ -216,7 +280,7 @@ def authored : CoreM (List Name) := do
     let some i := env.getModuleIdxFor? n | continue
     let m := env.header.moduleNames[i.toNat]!
     unless [`Ironstar.Names, `Ironstar.Decider, `Ironstar.Log, `Ironstar.Laws,
-        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Data, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.Area, `Ironstar.Todo, `Ironstar.Session, `Ironstar.CrateGraph].contains m do continue
+        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Data, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.Area, `Ironstar.Todo, `Ironstar.Session, `Ironstar.Workspace, `Ironstar.Analytics, `Ironstar.CrateGraph].contains m do continue
     if n.isInternalDetail || isAuxRecursor env n || isNoConfusion env n || Meta.isInstanceCore env n then continue
     if (`Ironstar.Tried).isPrefixOf n || (`Ironstar.TriedRun).isPrefixOf n then continue
     -- what Lean or `deriving` made

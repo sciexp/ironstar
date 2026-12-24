@@ -21,6 +21,12 @@ import Ironstar.TodoTried
 import Ironstar.Session
 import Ironstar.SessionLaws
 import Ironstar.SessionTried
+import Ironstar.Workspace
+import Ironstar.WorkspaceLaws
+import Ironstar.WorkspaceTried
+import Ironstar.Analytics
+import Ironstar.AnalyticsLaws
+import Ironstar.AnalyticsTried
 import Ironstar.Verdict
 import Ironstar.VerdictLaws
 import Ironstar.VerdictTried

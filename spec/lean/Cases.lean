@@ -3,8 +3,8 @@ import Lean.Data.Json
 open Ironstar Pelts Lean
 
 /-! `cases data` prints data sets with the answer of `Shape.accept` for each, one JSON object in a
-line, and `cases todo` and `cases session` lists of commands and events with what comes
-of them. The Rust
+line, and `cases todo`, `session`, `workspace` and `analytics` lists of commands and events
+with what comes of them, and `cases name` names. The Rust
 is given the same and must answer the same. With the paths of the two real
 files it tries those instead and prints the answers only. -/
 
@@ -182,9 +182,209 @@ def print : IO Unit := do
     for s in lists [.created ada .gitHub ⟨30⟩ from_, .created ada .gitHub ⟨40⟩ from_, .refreshed ⟨60⟩, .invalidated, .expired] n do IO.println (evolved s)
 end SessionCases
 
+namespace WorkspaceCases
+abbrev Line := List String
+
+/-- How one kind of stream is written. A state is a list of lines, and none says that
+there is nothing. -/
+structure Said (Command State Event Refusal : Type) where
+  command : Command → Line
+  event : Event → Line
+  refusal : Refusal → String
+  state : State → List Line
+
+variable {Command State Event Refusal : Type}
+
+def decided (area : Area Command State Event Refusal) (said : Said Command State Event Refusal) (commands : List Command) : String := Id.run do
+  let mut now := area.decider.initial
+  let mut answers : List Json := []
+  for c in commands do
+    match area.decider.decide c now with
+    | .ok es => answers := answers ++ [Json.mkObj [("wrote", toJson (es.map said.event))]]; now := es.foldl area.decider.evolve now
+    | .error r => answers := answers ++ [Json.mkObj [("refused", said.refusal r)]]
+  return (Json.mkObj [("kind", area.kind), ("commands", toJson (commands.map said.command)), ("answers", Json.arr answers.toArray),
+    ("state", toJson (said.state now))]).compress
+
+def evolved (area : Area Command State Event Refusal) (said : Said Command State Event Refusal) (events : List Event) : String :=
+  (Json.mkObj [("kind", area.kind), ("events", toJson (events.map said.event)),
+    ("state", toJson (said.state (area.decider.replay events)))]).compress
+
+/-- Every list of up to `n` commands and of up to `n` events, each also after a `first`. -/
+def printArea (area : Area Command State Event Refusal) (said : Said Command State Event Refusal) (n : Nat)
+    (first : Command) (commands : List Command) (begun : Event) (events : List Event) : IO Unit := do
+  for k in List.range (n + 1) do
+    for s in lists commands k do
+      IO.println (decided area said (first :: s))
+      if k < n then IO.println (decided area said s)
+    for s in lists events k do
+      IO.println (evolved area said (begun :: s))
+      if k < n then IO.println (evolved area said s)
+
+def visibility : Visibility → String
+  | .public => "public" | .private => "private"
+def theme : Theme → String
+  | .light => "light" | .dark => "dark" | .system => "system"
+def preferencesRefusal : PreferencesRefusal → String
+  | .alreadyInitialized => "AlreadyInitialized" | .notInitialized => "NotInitialized"
+def placement (p : Placement) : Line :=
+  [p.chart, p.definition, toString p.position.1, toString p.position.2, toString p.size.1, toString p.size.2] ++ p.tab.toList
+
+def workspace : Said WorkspaceCommand Workspace WorkspaceEvent WorkspaceRefusal where
+  command
+    | .create n o v => ["create", n, o.val, visibility v] | .rename n => ["rename", n] | .setVisibility v => ["setVisibility", visibility v]
+  event
+    | .created n o v => ["created", n, o.val, visibility v] | .renamed a b => ["renamed", a, b]
+    | .visibilityChanged a b => ["visibilityChanged", visibility a, visibility b]
+  refusal
+    | .alreadyExists => "AlreadyExists" | .notFound => "NotFound" | .invalidName => "InvalidName"
+  state
+    | .absent => [] | .active n o v => [[n, o.val, visibility v]]
+
+def workspacePreferences : Said WorkspacePreferencesCommand WorkspacePreferences WorkspacePreferencesEvent PreferencesRefusal where
+  command
+    | .initialize => ["initialize"] | .setDefaultCatalog c => ["setDefaultCatalog", c] | .clearDefaultCatalog => ["clearDefaultCatalog"]
+    | .updateLayoutDefaults l => ["updateLayoutDefaults", l]
+  event
+    | .initialized => ["initialized"] | .defaultCatalogSet c => ["defaultCatalogSet", c] | .defaultCatalogCleared => ["defaultCatalogCleared"]
+    | .layoutDefaultsUpdated l => ["layoutDefaultsUpdated", l]
+  refusal := preferencesRefusal
+  state
+    | .none => [] | .set c l => [c.toList, [l]]
+
+def dashboard : Said DashboardCommand Dashboard DashboardEvent DashboardRefusal where
+  command
+    | .create w n => ["create", w, n] | .rename n => ["rename", n] | .addChart p => "addChart" :: placement p
+    | .removeChart c => ["removeChart", c] | .addTab t => ["addTab", t.id, t.name] | .removeTab t => ["removeTab", t]
+    | .moveChartToTab c t => ["moveChartToTab", c, t]
+  event
+    | .created w n => ["created", w, n] | .renamed n => ["renamed", n] | .chartAdded p => "chartAdded" :: placement p
+    | .chartRemoved c => ["chartRemoved", c] | .tabAdded t => ["tabAdded", t.id, t.name] | .tabRemoved t => ["tabRemoved", t]
+    | .chartMovedToTab c t => ["chartMovedToTab", c, t]
+  refusal
+    | .alreadyExists => "AlreadyExists" | .notFound => "NotFound" | .chartNotFound => "ChartNotFound" | .tabNotFound => "TabNotFound"
+  state
+    | .absent => []
+    | .shown b => [[b.workspace, b.name]] ++ b.charts.map ("chart" :: placement ·) ++ b.tabs.map fun t => ["tab", t.id, t.name]
+
+def savedQuery : Said SavedQueryCommand SavedQuery SavedQueryEvent SavedQueryRefusal where
+  command
+    | .save w n s d => ["save", w, n, s, d] | .delete => ["delete"] | .rename n => ["rename", n] | .updateSql s => ["updateSql", s]
+    | .updateDataset d => ["updateDataset", d]
+  event
+    | .saved w n s d => ["saved", w, n, s, d] | .deleted => ["deleted"] | .renamed n => ["renamed", n] | .sqlUpdated s => ["sqlUpdated", s]
+    | .datasetUpdated d => ["datasetUpdated", d]
+  refusal
+    | .alreadyExists => "AlreadyExists" | .notFound => "NotFound"
+  state
+    | .absent => [] | .kept w n s d => [[w, n, s, d]]
+
+def userPreferences : Said UserPreferencesCommand UserPreferences UserPreferencesEvent PreferencesRefusal where
+  command
+    | .initialize => ["initialize"] | .setTheme t => ["setTheme", theme t] | .setLocale l => ["setLocale", l]
+    | .updateUiState s => ["updateUiState", s]
+  event
+    | .initialized => ["initialized"] | .themeSet t => ["themeSet", theme t] | .localeSet l => ["localeSet", l]
+    | .uiStateUpdated s => ["uiStateUpdated", s]
+  refusal := preferencesRefusal
+  state
+    | .none => [] | .set t l u => [[theme t, l, u]]
+
+def print : IO Unit := do
+  let (ada, bob) : UserId × UserId := (⟨"ada"⟩, ⟨"bob"⟩)
+  printArea workspaces workspace 2 (.create " Lynx " ada .private)
+    [.create "Hare" bob .public, .rename "Lynx", .rename " Hare\n", .rename " ", .setVisibility .public, .setVisibility .private]
+    (.created "Lynx" ada .private)
+    [.created "Hare" bob .public, .renamed "Lynx" "Hare", .visibilityChanged .private .public, .visibilityChanged .public .private]
+  printArea Ironstar.workspacePreferences workspacePreferences 2 .initialize
+    [.initialize, .setDefaultCatalog "ducklake:a", .setDefaultCatalog "ducklake:b", .clearDefaultCatalog, .updateLayoutDefaults "{\"a\":1}", .updateLayoutDefaults "{}"]
+    .initialized
+    [.initialized, .defaultCatalogSet "ducklake:a", .defaultCatalogSet "ducklake:b", .defaultCatalogCleared, .layoutDefaultsUpdated "{\"a\":1}"]
+  let (c1, c2) : Placement × Placement := (⟨"c1", "pelts", (0, 1), (6, 4), none⟩, ⟨"c2", "phase", (2, 3), (5, 7), some "t1"⟩)
+  printArea dashboards dashboard 2 (.create "w" "Pelts")
+    [.create "x" "Other", .rename "Years", .rename "Pelts", .addChart c1, .addChart { c1 with definition := "other" }, .addChart c2, .removeChart "c1",
+     .addTab ⟨"t1", "One"⟩, .addTab ⟨"t2", "Two"⟩, .removeTab "t1", .moveChartToTab "c1" "t1", .moveChartToTab "c2" "t2"]
+    (.created "w" "Pelts")
+    [.created "x" "Other", .renamed "Years", .chartAdded c1, .chartAdded c2, .chartRemoved "c1", .tabAdded ⟨"t1", "One"⟩, .tabRemoved "t1",
+     .tabRemoved "t2", .chartMovedToTab "c1" "t1", .chartMovedToTab "c2" "t2"]
+  for s in lists [.addChart c1, .addChart c2, .addTab ⟨"t1", "One"⟩, .removeTab "t1", .moveChartToTab "c1" "t1"] 4 do
+    IO.println (decided dashboards dashboard (.create "w" "Pelts" :: s))
+  printArea savedQueries savedQuery 2 (.save "w" "All" "select 1" "hf://a")
+    [.save "x" "Other" "select 2" "hf://b", .delete, .rename "All", .rename "Some", .updateSql "select 2", .updateDataset "hf://b"]
+    (.saved "w" "All" "select 1" "hf://a")
+    [.saved "x" "Other" "select 2" "hf://b", .deleted, .renamed "Some", .sqlUpdated "select 2", .datasetUpdated "hf://b"]
+  printArea Ironstar.userPreferences userPreferences 2 .initialize
+    [.initialize, .setTheme .dark, .setTheme .light, .setTheme .system, .setLocale "de-DE", .setLocale "en-US", .updateUiState "{\"a\":1}"]
+    .initialized [.initialized, .themeSet .dark, .themeSet .light, .localeSet "de-DE", .uiStateUpdated "{\"a\":1}"]
+
+def names : IO Unit := do
+  let many (n : Nat) (c : Char) := String.ofList (List.replicate n c)
+  for (kind, longest) in [("workspace", workspaceNameLongest), ("dashboard", dashboardNameLongest), ("tab", tabNameLongest),
+      ("query", queryNameLongest), ("locale", localeLongest)] do
+    for t in ["", " \u00a0", "\u2003 a b\n", many longest 'ä', many (longest + 1) 'a', " " ++ many longest 'a' ++ " "] do
+      IO.println (Json.mkObj [("kind", kind), ("typed", t), ("text", toJson (shortText longest t))]).compress
+end WorkspaceCases
+
+namespace AnalyticsCases
+open WorkspaceCases (Said printArea decided evolved)
+
+def catalog : Said CatalogCommand Catalog CatalogEvent CatalogRefusal where
+  command
+    | .select u => ["select", u] | .refresh d => "refresh" :: info d
+  event
+    | .selected u => ["selected", u] | .refreshed d => "refreshed" :: info d
+  refusal
+    | .alreadyActive => "CatalogAlreadyActive" | .noneSelected => "NoCatalogSelected"
+  state
+    | .none => [] | .active u d => [u :: info d]
+where info (d : List DatasetInfo) : List String := d.flatMap fun i => [i.name, toString i.tables, i.schemaVersion]
+
+def question (q : Question) : List String := [q.id, q.sql] ++ q.dataset.toList
+
+def query : Said QueryCommand QuerySession QueryEvent QueryRefusal where
+  command
+    | .start q => "start" :: question q | .begin i => ["begin", i] | .complete i r m => ["complete", i, toString r, toString m]
+    | .fail i e => ["fail", i, e] | .cancel i r => ["cancel", i] ++ r.toList | .reset => ["reset"]
+  event
+    | .started q => "started" :: question q | .began i => ["began", i] | .completed i r m => ["completed", i, toString r, toString m]
+    | .failed i e => ["failed", i, e] | .cancelled i r => ["cancelled", i] ++ r.toList | .reset => ["reset"]
+  refusal
+    | .alreadyInProgress => "QueryAlreadyInProgress" | .noneInProgress => "NoQueryInProgress" | .otherQuery => "QueryIdMismatch"
+    | .ended => "TerminalState" | .notNow => "InvalidTransition"
+  state s := [status s.status, [toString s.answered]]
+where status : QueryStatus → List String
+  | .idle => ["idle"] | .pending q => "pending" :: question q | .executing q => "executing" :: question q
+  | .completed i r m => ["completed", i, toString r, toString m] | .failed i e => ["failed", i, e] | .cancelled i r => ["cancelled", i] ++ r.toList
+
+def print : IO Unit := do
+  let pelts : DatasetInfo := ⟨"pelts", 1, "2"⟩
+  printArea catalogs catalog 3 (.select "ducklake:a") [.select "ducklake:a", .select "ducklake:b", .refresh [pelts], .refresh []]
+    (.selected "ducklake:a") [.selected "ducklake:b", .refreshed [pelts], .refreshed []]
+  let (q1, q2) : Question × Question := (⟨"q1", "select 1", some "hf://a"⟩, ⟨"q2", "select 2", none⟩)
+  printArea querySessions query 2 (.start q1)
+    [.start q2, .begin "q1", .begin "q2", .complete "q1" 21 8, .complete "q2" 3 4, .fail "q1" "no such column", .cancel "q1" none, .cancel "q1" (some "too slow"), .reset]
+    (.started q1)
+    [.started q2, .began "q1", .began "q2", .completed "q1" 21 8, .completed "q2" 3 4, .failed "q1" "no such column", .cancelled "q1" none,
+     .cancelled "q2" (some "too slow"), .reset]
+  for s in lists [.begin "q1", .complete "q1" 21 8, .cancel "q1" none, .reset, .start q2] 4 do IO.println (decided querySessions query (.start q1 :: s))
+  for s in lists [.began "q1", .completed "q1" 21 8, .reset, .started q2] 4 do IO.println (evolved querySessions query (.started q1 :: s))
+
+/-- What a page that follows the queries shows of those that have ended. -/
+def history : IO Unit := do
+  let (q1, q2) : Question × Question := (⟨"q1", "select 1", some "hf://a"⟩, ⟨"q2", "select 2", none⟩)
+  for tail in lists [.began "q2", .completed "q2" 3 4, .failed "q2" "no", .cancelled "q2" none, .reset, .cancelled "q1" none, .completed "q1" 21 8] 2 do
+    for middle in [[], [.began "q1", .completed "q1" 21 8, .reset], [.cancelled "q1" none, .reset]] do
+      let events : List QueryEvent := .started q1 :: middle ++ .started q2 :: tail
+      let ended := (queryHistory.replay events).2
+      IO.println (Json.mkObj [("kind", "history"), ("events", toJson (events.map query.event)),
+        ("state", toJson (ended.map fun e => question e.question ++ query.status e.ending))]).compress
+end AnalyticsCases
+
 def main (args : List String) : IO UInt32 := do
   if args = ["todo"] then TodoCases.print; return 0
   if args = ["session"] then SessionCases.print; return 0
+  if args = ["workspace"] then WorkspaceCases.print; return 0
+  if args = ["analytics"] then AnalyticsCases.print; AnalyticsCases.history; return 0
+  if args = ["name"] then WorkspaceCases.names; return 0
   if let [a, b] := args then
     let mut bad := false
     for (shape, file, path) in [(years21, years21File, a), (years91, years91File, b)] do

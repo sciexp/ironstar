@@ -207,6 +207,9 @@ fn decide(
     fields(aggregate_type = "QuerySession")
 )]
 fn evolve(state: &QuerySessionState, event: &QuerySessionEvent) -> QuerySessionState {
+    if !state.status.fits(event) {
+        return state.clone();
+    }
     match event {
         QuerySessionEvent::QueryStarted {
             query_id,

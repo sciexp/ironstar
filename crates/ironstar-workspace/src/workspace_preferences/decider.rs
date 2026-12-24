@@ -1,7 +1,7 @@
 //! Pure WorkspacePreferences Decider implementing fmodel-rust patterns.
 //!
 //! The Decider embodies the state machine from
-//! `spec/Workspace/WorkspacePreferences.idr`. It is a pure function with
+//! `spec/lean/Ironstar/Workspace.lean`. It is a pure function with
 //! no side effects: all I/O (timestamps, catalog validation, JSON validation)
 //! happens at boundaries.
 //!
@@ -51,7 +51,7 @@ pub type WorkspacePreferencesDecider<'a> = Decider<
 
 /// Factory function creating a pure WorkspacePreferences Decider.
 ///
-/// Translates the specification from `spec/Workspace/WorkspacePreferences.idr`
+/// Translates the specification from `spec/lean/Ironstar/Workspace.lean`
 /// into Rust, preserving the state machine transitions and idempotency invariants.
 pub fn workspace_preferences_decider<'a>() -> WorkspacePreferencesDecider<'a> {
     Decider {
@@ -196,7 +196,9 @@ fn evolve(
     event: &WorkspacePreferencesEvent,
 ) -> WorkspacePreferencesState {
     match event {
-        WorkspacePreferencesEvent::WorkspacePreferencesInitialized { workspace_id, .. } => {
+        WorkspacePreferencesEvent::WorkspacePreferencesInitialized { workspace_id, .. }
+            if *state == WorkspacePreferencesState::NotInitialized =>
+        {
             WorkspacePreferencesState::Initialized {
                 workspace_id: *workspace_id,
                 default_catalog: None,
@@ -244,6 +246,9 @@ fn evolve(
             },
             WorkspacePreferencesState::NotInitialized => state.clone(),
         },
+
+        // An event that does not fit changes nothing.
+        WorkspacePreferencesEvent::WorkspacePreferencesInitialized { .. } => state.clone(),
     }
 }
 

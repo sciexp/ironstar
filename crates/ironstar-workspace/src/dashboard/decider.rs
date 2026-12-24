@@ -1,7 +1,7 @@
 //! Pure Dashboard Decider implementing fmodel-rust patterns.
 //!
 //! The Decider embodies the state machine from
-//! `spec/Workspace/Dashboard.idr`. It is a pure function with no side
+//! `spec/lean/Ironstar/Workspace.lean`. It is a pure function with no side
 //! effects: all I/O (timestamps, validation) happens at boundaries.
 //!
 //! # State Machine
@@ -45,7 +45,7 @@ pub type DashboardDecider<'a> =
 
 /// Factory function creating a pure Dashboard Decider.
 ///
-/// Translates the specification from `spec/Workspace/Dashboard.idr`
+/// Translates the specification from `spec/lean/Ironstar/Workspace.lean`
 /// into Rust, preserving the state machine transitions and idempotency invariants.
 pub fn dashboard_decider<'a>() -> DashboardDecider<'a> {
     Decider {
@@ -270,7 +270,7 @@ fn evolve(state: &DashboardState, event: &DashboardEvent) -> DashboardState {
             workspace_id,
             name,
             ..
-        } => DashboardState::DashboardExists {
+        } if *state == DashboardState::NoDashboard => DashboardState::DashboardExists {
             dashboard_id: *dashboard_id,
             workspace_id: *workspace_id,
             name: name.clone(),
@@ -413,6 +413,9 @@ fn evolve(state: &DashboardState, event: &DashboardEvent) -> DashboardState {
             },
             DashboardState::NoDashboard => state.clone(),
         },
+
+        // An event that does not fit changes nothing.
+        DashboardEvent::DashboardCreated { .. } => state.clone(),
     }
 }
 

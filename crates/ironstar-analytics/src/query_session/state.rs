@@ -3,6 +3,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+use super::events::QuerySessionEvent;
 use crate::values::{ChartConfig, DatasetRef, QueryId, SqlQuery};
 
 /// Lifecycle status of a query session.
@@ -59,6 +60,41 @@ pub enum QuerySessionStatus {
 }
 
 impl QuerySessionStatus {
+    /// Whether an event can follow this status, and speaks of the same query. One that
+    /// does not fit changes nothing.
+    pub(crate) fn fits(&self, event: &QuerySessionEvent) -> bool {
+        use QuerySessionEvent as E;
+        match (self, event) {
+            (Self::Idle, E::QueryStarted { .. })
+            | (
+                Self::Completed { .. } | Self::Failed { .. } | Self::Cancelled { .. },
+                E::SessionReset { .. },
+            ) => true,
+            (
+                Self::Pending { query_id, .. },
+                E::ExecutionBegan {
+                    query_id: other, ..
+                },
+            )
+            | (
+                Self::Executing { query_id, .. },
+                E::QueryCompleted {
+                    query_id: other, ..
+                }
+                | E::QueryFailed {
+                    query_id: other, ..
+                },
+            )
+            | (
+                Self::Pending { query_id, .. } | Self::Executing { query_id, .. },
+                E::QueryCancelled {
+                    query_id: other, ..
+                },
+            ) => query_id == other,
+            _ => false,
+        }
+    }
+
     /// Check if this is the idle state.
     #[must_use]
     pub fn is_idle(&self) -> bool {

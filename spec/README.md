@@ -1,80 +1,8 @@
 # Ironstar specification
 
-Part of ironstar is specified in Lean, in [lean/](lean/): data sets, runs, the log, the to-do list, and sign-in. An area moves there when the Rust gives the same answers as its Lean, and its Idris2 is then removed.
+What ironstar does is specified in Lean, in [lean/](lean/): the log, data sets, runs, the to-do list, sign-in, workspaces, and queries. `lean/check.sh` tries the specification, plants faults in it, and prints the cases that tests of the crates compare with the Rust.
 
-This directory contains a dependently-typed algebraic specification in Idris2 that defines the domain model, algebraic laws, and correctness proofs for the ironstar template.
-The Rust implementation in [crates/](../crates/README.md) realizes these specifications as concrete types and trait implementations.
-
-The specification serves two purposes: it provides a single import point (`IronstarSpec`) for external consumers needing full spec access, and it type-checks that all modules compose correctly.
-Where Idris2 can express properties as compile-time proof terms (deterministic replay, monoid laws, purity), the Rust side maintains these invariants by convention and testing.
-
-## Module hierarchy
-
-```mermaid
-flowchart TD
-    IronstarSpec
-
-    subgraph Core["Core (functional event sourcing patterns)"]
-        Decider["Core.Decider"]
-        View["Core.View"]
-        Saga["Core.Saga"]
-        Effect["Core.Effect"]
-        Event["Core.Event"]
-    end
-
-    subgraph SK["SharedKernel"]
-        UserId["SharedKernel.UserId"]
-    end
-
-    subgraph Analytics["Analytics (core domain)"]
-        AnalyticsTop["Analytics.Analytics"]
-        Catalog["Analytics.Catalog"]
-        QuerySession["Analytics.QuerySession"]
-        Chart["Analytics.Chart"]
-    end
-
-    subgraph Workspace["Workspace (supporting)"]
-        WorkspaceTop["Workspace.Workspace"]
-        WorkspaceAgg["Workspace.WorkspaceAggregate"]
-        Dashboard["Workspace.Dashboard"]
-        SavedQuery["Workspace.SavedQuery"]
-        UserPrefs["Workspace.UserPreferences"]
-        WorkspacePrefs["Workspace.WorkspacePreferences"]
-    end
-
-    IronstarSpec --> Core
-    IronstarSpec --> Analytics
-    IronstarSpec --> Workspace
-
-    AnalyticsTop --> Catalog
-    AnalyticsTop --> QuerySession
-    AnalyticsTop --> Chart
-
-    WorkspaceTop --> WorkspaceAgg
-    WorkspaceTop --> Dashboard
-    WorkspaceTop --> SavedQuery
-    WorkspaceTop --> UserPrefs
-    WorkspaceTop --> WorkspacePrefs
-
-    View --> Decider
-    Saga --> Decider
-    Effect --> Decider
-    Effect --> View
-    Event --> Effect
-
-    Catalog --> Decider
-    Catalog --> Event
-    QuerySession --> Decider
-    QuerySession --> View
-    QuerySession --> Event
-    QuerySession --> Effect
-    AnalyticsTop --> Decider
-    AnalyticsTop --> View
-    AnalyticsTop --> Event
-
-    WorkspaceTop --> Decider
-    Dashboard --> Chart
-```
+What is left in Idris2 is `Core`: the general patterns (Decider, View, Saga, Effect, Event) and what they are assumed to satisfy. No area builds on it any more.
 
 ## Bounded context classification
 
@@ -99,17 +27,6 @@ The divergences column notes where the Idris2 formalization and the Rust impleme
 | Core.Event | `EventIdLT`, `MonotonicIds`, `EventEnvelope` | ironstar-event-store | event types | Dependent types (ordering proofs) have no Rust equivalent |
 | Core.View | `View s e`, `merge` | ironstar-core + fmodel-rust | `fmodel_rust::View` | Same structure |
 | Core.Saga | `Saga ar a`, `chain`, `merge` | ironstar-core + fmodel-rust | `fmodel_rust::Saga` | Same structure |
-| Analytics.Catalog | `CatalogCommand`/`Event`/`State`, `catalogDecider` | ironstar-analytics | `catalog::Command`/`Event`/`State`, `catalog::decider()` | Direct correspondence |
-| Analytics.QuerySession | `QueryCommand`/`Event`/`State`, `queryDecider` | ironstar-analytics | `query_session::Command`/`Event`/`State` | Direct correspondence |
-| Analytics.Chart | `ChartType`, `ChartConfig`, `ChartOptions` | ironstar-analytics | `values::ChartType`, `values::ChartConfig` | Direct correspondence |
-| Analytics.Analytics | `analyticsDecider` (combined via `Sum`) | ironstar-analytics | `combined_decider()` | Direct correspondence |
-| SharedKernel.UserId | `UserId (provider, externalId)`, `OAuthProvider` | ironstar-shared-kernel | `UserId(Uuid)`, `OAuthProvider` | Spec uses composite key (provider, externalId); Rust uses canonical UUID with separate lookup table |
-| Workspace.Workspace | `Sum5`, `combine5`, `workspaceContextDecider` | ironstar-workspace | 5 subdirectory modules | Direct correspondence |
-| Workspace.WorkspaceAggregate | `WorkspaceCommand`/`Event`/`State`, `workspaceDecider` | ironstar-workspace | `workspace_aggregate::*` | Direct correspondence |
-| Workspace.Dashboard | `DashboardCommand`/`Event`/`State`, `dashboardDecider` | ironstar-workspace | `dashboard::*` | Direct correspondence |
-| Workspace.SavedQuery | `SavedQueryCommand`/`Event`/`State`, `savedQueryDecider` | ironstar-workspace | `saved_query::*` | Direct correspondence |
-| Workspace.UserPreferences | `PreferencesCommand`/`Event`/`State`, `preferencesDecider` | ironstar-workspace | `user_preferences::*` | Direct correspondence |
-| Workspace.WorkspacePreferences | `WorkspacePreferencesCommand`/`Event`/`State`, `workspacePreferencesDecider` | ironstar-workspace | `workspace_preferences::*` | Direct correspondence |
 | (no spec) | -- | ironstar (binary crate) | `AppState`, axum routes, handlers | Composition root is outside spec scope |
 | (no spec) | -- | ironstar-analytics-infra | `DuckDBService`, moka cache | Infrastructure is outside spec scope |
 | (no spec) | -- | ironstar-session-store | `SqliteSessionStore` | Infrastructure is outside spec scope |
@@ -134,8 +51,7 @@ See [Core patterns](Core/README.md) for the full treatment of these properties.
 ## Navigation
 
 - [Core patterns](Core/README.md) -- Decider, View, Saga, Effect, Event
-- [Analytics](Analytics/README.md) -- Catalog, QuerySession, Chart
+- Analytics: specified in Lean, [lean/Ironstar/Analytics.lean](lean/Ironstar/Analytics.lean)
 - Session: specified in Lean, [lean/Ironstar/Session.lean](lean/Ironstar/Session.lean)
-- [SharedKernel](SharedKernel/README.md) -- Cross-context identity
 - Todo: specified in Lean, [lean/Ironstar/Todo.lean](lean/Ironstar/Todo.lean)
-- [Workspace](Workspace/README.md) -- Workspace management
+- Workspace: specified in Lean, [lean/Ironstar/Workspace.lean](lean/Ironstar/Workspace.lean)

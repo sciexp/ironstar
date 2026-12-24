@@ -5,7 +5,7 @@
 //! form the shared kernel in DDD terms: a small, stable contract that
 //! multiple contexts depend on without coupling to each other.
 //!
-//! Maps to `spec/SharedKernel/*` in the Idris2 specification.
+//! Specified in `spec/lean/Ironstar/Session.lean`.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;

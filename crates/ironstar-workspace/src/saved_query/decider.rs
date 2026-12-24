@@ -1,7 +1,7 @@
 //! Pure SavedQuery Decider implementing fmodel-rust patterns.
 //!
 //! The Decider embodies the state machine from
-//! `spec/Workspace/SavedQuery.idr`. It is a pure function with
+//! `spec/lean/Ironstar/Workspace.lean`. It is a pure function with
 //! no side effects: all I/O (timestamps, validation) happens at boundaries.
 //!
 //! # State machine
@@ -45,7 +45,7 @@ pub type SavedQueryDecider<'a> =
 
 /// Factory function creating a pure SavedQuery Decider.
 ///
-/// Translates the specification from `spec/Workspace/SavedQuery.idr`
+/// Translates the specification from `spec/lean/Ironstar/Workspace.lean`
 /// into Rust, preserving the state machine transitions and idempotency invariants.
 pub fn saved_query_decider<'a>() -> SavedQueryDecider<'a> {
     Decider {
@@ -215,7 +215,7 @@ fn evolve(state: &SavedQueryState, event: &SavedQueryEvent) -> SavedQueryState {
             sql,
             dataset_ref,
             ..
-        } => SavedQueryState::QueryExists {
+        } if *state == SavedQueryState::NoQuery => SavedQueryState::QueryExists {
             query_id: *query_id,
             workspace_id: *workspace_id,
             name: name.clone(),
@@ -275,6 +275,9 @@ fn evolve(state: &SavedQueryState, event: &SavedQueryEvent) -> SavedQueryState {
             },
             SavedQueryState::NoQuery => state.clone(),
         },
+
+        // An event that does not fit changes nothing.
+        SavedQueryEvent::QuerySaved { .. } => state.clone(),
     }
 }
 

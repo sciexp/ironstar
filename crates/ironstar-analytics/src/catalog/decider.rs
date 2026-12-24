@@ -102,7 +102,7 @@ fn evolve(state: &CatalogState, event: &CatalogEvent) -> CatalogState {
         CatalogEvent::CatalogSelected {
             catalog_ref,
             selected_at,
-        } => CatalogState::CatalogActive {
+        } if state.is_no_catalog_selected() => CatalogState::CatalogActive {
             catalog_ref: catalog_ref.clone(),
             metadata: CatalogMetadata {
                 datasets: vec![],
@@ -117,6 +117,9 @@ fn evolve(state: &CatalogState, event: &CatalogEvent) -> CatalogState {
                 metadata: metadata.clone(),
             },
         },
+
+        // An event that does not fit changes nothing.
+        CatalogEvent::CatalogSelected { .. } => state.clone(),
     }
 }
 

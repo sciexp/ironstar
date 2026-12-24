@@ -143,10 +143,110 @@ def sessionWords : Words SessionCommand Session SessionEvent SessionRefusal wher
   page all := all.map fun (id, s) => s!"{id}: " ++ match s with
     | .active u t => s!"{u.val}, to {t.millis}" | .none => "nobody" | .expired => "over" | .invalidated => "signed out"
 
+def visibilityWord : Visibility → String
+  | .public => "public" | .private => "private"
+
+def workspaceWords : Words WorkspaceCommand Workspace WorkspaceEvent WorkspaceRefusal where
+  command
+    | .create n o v => [s!"creates \"{trimBlanks n}\"", s!"for {o.val}, {visibilityWord v}"] | .rename n => ["renames it", s!"\"{trimBlanks n}\""]
+    | .setVisibility v => ["makes it", visibilityWord v]
+  event
+    | .created n _ _ => s!"created: {n}" | .renamed _ n => s!"renamed: {n}" | .visibilityChanged _ v => s!"visibility: {visibilityWord v}"
+  refusal
+    | .alreadyExists => "it exists" | .notFound => "not there" | .invalidName => "not a name"
+  page all := all.flatMap fun
+    | (_, .active n o v) => [n, s!"{o.val}, {visibilityWord v}"] | _ => []
+
+def dashboardWords : Words DashboardCommand Dashboard DashboardEvent DashboardRefusal where
+  command
+    | .create _ n => ["creates", s!"\"{n}\""] | .rename n => ["renames it", s!"\"{n}\""] | .addChart p => ["adds the chart", s!"\"{p.chart}\""]
+    | .removeChart c => ["takes away", s!"\"{c}\""] | .addTab t => ["adds the tab", s!"{t.id}, \"{t.name}\""] | .removeTab t => ["takes away", s!"the tab {t}"]
+    | .moveChartToTab c t => [s!"moves \"{c}\"", s!"to the tab {t}"]
+  event
+    | .created _ n => s!"created: {n}" | .renamed n => s!"renamed: {n}" | .chartAdded p => s!"chart added: {p.chart}"
+    | .chartRemoved c => s!"chart removed: {c}" | .tabAdded t => s!"tab added: {t.id}" | .tabRemoved t => s!"tab removed: {t}"
+    | .chartMovedToTab _ t => s!"chart moved to {t}"
+  refusal
+    | .alreadyExists => "it exists" | .notFound => "not there" | .chartNotFound => "no such chart" | .tabNotFound => "no such tab"
+  page all := all.flatMap fun
+    | (_, .shown b) =>
+      let on (tab : Option String) := (b.charts.filter (·.tab = tab)).map fun p => s!"chart {p.chart}"
+      [b.name] ++ on none ++ b.tabs.flatMap fun t => s!"tab {t.name}:" :: on (some t.id)
+    | _ => ["nothing"]
+
+def savedQueryWords : Words SavedQueryCommand SavedQuery SavedQueryEvent SavedQueryRefusal where
+  command
+    | .save _ n _ _ => ["saves", s!"\"{n}\""] | .delete => ["deletes it"] | .rename n => ["renames it", s!"\"{n}\""] | .updateSql _ => ["changes the query"]
+    | .updateDataset _ => ["changes the data"]
+  event
+    | .saved _ n _ _ => s!"saved: {n}" | .deleted => "deleted" | .renamed n => s!"renamed: {n}" | .sqlUpdated _ => "query updated"
+    | .datasetUpdated _ => "data updated"
+  refusal
+    | .alreadyExists => "it exists" | .notFound => "not there"
+  page all := match all with
+    | [(_, .kept _ n s _)] => [n, (s.take 21).toString] | _ => ["no saved query"]
+
+def themeWord : Theme → String
+  | .light => "light" | .dark => "dark" | .system => "as the system"
+
+def preferencesWord : PreferencesRefusal → String
+  | .alreadyInitialized => "they are set up" | .notInitialized => "not set up"
+
+def userPreferencesWords : Words UserPreferencesCommand UserPreferences UserPreferencesEvent PreferencesRefusal where
+  command
+    | .initialize => ["sets them up"] | .setTheme t => ["colours:", themeWord t] | .setLocale l => ["language:", l] | .updateUiState _ => ["changes the view"]
+  event
+    | .initialized => "initialized" | .themeSet t => s!"theme: {themeWord t}" | .localeSet l => s!"locale: {l}" | .uiStateUpdated _ => "view updated"
+  refusal := preferencesWord
+  page all := match all with
+    | [(_, .set t l _)] => [themeWord t, l] | _ => ["not set up"]
+
+def workspacePreferencesWords : Words WorkspacePreferencesCommand WorkspacePreferences WorkspacePreferencesEvent PreferencesRefusal where
+  command
+    | .initialize => ["sets them up"] | .setDefaultCatalog c => ["usual catalogue:", c] | .clearDefaultCatalog => ["no usual", "catalogue"]
+    | .updateLayoutDefaults _ => ["changes the", "usual layout"]
+  event
+    | .initialized => "initialized" | .defaultCatalogSet _ => "default catalog set" | .defaultCatalogCleared => "catalog cleared"
+    | .layoutDefaultsUpdated _ => "layout updated"
+  refusal := preferencesWord
+  page all := match all with
+    | [(_, .set c l)] => [c.getD "no catalogue", l] | _ => ["not set up"]
+
+def catalogWords : Words CatalogCommand Catalog CatalogEvent CatalogRefusal where
+  command
+    | .select u => ["chooses", u] | .refresh d => ["it holds:", ", ".intercalate (d.map (·.name))]
+  event
+    | .selected u => s!"selected: {u}" | .refreshed _ => "refreshed"
+  refusal
+    | .alreadyActive => "another is in use" | .noneSelected => "none is chosen"
+  page all := match all with
+    | [(_, .active u d)] => u :: d.map (·.name) | _ => ["no catalogue"]
+
+def queryWords : Words QueryCommand QuerySession QueryEvent QueryRefusal where
+  command
+    | .start x => ["asks", (x.sql.take 21).toString] | .begin i => [s!"takes up {i}"] | .complete i r _ => [s!"{i} is answered:", s!"{r} rows"]
+    | .fail i e => [s!"{i} failed:", e] | .cancel i _ => [s!"cancels {i}"] | .reset => ["clears away"]
+  event
+    | .started x => s!"started: {x.id}" | .began i => s!"began: {i}" | .completed i _ _ => s!"completed: {i}" | .failed i _ => s!"failed: {i}"
+    | .cancelled i _ => s!"cancelled: {i}" | .reset => "reset"
+  refusal
+    | .alreadyInProgress => "one is under way" | .noneInProgress => "there is none" | .otherQuery => "it is another"
+    | .ended => "clear away first" | .notNow => "not now"
+  page all := match all with
+    | [(_, s)] => match s.status with
+      | .idle => ["no query"] | .pending x => [s!"{x.id} waits"] | .executing x => [s!"{x.id} runs"] | .completed i r _ => [s!"{i}: {r} rows"]
+      | .failed i e => [s!"{i} failed:", e] | .cancelled i _ => [s!"{i} cancelled"]
+    | _ => ["no query"]
+
 def main (args : List String) : IO Unit := do
   let folder := args.headD "."
   let write (area : String) (pictures : List String) : IO Unit := do
     for (p, i) in pictures.zipIdx do IO.FS.writeFile s!"{folder}/{area}-{i + 1}.svg" p
   write "run" (all.map drawRun)
   write "todo" (TriedTodo.courses.map (drawArea todos todoWords))
+  write "workspace" [drawArea workspaces workspaceWords TriedWorkspace.newName, drawArea dashboards dashboardWords TriedWorkspace.tabs,
+    drawArea savedQueries savedQueryWords TriedWorkspace.query, drawArea userPreferences userPreferencesWords TriedWorkspace.settings,
+    drawArea workspacePreferences workspacePreferencesWords TriedWorkspace.catalog]
+  write "analytics" [drawArea catalogs catalogWords TriedAnalytics.catalog, drawArea querySessions queryWords TriedAnalytics.answered,
+    drawArea querySessions queryWords TriedAnalytics.late]
   write "session" (TriedSession.courses.map (drawArea sessions sessionWords))
