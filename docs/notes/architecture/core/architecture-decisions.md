@@ -1,5 +1,7 @@
 # Ironstar architecture decisions index
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document serves as the index for ironstar's architecture decision records (ADRs).
 Detailed technology selection decisions are organized into focused topic documents.
 For foundational principles guiding these decisions, see `design-principles.md`.

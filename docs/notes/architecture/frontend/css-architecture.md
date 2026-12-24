@@ -1,5 +1,7 @@
 # CSS architecture
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document explains ironstar's CSS architecture, covering Open Props design tokens, Open Props UI component library, CSS cascade layers, and browser compatibility requirements.
 Open Props provides design tokens as CSS custom properties, while Open Props UI provides pure CSS component styles following a copy-paste ownership model.
 CSS cascade layers provide explicit control over style precedence independent of selector specificity.

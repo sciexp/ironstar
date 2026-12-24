@@ -2,6 +2,8 @@
 title: Buildbot-nix migration brief
 ---
 
+> A note from May 2026. What holds today is in [decisions](../../decisions.md).
+
 Per-repo migration brief covering ironstar's continued participation in the GHA→buildbot-nix CI and herculesCI-effects CD program.
 This brief is the authoritative scoping document for the corresponding beads epic; the epic plan derives from it during `/session-plan`.
 The skeleton this brief follows lives at `~/projects/sciexp/planning/docs/notes/orientation/ci-cd-migration-briefing-skeleton.md` and the eight-component refactoring contract it draws on lives at `~/projects/sciexp/planning/docs/notes/orientation/ci-cd-refactoring-pattern-reference.md`.

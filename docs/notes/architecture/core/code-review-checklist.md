@@ -1,5 +1,7 @@
 # Code review checklist
 
+> A note from January 2026. What holds today is in [decisions](../../../decisions.md).
+
 This checklist ensures code changes adhere to ironstar's architectural principles.
 Use it during self-review before commits and during PR reviews.
 

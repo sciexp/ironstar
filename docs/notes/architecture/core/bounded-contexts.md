@@ -1,5 +1,7 @@
 # Bounded contexts
 
+> A note from January 2026. What holds today is in [decisions](../../../decisions.md).
+
 Ironstar organizes domain logic into four bounded contexts with distinct responsibilities, invariants, and strategic classifications.
 This separation emerged from Domain-Driven Design principles: contexts should have clear boundaries where the same term means different things, different invariants apply, or different change drivers exist.
 

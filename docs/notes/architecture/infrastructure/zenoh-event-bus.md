@@ -1,5 +1,7 @@
 # Zenoh event bus architecture
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 Ironstar uses Zenoh as its **primary event notification layer** from day one, providing server-side key expression filtering essential for CQRS + Datastar applications.
 This mirrors the Go ecosystem pattern where NATS is the default choice for real-time event-driven applications.
 Zenoh is the Rust-native equivalent: pure Rust implementation, no external server required, and key expression filtering that enables the "listen to hundreds of keys with server-side filtering" pattern.

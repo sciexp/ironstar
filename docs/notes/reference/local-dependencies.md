@@ -1,5 +1,7 @@
 # Local dependency paths
 
+> A note from January 2026. What holds today is in [decisions](../../decisions.md).
+
 All dependencies with local source code available for reference.
 
 ## Core Rust dependencies

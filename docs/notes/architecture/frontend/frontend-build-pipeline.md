@@ -1,5 +1,7 @@
 # Frontend build pipeline
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 Ironstar uses Rolldown for JavaScript/CSS bundling, with Open Props design tokens and Open Props UI component library for styling.
 This document covers the build configuration, development workflow, and comparison with northstar's Go-based approach.
 For CSS cascade layers and Open Props architecture, see `css-architecture.md`.

@@ -1,5 +1,7 @@
 # Semantic model
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document describes the unified theoretical model of ironstar's data flow, grounding each architectural layer in algebraic structures from category theory.
 The model serves as both a reference for implementation decisions and a pedagogical guide to how abstract mathematical concepts manifest in production systems.
 

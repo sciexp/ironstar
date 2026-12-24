@@ -1,5 +1,7 @@
 # Backend core architecture decisions
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document records backend core technology selection decisions for the ironstar stack, covering HTML templating, web framework, and database choices.
 For frontend, infrastructure, and CQRS implementation decisions, see the related documentation section below.
 

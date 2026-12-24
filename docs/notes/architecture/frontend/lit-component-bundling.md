@@ -1,5 +1,7 @@
 # Lit component bundling
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 Lit components require special bundling considerations due to TypeScript decorator support, Light DOM rendering for Open Props token inheritance, and tree-shaking strategies for large dependencies like ECharts.
 This document covers bundler options, configuration requirements, and build integration patterns.
 For general frontend build configuration, see `frontend-build-pipeline.md`.

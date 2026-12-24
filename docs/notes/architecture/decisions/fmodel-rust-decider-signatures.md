@@ -1,5 +1,7 @@
 # fmodel-rust Decider pattern signatures for Idris2 formalization
 
+> A note from January 2026. What holds today is in [decisions](../../../decisions.md).
+
 > This was written for the former specification in Idris. The specification is Lean now: `Decider` and `View` stand in `spec/Ironstar/Decider.lean`.
 
 ## Type Signatures

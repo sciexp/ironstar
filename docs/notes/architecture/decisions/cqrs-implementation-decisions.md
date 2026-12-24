@@ -1,5 +1,7 @@
 # CQRS implementation architecture decisions
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document records CQRS and event sourcing implementation decisions for the ironstar stack, covering aggregate patterns, event schema evolution, and framework selection rationale.
 For frontend, backend core, and infrastructure decisions, see the related documentation section below.
 

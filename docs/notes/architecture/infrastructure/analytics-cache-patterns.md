@@ -1,5 +1,7 @@
 # Analytics cache patterns
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document provides implementation patterns for the caching strategy defined in `analytics-cache-architecture.md`.
 
 ## Cache invalidation patterns

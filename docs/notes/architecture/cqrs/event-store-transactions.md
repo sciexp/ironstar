@@ -2,6 +2,8 @@
 title: Event store transactions
 ---
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 # Event store transactions
 
 Event sourcing requires transactional guarantees when appending events to the store.

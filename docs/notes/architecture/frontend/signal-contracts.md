@@ -1,5 +1,7 @@
 # Type-safe signal contracts with ts-rs
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 > **Semantic foundation**: Datastar signals form a comonad, dual to server-side monads.
 > The `extract` operation (accessing signal value) and `extend` operation (computed signals) satisfy comonad laws.
 > See [semantic-model.md § Comonad](../core/semantic-model.md#client-signals-as-comonad).

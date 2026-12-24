@@ -1,5 +1,7 @@
 # Performance tuning
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document covers core performance patterns for event sourcing systems: broadcast channel configuration, channel sizing, multiple projections, and observability metrics.
 Layer performance controls at channel boundaries with metrics-driven tuning.
 

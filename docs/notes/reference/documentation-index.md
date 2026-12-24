@@ -1,5 +1,7 @@
 # Documentation map
 
+> A note from January 2026. What holds today is in [decisions](../../decisions.md).
+
 ## Getting oriented
 
 Start here when new to the project or reviewing architectural principles:

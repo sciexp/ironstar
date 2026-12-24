@@ -1,5 +1,7 @@
 # Error handling decisions
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document establishes error handling patterns for ironstar based on algebraic foundations, railway-oriented programming, and explicit effect boundaries.
 Error handling in ironstar follows three principles: errors as sum types, effects explicit in signatures, and layer-appropriate error conversion.
 

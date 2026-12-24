@@ -1,5 +1,7 @@
 # Crate services and composition
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document continues from `crate-architecture.md` which covers the foundational layers 0-3 (Foundation, Domain, Application, and Interfaces).
 This document details layers 4-7 (Infrastructure, Services, Presentation, and Binary) along with composition patterns, service traits, and the migration path from single-crate to multi-crate architecture.
 

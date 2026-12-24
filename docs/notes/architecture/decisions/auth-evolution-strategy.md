@@ -1,5 +1,7 @@
 # Authentication and authorization evolution strategy
 
+> A note from January 2026. What holds today is in [decisions](../../../decisions.md).
+
 ## Status
 
 Accepted

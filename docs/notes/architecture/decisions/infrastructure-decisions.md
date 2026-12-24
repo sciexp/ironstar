@@ -1,5 +1,7 @@
 # Infrastructure architecture decisions
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document records infrastructure technology selection decisions for the ironstar stack, covering event bus, session management, caching, and asset handling.
 For frontend, backend core, and CQRS implementation decisions, see the related documentation section below.
 

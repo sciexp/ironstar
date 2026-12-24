@@ -1,5 +1,7 @@
 # Ironstar design principles
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document establishes foundational design principles for ironstar.
 
 ## Guiding principles

@@ -1,5 +1,7 @@
 # Event bus fallback options
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 **Default architecture**: Ironstar uses Zenoh in embedded mode as the primary event bus.
 
 This document describes the optional tokio::broadcast fallback for template users with extreme resource constraints, and the coexistence patterns for adapting ironstar to existing codebases.

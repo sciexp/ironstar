@@ -2,6 +2,8 @@
 title: DatastarRequest extractor
 ---
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 # DatastarRequest extractor
 
 > **Semantic foundation**: The DatastarRequest extractor implements profunctor dimap.

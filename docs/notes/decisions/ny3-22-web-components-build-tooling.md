@@ -1,5 +1,7 @@
 # Decision: Web Components Build Tooling
 
+> A note from February 2026. What holds today is in [decisions](../../decisions.md).
+
 ## Status
 
 Accepted

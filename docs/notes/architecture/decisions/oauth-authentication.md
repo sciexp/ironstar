@@ -1,5 +1,7 @@
 # OAuth authentication architecture
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document records authentication and authorization technology selection decisions for the ironstar stack.
 For session management fundamentals and security patterns, see the related documentation section below.
 

@@ -1,5 +1,7 @@
 # Command write patterns
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document covers command handling, aggregate patterns, testing with the given/when/then DSL, and event store implementation for ironstar's CQRS write path.
 Commands trigger state transitions by emitting events, which are then persisted and broadcast to subscribers.
 

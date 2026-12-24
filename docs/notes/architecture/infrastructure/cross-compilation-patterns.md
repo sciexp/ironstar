@@ -1,5 +1,7 @@
 # Cross-compilation patterns for Rust + Nix
 
+> A note from January 2026. What holds today is in [decisions](../../../decisions.md).
+
 Reference for multi-arch release builds using crane with Nix flakes.
 Current state: `nix build .#ironstar-release` produces a single-arch LTO-optimized binary.
 Future: Multi-target static binaries for distribution.

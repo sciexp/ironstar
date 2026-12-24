@@ -1,5 +1,7 @@
 # Ironstar Scientific Data Analysis Platform
 
+> A note from January 2026. What holds today is in [decisions](../../../decisions.md).
+
 ## Workflow Description
 
 This workflow models the complete user journey for a scientific data analysis platform built with event sourcing. A data analyst authenticates via OAuth, explores data catalogs, executes SQL queries, visualizes results as charts, and organizes findings into persistent dashboards.

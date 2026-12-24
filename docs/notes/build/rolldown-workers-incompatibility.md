@@ -2,6 +2,8 @@
 title: Rolldown-Vite Integration (Currently Disabled)
 ---
 
+> A note from December 2025. What holds today is in [decisions](../../decisions.md).
+
 ## Status
 
 **Disabled**: Rolldown-vite is currently disabled due to runtime incompatibility with Cloudflare Workers.

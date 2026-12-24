@@ -1,5 +1,7 @@
 # Integration patterns for third-party libraries with Datastar
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 Datastar's core principle is *server-driven UI*: the server sends HTML fragments and signal updates via SSE, and the browser reflects this state.
 This creates a challenge when integrating third-party libraries that manage their own DOM.
 Vega-Lite charts, drag-and-drop libraries, rich text editors, and similar components expect to control their own rendering.

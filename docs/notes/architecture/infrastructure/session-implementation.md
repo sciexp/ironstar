@@ -1,5 +1,7 @@
 # Session implementation
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 Rust implementation patterns for session management in Ironstar: session service CRUD, axum extractors, and SSE handler integration.
 
 See `session-management.md` for design principles and storage schema.

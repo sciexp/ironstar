@@ -2,6 +2,8 @@
 title: Issue Graph Reconciliation for fmodel-rust Adoption
 ---
 
+> A note from January 2026. What holds today is in [decisions](../../../decisions.md).
+
 # Issue graph reconciliation for fmodel-rust adoption
 
 This document explains the issue graph changes required after the decision to adopt fmodel-rust as ironstar's event sourcing foundation.

@@ -1,5 +1,7 @@
 # Discovery and specification
 
+> A note from January 2026. What holds today is in [decisions](../../../decisions.md).
+
 This document connects collaborative domain discovery (EventStorming, Domain Storytelling, Example Mapping) to ironstar's algebraic type system implementation.
 Discovery sessions produce concrete artifacts that map directly to Rust types, following patterns from domain-driven design while maintaining ironstar's functional programming principles.
 

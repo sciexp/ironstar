@@ -1,5 +1,7 @@
 # Session security
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 Security considerations and operational patterns for Ironstar session management: Zenoh key expressions, rate limiting, cleanup tasks, and attack mitigations.
 
 See `session-management.md` for design principles and storage schema.

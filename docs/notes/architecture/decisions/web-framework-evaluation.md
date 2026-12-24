@@ -1,5 +1,7 @@
 # Web Framework Evaluation: axum vs Rocket vs actix-web
 
+> A note from January 2026. What holds today is in [decisions](../../../decisions.md).
+
 This document evaluates three Rust web frameworks for ironstar's hypermedia-driven, event-sourced architecture.
 Evaluation date: 2025-01-05.
 

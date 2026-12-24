@@ -1,5 +1,7 @@
 # CQRS/Event Sourcing comparison: Ironstar vs Northstar tracer bullet
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document provides a detailed comparison of the CQRS/Event Sourcing approaches between ironstar (the Rust+Datastar template) and the northstar tracer bullet specification (the Rust analytics CQRS reference implementation).
 Both implementations target Rust + Datastar + DuckDB analytics applications but differ in their architectural assumptions, trade-offs, and scope.
 

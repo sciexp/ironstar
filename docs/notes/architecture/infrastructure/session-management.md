@@ -1,5 +1,7 @@
 # Session management
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 > **Semantic foundation**: Sessions implement indexed profunctor filtering.
 > Session-scoped Zenoh subscriptions partition event delivery without modifying the global event log's free monoid structure.
 > See [semantic-model.md § Sessions as indexed profunctor](../core/semantic-model.md#sessions-as-indexed-profunctor).

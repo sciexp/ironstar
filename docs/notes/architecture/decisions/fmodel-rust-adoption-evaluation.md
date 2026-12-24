@@ -1,5 +1,7 @@
 # Evaluation: fmodel-rust adoption for ironstar event sourcing
 
+> A note from January 2026. What holds today is in [decisions](../../../decisions.md).
+
 ## Executive summary
 
 **Recommendation: YES, adopt fmodel-rust as ironstar's event sourcing foundation.**

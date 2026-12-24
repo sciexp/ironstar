@@ -1,5 +1,7 @@
 # Error type definitions
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document defines the concrete error types used across ironstar's layered architecture.
 For design principles, CQRS propagation patterns, and migration strategy, see `error-handling-decisions.md`.
 

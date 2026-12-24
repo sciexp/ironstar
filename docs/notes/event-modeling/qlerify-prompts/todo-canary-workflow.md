@@ -1,5 +1,7 @@
 # Todo Application (Generality Canary)
 
+> A note from January 2026. What holds today is in [decisions](../../../decisions.md).
+
 ## Workflow Description
 
 This workflow models a minimal todo list application to validate that the ironstar template's event sourcing infrastructure works for any domain. It is intentionally maximally simple with no cross-context dependencies—a "canary in the coal mine" proving the patterns generalize beyond the main Analytics domain.

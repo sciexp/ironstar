@@ -2,6 +2,8 @@
 title: Advanced performance patterns
 ---
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 # Advanced performance patterns
 
 This document covers optional performance optimization patterns for high-throughput event sourcing systems: event debouncing, batching, and per-client rate limiting.

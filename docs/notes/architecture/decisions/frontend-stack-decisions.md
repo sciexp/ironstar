@@ -1,5 +1,7 @@
 # Frontend stack architecture decisions
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document records frontend technology selection decisions for the ironstar stack.
 For backend, infrastructure, and CQRS implementation decisions, see the related documentation section below.
 

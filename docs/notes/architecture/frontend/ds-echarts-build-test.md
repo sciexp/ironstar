@@ -1,5 +1,7 @@
 # ds-echarts Build and Testing
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document covers the TypeScript/Rolldown build configuration and Vitest testing setup for ds-echarts integration.
 
 See `ds-echarts-integration-guide.md` for the complete integration overview and `frontend-build-pipeline.md` for common build configuration patterns.

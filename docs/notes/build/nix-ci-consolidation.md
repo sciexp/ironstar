@@ -4,6 +4,8 @@ cynefin: complicated
 status: complete
 ---
 
+> A note from April 2026. What holds today is in [decisions](../../decisions.md).
+
 # Nix CI consolidation
 
 This document captures the design for consolidating ironstar's CI/CD pipeline into nix flake checks, reducing imperative GitHub Actions YAML to a minimal shell around `nix-fast-build` evaluating `.#checks`.

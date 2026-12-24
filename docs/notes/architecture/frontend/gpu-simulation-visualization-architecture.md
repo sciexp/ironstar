@@ -1,5 +1,7 @@
 # GPU-accelerated simulation visualization architecture
 
+> A note from March 2026. What holds today is in [decisions](../../../decisions.md).
+
 This document establishes the architecture for integrating GPU-accelerated scientific simulation visualization into ironstar's hypermedia framework.
 It addresses Gillespie stochastic simulation algorithm (SSA) trajectory visualization as the primary use case, with patterns generalizable to other dynamical systems.
 

@@ -1,5 +1,7 @@
 # ds-echarts Backend Integration
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document covers the Rust backend patterns for integrating ds-echarts with axum, DuckDB analytics, and Zenoh event distribution.
 
 See `ds-echarts-integration-guide.md` for the complete integration overview and frontend patterns.

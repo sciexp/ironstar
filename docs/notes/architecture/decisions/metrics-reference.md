@@ -1,5 +1,7 @@
 # Prometheus metrics reference
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document provides the comprehensive metrics reference for ironstar's Prometheus integration.
 For architectural context including core observability principles, logging configuration, and health checks, see `observability-decisions.md`.
 

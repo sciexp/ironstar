@@ -2,6 +2,8 @@
 title: Chart transformer pattern
 ---
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 # Chart transformer pattern
 
 > **Semantic foundation**: Chart transformation implements quotient projection.

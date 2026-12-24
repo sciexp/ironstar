@@ -1,5 +1,7 @@
 # Crate architecture
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 > **Superseded by bounded-context decomposition**
 >
 > This document describes an obsolete layer-based crate decomposition (8 layers: Foundation through Binary, with crates like `common-enums`, `ironstar-domain`, `ironstar-commands`, `ironstar-events`, `ironstar-interfaces`, etc.).

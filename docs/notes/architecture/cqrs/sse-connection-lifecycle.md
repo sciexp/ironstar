@@ -1,5 +1,7 @@
 # SSE connection lifecycle
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 > **Semantic foundation**: SSE streaming is a deterministic projection function from domain events to transport events.
 > The transformation `Event → Patch` is total and preserves event identity.
 > See [semantic-model.md § SSE streaming as projection function](../core/semantic-model.md#sse-streaming-as-projection-function).

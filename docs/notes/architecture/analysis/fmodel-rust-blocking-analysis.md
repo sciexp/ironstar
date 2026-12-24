@@ -1,5 +1,7 @@
 # fmodel-rust blocking analysis
 
+> A note from January 2026. What holds today is in [decisions](../../../decisions.md).
+
 > **Resolution status:** The fmodel-rust adoption evaluation (`decisions/fmodel-rust-adoption-evaluation.md`) is the canonical decision.
 > This analysis document identified the conflicts; the reconciliation was executed via `reconcile-issue-graph.sh` closing nyp.1, nyp.3, nyp.6, nyp.7.
 

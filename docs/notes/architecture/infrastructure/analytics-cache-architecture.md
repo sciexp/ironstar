@@ -1,5 +1,7 @@
 # Analytics cache architecture
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 Research and design for caching expensive DuckDB analytics queries in the ironstar template.
 
 ## Problem statement

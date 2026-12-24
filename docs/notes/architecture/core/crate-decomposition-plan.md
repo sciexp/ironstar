@@ -2,6 +2,8 @@
 title: Crate decomposition plan
 ---
 
+> A note from February 2026. What holds today is in [decisions](../../../decisions.md).
+
 **Status: Completed** (epic 29b, 12/12 children closed).
 This document was originally written as a plan for decomposing ironstar's single monolithic crate into a fine-grained workspace of spec-aligned crates.
 The decomposition is now fully implemented with 11 crates in production.

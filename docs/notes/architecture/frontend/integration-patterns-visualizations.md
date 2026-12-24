@@ -1,5 +1,7 @@
 # Visualization library integration patterns
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document provides visualization-specific implementations for Vega-Lite, ECharts, and Mosaic.
 For core web component patterns and decision framework, see `integration-patterns.md`.
 For complete ECharts implementation details, see `ds-echarts-integration-guide.md`.

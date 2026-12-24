@@ -1,5 +1,7 @@
 # Build tooling architecture decisions
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document records build tooling technology selection decisions for the ironstar stack, covering JavaScript/CSS bundling and asset processing.
 For frontend, backend core, infrastructure, and CQRS decisions, see the related documentation section below.
 

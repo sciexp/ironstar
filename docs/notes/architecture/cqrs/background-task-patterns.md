@@ -2,6 +2,8 @@
 title: Background task patterns
 ---
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 # Background task patterns
 
 In CQRS architectures, command handlers must remain responsive and non-blocking.

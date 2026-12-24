@@ -1,5 +1,7 @@
 # Template synthesis sources
 
+> A note from January 2026. What holds today is in [decisions](../../decisions.md).
+
 Ironstar is instantiated as a deliberate synthesis of patterns from multiple template repositories, each contributing specific architectural elements.
 
 ## Pattern sources

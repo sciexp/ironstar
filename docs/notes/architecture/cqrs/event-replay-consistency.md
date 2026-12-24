@@ -1,5 +1,7 @@
 # Event replay and consistency patterns
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document covers event replay strategies, reconnection resilience patterns, and consistency boundaries in ironstar's CQRS architecture.
 Understanding these patterns ensures reliable event delivery and predictable consistency semantics.
 

@@ -1,5 +1,7 @@
 # Observability migration agent prompt
 
+> A note from April 2026. What holds today is in [decisions](../../decisions.md).
+
 Agent prompt for an independent Claude Code session working inside
 `~/projects/rust-workspace/ironstar/` to research, map blast radius, and plan
 a beads epic for migrating to an OpenTelemetry-forward observability stack

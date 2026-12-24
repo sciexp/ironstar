@@ -1,5 +1,7 @@
 # Observability decisions
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 > **Semantic foundation**: Observability instruments the profunctor data flow.
 > Metrics and traces track the command-side (contravariant composition) and query-side (covariant projection) of the CQRS pipeline.
 > See [semantic-model.md § The complete profunctor](../core/semantic-model.md#the-complete-profunctor).

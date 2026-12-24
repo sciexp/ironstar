@@ -1,5 +1,7 @@
 # Projection patterns
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This document covers projection caching strategies, DuckDB integration for analytics, and the projection trait pattern for ironstar.
 Projections are read models derived from event streams, optimized for specific query patterns.
 

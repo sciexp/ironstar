@@ -1,5 +1,7 @@
 # Event sourcing patterns for ironstar
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 This is the master index document for ironstar's event sourcing, projection, and SSE pipeline architecture.
 This document provides the conceptual overview, architectural diagram, defaults, trade-offs, and references.
 Detailed implementation patterns are split into focused documents linked below.

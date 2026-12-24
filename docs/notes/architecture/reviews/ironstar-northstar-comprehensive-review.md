@@ -1,5 +1,7 @@
 # Comprehensive Architecture Review: Ironstar vs Northstar Tracer Bullet
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 ## Executive Summary
 
 This review compares ironstar's architecture documentation (38 files across 5 categories) with the northstar Rust CQRS/ES Datastar tracer bullet architecture (9 files).

@@ -1,5 +1,7 @@
 # ds-echarts Integration Guide for Ironstar
 
+> A note from December 2025. What holds today is in [decisions](../../../decisions.md).
+
 **Pattern reference**: This guide implements Pattern 1.5 from `integration-patterns.md` — Lit components for TypeScript library integration.
 
 > **Semantic foundation**: ds-echarts is a Moore machine coalgebra.

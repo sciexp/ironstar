@@ -1,5 +1,7 @@
 # Ironstar Beads Graph Connectivity Analysis
 
+> A note from January 2026. What holds today is in [decisions](../../decisions.md).
+
 **Date:** 2026-01-05
 **Working directory:** `~/projects/rust-workspace/ironstar/`
 

@@ -1,5 +1,7 @@
 # ECharts vs ChartGPU evaluation
 
+> A note from March 2026. What holds today is in [decisions](../../../decisions.md).
+
 Architectural comparison and selection guide for the two charting engines available in `~/projects/lakescope-workspace/`.
 For ECharts integration patterns within ironstar, see `ds-echarts-integration-guide.md` and `integration-patterns-visualizations.md`.
 For the high-performance visualization tooling evaluation covering Deck.gl, Three.js, and Lyr.jl, see `~/projects/sciexp/planning/docs/notes/research/high-performance-visualization-tooling.md`.
