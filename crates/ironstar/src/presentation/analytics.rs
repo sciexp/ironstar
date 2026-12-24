@@ -35,7 +35,8 @@ use uuid::Uuid;
 
 use crate::application::catalog::{handle_catalog_command_zenoh, query_catalog_state};
 use crate::application::query_session::{
-    handle_query_session_command_zenoh, query_query_history, query_session_state,
+    handle_query_session_command_with_spawn, handle_query_session_command_zenoh,
+    query_query_history, query_session_state,
 };
 use crate::domain::traits::EventType;
 use crate::domain::views::{CatalogViewState, QueryHistoryEntry, QuerySessionViewState};
@@ -43,6 +44,8 @@ use crate::domain::{
     CatalogCommand, CatalogEvent, CatalogMetadata, CatalogRef, DatasetInfo, QueryId,
     QuerySessionCommand, QuerySessionEvent, SqlQuery,
 };
+use crate::infrastructure::analytics::DuckDBService;
+use crate::infrastructure::error::InfrastructureError;
 use crate::infrastructure::event_bus::ZenohEventBus;
 use crate::infrastructure::event_store::{SqliteEventRepository, StoredEvent};
 use crate::infrastructure::key_expr::aggregate_type_pattern;
@@ -61,6 +64,8 @@ pub struct AnalyticsAppState {
     pub catalog_repo: Arc<SqliteEventRepository<CatalogCommand, CatalogEvent>>,
     pub query_session_repo: Arc<SqliteEventRepository<QuerySessionCommand, QuerySessionEvent>>,
     pub event_bus: Option<Arc<ZenohEventBus>>,
+    /// Runs the queries.
+    pub duckdb: DuckDBService,
 }
 
 // =============================================================================
@@ -442,6 +447,10 @@ pub async fn start_query(
     State(state): State<AnalyticsAppState>,
     Json(request): Json<StartQueryRequest>,
 ) -> Result<(StatusCode, Json<StartQueryResponse>), AppError> {
+    if !state.duckdb.is_available() {
+        return Err(InfrastructureError::analytics("analytics service unavailable").into());
+    }
+
     let query_id = QueryId::new();
     let sql = SqlQuery::new(&request.sql)?;
     let dataset_ref = request
@@ -457,10 +466,10 @@ pub async fn start_query(
         started_at: Utc::now(),
     };
 
-    let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = handle_query_session_command_zenoh(
+    let events = handle_query_session_command_with_spawn(
         Arc::clone(&state.query_session_repo),
-        event_bus_ref,
+        state.event_bus.clone(),
+        state.duckdb.clone(),
         command,
     )
     .await?;
@@ -553,13 +562,14 @@ mod tests {
             catalog_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
             query_session_repo: Arc::new(SqliteEventRepository::new(pool)),
             event_bus: None,
+            duckdb: DuckDBService::new(None),
         }
     }
 
     fn create_router(state: AnalyticsAppState) -> Router {
         Router::new()
             .route("/api/catalog", get(get_catalog))
-            .route("/api/queries", get(list_query_history))
+            .route("/api/queries", get(list_query_history).post(start_query))
             .route("/api/queries/{id}", get(get_query))
             .with_state(state)
     }
@@ -673,5 +683,72 @@ mod tests {
             .expect("request should succeed");
 
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    }
+
+    async fn ask(app: &Router, method: &str, sql: &str) -> (StatusCode, serde_json::Value) {
+        let request = Request::builder()
+            .method(method)
+            .uri("/api/queries")
+            .header("content-type", "application/json")
+            .body(Body::from(serde_json::json!({ "sql": sql }).to_string()))
+            .expect("request");
+        let response = app.clone().oneshot(request).await.expect("response");
+        let status = response.status();
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("body");
+        (status, serde_json::from_slice(&body).expect("json"))
+    }
+
+    /// Asks, waits until the query has ended, and says how.
+    async fn ending(app: &Router, sql: &str) -> String {
+        assert_eq!(ask(app, "POST", sql).await.0, StatusCode::ACCEPTED, "{sql}");
+        for _ in 0..200 {
+            let (_, now) = ask(app, "GET", "").await;
+            if now["session"]["isInProgress"] == false {
+                let last = now["history"]
+                    .as_array()
+                    .and_then(|h| h.last())
+                    .expect("history");
+                assert_eq!(last["sql"], sql);
+                return last["outcome"].as_str().expect("outcome").to_owned();
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        "still running".to_owned()
+    }
+
+    #[tokio::test]
+    async fn queries_run_one_after_another() {
+        let mut state = create_analytics_state(create_test_pool().await);
+        let duckdb = async_duckdb::PoolBuilder::new()
+            .num_conns(3)
+            .open()
+            .await
+            .expect("DuckDB");
+        state.duckdb = DuckDBService::new(Some(duckdb));
+        state.duckdb.confine(vec![]).await.expect("confine");
+        let app = create_router(state);
+
+        let first = ending(&app, "select unnest([1, 2, 3])").await;
+        assert!(first.starts_with("Completed { row_count: 3"), "{first}");
+        let wrong = ending(&app, "select * from no_such_table").await;
+        assert!(wrong.starts_with("Failed"), "{wrong}");
+        let outside = ending(&app, "select * from read_text('/etc/hosts')").await;
+        assert!(outside.starts_with("Failed"), "{outside}");
+        let writing = ending(&app, "copy (select 1) to 'new.csv'").await;
+        assert!(writing.starts_with("Failed"), "{writing}");
+        let next = ending(&app, "select 1").await;
+        assert!(next.starts_with("Completed { row_count: 1"), "{next}");
+    }
+
+    #[tokio::test]
+    async fn without_duckdb_no_query_is_accepted() {
+        let app = create_router(create_analytics_state(create_test_pool().await));
+        assert_eq!(
+            ask(&app, "POST", "select 1").await.0,
+            StatusCode::SERVICE_UNAVAILABLE
+        );
+        assert_eq!(ask(&app, "GET", "").await.1["session"]["isIdle"], true);
     }
 }

@@ -15,6 +15,7 @@
 //! | `IRONSTAR_ENABLE_ZENOH` | true | Enable Zenoh event bus |
 //! | `IRONSTAR_ENABLE_ANALYTICS` | true | Enable DuckDB analytics pool |
 //! | `IRONSTAR_ANALYTICS_PATH` | (none) | DuckDB database path (in-memory if unset) |
+//! | `IRONSTAR_DATA_DIR` | (none) | Folder that queries may read; without it they read no files |
 //! | `IRONSTAR_ANALYTICS_NUM_CONNS` | 4 | Number of DuckDB connections in pool |
 //! | `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` | 30 | Graceful shutdown timeout |
 //!
@@ -53,6 +54,9 @@ pub struct Config {
     ///
     /// When disabled, analytics endpoints return 503 Service Unavailable.
     pub enable_analytics: bool,
+
+    /// Folder with data sets that queries may read, and nothing else on this machine.
+    pub data_dir: Option<PathBuf>,
 
     /// DuckDB database path for analytics.
     ///
@@ -103,6 +107,8 @@ impl Config {
             .map(|s| !matches!(s.to_lowercase().as_str(), "false" | "0" | "no"))
             .unwrap_or(true);
 
+        let data_dir = env::var_os("IRONSTAR_DATA_DIR").map(PathBuf::from);
+
         let analytics_database_path = env::var("IRONSTAR_ANALYTICS_PATH").ok();
 
         let analytics_num_conns: usize = env::var("IRONSTAR_ANALYTICS_NUM_CONNS")
@@ -137,6 +143,7 @@ impl Config {
             database_url,
             enable_zenoh,
             enable_analytics,
+            data_dir,
             analytics_database_path,
             analytics_num_conns,
             shutdown_timeout: Duration::from_secs(shutdown_timeout_secs),
@@ -147,6 +154,24 @@ impl Config {
     #[must_use]
     pub fn socket_addr(&self) -> SocketAddr {
         SocketAddr::from((self.host, self.port))
+    }
+
+    /// The names of the data folder: as it was given, and with its links followed.
+    /// DuckDB compares the names, so a query may use either.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such folder.
+    pub fn data_dir_names(&self) -> std::io::Result<Vec<String>> {
+        let Some(dir) = &self.data_dir else {
+            return Ok(vec![]);
+        };
+        let followed = dir.canonicalize()?.display().to_string();
+        let mut names = vec![std::path::absolute(dir)?.display().to_string()];
+        if !names.contains(&followed) {
+            names.push(followed);
+        }
+        Ok(names)
     }
 
     /// Get the database path for directory creation.
@@ -180,6 +205,7 @@ impl Default for Config {
             database_url: "sqlite:./data/ironstar.db?mode=rwc".to_string(),
             enable_zenoh: true,
             enable_analytics: true,
+            data_dir: None,
             analytics_database_path: None,
             analytics_num_conns: 4,
             shutdown_timeout: Duration::from_secs(30),
@@ -228,6 +254,32 @@ mod tests {
         assert_eq!(host_from(None), Ipv4Addr::LOCALHOST);
         assert_eq!(host_from(Some("0.0.0.0")), Ipv4Addr::UNSPECIFIED);
         assert_eq!(host_from(Some("everybody")), Ipv4Addr::LOCALHOST);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_data_dir_behind_a_link_has_two_names() {
+        let root = env::temp_dir().canonicalize().unwrap();
+        let root = root.join(format!("ironstar-config-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("sets")).unwrap();
+        let _ = std::fs::remove_file(root.join("link"));
+        std::os::unix::fs::symlink(root.join("sets"), root.join("link")).unwrap();
+        let names = |dir: Option<PathBuf>| {
+            Config {
+                data_dir: dir,
+                ..Default::default()
+            }
+            .data_dir_names()
+        };
+        let text = |name: &str| root.join(name).display().to_string();
+
+        assert_eq!(
+            names(Some(root.join("link"))).unwrap(),
+            [text("link"), text("sets")]
+        );
+        assert_eq!(names(Some(root.join("sets"))).unwrap(), [text("sets")]);
+        assert_eq!(names(None).unwrap(), Vec::<String>::new());
+        assert!(names(Some(root.join("missing"))).is_err());
     }
 
     #[test]

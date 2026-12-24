@@ -123,7 +123,9 @@ Each optional subsystem (Zenoh, DuckDB, analytics cache) degrades gracefully if 
 
 ## Who can reach it
 
-ironstar listens on `127.0.0.1`, so only programs on the same machine reach it. Nobody signs in yet: whoever reaches it may see and change everything. To let other machines in, a container for example, set `IRONSTAR_HOST=0.0.0.0`. All settings are listed in [src/config.rs](src/config.rs).
+ironstar listens on `127.0.0.1`, so only programs on the same machine reach it. Nobody signs in yet: whoever reaches it may see and change everything. To let other machines in, a container for example, set `IRONSTAR_HOST=0.0.0.0`. Queries read only the folder named by `IRONSTAR_DATA_DIR` and the addresses of the catalogues that come with ironstar, and they write nothing.
+
+All settings are listed in [src/config.rs](src/config.rs).
 
 ## Effect boundary
 

@@ -147,6 +147,88 @@ impl DuckDBService {
         chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
     }
 
+    /// From now on this pool reads only what lies in `readable`: folders, and addresses
+    /// that a path begins with. Nothing can widen it again, so extensions and catalogues
+    /// are loaded before.
+    ///
+    /// # Errors
+    ///
+    /// When the service is unavailable or DuckDB refuses a setting. The pool must then not
+    /// be used for queries of others.
+    pub async fn confine(&self, readable: Vec<String>) -> Result<(), AnalyticsInfraError> {
+        let pool = self
+            .pool
+            .as_ref()
+            .ok_or_else(|| AnalyticsInfraError::analytics("analytics service unavailable"))?;
+        let list: Vec<String> = readable
+            .iter()
+            .map(|r| format!("'{}'", r.replace('\'', "''")))
+            .collect();
+        let settings = format!(
+            "SET allowed_directories = [{}]; SET enable_external_access = false; \
+             SET lock_configuration = true;",
+            list.join(", ")
+        );
+
+        // In memory every connection is a database of its own, with its own settings. In
+        // a file they share one, which is locked after the first.
+        let results = pool
+            .conn_for_each(move |conn| {
+                let locked: bool = conn.query_row(
+                    "SELECT current_setting('lock_configuration')::BOOLEAN",
+                    [],
+                    |row| row.get(0),
+                )?;
+                if locked {
+                    return Ok(());
+                }
+                conn.execute_batch(&settings)
+            })
+            .await;
+        for (i, result) in results.into_iter().enumerate() {
+            result.map_err(|e| {
+                AnalyticsInfraError::analytics(format!("failed to confine connection {i}: {e}"))
+            })?;
+        }
+        Ok(())
+    }
+
+    /// Runs one question and counts its rows. Whatever does more than ask is refused:
+    /// DuckDB would let a statement write wherever it may read.
+    ///
+    /// # Errors
+    ///
+    /// When the service is unavailable, when `sql` is not a single `SELECT`, or when the
+    /// query fails.
+    pub async fn count_rows(&self, sql: String) -> Result<usize, AnalyticsInfraError> {
+        let asked = sql.clone();
+        let only_asks: bool = self
+            .query(move |conn| {
+                conn.query_row(
+                    "SELECT NOT (tree->>'error')::BOOLEAN AND json_array_length(tree->'statements') = 1 \
+                     FROM (SELECT json_serialize_sql(?::VARCHAR) AS tree)",
+                    [asked],
+                    |row| Ok(row.get::<_, Option<bool>>(0)?.unwrap_or(false)),
+                )
+            })
+            .await?;
+        if !only_asks {
+            return Err(AnalyticsInfraError::analytics(
+                "only a single SELECT can be run",
+            ));
+        }
+        self.query(move |conn| {
+            let mut statement = conn.prepare(&sql)?;
+            let mut rows = statement.query([])?;
+            let mut count = 0;
+            while rows.next()?.is_some() {
+                count += 1;
+            }
+            Ok(count)
+        })
+        .await
+    }
+
     /// Attach a DuckLake catalog from a ducklake: URI.
     ///
     /// Attaches a remote DuckLake catalog database, making its tables available
@@ -345,6 +427,124 @@ mod tests {
         assert!(result.is_err());
         let err = result.unwrap_err();
         assert!(err.to_string().contains("analytics service unavailable"));
+    }
+
+    /// A pool that may read one folder, and a file inside and outside of it.
+    #[expect(clippy::expect_used, reason = "test helper function")]
+    async fn confined(name: &str) -> (DuckDBService, String, String) {
+        let root =
+            std::env::temp_dir().join(format!("ironstar-confined-{name}-{}", std::process::id()));
+        let data = root.join("data");
+        std::fs::create_dir_all(&data).expect("data folder");
+        std::fs::write(data.join("pelts.csv"), "year,hare\n1900,30\n").expect("file inside");
+        std::fs::write(root.join("other.csv"), "a\n1\n").expect("file outside");
+        let service = DuckDBService::new(Some(create_test_pool(2).await));
+        service
+            .confine(vec![data.display().to_string()])
+            .await
+            .expect("confine");
+        (
+            service,
+            data.display().to_string(),
+            root.display().to_string(),
+        )
+    }
+
+    async fn rows(service: &DuckDBService, sql: String) -> Result<usize, AnalyticsInfraError> {
+        // More often than there are connections.
+        let mut last = service.count_rows(sql.clone()).await;
+        for _ in 0..3 {
+            let next = service.count_rows(sql.clone()).await;
+            assert_eq!(last.is_ok(), next.is_ok(), "the connections differ: {sql}");
+            last = next;
+        }
+        last
+    }
+
+    #[tokio::test]
+    async fn a_query_reads_the_data_folder() {
+        let (service, data, _) = confined("reads").await;
+        let sql = format!("select hare from '{data}/pelts.csv'");
+        assert_eq!(rows(&service, sql).await.unwrap(), 1);
+        assert_eq!(
+            rows(&service, "select 1 union all select 2".to_owned())
+                .await
+                .unwrap(),
+            2
+        );
+    }
+
+    #[tokio::test]
+    #[expect(clippy::expect_used, reason = "test assertions")]
+    async fn a_database_in_a_file_is_confined_too() {
+        let (_, data, root) = confined("file").await;
+        let _ = std::fs::remove_file(format!("{root}/analytics.db"));
+        // A pool on a file opens what is there already.
+        drop(duckdb::Connection::open(format!("{root}/analytics.db")).expect("a database"));
+        let pool = async_duckdb::PoolBuilder::new()
+            .path(format!("{root}/analytics.db"))
+            .num_conns(3)
+            .open()
+            .await
+            .expect("pool on a file");
+        let service = DuckDBService::new(Some(pool.clone()));
+        service.confine(vec![data.clone()]).await.expect("confine");
+        let answers = pool
+            .conn_for_each(move |conn| {
+                let read = |path: String| conn.execute_batch(&format!("select * from '{path}'"));
+                Ok(read(format!("{data}/pelts.csv")).is_ok()
+                    && read(format!("{root}/other.csv")).is_err())
+            })
+            .await;
+        assert_eq!(answers.len(), 3);
+        for answer in answers {
+            assert!(answer.expect("a connection answers"));
+        }
+    }
+
+    #[tokio::test]
+    async fn a_query_reads_nothing_outside() {
+        let (service, data, root) = confined("outside").await;
+        for path in [format!("{root}/other.csv"), format!("{data}/../other.csv")] {
+            assert!(
+                rows(&service, format!("select * from '{path}'"))
+                    .await
+                    .is_err(),
+                "{path}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    #[expect(clippy::expect_used, reason = "test assertions")]
+    async fn a_query_writes_nothing_and_changes_no_setting() {
+        let (service, data, root) = confined("writes").await;
+        for sql in [
+            format!("copy (select 1) to '{root}/new.csv'"),
+            format!("copy (select 1) to '{data}/new.csv'"),
+            format!("select 1; copy (select 1) to '{data}/new.csv'"),
+            format!("attach '{data}/new.csv' as other"),
+            "set enable_external_access = true".to_owned(),
+            "reset allowed_directories".to_owned(),
+            "create table t (a int)".to_owned(),
+        ] {
+            assert!(rows(&service, sql.clone()).await.is_err(), "{sql}");
+        }
+        assert!(!std::path::Path::new(&format!("{root}/new.csv")).exists());
+        assert!(!std::path::Path::new(&format!("{data}/new.csv")).exists());
+        // Below what a query may say, every connection is confined and locked by itself.
+        let pool = service.pool.as_ref().expect("a pool");
+        let refused = pool
+            .conn_for_each(move |conn| {
+                let outside = format!("select count(*) from '{root}/other.csv'");
+                Ok(conn.execute_batch(&outside).is_err()
+                    && conn.execute_batch("set threads = 1").is_err())
+            })
+            .await;
+        assert_eq!(refused.len(), 2);
+        for connection in refused {
+            assert!(connection.expect("a connection answers"));
+        }
     }
 
     #[tokio::test]

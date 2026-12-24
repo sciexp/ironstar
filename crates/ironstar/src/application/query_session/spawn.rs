@@ -106,17 +106,7 @@ pub fn spawn_query_execution(
 
         // Step 2: Execute the DuckDB query
         let start_time = std::time::Instant::now();
-        let query_result = duckdb_service
-            .query(move |conn| {
-                let mut stmt = conn.prepare(&sql_str)?;
-                let mut rows = stmt.query([])?;
-                let mut row_count: usize = 0;
-                while rows.next()?.is_some() {
-                    row_count += 1;
-                }
-                Ok(row_count)
-            })
-            .await;
+        let query_result = duckdb_service.count_rows(sql_str).await;
         let duration_ms = u64::try_from(start_time.elapsed().as_millis()).unwrap_or(0);
 
         // Step 3: Issue completion or failure command

@@ -231,6 +231,7 @@ impl FromRef<AppState> for AnalyticsAppState {
             catalog_repo: Arc::clone(&app_state.catalog_repo),
             query_session_repo: Arc::clone(&app_state.query_session_repo),
             event_bus: app_state.event_bus.clone(),
+            duckdb: DuckDBService::new(app_state.analytics.clone()),
         }
     }
 }

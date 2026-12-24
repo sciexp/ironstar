@@ -55,6 +55,9 @@ pub enum StartupError {
     MetricsRecorder(#[from] metrics_exporter_prometheus::BuildError),
 }
 
+/// Where the catalogues that come with ironstar lie, and all the data they name.
+const CATALOG_ADDRESS: &str = "hf://datasets/sciexp/fixtures/";
+
 #[tokio::main]
 async fn main() -> Result<(), StartupError> {
     // 1. Load configuration
@@ -166,8 +169,8 @@ async fn main() -> Result<(), StartupError> {
                                 // No embedded catalogs — fall back to network ATTACH
                                 tracing::debug!("No embedded catalogs, trying network ATTACH");
                                 let catalog_uri =
-                                    "ducklake:hf://datasets/sciexp/fixtures/lakes/frozen/space.db";
-                                match service.attach_catalog("space", catalog_uri).await {
+                                    format!("ducklake:{CATALOG_ADDRESS}lakes/frozen/space.db");
+                                match service.attach_catalog("space", &catalog_uri).await {
                                     Ok(()) => {
                                         tracing::info!(
                                             catalog = "space",
@@ -193,7 +196,27 @@ async fn main() -> Result<(), StartupError> {
                             }
                         }
 
-                        Some(pool)
+                        // Whoever may ask a query must not read or write the rest of
+                        // this machine with it.
+                        let mut readable = vec![CATALOG_ADDRESS.to_string()];
+                        match config.data_dir_names() {
+                            Ok(names) => readable.extend(names),
+                            Err(e) => tracing::warn!(
+                                error = %e,
+                                dir = ?config.data_dir,
+                                "IRONSTAR_DATA_DIR cannot be read, queries will not see it"
+                            ),
+                        }
+                        match service.confine(readable).await {
+                            Ok(()) => Some(pool),
+                            Err(e) => {
+                                tracing::warn!(
+                                    error = %e,
+                                    "DuckDB could not be confined, continuing without analytics"
+                                );
+                                None
+                            }
+                        }
                     }
                     Err(e) => {
                         tracing::warn!(
