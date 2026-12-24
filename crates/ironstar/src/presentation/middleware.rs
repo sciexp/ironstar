@@ -50,39 +50,39 @@ impl MakeRequestId for MakeRequestUuidV7 {
     }
 }
 
-/// Refuses a change that a page of another site asks for.
+/// Refuses what a page of another site asks for.
 ///
 /// A browser sends some requests from any page to any address, also to a program on the
-/// same machine, and names in `Origin` the site of the page. That has to be the address
-/// the request went to. A program that is no browser sends no `Origin`.
+/// same machine, and names in `Origin` the site of the page. For a change that has to be
+/// the address the request went to. A program that is no browser sends no `Origin`.
 ///
-/// With `only_local` the address itself has to be one of this machine: a site can let its
-/// own name point here, and then both are the same.
-pub async fn changes_from_own_pages(
+/// With `only_local` the address itself has to be one of this machine, for reading too: a
+/// site can let its own name point here. For the browser the page and this program are
+/// then one site, and the page may read every answer.
+pub async fn own_pages_only(
     State(only_local): State<bool>,
     request: Request,
     next: Next,
 ) -> Result<Response, StatusCode> {
-    let changes = !request.method().is_safe();
-    if changes && !is_own(request.headers(), only_local) {
-        tracing::warn!(headers = ?request.headers().get(ORIGIN), "Refused a change from another site");
+    let headers = request.headers();
+    let host = headers.get(HOST).and_then(|h| h.to_str().ok());
+    let here = !only_local || host.is_some_and(is_local);
+    let own = request.method().is_safe() || host.is_some_and(|host| is_own(headers, host));
+    if !(here && own) {
+        tracing::warn!(?host, origin = ?headers.get(ORIGIN), "Refused a request from another site");
         return Err(StatusCode::FORBIDDEN);
     }
     Ok(next.run(request).await)
 }
 
-fn is_own(headers: &HeaderMap, only_local: bool) -> bool {
-    let Some(host) = headers.get(HOST).and_then(|h| h.to_str().ok()) else {
-        return false;
-    };
-    let same = headers.get(ORIGIN).is_none_or(|origin| {
+fn is_own(headers: &HeaderMap, host: &str) -> bool {
+    headers.get(ORIGIN).is_none_or(|origin| {
         origin
             .to_str()
             .ok()
             .and_then(|o| o.split_once("://"))
             .is_some_and(|(_, address)| address.eq_ignore_ascii_case(host))
-    });
-    same && (!only_local || is_local(host))
+    })
 }
 
 fn is_local(host: &str) -> bool {
@@ -143,11 +143,11 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn only_own_pages_may_change_something() {
+    async fn pages_of_other_sites_are_refused() {
         let ask = |only_local: bool, method: Method, headers: &[(&str, &str)]| {
             let app = Router::new()
                 .route("/", get(|| async {}).post(|| async {}).delete(|| async {}))
-                .layer(from_fn_with_state(only_local, changes_from_own_pages));
+                .layer(from_fn_with_state(only_local, own_pages_only));
             let mut request = Request::builder().method(method);
             for (name, value) in headers {
                 request = request.header(*name, *value);
@@ -193,7 +193,7 @@ mod tests {
                 .await
             );
         }
-        // Reading changes nothing.
+        // Another site cannot read what it asks for under this address, so that is let through.
         assert!(
             ask(
                 true,
@@ -202,5 +202,8 @@ mod tests {
             )
             .await
         );
+        // It could under its own name, which a browser sends without an `Origin`.
+        assert!(!ask(true, Method::GET, &[("host", "example.org:3000")]).await);
+        assert!(ask(false, Method::GET, &[("host", "example.org:3000")]).await);
     }
 }

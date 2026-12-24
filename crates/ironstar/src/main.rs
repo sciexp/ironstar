@@ -29,7 +29,7 @@ use ironstar::infrastructure::{
 };
 use ironstar::presentation::analytics::AnalyticsAppState;
 use ironstar::presentation::app_router;
-use ironstar::presentation::middleware::changes_from_own_pages;
+use ironstar::presentation::middleware::own_pages_only;
 use ironstar::state::AppState;
 use sqlx::sqlite::SqlitePoolOptions;
 use std::sync::Arc;
@@ -278,7 +278,7 @@ async fn main() -> Result<(), StartupError> {
     let query_sessions = AnalyticsAppState::from_ref(&app_state).query_session_repo;
     let app = app_router(app_state).layer(axum::middleware::from_fn_with_state(
         config.socket_addr().ip().is_loopback(),
-        changes_from_own_pages,
+        own_pages_only,
     ));
 
     // 14. Start server with graceful shutdown
