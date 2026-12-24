@@ -62,8 +62,6 @@ fn decide(
             selected_at: *selected_at,
         }]),
 
-        // SelectCatalog from CatalogActive with different ref -> error
-
         // RefreshCatalogMetadata from NoCatalogSelected -> error
         (CatalogCommand::RefreshCatalogMetadata { .. }, CatalogState::NoCatalogSelected) => {
             Err(CatalogError::no_catalog_selected())

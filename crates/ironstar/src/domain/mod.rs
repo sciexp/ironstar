@@ -66,7 +66,6 @@ pub mod session {
 
 pub mod analytics {
     //! Analytics domain value objects re-exports from `ironstar-analytics` crate.
-    pub use ironstar_analytics::combined;
     pub use ironstar_analytics::workflow;
     pub use ironstar_analytics::*;
 }

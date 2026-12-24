@@ -15,7 +15,7 @@ datastar-version := "v1.0.0-RC.7"
 ## Nix
 ## Bun
 ## Rust
-## Spec (Idris2)
+## Spec
 ## Release
 ## Secrets
 ## Slides
@@ -1067,31 +1067,17 @@ rust-test-list-ignored:
 rust-nix-build:
   nix build .#ironstar
 
-## Spec (Idris2)
+## Spec
 
-# Typecheck the Idris2 specification
+# Type-check the Lean specification
+[group('spec')]
+spec-build:
+  cd spec/lean && lake build
+
+# Try it, plant faults in it, and compare it with the Rust
 [group('spec')]
 spec-check:
-  idris2 --typecheck spec/ironstar.ipkg
-
-# Typecheck with timing (level 1: per-module, 2: phases, 3: per-definition)
-[group('spec')]
-spec-check-timing level="1": spec-clean
-  idris2 --typecheck spec/ironstar.ipkg --timing {{ level }}
-
-# Clean Idris2 build artifacts (rm -r because idris2 --clean doesn't remove TTC cache)
-[group('spec')]
-spec-clean:
-  rm -rf spec/build/ttc
-
-# Force full rebuild (clean + check)
-[group('spec')]
-spec-rebuild: spec-clean spec-check
-
-# List modules in the spec package
-[group('spec')]
-spec-modules:
-  @grep -E '^\s+\w+\.' spec/ironstar.ipkg | tr -d ' ,'
+  cd spec/lean && ./check.sh
 
 # List crates in JSON format for CI matrix
 [group('CI/CD')]

@@ -2,7 +2,7 @@
 name = "ironstar-analytics"
 version.workspace = true
 edition.workspace = true
-description = "Analytics domain: Catalog aggregate, QuerySession aggregate, Chart values, combined decider"
+description = "Analytics domain: Catalog aggregate, QuerySession aggregate, Chart values"
 license.workspace = true
 
 [lib]

@@ -105,7 +105,7 @@ Ironstar uses three layer models serving different purposes: conceptual thinking
 | — | Boundary | Binary crate (ironstar): axum extractors, SSE endpoints | HTTP extractors, SSE streams |
 | — | Presentation | Binary crate (ironstar): hypertext templates, datastar-rust integration | HTML templates, router wiring |
 
-**Note on physical crate organization:** The implemented crate decomposition uses bounded-context-based boundaries (11 crates) mirroring the Idris2 spec module structure, superseding the earlier layer-based decomposition exploration.
+**Note on physical crate organization:** The implemented crate decomposition uses bounded-context-based boundaries (11 crates) mirroring the specification module structure, superseding the earlier layer-based decomposition exploration.
 The binary crate (`ironstar`) serves as the composition root, containing application layer handlers, presentation layer templates, and boundary layer HTTP/SSE infrastructure.
 
 **Conceptual model** (3 layers) - used when discussing high-level architecture principles and CQRS/ES patterns.
@@ -205,7 +205,7 @@ Each domain is classified to determine appropriate type sophistication and devel
 
 **Core domains** (QuerySession) justify:
 - Extensive testing (property-based, state machine coverage)
-- Formal specification consideration (Idris2 type-level proofs)
+- Formal specification consideration (laws proved in Lean)
 - Deep documentation (semantic-model.md categorical grounding)
 - Custom implementation over libraries
 
@@ -425,7 +425,7 @@ Binary crate (composition root):
 ```
 
 This structure reflects an earlier layer-based design exploration that was superseded by the bounded-context decomposition documented in `crate-decomposition-plan.md`.
-The implemented approach aligns crate boundaries with Idris2 spec module boundaries, keeping each aggregate's 7-file structure (Commands, Events, State, Decider, Values, Errors, View) cohesive within its context crate rather than fragmenting it across layer crates.
+The implemented approach aligns crate boundaries with specification module boundaries, keeping each aggregate's 7-file structure (Commands, Events, State, Decider, Values, Errors, View) cohesive within its context crate rather than fragmenting it across layer crates.
 
 Crate names use kebab-case following crates.io convention.
 Rust normalizes these to snake_case for `use` statements.
@@ -524,9 +524,9 @@ async fn add_todo(
 **Status:** Accepted
 **Date:** 2026-01-16
 
-**Context:** Event names appear in multiple contexts: Idris2 spec modules, Rust implementation, EventCatalog documentation, and the event store. There was ambiguity about whether names should be globally unique (prefixed, e.g., `SavedQueryCreated`) or context-scoped (short, e.g., `QuerySaved`).
+**Context:** Event names appear in multiple contexts: specification modules, Rust implementation, EventCatalog documentation, and the event store. There was ambiguity about whether names should be globally unique (prefixed, e.g., `SavedQueryCreated`) or context-scoped (short, e.g., `QuerySaved`).
 
-**Decision:** Use context-scoped (short) names in the Idris2 spec. Module namespacing provides context. Prefixed names are acceptable in EventCatalog for integration documentation discoverability, but the spec is the source of truth.
+**Decision:** Use context-scoped (short) names in the specification. Module namespacing provides context. Prefixed names are acceptable in EventCatalog for integration documentation discoverability, but the spec is the source of truth.
 
 **Consequences:**
 - Spec uses domain language: `QuerySaved`, `ThemeSet`, `ChartAdded`
@@ -541,7 +541,7 @@ async fn add_todo(
 **Status:** Accepted
 **Date:** 2026-01-16
 
-**Context:** EventCatalog documented a `TransferOwnership` command and `WorkspaceOwnershipTransferred` event for the Workspace aggregate, but the Idris2 spec did not include them.
+**Context:** EventCatalog documented a `TransferOwnership` command and `WorkspaceOwnershipTransferred` event for the Workspace aggregate, but the specification did not include them.
 
 **Decision:** Defer ownership transfer to post-MVP. Remove from EventCatalog or mark as "planned/future".
 
@@ -552,28 +552,12 @@ async fn add_todo(
 
 **Principles applied:** Avoid over-engineering; focus on MVP scope
 
-### ADR-009: workspaceContextDecider composition implicit
-
-**Status:** Accepted
-**Date:** 2026-01-16
-
-**Context:** The `workspaceContextDecider` in `Workspace.idr` composes 5 aggregates via `combine5`. Question arose whether this needed a separate beads implementation issue.
-
-**Decision:** No separate issue needed. The composition is an implementation detail that emerges naturally when implementing the Workspace module.
-
-**Consequences:**
-- `combine5` wiring is internal to Workspace module implementation
-- Covered implicitly by ironstar-7a2.2 (Workspace aggregate)
-- No additional tracking overhead
-
-**Principles applied:** Avoid over-engineering; composition is not a separate deliverable
-
 ### ADR-010: RemoveTab command
 
 **Status:** Accepted
 **Date:** 2026-01-16
 
-**Context:** The beads issue ironstar-7a2.4 mentioned `RemoveTab` but it was absent from the Idris2 spec and EventCatalog.
+**Context:** The beads issue ironstar-7a2.4 mentioned `RemoveTab` but it was absent from the specification and EventCatalog.
 
 **Decision:** Add `RemoveTab` command and `TabRemoved` event to spec. Tab lifecycle management (add/remove) is symmetric and expected functionality.
 

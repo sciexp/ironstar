@@ -121,8 +121,7 @@
             # Process orchestration
             process-compose
 
-            # Specification and diagrams
-            idris2
+            # Diagrams
             d2
 
             # SVG rendering and PNG optimization

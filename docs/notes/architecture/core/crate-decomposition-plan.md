@@ -8,7 +8,7 @@ The decomposition is now fully implemented with 11 crates in production.
 This document has been updated to reflect the completed implementation, including architectural decisions made during implementation that diverged from or refined the original plan.
 
 The decomposition superseded the incremental decomposition strategy in `crate-services-composition.md` and revised the topology in `crate-architecture.md`, which described a *layer-based* decomposition (common-enums, common-types, ironstar-domain, ironstar-commands, ironstar-events, etc.).
-The implemented approach uses *bounded-context-based* decomposition where crate boundaries mirror the Idris2 `spec/` module boundaries, keeping each aggregate's 7-file structure cohesive within its context crate rather than fragmenting it across layer crates.
+The implemented approach uses *bounded-context-based* decomposition where crate boundaries mirror the module boundaries of the specification, keeping each aggregate's 7-file structure cohesive within its context crate rather than fragmenting it across layer crates.
 
 Patterns from the earlier documents that remain fully applicable include the HasXxx capability traits (from Golem), workspace lints (from Hyperswitch), per-crate Nix configuration via `crate.nix`, and the algebraic layer interpretation.
 These are incorporated into the new topology without conflict.
@@ -19,7 +19,7 @@ The monolithic `crates/ironstar/` crate had reached ~38,655 lines across 12 doma
 Module-level separation was clean but enforced only by convention.
 The decomposition introduced compiler-enforced encapsulation through crate boundaries, preventing accidental cross-domain coupling, enabling parallel compilation, and allowing nix-cargo-crane to cache and rebuild individual crates independently.
 
-The Idris2 `spec/` tree defined the authoritative bounded context boundaries.
+The specification, then in `spec/`, defined the authoritative bounded context boundaries.
 The implemented crate boundaries align to spec module boundaries, ensuring the type system enforces the same architectural invariants that the spec describes.
 
 ## Design influences
@@ -33,7 +33,7 @@ The implemented crate boundaries align to spec module boundaries, ensuring the t
 
 ## Spec-to-crate mapping
 
-Each bounded context in the Idris2 spec maps to exactly one domain crate in the implemented workspace.
+Each bounded context in the specification maps to exactly one domain crate in the implemented workspace.
 Sub-aggregates within a context (e.g., Catalog + QuerySession within Analytics, or the 5 workspace sub-aggregates) remain in the same crate because the spec composes them at the context level via `combine` operators, and sub-aggregates share value objects.
 
 | Spec module | Crate | Implemented contents |
@@ -43,7 +43,7 @@ Sub-aggregates within a context (e.g., Catalog + QuerySession within Analytics, 
 | `Todo/*` | `ironstar-todo` | Commands, Events, State, Decider, Values, Errors, View |
 | `Session/*` | `ironstar-session` | Commands, Events, State, Decider, Values, Errors, View |
 | `Analytics/*` | `ironstar-analytics` | Catalog aggregate, QuerySession aggregate, combined analyticsDecider |
-| `Workspace/*` | `ironstar-workspace` | WorkspaceAggregate, Dashboard, SavedQuery, WorkspacePreferences, UserPreferences (5 aggregates), combined workspaceContextDecider, workspace views |
+| `Workspace/*` | `ironstar-workspace` | WorkspaceAggregate, Dashboard, SavedQuery, WorkspacePreferences, UserPreferences (5 aggregates), workspace views |
 
 **Implementation note:** `ironstar-core` does not re-export `Decider`, `View`, or `Saga` from fmodel-rust.
 Domain crates depend on both `ironstar-core` and `fmodel-rust` directly.
@@ -96,7 +96,7 @@ The binary crate depends on everything and serves as the composition root.
 
 ## Cross-domain references
 
-The Idris2 spec encodes exactly three cross-context couplings, all of which become explicit Cargo.toml dependencies:
+The specification encodes exactly three cross-context couplings, all of which become explicit Cargo.toml dependencies:
 
 | From | To | Type reference | Relationship |
 |------|----|----------------|--------------|
@@ -110,7 +110,7 @@ If additional cross-references arise during implementation, they should be evalu
 ## Why bounded-context-based rather than layer-based
 
 The earlier plan in `crate-architecture.md` proposed separating `ironstar-commands`, `ironstar-events`, and `ironstar-domain` as distinct crates at Layer 1.
-This fragments each aggregate's 7-file structure (commands.rs, events.rs, state.rs, decider.rs, values.rs, errors.rs, mod.rs) across three crates, breaking the cohesion that the Idris2 spec modules define.
+This fragments each aggregate's 7-file structure (commands.rs, events.rs, state.rs, decider.rs, values.rs, errors.rs, mod.rs) across three crates, breaking the cohesion that the specification modules define.
 
 For example, under the layer-based approach, `Analytics.Catalog.Commands` and `Analytics.Catalog.Events` would live in different crates, even though the Decider's `decide` function takes a command and returns events within the same aggregate.
 The spec keeps commands, events, state, and decider together in `Analytics.Catalog` because they form a single algebraic unit (the Decider).
@@ -211,7 +211,7 @@ This keeps `ironstar-core` focused on ironstar-specific abstractions (ports, eve
 The tradeoff is explicit: coordinated version bumps are required, but the dependency graph remains transparent.
 
 **Views crate placement** (resolved: context crates).
-Views live in their respective context crates following the Idris2 spec structure.
+Views live in their respective context crates following the specification structure.
 The spec defines views within each context module (`Analytics.QuerySession` has `queryHistoryView`, `Todo` has `todoListView`, `Workspace` context has workspace views).
 The implementation followed this structure without requiring a separate `ironstar-views` crate.
 Cross-context views have not emerged; if they do, they would be evaluated against the spec before being added.
@@ -306,4 +306,4 @@ No behavioral changes occurred during the migration; this was a purely structura
 - Algebraic layer interpretation: `crate-architecture.md` section "Algebraic interpretation of layers"
 - Design principles: `design-principles.md`
 - Architecture decisions: `architecture-decisions.md`
-- Idris2 spec cross-references: `../../spec/`
+- Specification: `spec/lean/`

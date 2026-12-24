@@ -15,8 +15,7 @@ use super::values::{CatalogMetadata, CatalogRef};
 ///
 /// For `RefreshCatalogMetadata`, the application layer introspects the
 /// DuckLake catalog via DuckDB and provides the metadata in the command.
-/// The typed holes from the Idris spec (`?metadata`, `?timestamp_refresh`)
-/// resolve at the effect boundary, not in the Decider.
+/// They are known at the effect boundary, not in the Decider.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "domain/")]
 #[serde(tag = "type")]

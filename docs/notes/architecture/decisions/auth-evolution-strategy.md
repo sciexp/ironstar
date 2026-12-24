@@ -25,11 +25,11 @@ The `UserId` type in the Shared Kernel uses a dual representation strategy:
 
 **Composite form for lookup:**
 
-```idris
-record UserId where
-  constructor MkUserId
-  provider : OAuthProvider
-  externalId : String
+```rust
+struct UserId {
+    provider: OAuthProvider,
+    external_id: String,
+}
 ```
 
 The composite form `(provider, externalId)` enables efficient lookup when a user authenticates via OAuth.
@@ -69,8 +69,11 @@ Passkey credentials link to the same `users.id` without modifying the core `User
 
 The current spec defines a closed enum:
 
-```idris
-data OAuthProvider = GitHub | Google
+```rust
+enum OAuthProvider {
+    GitHub,
+    Google,
+}
 ```
 
 This closed form is intentional for the MVP, enforcing exhaustive pattern matching in session handling code.
@@ -82,17 +85,14 @@ provider TEXT NOT NULL,  -- 'github' | 'google' | 'passkey' | 'saml:okta'
 
 **Evolution strategy:**
 
-The Idris spec evolves from closed to open representation:
+The type evolves from a closed to an open representation:
 
-```idris
--- MVP (closed, exhaustive matching)
-data OAuthProvider = GitHub | Google
-
--- Future (open, extensible)
-data AuthMethod
-  = OAuth OAuthProvider
-  | Passkey PasskeyCredentialId
-  | EnterpriseSso SsoProviderId
+```rust
+enum AuthMethod {
+    OAuth(OAuthProvider),
+    Passkey(PasskeyCredentialId),
+    EnterpriseSso(SsoProviderId),
+}
 ```
 
 This evolution is source-compatible at the database layer because the schema already uses string-based provider identification.
@@ -128,16 +128,18 @@ The Session aggregate handles lifecycle management only:
 
 When WebAuthn support is added, a separate `PasskeyCredential` aggregate manages:
 
-```idris
-data PasskeyCredentialCommand
-  = RegisterCredential UserId CredentialCreationOptions
-  | AuthenticateCredential CredentialId AuthenticatorResponse
-  | RevokeCredential CredentialId
+```rust
+enum PasskeyCredentialCommand {
+    RegisterCredential(UserId, CredentialCreationOptions),
+    AuthenticateCredential(CredentialId, AuthenticatorResponse),
+    RevokeCredential(CredentialId),
+}
 
-data PasskeyCredentialEvent
-  = CredentialRegistered CredentialId UserId PublicKey Timestamp
-  | CredentialUsed CredentialId Timestamp SignatureCount
-  | CredentialRevoked CredentialId Timestamp
+enum PasskeyCredentialEvent {
+    CredentialRegistered(CredentialId, UserId, PublicKey, Timestamp),
+    CredentialUsed(CredentialId, Timestamp, SignatureCount),
+    CredentialRevoked(CredentialId, Timestamp),
+}
 ```
 
 **Rationale:**
@@ -233,14 +235,6 @@ Existing RBAC code continues working; Cedar policies layer on top for more sophi
 
 ### SessionMetadata for audit trail
 
-The `SessionCreated` event captures security-relevant metadata:
-
-```idris
-data SessionEvent
-  = SessionCreated SessionId UserId OAuthProvider Timestamp ExpiresAt
-  | ...
-```
-
 **Extended metadata (boundary-populated):**
 
 ```rust
@@ -264,7 +258,7 @@ SessionCreated {
 
 **Why at boundary layer:**
 
-The Idris spec remains pure: no IP addresses, no HTTP headers.
+The specification remains pure: no IP addresses, no HTTP headers.
 The Rust boundary layer extracts metadata from axum extractors:
 
 ```rust
@@ -335,8 +329,7 @@ This is standard event sourcing practice, neither positive nor negative.
 
 ## References
 
-- `spec/SharedKernel/UserId.idr` — Shared Kernel identity types
-- `spec/Session/Session.idr` — Session aggregate specification
+- `spec/lean/Ironstar/Session.lean` — Session aggregate and identity types
 - `docs/notes/architecture/decisions/oauth-authentication.md` — OAuth flow and user storage schema
 - `docs/notes/architecture/infrastructure/session-implementation.md` — Session service implementation patterns
 - [Cedar language documentation](https://www.cedarpolicy.com/en/tutorial/overview) — ABAC policy language

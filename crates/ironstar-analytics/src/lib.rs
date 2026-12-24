@@ -1,23 +1,15 @@
-//! Analytics domain: Catalog aggregate, QuerySession aggregate, Chart values, combined decider.
+//! Analytics domain: Catalog aggregate, QuerySession aggregate, Chart values.
 //!
 //! This crate contains the analytics bounded context for ironstar, including
 //! value objects (QueryId, DatasetRef, SqlQuery, ChartConfig), the Catalog and
-//! QuerySession aggregates, the combined analytics decider, workflow pipeline,
-//! and read-side views.
+//! QuerySession aggregates, workflow pipeline, and read-side views.
 
 pub mod catalog;
-pub mod combined;
 pub mod errors;
 pub mod query_session;
 pub mod values;
 pub mod views;
 pub mod workflow;
-
-// Re-export combined decider
-pub use combined::{
-    AnalyticsCommand, AnalyticsDecider, AnalyticsEvent, AnalyticsState, CombinedDeciderError,
-    analytics_decider,
-};
 
 // Re-export errors
 pub use errors::{

@@ -5,7 +5,7 @@ title: ironstar-event-store
 # ironstar-event-store
 
 Infrastructure crate implementing the event persistence layer for ironstar.
-It realizes the `EventRepository` interface from the [Idris2 specification](../../spec/Core/README.md#effect-boundary-diagram) as `SqliteEventRepository`, providing append-only event storage with optimistic locking and SSE stream composition utilities.
+It realizes `LogStore` of the [specification](../../spec/lean/Ironstar/Log.lean) as `SqliteEventRepository`, providing append-only event storage with optimistic locking and SSE stream composition utilities.
 See the [crate DAG](../README.md) for where this crate fits in the workspace dependency graph.
 
 ## Module structure
@@ -27,15 +27,13 @@ flowchart TD
 
 ## Interface realization
 
-The spec defines four methods on the `EventRepository` interface.
-`SqliteEventRepository` realizes all four, plus extension methods for projection rebuild and SSE reconnection.
+`LogStore` has four operations. `SqliteEventRepository` offers what serves for three of them; what the specification says about conflicts, repeated commands and a restored log is not all realized yet, see `spec/lean/Ironstar/Realization.lean`.
 
-| Spec interface (Idris2) | Rust implementation | Key methods |
-|------------------------|---------------------|-------------|
-| `EventRepository e err` | `SqliteEventRepository<C, E>` | `fetch_events`, `save` (via fmodel-rust trait), `query_since_sequence`, `query_all` |
-| `EventRepository.append` | `save_with_command` | Append events with transaction-based optimistic locking |
-| `EventRepository.fetch` | `fetch_events` | Fetch events for a command's aggregate, ordered by global sequence |
-| `EventRepository.fetchSince` | `query_since_sequence` | Fetch events after a global sequence for SSE reconnection |
+| `LogStore` | Rust implementation | What it does |
+|------------|---------------------|--------------|
+| `append` | `save_with_command` | Append events in one transaction |
+| `read` | `fetch_events` | Fetch the events of a command's aggregate, in order |
+| `after` | `query_since_sequence` | Fetch the events after a global sequence, for a reader that comes back |
 
 The fmodel-rust `EventRepository` trait is implemented directly:
 
@@ -108,6 +106,6 @@ Key components:
 
 ## Cross-links
 
-- [spec/Core/Effect](../../spec/Core/README.md) -- Idris2 specification of the `EventRepository`, `EventNotifier`, and `EventSubscriber` interfaces.
+- [Log.lean](../../spec/lean/Ironstar/Log.lean) -- the log, and what a program that keeps it owes.
 - [ironstar-event-bus](../ironstar-event-bus/README.md) -- Zenoh-based event distribution (realizes `EventNotifier` and `EventSubscriber`).
 - [ironstar (binary)](../ironstar/README.md) -- Composition root where `SqliteEventRepository` is instantiated and wired to handlers and SSE endpoints.

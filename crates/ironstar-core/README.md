@@ -1,8 +1,8 @@
 # ironstar-core
 
 Foundation crate providing domain traits, error types, validated value objects, and fmodel-rust re-exports.
-This crate realizes the algebraic patterns defined in [spec/Core/](../../spec/Core/README.md) and sits at the root of the [crate dependency DAG](../README.md).
-Every domain crate depends on ironstar-core rather than on fmodel-rust directly, centralizing version management and aligning with the Idris2 spec.
+This crate realizes `Decider` and `View` of the [specification](../../spec/lean/Ironstar/Decider.lean) and sits at the root of the [crate dependency DAG](../README.md).
+Every domain crate depends on ironstar-core rather than on fmodel-rust directly, so that its version is managed in one place.
 
 ## Module structure
 
@@ -13,7 +13,7 @@ flowchart TD
     values["values\n(BoundedString, DashboardTitle,\nTabTitle, GridSize)"]
     error["error\n(ValidationError, DomainError)"]
     error_code["error_code\n(ErrorCode → HTTP status)"]
-    fmodel["fmodel-rust\n(Decider, View, Saga,\nEventRepository)"]
+    fmodel["fmodel-rust\n(Decider, View,\nEventRepository)"]
 
     lib --> traits
     lib --> values
@@ -34,8 +34,7 @@ The crate's public API falls into four categories.
 `IsFinal` marks terminal aggregate states that refuse further commands.
 
 *fmodel-rust re-exports* centralize the framework's core abstractions so downstream crates never depend on fmodel-rust directly.
-The re-exported types are `Decider`, `View`, `Saga`, `Identifier`, `Sum`, `EventComputation`, `ViewStateComputation`, `EventRepository`, `EventSourcedAggregate`, and `DeciderTestSpecification`.
-The spec's `Core.Decider` record maps to fmodel-rust's `Decider` struct; `Core.View` maps to `View`; `Core.Saga` maps to `Saga`.
+The re-exported types are `Decider`, `View`, `Identifier`, `EventComputation`, `ViewStateComputation`, `EventRepository`, `EventSourcedAggregate`, and `DeciderTestSpecification`.
 
 *Error types* provide UUID-tracked errors with backtrace capture for distributed tracing.
 `ValidationError` covers field-level validation failures (empty field, format mismatch, length bounds, numeric range).
@@ -47,17 +46,15 @@ The spec's `Core.Decider` record maps to fmodel-rust's `Decider` struct; `Core.V
 
 ## Correspondence to spec
 
-The spec's `Core.Decider` record maps to fmodel-rust's `Decider` struct, which encodes the decide/evolve/initialState triple.
-The spec's `Core.View` and `Core.Saga` similarly map to the re-exported `View` and `Saga` types.
-The spec's `Core.Event` interfaces (`EventType`, `IsFinal`) are realized as Rust traits in this crate.
+`Decider` and `View` in Lean are the structs of the same names in fmodel-rust: `decide`, `evolve` and the initial state, and a view without `decide`.
+`IsFinal` is the trait of the same name.
+What follows from an event is not a saga here but a workflow, in [Workflow.lean](../../spec/lean/Ironstar/Workflow.lean).
 
-The spec's `Core.Effect` interfaces (event persistence, event publishing) are *not* in this crate.
-Those effectful boundaries are realized by [ironstar-event-store](../ironstar-event-store/README.md) and [ironstar-event-bus](../ironstar-event-bus/README.md), preserving the pure/effectful split.
+Keeping the log and waking its readers are *not* in this crate but in [ironstar-event-store](../ironstar-event-store/README.md) and [ironstar-event-bus](../ironstar-event-bus/README.md).
 
 ## BoundedString
 
 `BoundedString<const MIN: usize, const MAX: usize>` encodes string length constraints at the type level using const generics.
-This is a Rust-specific enhancement over the Idris2 spec, which uses plain String newtypes.
 
 ```rust
 pub struct BoundedString<const MIN: usize, const MAX: usize>(String);
@@ -75,7 +72,7 @@ Downstream newtypes like `DashboardTitle`, `TabTitle`, `TodoText`, and `Workspac
 
 ## Cross-links
 
-Spec: [spec/Core/](../../spec/Core/README.md)
+Spec: [Decider.lean](../../spec/lean/Ironstar/Decider.lean)
 
 Domain crates that depend on ironstar-core:
 - [ironstar-shared-kernel](../ironstar-shared-kernel/README.md) (cross-domain value objects)

@@ -6,7 +6,7 @@ import Ironstar.Papers
 # Data sets, tried
 
 On three years written like the first file. The two real files are tried by the program
-`pelts`, because their numbers are not kept here.
+`cases`, because their numbers are not kept here.
 -/
 namespace Ironstar.TriedData
 open Ironstar.Pelts

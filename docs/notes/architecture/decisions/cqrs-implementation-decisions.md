@@ -162,16 +162,9 @@ fn decide(command: &TodoCommand, state: &Option<TodoState>) -> Result<Vec<TodoEv
 }
 ```
 
-### Idris2 spec convention
+### In the specification
 
-The Idris2 specifications use holes (`?newWsId`, `?now`) to mark boundary injection points:
-
-```idris
-(CreateWorkspace wsName ownerId vis, Nothing) =>
-  Right [WorkspaceCreated ?newWsId wsName ownerId vis ?now]
-```
-
-These holes document that the values come from outside the pure function.
+In Lean, ids and times are never made inside a decision: a command carries its id, and `Log.append` is given the time.
 
 ### Benefits
 

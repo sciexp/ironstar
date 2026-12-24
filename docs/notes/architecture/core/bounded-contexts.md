@@ -55,7 +55,7 @@ Ironstar has four bounded contexts with distinct responsibilities:
 
 **Strategic classification**: Supporting domain
 
-**Aggregates:** The Workspace bounded context contains five aggregates, composed via `workspaceContextDecider` using monoidal `combine5`:
+**Aggregates:** The Workspace bounded context contains five aggregates, each with a decider of its own:
 
 1. **WorkspaceAggregate**: Workspace identity, ownership (UserId from SharedKernel), visibility (Public/Private)
 2. **WorkspacePreferences**: Workspace-scoped settings (default catalog, layout defaults)
@@ -117,20 +117,20 @@ Ironstar has four bounded contexts with distinct responsibilities:
 
 ### Event and command names
 
-Event and command names follow context-scoped naming within the Idris2 specification:
+Event and command names follow context-scoped naming within the Lean specification:
 
 | Context | Naming Pattern | Example |
 |---------|----------------|---------|
-| Idris2 spec | Short, domain-language names | `QuerySaved`, `ThemeSet`, `ChartAdded` |
+| Specification (Lean) | Short, within the type of the aggregate | `SavedQueryEvent.saved`, `UserPreferencesEvent.themeSet` |
 | Rust implementation | Module-qualified | `saved_query::QuerySaved` |
 | Event store | Dot-separated qualified | `"workspace.saved_query.query_saved"` |
 | EventCatalog | Prefixed (for discoverability) | `SavedQueryCreated`, `UserPreferencesThemeSet` |
 
-The Idris2 module system provides namespace context.
+The type of the aggregate provides the context.
 Domain experts use natural language ("Query Saved", not "SavedQuery Query Saved").
 The spec reflects ubiquitous language within each bounded context.
 
-The Idris2 spec is authoritative.
+The specification is authoritative.
 EventCatalog prefixed names are documentation conventions for integration discoverability, not the canonical form.
 
 See ADR-007 in `architecture-decisions.md` for full decision context.
@@ -163,7 +163,7 @@ Todo (Generality Canary) ──────[Isolated for template generality val
 
 **Relationship patterns:**
 
-- **Shared Kernel** (Session ↔ Workspace): UserId is defined in `spec/SharedKernel/UserId.idr` and imported by both contexts for bidirectional ownership. Session uses UserId for session state and events; Workspace uses UserId for workspace ownership. Neither context owns the type — it is neutral shared infrastructure.
+- **Shared Kernel** (Session ↔ Workspace): UserId is defined in the crate `ironstar-shared-kernel`, specified in `spec/lean/Ironstar/Session.lean`, and used by both contexts for bidirectional ownership. Session uses UserId for session state and events; Workspace uses UserId for workspace ownership. Neither context owns the type — it is neutral shared infrastructure.
 - **Customer-Supplier** (Analytics → Workspace): Analytics defines Chart value objects (ChartConfig, ChartType, ChartData); Workspace consumes them for dashboard layout; Analytics owns the schema, Workspace uses them
 - **Isolated** (Todo): No domain coupling with other contexts; validates template generality by proving CQRS/ES infrastructure works for any domain without coupling to Analytics-specific concerns
 
@@ -568,22 +568,8 @@ This is the root aggregate of the Workspace bounded context — all other aggreg
 
 **State pattern:**
 
-WorkspaceAggregate uses an `Option<WorkspaceId>` to track whether a workspace has been created:
-
-```idris
-record WorkspaceState where
-  workspaceId : Maybe WorkspaceId       -- Just id after creation, Nothing initially
-  name : WorkspaceName                   -- Current workspace name
-  ownerId : Maybe UserId                 -- From SharedKernel; null for system workspaces (MVP)
-  visibility : Visibility                -- Public or Private
-  createdAt : Maybe Timestamp            -- Initialized on creation
-  updatedAt : Maybe Timestamp            -- Updated on rename or visibility change
-```
-
-The `Maybe WorkspaceId` pattern ensures illegal states are unrepresentable:
-- Before creation, `workspaceId` is `Nothing` and rename/visibility commands fail
-- After creation, `workspaceId` is `Just id` and only creation attempts fail
-- Once set, `workspaceId` is immutable (no command modifies it)
+The states are given by `inductive Workspace` in `spec/lean/Ironstar/Workspace.lean`: a workspace is absent, or it exists with its name, its owner and its visibility.
+Before creation, rename and visibility commands are refused; after it, only another creation is.
 
 This follows Law 8 (Hoffman): Use sum types to make illegal states unrepresentable.
 
@@ -638,11 +624,7 @@ Dashboard manages persistent UI layout configuration: chart placements, tab orga
 
 **State pattern (canonical for workspace-scoped aggregates)**: Dashboard uses a sum type for state that distinguishes non-existence from existence:
 
-```idris
-data DashboardState
-  = NoDashboard
-  | DashboardExists DashboardId WorkspaceId DashboardName (List ChartPlacement) (List TabInfo)
-```
+See `inductive Dashboard` in `spec/lean/Ironstar/Workspace.lean`.
 
 This pattern has several important properties:
 
@@ -663,11 +645,7 @@ Each query references a dataset and contains SQL for DuckDB execution, with opti
 
 **State pattern**: SavedQuery uses the same canonical sum type pattern as Dashboard to distinguish non-existence from existence:
 
-```idris
-data SavedQueryState
-  = NoQuery
-  | QueryExists SavedQueryId WorkspaceId QueryName SqlQuery DatasetRef
-```
+See `inductive SavedQuery` in `spec/lean/Ironstar/Workspace.lean`.
 
 Properties:
 
@@ -702,11 +680,8 @@ This follows Law 3 (Hoffman): all projection data comes from events and Law 8: u
 
 DatasetRef encapsulates a two-part dataset reference decomposed into catalog and dataset components:
 
-```idris
-record DatasetRef where
-  catalogUri : CatalogUri      -- e.g., "ducklake:hf://datasets/sciexp"
-  datasetName : DatasetName    -- e.g., "fixtures"
-```
+- `catalogUri`, for example `ducklake:hf://datasets/sciexp`
+- `datasetName`, for example `fixtures`
 
 This structure matches the canonical definition in Analytics.QuerySession and enables:
 - Filtering and grouping by catalog in projections and queries
@@ -818,7 +793,7 @@ These settings apply to all users within the workspace context.
 
 ## Aggregate ID conventions
 
-Aggregate IDs follow hierarchical patterns that support event store identification, Zenoh key expression routing, and Idris2 spec AggregateId construction.
+Aggregate IDs follow hierarchical patterns that support event store identification, Zenoh key expression routing, and AggregateId construction.
 
 **Workspace context aggregate IDs:**
 - Workspace: `workspace_{workspace_id}` — workspace identity and ownership
@@ -837,7 +812,7 @@ Aggregate IDs follow hierarchical patterns that support event store identificati
 These patterns enable:
 1. Event store aggregate identification via `aggregate_type` and `aggregate_id` columns
 2. Zenoh key expression routing with hierarchical filtering (e.g., `events/Workspace/workspace_123/**`)
-3. Idris2 spec AggregateId construction with type-safe parsing
+3. AggregateId construction with type-safe parsing
 
 ## See also
 

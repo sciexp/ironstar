@@ -5,7 +5,7 @@ title: ironstar-event-bus
 # ironstar-event-bus
 
 Infrastructure crate implementing event distribution via Zenoh for ironstar.
-It realizes the `EventNotifier` and `EventSubscriber` interfaces from the [Idris2 specification](../../spec/Core/README.md#effect-boundary-diagram), providing fire-and-forget event publishing, key expression routing, subscriber factories, and declarative cache invalidation.
+It realizes the waking of followers in the [specification](../../spec/lean/Ironstar/Feed.lean), providing fire-and-forget event publishing, key expression routing, subscriber factories, and declarative cache invalidation.
 See the [crate DAG](../README.md) for where this crate fits in the workspace dependency graph.
 
 ## Module structure
@@ -33,12 +33,12 @@ flowchart TD
 
 ## Interface realization
 
-| Spec interface (Idris2) | Rust implementation | Key methods |
-|------------------------|---------------------|-------------|
-| `EventNotifier e` | `ZenohEventBus` (via `EventBus` trait) | `publish` |
-| `EventNotifier.publishAll` | `publish_events_fire_and_forget` | Iterates and publishes, logging failures without propagating |
-| `EventSubscriber e` | `ZenohEventBus::session()` + Zenoh `declare_subscriber` | Direct session access for key-expression-filtered subscriptions |
-| `EventSubscriber e` (workspace) | `WorkspaceSubscriberFactory` | `subscribe_workspace`, `subscribe_dashboard`, `subscribe_all`, etc. |
+| What | Rust implementation | Key methods |
+|------|---------------------|-------------|
+| Publish an event | `ZenohEventBus` (via `EventBus` trait) | `publish` |
+| Publish several | `publish_events_fire_and_forget` | Iterates and publishes, logging failures without propagating |
+| Follow | `ZenohEventBus::session()` + Zenoh `declare_subscriber` | Direct session access for key-expression-filtered subscriptions |
+| Follow a workspace | `WorkspaceSubscriberFactory` | `subscribe_workspace`, `subscribe_dashboard`, `subscribe_all`, etc. |
 
 The `EventBus` trait defines the publish-only interface:
 
@@ -97,6 +97,6 @@ The `workspace` module pre-declares cache dependencies for the four workspace bo
 
 ## Cross-links
 
-- [spec/Core/Effect](../../spec/Core/README.md) -- Idris2 specification of the `EventNotifier` and `EventSubscriber` interfaces.
+- [Feed.lean](../../spec/lean/Ironstar/Feed.lean) -- what a page shows, whatever is lost, repeated or late on the bus.
 - [ironstar-event-store](../ironstar-event-store/README.md) -- Event persistence layer (realizes `EventRepository`).
 - [ironstar-analytics-infra](../ironstar-analytics-infra/README.md) -- DuckDB analytics and moka cache, which consumes cache invalidation events from this crate.

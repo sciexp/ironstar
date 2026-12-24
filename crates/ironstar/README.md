@@ -154,7 +154,7 @@ Foundation crates:
 Domain crates:
 - [ironstar-todo](../ironstar-todo/README.md) (Todo aggregate)
 - [ironstar-session](../ironstar-session/README.md) (Session aggregate)
-- [ironstar-analytics](../ironstar-analytics/README.md) (Catalog, QuerySession, combined decider)
+- [ironstar-analytics](../ironstar-analytics/README.md) (Catalog, QuerySession)
 - [ironstar-workspace](../ironstar-workspace/README.md) (Workspace, Dashboard, SavedQuery, UserPreferences, WorkspacePreferences)
 
 Infrastructure crates:
@@ -163,4 +163,4 @@ Infrastructure crates:
 - [ironstar-analytics-infra](../ironstar-analytics-infra/README.md) (DuckDBService, moka cache, cache invalidation)
 - [ironstar-session-store](../ironstar-session-store/README.md) (SqliteSessionStore, TTL cleanup)
 
-Spec: [spec/Core/](../../spec/Core/README.md) (pure domain abstractions; this crate realizes the effect boundary *around* them)
+Spec: [spec/](../../spec/README.md) (what is decided; this crate realizes the effects *around* it)

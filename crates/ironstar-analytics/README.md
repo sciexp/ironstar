@@ -4,7 +4,7 @@ title: ironstar-analytics
 
 # ironstar-analytics
 
-Rust implementation of the Analytics bounded context, providing DuckLake catalog management, query session lifecycle, chart visualization values, and a combined Decider composing both aggregates.
+Rust implementation of the Analytics bounded context, providing DuckLake catalog management, query session lifecycle, and chart visualization values.
 See the [specification](../../spec/lean/Ironstar/Analytics.lean) in Lean.
 See the [crate dependency DAG](../README.md) for how this crate fits into the workspace.
 
@@ -18,7 +18,6 @@ flowchart TD
 
     lib --> catalog
     lib --> query_session
-    lib --> combined
     lib --> values
     lib --> views
     lib --> workflow
@@ -49,7 +48,6 @@ flowchart TD
         v_qs["query_session.rs\nQuerySessionView, QuerySessionViewState"]
     end
 
-    combined["combined.rs\nanalytics_decider()\nAnalyticsCommand, AnalyticsState, AnalyticsEvent"]
     values["values.rs\nQueryId, DatasetRef, SqlQuery, ChartType, ChartConfig"]
     workflow["workflow.rs\nexecute_workflow(), transform_for_chart()"]
     errors["errors.rs\nAnalyticsError, AnalyticsValidationError"]
