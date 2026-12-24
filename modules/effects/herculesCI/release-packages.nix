@@ -21,10 +21,10 @@
 # trail we need: per-package effect attrs give per-package buildbot
 # evidence and isolation, matching the obh.15 deploy-sites topology.
 #
-# The effect-name vocabulary is the bare directory name (`release-docs`,
-# `release-eventcatalog`); the `apps.release-packages` and
+# The effect-name vocabulary is the bare directory name (`release-docs`);
+# the `apps.release-packages` and
 # `apps.preview-version` argv vocabularies are the `ironstar-`-prefixed
-# package name (`ironstar-docs`, `ironstar-eventcatalog`). The `pkgArg`
+# package name (`ironstar-docs`). The `pkgArg`
 # let-binding localises the prefix-mapping at the dispatch boundary
 # (resolution S1).
 #
@@ -58,7 +58,7 @@
       pkgArg = pkg: "ironstar-${pkg}";
 
       # Eval-time enumeration over packages/. Per resolution S2:
-      # readDir returns { docs = "directory"; eventcatalog = "directory"; ... };
+      # readDir returns { docs = "directory"; ... };
       # filter to dirs only and emit one effect attribute per package.
       packageNames = lib.attrNames (
         lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../../../packages)
@@ -282,7 +282,7 @@
           }
         );
 
-      # Per-package effect attrs: { release-docs = ...; release-eventcatalog = ...; }
+      # Per-package effect attrs: { release-docs = ...; }
       releaseEffects = lib.listToAttrs (
         map (pkgName: {
           name = "release-${pkgName}";

@@ -1,13 +1,13 @@
 # Nix CI build system
 
 This document describes the nix-based CI pipeline that `nix-fast-build` (or `nix flake check`) evaluates.
-The build graph has three layers: filtered source inputs, shared intermediate artifacts, and the 26 check derivations that gate every merge.
+The build graph has three layers: filtered source inputs, shared intermediate artifacts, and the 24 check derivations that gate every merge.
 
 The Rust build substrate is crate2nix: the committed `Cargo.nix` emits one `buildRustCrate` derivation per crate, so a single dependency bump invalidates only that crate's reverse-dependency cone rather than a monolithic dependency blob.
 
 ## CI check dependency graph
 
-The following diagram shows how repository content flows through source filters, intermediate build artifacts, and into the 26 checks that constitute the CI gate.
+The following diagram shows how repository content flows through source filters, intermediate build artifacts, and into the 24 checks that constitute the CI gate.
 
 ```mermaid
 flowchart TD
@@ -18,7 +18,6 @@ flowchart TD
         src_cargolock["Cargo.lock"]
         src_cargonix["Cargo.nix<br/>(committed crate graph)"]
         src_docs["docs sources<br/>(packages/docs/)"]
-        src_eventcatalog["eventcatalog sources<br/>(packages/eventcatalog/)"]
         src_e2e["E2E test sources<br/>(e2e/, playwright.config.ts)"]
         src_self["entire repo (self)<br/>(unfiltered)"]
     end
@@ -32,14 +31,12 @@ flowchart TD
         pkg_ironstar["ironstar<br/>(dev binary)"]
         pkg_ironstar_rel["ironstar-release<br/>(production binary)"]
         pkg_docs["ironstar-docs<br/>(built Astro site)"]
-        pkg_eventcatalog["ironstar-eventcatalog<br/>(built EventCatalog site)"]
         bunDeps_docs["bunDeps (docs)"]
-        bunDeps_ec["bunDeps (eventcatalog)"]
         bunDeps_e2e["bunDeps (e2e)"]
         playwrightBrowsers["Playwright browsers<br/>(chromium-headless-shell)"]
     end
 
-    subgraph checks ["The 26 checks"]
+    subgraph checks ["The 24 checks"]
         ironstar_pkg["ironstar<br/>(dev binary build)"]
         dev_platform["dev-platform<br/>(process-compose stack)"]
         workspace_test["workspace-test<br/>(zero-cost aggregate over 11 per-member tests)"]
@@ -51,8 +48,6 @@ flowchart TD
         structure_invariant["structure-package-set-invariant<br/>(package/check parity)"]
         docs_unit["ironstar-docs-unit<br/>(Vitest)"]
         docs_e2e["ironstar-docs-e2e<br/>(Playwright)"]
-        eventcatalog_unit["ironstar-eventcatalog-unit<br/>(Vitest)"]
-        eventcatalog_e2e["ironstar-eventcatalog-e2e<br/>(Playwright)"]
         ironstar_e2e["ironstar-e2e<br/>(Playwright)"]
     end
 
@@ -73,9 +68,6 @@ flowchart TD
     src_docs --> bunDeps_docs
     bunDeps_docs --> pkg_docs
     src_docs --> pkg_docs
-    src_eventcatalog --> bunDeps_ec
-    bunDeps_ec --> pkg_eventcatalog
-    src_eventcatalog --> pkg_eventcatalog
     src_e2e --> bunDeps_e2e
 
     %% Intermediate/Source → Check edges
@@ -95,21 +87,15 @@ flowchart TD
     bunDeps_docs --> docs_e2e
     pkg_docs --> docs_e2e
     playwrightBrowsers --> docs_e2e
-    src_eventcatalog --> eventcatalog_unit
-    bunDeps_ec --> eventcatalog_unit
-    src_eventcatalog --> eventcatalog_e2e
-    bunDeps_ec --> eventcatalog_e2e
-    pkg_eventcatalog --> eventcatalog_e2e
-    playwrightBrowsers --> eventcatalog_e2e
     src_e2e --> ironstar_e2e
     bunDeps_e2e --> ironstar_e2e
     pkg_ironstar --> ironstar_e2e
     playwrightBrowsers --> ironstar_e2e
 ```
 
-## The 26 checks
+## The 24 checks
 
-The check surface groups into Rust correctness, structural regulators, formatting and secrets, and the docs/eventcatalog/e2e site suites.
+The check surface groups into Rust correctness, structural regulators, formatting and secrets, and the docs/e2e site suites.
 
 Rust correctness comes from the crate2nix substrate.
 The `ironstar` check builds the dev binary.
@@ -125,7 +111,7 @@ Formatting and secrets run over the unfiltered repository.
 `treefmt` runs nixfmt, rustfmt, and biome; `gitleaks` scans for committed secrets.
 
 The site suites build and test the documentation packages.
-`ironstar-docs` and `ironstar-eventcatalog` build the Astro and EventCatalog sites; `ironstar-docs-unit`/`ironstar-eventcatalog-unit` run Vitest; `ironstar-docs-e2e`/`ironstar-eventcatalog-e2e`/`ironstar-e2e` run Playwright.
+`ironstar-docs` builds the Astro site; `ironstar-docs-unit` runs Vitest; `ironstar-docs-e2e`/`ironstar-e2e` run Playwright.
 `dev-platform` builds the process-compose development stack.
 
 ## crate2nix per-crate composition

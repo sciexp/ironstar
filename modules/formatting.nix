@@ -49,7 +49,6 @@
           excludes = [
             ".github/renovate.json"
             "web-components/vendor/*"
-            "packages/eventcatalog/domains/**/*.json"
           ];
 
           # Biome 2.4.9 falls back to schema 2.1.2 in treefmt-nix's version mapping,

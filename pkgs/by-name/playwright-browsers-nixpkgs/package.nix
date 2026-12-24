@@ -25,9 +25,8 @@
 # playwrightDriver.browsers.
 #
 # Consumers set PLAYWRIGHT_BROWSERS_PATH to the result of this
-# derivation. Three call sites currently:
+# derivation. Two call sites currently:
 #   - pkgs/by-name/ironstar-docs/package.nix       (passthru.tests.e2e)
-#   - pkgs/by-name/ironstar-eventcatalog/package.nix (passthru.tests.e2e)
 #   - modules/checks/e2e.nix                        (ironstar-e2e)
 let
   playwrightDriver = inputs.playwright-web-flake.packages.${stdenv.system}.playwright-driver;

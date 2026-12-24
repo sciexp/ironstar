@@ -12,7 +12,6 @@ datastar-version := "v1.0.0-RC.7"
 ## CI/CD
 ## Cloudflare
 ## Docs
-## EventCatalog
 ## Nix
 ## Bun
 ## Rust
@@ -158,14 +157,10 @@ update-playwright: check-playwright
   # packages/docs
   jq ".devDependencies.\"@playwright/test\" = \"$FLAKE_VERSION\" | .devDependencies.\"playwright\" = \"$FLAKE_VERSION\"" packages/docs/package.json > packages/docs/package.json.tmp
   mv packages/docs/package.json.tmp packages/docs/package.json
-  # packages/eventcatalog
-  jq ".devDependencies.\"@playwright/test\" = \"$FLAKE_VERSION\" | .devDependencies.\"playwright\" = \"$FLAKE_VERSION\"" packages/eventcatalog/package.json > packages/eventcatalog/package.json.tmp
-  mv packages/eventcatalog/package.json.tmp packages/eventcatalog/package.json
   echo "Running reinstall to update lockfile..."
   bun run reinstall
   echo "Running tests to verify..."
   just docs-test
-  just eventcatalog-test
 
 # Clean all workspace build artifacts
 [group('workspace')]
@@ -699,266 +694,6 @@ docs-test-coverage:
 docs-optimize-favicon:
   bunx svgo packages/docs/public/favicon.svg --multipass
 
-## EventCatalog
-
-# Start EventCatalog development server (stderr redirected to temp file due to upstream Vite race condition)
-[group('eventcatalog')]
-eventcatalog-dev:
-  #!/usr/bin/env bash
-  ERRLOG=$(mktemp /tmp/eventcatalog-dev.XXXXXX.log)
-  trap 'rm -f "$ERRLOG"' EXIT
-  echo "EventCatalog dev server starting (stderr -> $ERRLOG)"
-  cd packages/eventcatalog && bun run dev 2>"$ERRLOG"
-
-# Build EventCatalog static site
-[group('eventcatalog')]
-eventcatalog-build:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  cd packages/eventcatalog
-
-  # Remove stale parent .astro cache that can interfere with builds
-  # (This cache shouldn't exist but can be created by failed runs)
-  rm -rf .astro
-
-  # Set PROJECT_DIR in parent environment BEFORE eventcatalog runs
-  # This ensures it's available when Astro evaluates content.config.ts
-  export PROJECT_DIR="$(pwd)"
-  bun run build
-
-  # Verify build produced content
-  if [ ! -f dist/index.html ]; then
-    echo "ERROR: EventCatalog build failed - dist/index.html not found"
-    exit 1
-  fi
-
-  # Check for actual content pages (not just shell)
-  PAGE_COUNT=$(find dist -name "*.html" | wc -l | tr -d ' ')
-  if [ "$PAGE_COUNT" -lt 5 ]; then
-    echo "WARNING: Only $PAGE_COUNT HTML pages built - content may not have loaded"
-  else
-    echo "Build successful: $PAGE_COUNT pages"
-  fi
-
-# Clean EventCatalog build artifacts and caches for fresh rebuild
-# Each path explicit from repo root; rm -rf is fail-safe on missing paths
-[group('eventcatalog')]
-eventcatalog-clean:
-  rm -rf packages/eventcatalog/.astro
-  rm -rf packages/eventcatalog/.eventcatalog-core
-  rm -rf packages/eventcatalog/dist
-
-# Deep clean EventCatalog including node_modules for package manager reset
-[group('eventcatalog')]
-eventcatalog-clean-full: eventcatalog-clean
-  rm -rf packages/eventcatalog/node_modules
-  rm -f packages/eventcatalog/package-lock.json
-
-# Preview built EventCatalog site
-[group('eventcatalog')]
-eventcatalog-preview:
-  cd packages/eventcatalog && bun run preview
-
-# Generate EventCatalog content from generators
-[group('eventcatalog')]
-eventcatalog-generate:
-  cd packages/eventcatalog && bun run generate
-
-# Format EventCatalog code
-[group('eventcatalog')]
-eventcatalog-format:
-  cd packages/eventcatalog && bun run format
-
-# Lint EventCatalog code
-[group('eventcatalog')]
-eventcatalog-lint:
-  cd packages/eventcatalog && bun run lint
-
-# Check and fix EventCatalog code
-[group('eventcatalog')]
-eventcatalog-check:
-  cd packages/eventcatalog && bun run check:fix
-
-# Run all EventCatalog tests
-[group('eventcatalog')]
-eventcatalog-test:
-  cd packages/eventcatalog && bun run test
-
-# Run EventCatalog unit tests
-[group('eventcatalog')]
-eventcatalog-test-unit:
-  cd packages/eventcatalog && bun run test:unit
-
-# Run EventCatalog E2E tests
-[group('eventcatalog')]
-eventcatalog-test-e2e:
-  cd packages/eventcatalog && bun run test:e2e
-
-# Generate EventCatalog test coverage report
-[group('eventcatalog')]
-eventcatalog-test-coverage:
-  cd packages/eventcatalog && bun run test:coverage
-
-# Deploy preview version with aliased preview URL for branch
-[group('eventcatalog')]
-eventcatalog-deploy-preview branch=`git branch --show-current`:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  cd packages/eventcatalog
-
-  # Sanitize branch name for Cloudflare alias (must be valid subdomain component)
-  # - Replace / and other non-alphanumeric chars with -
-  # - Collapse consecutive hyphens, remove leading/trailing hyphens
-  # - Truncate to 40 chars (safe for subdomain label limit of 63)
-  SAFE_BRANCH=$(echo "{{branch}}" | tr '/' '-' | tr -c 'a-zA-Z0-9-' '-' | sed 's/--*/-/g; s/^-//; s/-$//' | cut -c1-40)
-
-  # Capture git metadata (use 12-char SHA for tag - fits in 25 char limit, extremely collision-resistant)
-  COMMIT_SHA=$(git rev-parse HEAD)
-  COMMIT_TAG=$(git rev-parse --short=12 HEAD)
-  COMMIT_SHORT=$(git rev-parse --short HEAD)
-  COMMIT_MSG=$(git log -1 --pretty=format:'%s')
-  GIT_STATUS=$(git diff-index --quiet HEAD -- && echo "clean" || echo "dirty")
-
-  # Tag is 12-char SHA (deterministic, <= 25 chars, used to find this version on main)
-  TAG="${COMMIT_TAG}"
-  # Message includes full context for verification
-  MESSAGE="[{{branch}}] ${COMMIT_MSG} (${COMMIT_TAG}, ${GIT_STATUS})"
-
-  echo "Deploying preview for branch: {{branch}}"
-  echo "Sanitized alias: b-${SAFE_BRANCH}"
-  echo "Commit: ${COMMIT_SHORT} (${GIT_STATUS})"
-  echo "Full SHA: ${COMMIT_SHA}"
-  echo "Tag: ${COMMIT_TAG}"
-  echo "Message: ${COMMIT_MSG}"
-  echo ""
-
-  # Export variables for use in sops exec-env
-  export VERSION_TAG="${TAG}"
-  export VERSION_MESSAGE="${MESSAGE}"
-  export SAFE_BRANCH="${SAFE_BRANCH}"
-
-  sops exec-env ../../vars/shared.yaml '
-    echo "Building..."
-    bun run build
-    echo "Uploading version with preview alias and metadata..."
-    bunx wrangler versions upload \
-      --preview-alias "b-${SAFE_BRANCH}" \
-      --tag "$VERSION_TAG" \
-      --message "$VERSION_MESSAGE"
-  '
-
-  echo ""
-  echo "Version uploaded successfully"
-  echo "  Tag: ${COMMIT_TAG}"
-  echo "  Full SHA: ${COMMIT_SHA}"
-  echo "  Message: ${MESSAGE}"
-  echo "  Preview URL: https://b-${SAFE_BRANCH}-ironstar-events.sciexp.workers.dev"
-
-# Deploy to production (promote existing version or fallback to build+deploy)
-[group('eventcatalog')]
-eventcatalog-deploy-production:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  cd packages/eventcatalog
-
-  # Get current commit tag (should match a previously uploaded version if fast-forward merged)
-  CURRENT_SHA=$(git rev-parse HEAD)
-  CURRENT_TAG=$(git rev-parse --short=12 HEAD)
-  CURRENT_SHORT=$(git rev-parse --short HEAD)
-  CURRENT_BRANCH=$(git branch --show-current)
-
-  # Build deployment message (works in both CI and local)
-  if [ -n "${GITHUB_ACTIONS:-}" ]; then
-    # Running in GitHub Actions
-    DEPLOYER="${GITHUB_ACTOR:-github-actions}"
-    DEPLOY_CONTEXT="${GITHUB_WORKFLOW:-CI}"
-    DEPLOY_MSG="Deployed by ${DEPLOYER} from ${CURRENT_BRANCH} via ${DEPLOY_CONTEXT}"
-  else
-    # Running locally
-    DEPLOYER=$(whoami)
-    DEPLOY_HOST=$(hostname -s)
-    DEPLOY_MSG="Deployed by ${DEPLOYER} from ${CURRENT_BRANCH} on ${DEPLOY_HOST}"
-  fi
-
-  echo "Deploying to production from branch: ${CURRENT_BRANCH}"
-  echo "Current commit: ${CURRENT_SHORT}"
-  echo "Full SHA: ${CURRENT_SHA}"
-  echo "Looking for existing version with tag: ${CURRENT_TAG}"
-  echo "Deployment message: ${DEPLOY_MSG}"
-  echo ""
-
-  # Query for existing version with matching tag (take most recent if multiple)
-  EXISTING_VERSION=$(sops exec-env ../../vars/shared.yaml \
-    "bunx wrangler versions list --json" | \
-    jq -r --arg tag "$CURRENT_TAG" \
-    '.[] | select(.annotations["workers/tag"] == $tag) | .id' | head -1)
-
-  if [ -n "$EXISTING_VERSION" ]; then
-    echo "Found existing version: ${EXISTING_VERSION}"
-    echo "  This version was already built and tested in preview"
-    echo "  Promoting to 100% production traffic..."
-    echo ""
-
-    # Export for use in sops exec-env
-    export DEPLOYMENT_MESSAGE="${DEPLOY_MSG}"
-
-    if sops exec-env ../../vars/shared.yaml "
-      bunx wrangler versions deploy ${EXISTING_VERSION}@100% --yes --message \"\$DEPLOYMENT_MESSAGE\"
-    "; then
-      echo ""
-      echo "Successfully promoted version ${EXISTING_VERSION} to production"
-      echo "  Tag: ${CURRENT_TAG}"
-      echo "  Full SHA: ${CURRENT_SHA}"
-      echo "  Deployed by: ${DEPLOY_MSG}"
-      echo "  Production URL: https://events.ironstar.scientistexperience.net"
-    else
-      echo ""
-      echo "Failed to promote version ${EXISTING_VERSION}"
-      echo "  Deployment was cancelled or failed"
-      exit 1
-    fi
-  else
-    echo "No existing version found with tag: ${CURRENT_TAG}"
-    echo "  This should only happen if:"
-    echo "    - This is the first deployment"
-    echo "    - Commit was made directly on main (not recommended)"
-    echo "    - Version was cleaned up (retention policy)"
-    echo ""
-    echo "  Falling back to direct build and deploy..."
-    echo ""
-
-    # Export for use in sops exec-env
-    export DEPLOYMENT_MESSAGE="${DEPLOY_MSG}"
-
-    sops exec-env ../../vars/shared.yaml '
-      echo "Building..."
-      bun run build
-      echo "Deploying to production..."
-      bunx wrangler deploy
-    '
-
-    echo ""
-    echo "Built and deployed to production"
-    echo "  Full SHA: ${CURRENT_SHA}"
-    echo "  Deployed by: ${DEPLOY_MSG}"
-    echo "  Production URL: https://events.ironstar.scientistexperience.net"
-  fi
-
-# List recent versions
-[group('eventcatalog')]
-eventcatalog-versions limit="10":
-  cd packages/eventcatalog && sops exec-env ../../vars/shared.yaml "bunx wrangler versions list --limit {{limit}}"
-
-# List deployments
-[group('eventcatalog')]
-eventcatalog-deployments:
-  cd packages/eventcatalog && sops exec-env ../../vars/shared.yaml "bunx wrangler deployments list"
-
-# Tail live logs from Cloudflare Workers
-[group('eventcatalog')]
-eventcatalog-tail:
-  cd packages/eventcatalog && sops exec-env ../../vars/shared.yaml "bunx wrangler tail"
-
 ## Nix
 
 # Validate the Nix flake configuration (all checks including treefmt)
@@ -1157,8 +892,8 @@ bun-drift-check:
   #!/usr/bin/env bash
   set -euo pipefail
   FLAKE_PW=$(jq -r '.nodes."playwright-web-flake".original.ref' flake.lock)
-  NPM_PW=$(jq -r '.devDependencies."playwright"' packages/eventcatalog/package.json)
-  NPM_PWT=$(jq -r '.devDependencies."@playwright/test"' packages/eventcatalog/package.json)
+  NPM_PW=$(jq -r '.devDependencies."playwright"' packages/docs/package.json)
+  NPM_PWT=$(jq -r '.devDependencies."@playwright/test"' packages/docs/package.json)
   if [[ "$NPM_PW" != "$FLAKE_PW" || "$NPM_PWT" != "$FLAKE_PW" ]]; then
     echo "ERROR: playwright drift detected." >&2
     echo "  flake playwright-web-flake: $FLAKE_PW" >&2
@@ -1178,10 +913,8 @@ bun-bump-all:
   bun update --latest
   echo "Bumping packages/docs..."
   (cd packages/docs && bun update --latest)
-  echo "Bumping packages/eventcatalog..."
-  (cd packages/eventcatalog && bun update --latest)
 
-# Overwrite playwright + @playwright/test in packages/eventcatalog/package.json
+# Overwrite playwright + @playwright/test in packages/docs/package.json
 # to the exact version pinned by the playwright-web-flake flake input. Preserves
 # the rangeStrategy=pin invariant that Renovate enforces.
 [group('bun')]
@@ -1189,7 +922,7 @@ bun-repin-playwright:
   #!/usr/bin/env bash
   set -euo pipefail
   FLAKE_PW=$(jq -r '.nodes."playwright-web-flake".original.ref' flake.lock)
-  pkg=packages/eventcatalog/package.json
+  pkg=packages/docs/package.json
   tmp=$(mktemp)
   jq --arg v "$FLAKE_PW" '
     .devDependencies["playwright"] = $v |
@@ -1235,10 +968,10 @@ bun-update-latest-stable:
   just regenerate-bun-nix
 
   echo "=== Done ==="
-  git diff --stat -- package.json packages/docs/package.json packages/eventcatalog/package.json bun.lock bun.nix
+  git diff --stat -- package.json packages/docs/package.json bun.lock bun.nix
   echo ""
   echo "Verify playwright pin preserved:"
-  grep -E '"(playwright|@playwright/test)":' packages/eventcatalog/package.json
+  grep -E '"(playwright|@playwright/test)":' packages/docs/package.json
 
 ## Rust
 
@@ -1390,7 +1123,7 @@ test-release-all:
   done
 
 # Preview semantic-release version after merging current branch to target.
-# Argv: <target-branch> <pkgName> where pkgName is ironstar-docs or ironstar-eventcatalog.
+# Argv: <target-branch> <pkgName> where pkgName is ironstar-docs.
 [group('release')]
 preview-version target="main" package="":
   #!/usr/bin/env bash

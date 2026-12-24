@@ -12,10 +12,10 @@
 # cannot carry that decision). Both dispatch bodies are therefore present in
 # every generated script; the shell `if` selects between them.
 #
-# The effect-name vocabulary is the bare directory name (`docs`,
-# `eventcatalog`); the `apps.deploy-sites` argv vocabulary is the
-# `ironstar-`-prefixed package name (`ironstar-docs`,
-# `ironstar-eventcatalog`). The `pkgArg` let-binding localises the
+# The effect-name vocabulary is the bare directory name (`docs`);
+# the `apps.deploy-sites` argv vocabulary is the
+# `ironstar-`-prefixed package name (`ironstar-docs`).
+# The `pkgArg` let-binding localises the
 # prefix-mapping at the dispatch boundary (see resolution S1).
 #
 # Substrate exemplar:
@@ -47,7 +47,7 @@
       pkgArg = pkg: "ironstar-${pkg}";
 
       # Eval-time enumeration over packages/. Per resolution S2:
-      # readDir returns { docs = "directory"; eventcatalog = "directory"; ... };
+      # readDir returns { docs = "directory"; ... };
       # filter to dirs only and emit one effect attribute per package.
       packageNames = lib.attrNames (
         lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../../../packages)
@@ -179,7 +179,7 @@
           }
         );
 
-      # Per-package effect attrs: { deploy-docs = ...; deploy-eventcatalog = ...; }
+      # Per-package effect attrs: { deploy-docs = ...; }
       deployEffects = lib.listToAttrs (
         map (pkgName: {
           name = "deploy-${pkgName}";

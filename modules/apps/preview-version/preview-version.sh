@@ -5,11 +5,10 @@
 # Argv grammar:
 #   preview-version [target-branch] [pkgName]
 #     target-branch  release branch to simulate merging into (default: main)
-#     pkgName        ironstar-docs | ironstar-eventcatalog (omit for root)
+#     pkgName        ironstar-docs (omit for root)
 #
 # Required (config, injected by preview-version.nix runtimeEnv):
 #   IRONSTAR_DOCS_NODE_MODULES         ironstar-docs-deps node_modules tree
-#   IRONSTAR_EVENTCATALOG_NODE_MODULES ironstar-eventcatalog-deps node_modules tree
 #
 # Optional (caller-provided):
 #   CURRENT_BRANCH  bookmark/branch name to attach HEAD to when invoked from
@@ -33,21 +32,20 @@ no-bump / unsupported-branch notice).
 
 Positional arguments:
   target-branch   Release branch to simulate merging into (default: main).
-  pkgName         ironstar-docs | ironstar-eventcatalog. Omit for root package.
+  pkgName         ironstar-docs. Omit for root package.
 
 Flags:
   --help, -h      Print this usage and exit 0.
 
 Environment:
   IRONSTAR_DOCS_NODE_MODULES         (required for ironstar-docs)
-  IRONSTAR_EVENTCATALOG_NODE_MODULES (required for ironstar-eventcatalog)
   CURRENT_BRANCH  (optional) Bookmark/branch name to attach HEAD to when
                   invoked from a jj-colocated detached-HEAD setup.
 
 Examples:
   nix run .#preview-version
   nix run .#preview-version -- main ironstar-docs
-  nix run .#preview-version -- beta ironstar-eventcatalog
+  nix run .#preview-version -- beta ironstar-docs
 EOF
 }
 
@@ -74,13 +72,8 @@ case "$PKG_NAME" in
     PACKAGE_PATH="packages/docs"
     NODE_MODULES_PATH="$IRONSTAR_DOCS_NODE_MODULES"
     ;;
-  ironstar-eventcatalog)
-    : "${IRONSTAR_EVENTCATALOG_NODE_MODULES:?IRONSTAR_EVENTCATALOG_NODE_MODULES not set; preview-version.nix must expose ironstar-eventcatalog-deps via runtimeEnv}"
-    PACKAGE_PATH="packages/eventcatalog"
-    NODE_MODULES_PATH="$IRONSTAR_EVENTCATALOG_NODE_MODULES"
-    ;;
   *)
-    echo "error: unknown pkgName '$PKG_NAME'; expected ironstar-docs or ironstar-eventcatalog (or empty for root)" >&2
+    echo "error: unknown pkgName '$PKG_NAME'; expected ironstar-docs (or empty for root)" >&2
     usage >&2
     exit 2
     ;;

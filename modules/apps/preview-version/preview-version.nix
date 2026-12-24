@@ -2,7 +2,6 @@
 #
 #   nix run .#preview-version                              # root, on main
 #   nix run .#preview-version -- main ironstar-docs        # docs preview on main
-#   nix run .#preview-version -- main ironstar-eventcatalog
 #
 # Hermetic: semantic-release and plugins are provided by the per-package
 # deps derivation linked into the temporary worktree at runtime; no
@@ -41,7 +40,6 @@
             ];
             runtimeEnv = {
               IRONSTAR_DOCS_NODE_MODULES = "${config.packages.ironstar-docs-deps}/packages/docs/node_modules";
-              IRONSTAR_EVENTCATALOG_NODE_MODULES = "${config.packages.ironstar-eventcatalog-deps}/packages/eventcatalog/node_modules";
             };
             text = builtins.readFile ./preview-version.sh;
           }

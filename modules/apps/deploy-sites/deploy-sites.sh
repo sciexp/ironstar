@@ -4,17 +4,11 @@
 #
 # Dispatches on argv $1 (pkgName) to deploy one of:
 #   ironstar-docs            (preview alias: b-<branch>-ironstar-docs.sciexp.workers.dev)
-#   ironstar-eventcatalog    (preview alias: b-<branch>-ironstar-events.sciexp.workers.dev)
-#                            (worker name from packages/eventcatalog/wrangler.jsonc is
-#                             ironstar-events, NOT ironstar-eventcatalog)
 #
 # Required (config, injected by deploy-sites.nix):
 #   IRONSTAR_DOCS_PAYLOAD              ironstar-docs derivation outPath
 #                                      ($out/{*.html, _astro/, _worker.js/, wrangler.json}).
-#   IRONSTAR_EVENTCATALOG_PAYLOAD      ironstar-eventcatalog derivation outPath
-#                                      ($out/{*.html, _astro/, ..., wrangler.json}).
 #   IRONSTAR_DOCS_NODE_MODULES         ironstar-docs-deps node_modules tree.
-#   IRONSTAR_EVENTCATALOG_NODE_MODULES ironstar-eventcatalog-deps node_modules tree.
 #
 # Required (secret, caller-provided):
 #   CLOUDFLARE_API_TOKEN     wrangler auth token (CONSUMED).
@@ -47,7 +41,7 @@ usage: deploy-sites <pkgName> preview <branch>
        deploy-sites --help
 
 Where:
-  <pkgName>   one of: ironstar-docs, ironstar-eventcatalog
+  <pkgName>   ironstar-docs
 
 Deploy the nix-built ironstar site payload to Cloudflare Workers.
 
@@ -69,7 +63,6 @@ Environment contract (see top-of-file header for full details):
     CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
   Required (config, injected by deploy-sites.nix):
     IRONSTAR_DOCS_PAYLOAD,             IRONSTAR_DOCS_NODE_MODULES
-    IRONSTAR_EVENTCATALOG_PAYLOAD,     IRONSTAR_EVENTCATALOG_NODE_MODULES
   Optional (env-first with shelled-fallback):
     GIT_REV, GIT_REV_SHORT, GIT_REV_SHORT12, GIT_BRANCH, GIT_COMMIT_MSG,
     GIT_WORKTREE_STATUS, DEPLOY_HOST, DEPLOY_DEPLOYER
@@ -79,7 +72,7 @@ Environment contract (see top-of-file header for full details):
 
 Examples:
   nix run .#deploy-sites -- ironstar-docs preview my-feature-branch
-  nix run .#deploy-sites -- ironstar-eventcatalog production
+  nix run .#deploy-sites -- ironstar-docs production
 EOF
 }
 
@@ -107,9 +100,8 @@ shift
 # fragment up front. The preview-URL fragment matches the worker `name` field
 # in each package's wrangler.jsonc:
 #   - ironstar-docs           → ironstar-docs.sciexp.workers.dev
-#   - ironstar-eventcatalog   → ironstar-events.sciexp.workers.dev
 # The Cloudflare account-subdomain (sciexp) is hardcoded to match
-# packages/{docs,eventcatalog}/wrangler.jsonc and the existing justfile
+# packages/docs/wrangler.jsonc and the existing justfile
 # (lines 515 and 854); ironstar shares the sciexp Cloudflare account with
 # the vanixiets reference.
 
@@ -127,20 +119,8 @@ case "$pkg_name" in
     # See pkgs/by-name/ironstar-docs/package.nix install phase.
     wrangler_config_relpath="dist/server/wrangler.json"
     ;;
-  ironstar-eventcatalog)
-    : "${IRONSTAR_EVENTCATALOG_PAYLOAD:?IRONSTAR_EVENTCATALOG_PAYLOAD not set; deploy-sites.nix must inject the nix-built payload}"
-    : "${IRONSTAR_EVENTCATALOG_NODE_MODULES:?IRONSTAR_EVENTCATALOG_NODE_MODULES not set; deploy-sites.nix must expose ironstar-eventcatalog-deps via runtimeEnv}"
-    payload="$IRONSTAR_EVENTCATALOG_PAYLOAD"
-    node_modules_path="$IRONSTAR_EVENTCATALOG_NODE_MODULES"
-    preview_host_segment="ironstar-events"
-    production_url="https://events.ironstar.scientistexperience.net"
-    # eventcatalog flattens dist/ to $out and emits a normalized wrangler.json
-    # at the payload root with assets.directory rewritten to ".".
-    # See pkgs/by-name/ironstar-eventcatalog/package.nix install phase.
-    wrangler_config_relpath="wrangler.json"
-    ;;
   *)
-    echo "error: unknown pkgName '$pkg_name'; expected ironstar-docs or ironstar-eventcatalog" >&2
+    echo "error: unknown pkgName '$pkg_name'; expected ironstar-docs" >&2
     usage >&2
     exit 2
     ;;
@@ -193,9 +173,8 @@ chmod -R u+w "$tmpdir"
 
 # The payload derivations emit the deploy-authoritative wrangler config at
 # a per-package relative path (see pkgs/by-name/ironstar-docs/package.nix
-# and pkgs/by-name/ironstar-eventcatalog/package.nix install phases):
+# install phase):
 #   - ironstar-docs:         dist/server/wrangler.json (@astrojs/cloudflare v13)
-#   - ironstar-eventcatalog: wrangler.json             (normalized at payload root)
 # All paths inside that config are relative so they resolve correctly
 # against the materialised tmpdir copy when wrangler is invoked with
 # --config pointing at the file.

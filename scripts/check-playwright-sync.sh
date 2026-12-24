@@ -37,8 +37,6 @@ echo ""
 check_version package.json "@playwright/test"
 check_version packages/docs/package.json "@playwright/test"
 check_version packages/docs/package.json "playwright"
-check_version packages/eventcatalog/package.json "@playwright/test"
-check_version packages/eventcatalog/package.json "playwright"
 
 echo ""
 if [ "$MISMATCH" -eq 0 ]; then

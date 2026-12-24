@@ -4,7 +4,6 @@
 #
 # Dispatches on argv $1 (pkgName) to run semantic-release for one of:
 #   ironstar-docs            (tag prefix: @ironstar/docs-v*)
-#   ironstar-eventcatalog    (tag prefix: @ironstar/eventcatalog-v*)
 #
 # The package.json `name` field is `@ironstar/<dirname>` and
 # semantic-release-monorepo's default tagFormat is `${name}-v${version}`,
@@ -17,12 +16,8 @@
 #                                      (currently unused by the release path;
 #                                      retained for parity with deploy-sites
 #                                      and future post-release artifact use).
-#   IRONSTAR_EVENTCATALOG_PAYLOAD      ironstar-eventcatalog derivation outPath
-#                                      (likewise retained for parity).
 #   IRONSTAR_DOCS_NODE_MODULES         ironstar-docs-deps node_modules tree
 #                                      hosting node_modules/.bin/semantic-release.
-#   IRONSTAR_EVENTCATALOG_NODE_MODULES ironstar-eventcatalog-deps node_modules
-#                                      tree hosting .bin/semantic-release.
 #
 # Required (secret, production path only — not --dry-run):
 #   GITHUB_TOKEN         @semantic-release/github auth for tag push and
@@ -61,7 +56,7 @@ Run semantic-release against an ironstar monorepo package, or extract
 release info as JSON.
 
 Where:
-  <pkgName>   one of: ironstar-docs, ironstar-eventcatalog
+  <pkgName>   ironstar-docs
 
 Subcommands:
   (default)   Run semantic-release for <pkgName>. With --dry-run, the
@@ -80,7 +75,6 @@ Environment contract (see top-of-file header for full details):
     GITHUB_TOKEN
   Required (config, injected by release-packages.nix):
     IRONSTAR_DOCS_PAYLOAD,             IRONSTAR_DOCS_NODE_MODULES
-    IRONSTAR_EVENTCATALOG_PAYLOAD,     IRONSTAR_EVENTCATALOG_NODE_MODULES
   Optional:
     CI, RELEASE_REPO_ROOT,
     GIT_AUTHOR_NAME, GIT_AUTHOR_EMAIL,
@@ -88,7 +82,7 @@ Environment contract (see top-of-file header for full details):
 
 Examples:
   nix run .#release-packages -- ironstar-docs --dry-run
-  nix run .#release-packages -- ironstar-eventcatalog
+  nix run .#release-packages -- ironstar-docs
   nix run .#release-packages -- info ironstar-docs
 EOF
 }
@@ -127,8 +121,7 @@ shift
 # Resolve the payload, node_modules tree, monorepo subpath, and
 # package.json name (= tag prefix root) up front. The tag prefix matches
 # semantic-release-monorepo's default tagFormat `${name}-v${version}`
-# applied to the package.json `name` field, which is `@ironstar/<dirname>`
-# for both packages.
+# applied to the package.json `name` field, which is `@ironstar/<dirname>`.
 
 case "$pkg_name" in
   ironstar-docs)
@@ -139,16 +132,8 @@ case "$pkg_name" in
     pkg_dirname="docs"
     pkg_json_name="@ironstar/docs"
     ;;
-  ironstar-eventcatalog)
-    : "${IRONSTAR_EVENTCATALOG_PAYLOAD:?IRONSTAR_EVENTCATALOG_PAYLOAD not set; release-packages.nix must inject the nix-built payload}"
-    : "${IRONSTAR_EVENTCATALOG_NODE_MODULES:?IRONSTAR_EVENTCATALOG_NODE_MODULES not set; release-packages.nix must expose ironstar-eventcatalog-deps via runtimeEnv}"
-    payload="$IRONSTAR_EVENTCATALOG_PAYLOAD"
-    node_modules_path="$IRONSTAR_EVENTCATALOG_NODE_MODULES"
-    pkg_dirname="eventcatalog"
-    pkg_json_name="@ironstar/eventcatalog"
-    ;;
   *)
-    echo "error: unknown pkgName '$pkg_name'; expected ironstar-docs or ironstar-eventcatalog" >&2
+    echo "error: unknown pkgName '$pkg_name'; expected ironstar-docs" >&2
     usage >&2
     exit 2
     ;;

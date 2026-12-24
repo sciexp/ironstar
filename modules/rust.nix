@@ -425,7 +425,7 @@
         # Manual wiring: checks
         # Workspace-level checks run by `nix flake check`.
         checks = {
-          inherit (self'.packages) ironstar ironstar-docs ironstar-eventcatalog;
+          inherit (self'.packages) ironstar ironstar-docs;
           "dev-platform" = self'.packages.dev-platform;
 
           # workspace-clippy: single workspace-wide cargo clippy gate.

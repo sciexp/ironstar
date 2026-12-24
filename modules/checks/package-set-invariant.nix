@@ -18,10 +18,8 @@
 #   - ironstar-release: expensive opt-in, not a check target
 #   - frontendAssets: build intermediate, exercised via ironstar
 #   - ironstar-docs-deps: build intermediate, exercised via ironstar-docs
-#   - ironstar-eventcatalog-deps: build intermediate, exercised via
-#       ironstar-eventcatalog
 #   - playwright-browsers-nixpkgs: shared e2e dependency, exercised
-#       via ironstar-docs-e2e, ironstar-eventcatalog-e2e, ironstar-e2e
+#       via ironstar-docs-e2e, ironstar-e2e
 #   - per-crate *-test: redundant with workspace-test
 #   - per-crate *-clippy: redundant with workspace-clippy
 #
@@ -45,7 +43,6 @@
         "ironstar-release"
         "frontendAssets"
         "ironstar-docs-deps"
-        "ironstar-eventcatalog-deps"
         "playwright-browsers-nixpkgs"
       ];
       isPerCrateSuffix =
