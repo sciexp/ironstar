@@ -1,5 +1,5 @@
 name = "ironstar-spec"
-defaultTargets = ["Ironstar", "names", "crates", "cases"]
+defaultTargets = ["Ironstar", "names", "crates", "cases", "flows"]
 
 [leanOptions]
 autoImplicit = false
@@ -19,3 +19,7 @@ root = "Crates"
 [[lean_exe]]
 name = "cases"
 root = "Cases"
+
+[[lean_exe]]
+name = "flows"
+root = "DrawFlows"

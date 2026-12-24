@@ -207,7 +207,7 @@ instance : IsFinal MayBeUsed := ⟨fun _ => false⟩
 
 def DataSetId.stream (id : DataSetId) : StreamId := ⟨"data", id.value⟩
 
-/-- A person lets a data set be used. The command holds the data set itself, so there is
+/-- Only a person gives this command: a data set may be used from now on. The command holds the data set itself, so there is
 none for data that were refused. -/
 structure Allow (shape : Shape Row Key) where
   set : DataSet shape

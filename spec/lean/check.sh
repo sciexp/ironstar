@@ -23,6 +23,11 @@ done < <(.lake/build/bin/names)
 [ "$n" -gt 0 ] || { echo "no names were compared"; exit 1; }
 echo "$n Rust names compared"
 
+drawn=$(mktemp -d); .lake/build/bin/flows "$drawn"
+for f in "$drawn"/flow-*.svg; do cmp -s "$f" "flows/${f##*/}" || { echo "a picture is not what the Lean plays: .lake/build/bin/flows flows"; exit 1; }; done
+[ "$(ls flows | wc -l)" -eq "$(ls "$drawn" | wc -l)" ] || { echo "a picture has no flow"; exit 1; }; rm -rf "$drawn"
+echo "$(ls flows | wc -l | tr -d ' ') pictures of flows are as played"
+
 manifests() { # who names whom, from the manifests
   python3 - <<'P'
 import glob, tomllib
@@ -122,6 +127,9 @@ broken "allowing the same again makes a new version" DataTried $D 'if newest = s
 broken "a run starts on data that may not be used" DataTried Ironstar/Run.lean '.error (.dataNotUsable unknown)' 'if unknown.length < 99 then .ok [.requested input] else .error (.dataNotUsable unknown)'
 broken "a later table replaces the first" Tried $W '  | some first => (kept, first)' '  | some _ => (((run, input), table) :: kept, table)'
 broken "a table is taken for another input" Tried $W 'kept.lookup (run, input)' '(List.find? (fun k => k.1.1 = run ∨ k.1.2 = input) kept).map (·.2)'
+broken "a person can end a run" Flows $P 'if id.actor = command.giver then' 'if id.actor = command.giver ∨ id.actor = .person then'
+broken "the workflow can ask to stop" Flows Ironstar/Run.lean '| .request _ | .askCancel => .person' '| .request _ => .person
+  | .askCancel => .workflow'
 G=Ironstar/CrateGraph.lean
 if (change $G '| analysis | analyticsInfra | workflow => [core, run]' '| analysis | analyticsInfra | workflow => [core, run, session]'; cd "$work/lean" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: an adapter uses a domain"; exit 1; fi
 echo "noticed: an adapter uses a domain"

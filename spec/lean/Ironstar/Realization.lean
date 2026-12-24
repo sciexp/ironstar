@@ -7,6 +7,7 @@ import Ironstar.VerdictLaws
 import Ironstar.Compare
 import Ironstar.Pelts
 import Ironstar.Papers
+import Ironstar.Flow
 
 /-!
 # Which Rust stands for which name
@@ -53,7 +54,9 @@ def realized : List (Lean.Name × String) :=
     (``IsFinal, "ironstar_core::IsFinal") ]
 
 def planned : List (Lean.Name × String) :=
-  [ (``Project, "ironstar_analysis::Project"), (``Paper, "ironstar_analysis::Paper"), (``FromProject, "ironstar_analysis::FromProject"), (``How, "ironstar_analysis::How"), (``PaperLink, "ironstar_analysis::PaperLink"), (``LookedUp, "ironstar_analysis::LookedUp"), (``PaperEntry, "ironstar_analysis::PaperEntry"), (``KnownPapers, "ironstar_analysis::KnownPapers"), (``LookedUp.links, "ironstar_analysis::LookedUp::links"), (``lastAnswers, "ironstar_analysis::last_answers"), (``papersOf, "ironstar_analysis::papers_of"),
+  [ (``Actor, "ironstar_core::Actor"), (``CommandId.actor, "ironstar_core::CommandId::actor"),
+    (``RunCommand.giver, "ironstar_run::RunCommand::giver"),
+    (``Project, "ironstar_analysis::Project"), (``Paper, "ironstar_analysis::Paper"), (``FromProject, "ironstar_analysis::FromProject"), (``How, "ironstar_analysis::How"), (``PaperLink, "ironstar_analysis::PaperLink"), (``LookedUp, "ironstar_analysis::LookedUp"), (``PaperEntry, "ironstar_analysis::PaperEntry"), (``KnownPapers, "ironstar_analysis::KnownPapers"), (``LookedUp.links, "ironstar_analysis::LookedUp::links"), (``lastAnswers, "ironstar_analysis::last_answers"), (``papersOf, "ironstar_analysis::papers_of"),
     (``DataSetId, "ironstar_run::DataSetId"),
     (``DataRef, "ironstar_run::DataRef"),
     (``MayBeUsed, "ironstar_run::MayBeUsed"),
@@ -166,10 +169,12 @@ private def table : String :=
   "the log as a value; in Rust it is a table in the database, compared by its answers"
 private def manifests : String :=
   "describes the crates; compared with Cargo's manifests by the edges that `crates` prints"
+private def flow : String := "plays what the functions say, for people and for the pictures"
 private def law : String := "stated only for the laws"
 
 def specOnly : List (Lean.Name × String) :=
-  [ (``Kept, "the kept tables as a value; in Rust they are in the store of tables"),
+  [ (``Act, flow), (``Act.actor, flow), (``Flow, flow), (``Moment, flow), (``Played, flow), (``Moment.play, flow), (``Flow.play, flow),
+    (``Kept, "the kept tables as a value; in Rust they are in the store of tables"),
     (``Plan.attempt, "one attempt with the store as a value; the Rust asks and awaits, and is compared by its answers"),
     (``Going, "all that lasts, as one value"),
     (``Crate, manifests), (``Layer, manifests), (``Crate.all, manifests), (``Crate.name, manifests),
@@ -190,7 +195,7 @@ def authored : CoreM (List Name) := do
     let some i := env.getModuleIdxFor? n | continue
     let m := env.header.moduleNames[i.toNat]!
     unless [`Ironstar.Names, `Ironstar.Decider, `Ironstar.Log, `Ironstar.Laws,
-        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Data, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.CrateGraph].contains m do continue
+        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Data, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.CrateGraph].contains m do continue
     if n.isInternalDetail || isAuxRecursor env n || isNoConfusion env n || Meta.isInstanceCore env n then continue
     if (`Ironstar.Tried).isPrefixOf n || (`Ironstar.TriedRun).isPrefixOf n then continue
     -- what Lean or `deriving` made
