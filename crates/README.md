@@ -91,6 +91,6 @@ The two foundation crates are independent of each other: `ironstar-core` provide
 Among the domain crates, `ironstar-workspace` is unique in depending on another domain crate (`ironstar-analytics`), reflecting the workspace aggregate's need to reference analytics types.
 
 The infrastructure layer maintains clean separation from the domain layer: no infrastructure crate depends on any domain crate.
-Within infrastructure, `ironstar-analytics-infra` is the only crate with a cross-infrastructure dependency, relying on `ironstar-event-bus` for Zenoh-based cache invalidation.
+No infrastructure crate depends on another one either.
 
-The binary crate `ironstar` is the sole composition root, depending on all ten library crates to wire domain logic and infrastructure together behind axum routes and SSE endpoints.
+The binary crate `ironstar` is the sole composition root, depending on the library crates to wire domain logic and infrastructure together behind axum routes and SSE endpoints.

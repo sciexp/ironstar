@@ -7,7 +7,7 @@
 //! # Async/sync boundary
 //!
 //! The application layer is where asynchronous infrastructure calls
-//! (database reads, event publishing, cache operations) wrap synchronous
+//! (database reads, event publishing) wrap synchronous
 //! domain logic (aggregate decisions, state transitions, validations).
 //!
 //! ```text

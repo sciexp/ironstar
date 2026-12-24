@@ -175,10 +175,7 @@ pub use key_expr::{
     SINGLE_WILD, aggregate_instance_pattern, aggregate_type_pattern, event_key,
     event_key_without_sequence,
 };
-pub use metrics::{
-    CACHE_HITS_TOTAL, CACHE_MISSES_TOTAL, EVENTS_PERSISTED_TOTAL, HTTP_REQUEST_DURATION_SECONDS,
-    HTTP_REQUESTS_TOTAL, QUERY_DURATION_SECONDS, init_prometheus_recorder, test_prometheus_handle,
-};
+pub use metrics::{EVENTS_PERSISTED_TOTAL, init_prometheus_recorder, test_prometheus_handle};
 pub use session_store::{
     SESSIONS_MIGRATION_SQL, Session, SessionStore, SessionStoreError, SessionStoreErrorKind,
     SqliteSessionStore, generate_session_id, spawn_session_cleanup,

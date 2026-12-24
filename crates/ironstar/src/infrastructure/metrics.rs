@@ -8,7 +8,7 @@
 //!
 //! All application metrics follow Prometheus naming conventions:
 //!
-//! - Counters use `_total` suffix (e.g., `http_requests_total`)
+//! - Counters use `_total` suffix (e.g., `events_persisted_total`)
 //! - Histograms use `_seconds` or `_bytes` suffix for units
 //! - Labels use snake_case (e.g., `aggregate_type`, `http_method`)
 //!
@@ -26,23 +26,8 @@ use metrics_exporter_prometheus::{BuildError, PrometheusBuilder, PrometheusHandl
 // Metric name constants
 // ---------------------------------------------------------------------------
 
-/// HTTP request counter (labels: method, path, status).
-pub const HTTP_REQUESTS_TOTAL: &str = "http_requests_total";
-
-/// HTTP request duration histogram in seconds (labels: method, path).
-pub const HTTP_REQUEST_DURATION_SECONDS: &str = "http_request_duration_seconds";
-
 /// Events persisted to the event store (labels: aggregate_type).
 pub const EVENTS_PERSISTED_TOTAL: &str = "events_persisted_total";
-
-/// Analytics cache hit counter.
-pub const CACHE_HITS_TOTAL: &str = "cache_hits_total";
-
-/// Analytics cache miss counter.
-pub const CACHE_MISSES_TOTAL: &str = "cache_misses_total";
-
-/// Query execution duration histogram in seconds.
-pub const QUERY_DURATION_SECONDS: &str = "query_duration_seconds";
 
 // ---------------------------------------------------------------------------
 // Recorder initialization
@@ -79,39 +64,9 @@ pub fn init_prometheus_recorder() -> Result<PrometheusHandle, BuildError> {
 /// recorder.
 fn describe_metrics() {
     metrics::describe_counter!(
-        HTTP_REQUESTS_TOTAL,
-        metrics::Unit::Count,
-        "Total number of HTTP requests handled"
-    );
-
-    metrics::describe_histogram!(
-        HTTP_REQUEST_DURATION_SECONDS,
-        metrics::Unit::Seconds,
-        "HTTP request duration in seconds"
-    );
-
-    metrics::describe_counter!(
         EVENTS_PERSISTED_TOTAL,
         metrics::Unit::Count,
         "Total number of events persisted to the event store"
-    );
-
-    metrics::describe_counter!(
-        CACHE_HITS_TOTAL,
-        metrics::Unit::Count,
-        "Total number of analytics cache hits"
-    );
-
-    metrics::describe_counter!(
-        CACHE_MISSES_TOTAL,
-        metrics::Unit::Count,
-        "Total number of analytics cache misses"
-    );
-
-    metrics::describe_histogram!(
-        QUERY_DURATION_SECONDS,
-        metrics::Unit::Seconds,
-        "Query execution duration in seconds"
     );
 }
 
@@ -151,13 +106,6 @@ mod tests {
     #[test]
     fn metric_name_constants_follow_prometheus_conventions() {
         // Counters end with _total
-        assert!(HTTP_REQUESTS_TOTAL.ends_with("_total"));
         assert!(EVENTS_PERSISTED_TOTAL.ends_with("_total"));
-        assert!(CACHE_HITS_TOTAL.ends_with("_total"));
-        assert!(CACHE_MISSES_TOTAL.ends_with("_total"));
-
-        // Histograms end with _seconds
-        assert!(HTTP_REQUEST_DURATION_SECONDS.ends_with("_seconds"));
-        assert!(QUERY_DURATION_SECONDS.ends_with("_seconds"));
     }
 }

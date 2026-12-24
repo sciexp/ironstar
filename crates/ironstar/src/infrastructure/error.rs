@@ -1,7 +1,7 @@
 //! Infrastructure layer error types with UUID tracking.
 //!
 //! Infrastructure errors represent failures in external systems: databases,
-//! caches, message buses, and serialization. Each error captures a unique ID
+//! message buses, and serialization. Each error captures a unique ID
 //! for distributed tracing correlation.
 //!
 //! # Design notes
@@ -15,7 +15,7 @@ use std::backtrace::Backtrace;
 use std::fmt;
 use uuid::Uuid;
 
-/// Infrastructure errors from persistence, cache, or event bus with UUID tracking.
+/// Infrastructure errors from persistence, queries, or the event bus with UUID tracking.
 ///
 /// This type wraps errors from external dependencies while adding tracing support.
 /// The backtrace is captured at error creation time for debugging.
@@ -51,8 +51,6 @@ pub enum InfrastructureErrorKind {
     Serialization(serde_json::Error),
     /// Event bus operation failed.
     EventBus(String),
-    /// Cache operation failed.
-    Cache(String),
     /// A query was refused or failed.
     Analytics(String),
     /// Resource not found in infrastructure layer.
@@ -96,7 +94,6 @@ impl InfrastructureError {
             }
             InfrastructureErrorKind::Serialization(_) => ErrorCode::InternalError,
             InfrastructureErrorKind::EventBus(_) => ErrorCode::ServiceUnavailable,
-            InfrastructureErrorKind::Cache(_) => ErrorCode::InternalError,
             InfrastructureErrorKind::Analytics(_) => ErrorCode::ServiceUnavailable,
             InfrastructureErrorKind::NotFound { .. } => ErrorCode::NotFound,
         }
@@ -112,12 +109,6 @@ impl InfrastructureError {
     #[must_use]
     pub fn event_bus(message: impl Into<String>) -> Self {
         Self::new(InfrastructureErrorKind::EventBus(message.into()))
-    }
-
-    /// Create a cache error.
-    #[must_use]
-    pub fn cache(message: impl Into<String>) -> Self {
-        Self::new(InfrastructureErrorKind::Cache(message.into()))
     }
 
     /// Create an analytics error.
@@ -143,7 +134,6 @@ impl fmt::Display for InfrastructureError {
             InfrastructureErrorKind::DatabaseMessage(msg) => write!(f, "database error: {msg}"),
             InfrastructureErrorKind::Serialization(e) => write!(f, "serialization error: {e}"),
             InfrastructureErrorKind::EventBus(msg) => write!(f, "event bus error: {msg}"),
-            InfrastructureErrorKind::Cache(msg) => write!(f, "cache error: {msg}"),
             InfrastructureErrorKind::Analytics(msg) => write!(f, "analytics error: {msg}"),
             InfrastructureErrorKind::NotFound { resource, id } => {
                 write!(f, "{resource} {id} not found")
@@ -239,10 +229,6 @@ mod tests {
         assert_eq!(
             InfrastructureError::event_bus("test").error_code(),
             ErrorCode::ServiceUnavailable
-        );
-        assert_eq!(
-            InfrastructureError::cache("test").error_code(),
-            ErrorCode::InternalError
         );
         assert_eq!(
             InfrastructureError::analytics("test").error_code(),

@@ -164,7 +164,7 @@ impl std::error::Error for AnalyticsValidationError {}
 ///
 /// Unlike [`AnalyticsValidationError`] which represents input validation failures,
 /// this type represents runtime operational errors: query execution failures,
-/// cache errors, timeouts, resource exhaustion, etc.
+/// timeouts, resource exhaustion, etc.
 ///
 /// Each error instance carries a unique UUID for distributed tracing correlation
 /// and a backtrace for debugging.
@@ -186,9 +186,6 @@ pub struct AnalyticsError {
 pub enum AnalyticsErrorKind {
     /// Query execution failed.
     QueryExecution { message: String },
-
-    /// Cache operation failed.
-    Cache { message: String },
 
     /// Query timed out.
     Timeout { query_id: Uuid, elapsed_ms: u64 },
@@ -234,13 +231,6 @@ impl AnalyticsError {
         })
     }
 
-    /// Creates a `Cache` error.
-    pub fn cache(message: impl Into<String>) -> Self {
-        Self::new(AnalyticsErrorKind::Cache {
-            message: message.into(),
-        })
-    }
-
     /// Creates a `Timeout` error.
     pub fn timeout(query_id: Uuid, elapsed_ms: u64) -> Self {
         Self::new(AnalyticsErrorKind::Timeout {
@@ -267,9 +257,6 @@ impl fmt::Display for AnalyticsError {
         match &self.kind {
             AnalyticsErrorKind::QueryExecution { message } => {
                 write!(f, "query execution failed: {message}")
-            }
-            AnalyticsErrorKind::Cache { message } => {
-                write!(f, "cache operation failed: {message}")
             }
             AnalyticsErrorKind::Timeout {
                 query_id,
@@ -355,10 +342,6 @@ mod tests {
         assert_eq!(
             AnalyticsError::query_execution("syntax error").to_string(),
             "query execution failed: syntax error"
-        );
-        assert_eq!(
-            AnalyticsError::cache("connection lost").to_string(),
-            "cache operation failed: connection lost"
         );
 
         let query_id = Uuid::new_v4();

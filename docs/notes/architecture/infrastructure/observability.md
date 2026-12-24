@@ -200,19 +200,14 @@ The metrics stack uses the facade pattern from the `metrics` crate:
 - A Prometheus recorder installed at startup accumulates metrics in memory
 - The `/metrics` handler renders accumulated metrics on demand
 
-The recorder is initialized in `crates/ironstar/src/infrastructure/metrics.rs:64-72` via `init_prometheus_recorder()`, which returns a `PrometheusHandle`.
+The recorder is initialized in `crates/ironstar/src/infrastructure/metrics.rs` via `init_prometheus_recorder()`, which returns a `PrometheusHandle`.
 This handle is stored in `AppState` and extracted by the metrics handler.
 
 ### Metric constants
 
-Metric names are defined as constants in `crates/ironstar/src/infrastructure/metrics.rs:29-45`:
+Metric names are defined as constants in `crates/ironstar/src/infrastructure/metrics.rs`:
 
-- `HTTP_REQUESTS_TOTAL` — counter with labels: method, path, status
-- `HTTP_REQUEST_DURATION_SECONDS` — histogram with labels: method, path
 - `EVENTS_PERSISTED_TOTAL` — counter with labels: aggregate_type
-- `CACHE_HITS_TOTAL` — counter (analytics cache hits)
-- `CACHE_MISSES_TOTAL` — counter (analytics cache misses)
-- `QUERY_DURATION_SECONDS` — histogram (query execution duration)
 
 All names follow Prometheus conventions:
 - Counters use `_total` suffix
@@ -242,10 +237,7 @@ histogram!("query_duration_seconds").record(start.elapsed().as_secs_f64());
 
 ### Current metric emission sites
 
-As of s5j.5, metrics are emitted at:
-
-- `crates/ironstar-event-store/src/event_store.rs:408-418` — `events_persisted_total` counter incremented after successful event persistence
-- Additional metrics (HTTP request counters, cache metrics) are planned but not yet implemented
+One metric is recorded today: `events_persisted_total`, in `crates/ironstar-event-store/src/event_store.rs`, after a command was saved. Requests and queries are not counted yet.
 
 ### Adding a new metric
 
@@ -289,7 +281,7 @@ The test handle captures metrics registered explicitly but does not capture glob
 
 ### Metrics endpoint
 
-The `/metrics` endpoint is defined in `crates/ironstar/src/presentation/metrics.rs:47-58`.
+The `/metrics` endpoint is defined in `crates/ironstar/src/presentation/metrics.rs`.
 It returns the Prometheus text exposition format with correct `Content-Type: text/plain; version=0.0.4; charset=utf-8` header.
 
 The endpoint handler extracts `MetricsState` (containing `PrometheusHandle`) via axum's `State` extractor using `FromRef<AppState>`.

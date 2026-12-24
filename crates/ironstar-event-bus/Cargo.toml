@@ -2,7 +2,7 @@
 name = "ironstar-event-bus"
 version.workspace = true
 edition.workspace = true
-description = "Zenoh event bus, key expression routing, and cache invalidation for event-sourced aggregates"
+description = "Zenoh event bus and key expressions, by which open pages learn when to look"
 license.workspace = true
 
 [lib]

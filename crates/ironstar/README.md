@@ -74,7 +74,7 @@ src/
     mod.rs             re-exports from infrastructure crates
     assets.rs          AssetManifest, static file router (rust-embed)
     error.rs           InfrastructureError, InfrastructureErrorKind
-    metrics.rs         Prometheus recorder, 6 described metrics
+    metrics.rs         Prometheus recorder and the names of the metrics
 
   presentation/
     mod.rs             app_router composition, middleware stack

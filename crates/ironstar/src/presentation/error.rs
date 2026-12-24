@@ -79,7 +79,7 @@ pub enum AppErrorKind {
     Validation(ValidationError),
     /// Business rule violation from domain layer.
     Domain(DomainError),
-    /// Infrastructure failure (database, cache, event bus).
+    /// Infrastructure failure (database, queries, event bus).
     Infrastructure(InfrastructureError),
     /// Resource not found at presentation layer.
     NotFound { resource: String, id: String },
