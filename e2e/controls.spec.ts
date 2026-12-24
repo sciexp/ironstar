@@ -173,3 +173,29 @@ test("the chart page says when it gets no data", async ({ page }) => {
 	await page.goto("/charts/astronauts");
 	await expect(notice(page)).toContainText("error in the server");
 });
+
+test("a bar of the chart, the only control of its page", async ({ page }) => {
+	const signals = {
+		chartOption: {
+			animation: false,
+			grid: { left: 0, right: 0, top: 0, bottom: 0 },
+			xAxis: { type: "category", data: ["Only"], show: false },
+			yAxis: { type: "value", max: 7, show: false },
+			series: [{ type: "bar", data: [7], barWidth: "100%" }],
+		},
+		loading: false,
+	};
+	await page.route("**/charts/api/**", (route) =>
+		route.fulfill({
+			contentType: "text/event-stream",
+			body: `event: datastar-patch-signals\ndata: signals ${JSON.stringify(signals)}\n\n`,
+		}),
+	);
+	await page.goto("/charts/astronauts");
+	await expect(page.locator("ds-echarts svg")).toBeVisible();
+	await page.locator("ds-echarts").click();
+	await expect(page.getByText("Only: 7")).toBeVisible();
+	await expect(
+		page.locator("a, button, input, select, textarea, [contenteditable]"),
+	).toHaveCount(0);
+});

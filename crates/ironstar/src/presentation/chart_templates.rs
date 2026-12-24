@@ -137,6 +137,13 @@ pub fn chart_page(
         sse_endpoint
     );
     let container_id = format!("{}-container", chart_id);
+    let signals = ChartSignals {
+        chart_option: serde_json::json!({}),
+        selected: None,
+        loading: true,
+        error: None,
+    };
+    let components_src = format!("/static/{}", manifest.resolve("bundle.js"));
 
     let content = maud! {
         main
@@ -145,10 +152,9 @@ pub fn chart_page(
             "data-init"=(on_load)
         {
             h1 { (title) }
-            div id=(container_id) {
-                p class="loading-placeholder" { "Loading chart..." }
-            }
+            (echarts_chart_with_feedback(&container_id, &signals, "400px"))
         }
+        script defer type="module" src=(components_src) {}
     };
 
     base_layout(manifest, content)
