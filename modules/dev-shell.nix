@@ -92,50 +92,52 @@
         default = pkgs.mkShell {
           name = "ironstar-dev";
           inputsFrom = [ config.pre-commit.devShell ] ++ builtins.attrValues self'.checks;
-          packages = with pkgs; [
-            # Rust toolchain (version defined in rust.nix)
-            config.ironstar.rustToolchain
-            cargo-edit
-            cargo-nextest
-            cargo-outdated
+          packages =
+            config.ironstar.lean
+            ++ (with pkgs; [
+              # Rust toolchain (version defined in rust.nix)
+              config.ironstar.rustToolchain
+              cargo-edit
+              cargo-nextest
+              cargo-outdated
 
-            # Core development tools
-            bun
-            bun2nix
-            nodejs
-            just
-            git
+              # Core development tools
+              bun
+              bun2nix
+              nodejs
+              just
+              git
 
-            # Secrets management
-            age
-            sops
-            ssh-to-age
-            gitleaks
+              # Secrets management
+              age
+              sops
+              ssh-to-age
+              gitleaks
 
-            # CI/CD tools
-            gh
-            act
-            cachix
-            nix-fast-build
+              # CI/CD tools
+              gh
+              act
+              cachix
+              nix-fast-build
 
-            # Process orchestration
-            process-compose
+              # Process orchestration
+              process-compose
 
-            # Diagrams
-            d2
+              # Diagrams
+              d2
 
-            # SVG rendering and PNG optimization
-            resvg
-            oxipng
+              # SVG rendering and PNG optimization
+              resvg
+              oxipng
 
-            # E2E testing browsers from playwright-web-flake (pinned to 1.59.1)
+              # E2E testing browsers from playwright-web-flake (pinned to 1.59.1)
 
-            # Git environment setup
-            set-git-env
+              # Git environment setup
+              set-git-env
 
-            # Document typesetting
-            typstWithPackages
-          ];
+              # Document typesetting
+              typstWithPackages
+            ]);
 
           # Make fonts available to typst for consistent rendering across environments
           TYPST_FONT_PATHS = pkgs.lib.concatStringsSep ":" [

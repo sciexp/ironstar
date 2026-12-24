@@ -76,9 +76,18 @@
           bash source/spec/check.sh ${part} | tee $out
         '';
     in
-    lib.optionalAttrs (archives ? ${system}) {
-      checks.lean-spec = check "lean-spec" "source" ../../crates;
-      # Apart, because it takes minutes and reads nothing of the Rust.
-      checks.lean-spec-faults = check "lean-spec-faults" "faults" (lib.fileset.unions [ ]);
+    {
+      options.ironstar.lean = lib.mkOption {
+        type = lib.types.listOf lib.types.package;
+        default = [ ];
+        description = "The Lean that the specification names, where its makers release it for this system.";
+      };
+
+      config = lib.optionalAttrs (archives ? ${system}) {
+        ironstar.lean = [ lean ];
+        checks.lean-spec = check "lean-spec" "source" ../../crates;
+        # Apart, because it takes minutes and reads nothing of the Rust.
+        checks.lean-spec-faults = check "lean-spec-faults" "faults" (lib.fileset.unions [ ]);
+      };
     };
 }
