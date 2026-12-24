@@ -1009,8 +1009,11 @@ flake-update:
 dev:
   nix develop
 
+# One control socket for each checkout, so that `dev-platform-stop` reaches this
+# checkout's platform and no other. In /tmp, because a socket's path must be short.
+export PC_SOCKET_PATH := "/tmp/ironstar-" + sha256(justfile_directory()) + ".sock"
+
 # Start dev platform via process-compose with log streaming (no TUI).
-# Could be pushed into nix config via PC_DISABLE_TUI env var in the wrapper script.
 [group('nix')]
 dev-platform:
   exec nix run .#dev-platform -- up -t=false
@@ -1020,6 +1023,11 @@ dev-platform:
 dev-platform-tui:
   exec nix run .#dev-platform
 
+# Stop this checkout's dev platform with everything it started.
+[group('nix')]
+dev-platform-stop:
+  nix run .#dev-platform -- down
+
 # Remove all dev runtime state (event store, observability data, test artifacts).
 # The data directory is recreated empty so cargo run works without process-compose.
 [group('nix')]
@@ -1027,40 +1035,11 @@ dev-state-reset:
   rm -rf data test-results playwright-report
   mkdir -p data
 
-# Show stale dev processes and ports, then clean them up.
-# Useful when a prior dev-platform session left zombies (cargo-watch, ironstar, observability).
+# Show what holds the dev platform's ports. It stops nothing: a process here may
+# belong to another checkout or to somebody else.
 [group('nix')]
-dev-platform-cleanup:
-  #!/usr/bin/env bash
-  set -uo pipefail
-  echo "Stale processes:"
-  pgrep -afl "process-compose|target/debug/ironstar|cargo.watch|rolldown.*watch" \
-    | grep -v "just dev-platform-cleanup" || echo "  (none)"
-  echo ""
-  echo "Ports (3000=ironstar, 9090=prometheus, 3001=grafana):"
-  lsof -nP -i :3000,:9090,:3001 2>/dev/null | grep LISTEN || echo "  (all free)"
-  echo ""
-  read -rp "Kill stale processes and free ports? [y/N] " confirm
-  if [[ "${confirm:-n}" =~ ^[Yy]$ ]]; then
-    pkill -f "process-compose" 2>/dev/null || true
-    pkill -f "target/debug/ironstar" 2>/dev/null || true
-    pkill -f "cargo.watch" 2>/dev/null || true
-    pkill -f "rolldown.*watch" 2>/dev/null || true
-    lsof -ti :3000,:9090,:3001 2>/dev/null | xargs kill 2>/dev/null || true
-    sleep 2
-    # Escalate to SIGKILL for processes that ignored SIGTERM
-    pkill -9 -f "process-compose" 2>/dev/null || true
-    pkill -9 -f "target/debug/ironstar" 2>/dev/null || true
-    pkill -9 -f "cargo.watch" 2>/dev/null || true
-    pkill -9 -f "rolldown.*watch" 2>/dev/null || true
-    lsof -ti :3000,:9090,:3001 2>/dev/null | xargs kill -9 2>/dev/null || true
-    sleep 1
-    echo ""
-    echo "Remaining:"
-    pgrep -afl "process-compose|target/debug/ironstar|cargo.watch|rolldown.*watch" \
-      | grep -v "just dev-platform-cleanup" || echo "  (none)"
-    lsof -nP -i :3000,:9090,:3001 2>/dev/null | grep LISTEN || echo "  All ports free"
-  fi
+dev-platform-ports:
+  @lsof -nP -iTCP:3000 -iTCP:9090 -iTCP:3001 -sTCP:LISTEN || echo "3000 (ironstar), 9090 (prometheus) and 3001 (grafana) are free"
 
 # List all flake inputs and per-system outputs (checks, packages, devShells, apps, overlays, modules)
 [group('nix')]
