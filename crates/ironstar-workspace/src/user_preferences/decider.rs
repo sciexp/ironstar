@@ -93,7 +93,7 @@ fn decide(
         (
             UserPreferencesCommand::InitializePreferences { .. },
             UserPreferencesState::Initialized { .. },
-        ) => Err(UserPreferencesError::already_initialized()),
+        ) => Ok(vec![]),
 
         // SetTheme: Initialized -> Initialized (idempotent if same theme)
         (
@@ -317,7 +317,7 @@ mod tests {
     }
 
     #[test]
-    fn initialize_when_already_initialized_fails() {
+    fn initialize_again_changes_nothing() {
         let user_id = sample_user_id();
         let pref_id = sample_pref_id();
         let ts = sample_time();
@@ -330,7 +330,7 @@ mod tests {
                 user_id,
                 initialized_at: ts,
             })
-            .then_error(UserPreferencesError::already_initialized());
+            .then(vec![]);
     }
 
     // --- SetTheme transitions ---

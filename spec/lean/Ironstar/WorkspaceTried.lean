@@ -26,7 +26,7 @@ def query : Course SavedQueryCommand := ⟨"A query is saved, changed, and delet
 
 def settings : Course UserPreferencesCommand := ⟨"The settings of a user",
   [nth userPreferences "ada" 1 (.setTheme .dark), nth userPreferences "ada" 2 .initialize, nth userPreferences "ada" 3 (.setTheme .dark),
-   nth userPreferences "ada" 4 (.setLocale "de-DE")]⟩
+   nth userPreferences "ada" 4 .initialize, nth userPreferences "ada" 5 (.setTheme .light)]⟩
 
 def catalog : Course WorkspacePreferencesCommand := ⟨"The usual catalogue of a workspace",
   [nth workspacePreferences "w" 1 .initialize, nth workspacePreferences "w" 2 (.setDefaultCatalog "ducklake:pelts"),
@@ -47,8 +47,9 @@ end
 #guard last dashboards tabs = [("d", .shown ⟨"w", "Pelts", [], []⟩)]
 #guard answers savedQueries query = [.wrote [.saved "w" "All years" "select * from pelts" "hf://pelts"], .wrote [.sqlUpdated "select year from pelts"],
   .nothingToDo, .wrote [.deleted], .refused .notFound]
-#guard answers userPreferences settings = [.refused .notInitialized, .wrote [.initialized], .wrote [.themeSet .dark], .wrote [.localeSet "de-DE"]]
-#guard last userPreferences settings = [("ada", .set .dark "de-DE" "{}")]
+#guard answers userPreferences settings = [.refused .notInitialized, .wrote [.initialized], .wrote [.themeSet .dark],
+  .nothingToDo, .wrote [.themeSet .light]]
+#guard last userPreferences settings = [("ada", .set .light "en-US" "{}")]
 #guard answers workspacePreferences catalog = [.wrote [.initialized], .wrote [.defaultCatalogSet "ducklake:pelts"],
   .wrote [.layoutDefaultsUpdated "{\"columns\":2}"], .wrote [.defaultCatalogCleared], .nothingToDo]
 #guard last workspacePreferences catalog = [("w", .set none "{\"columns\":2}")]

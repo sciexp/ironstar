@@ -165,7 +165,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn duplicate_initialize_fails() {
+    async fn initialize_again_changes_nothing() {
         let pool = create_test_pool().await;
         let repo = Arc::new(SqliteEventRepository::new(pool));
         let ws_id = WorkspaceId::from_uuid(Uuid::new_v4());
@@ -185,12 +185,7 @@ mod tests {
         };
 
         let result = handle_workspace_preferences_command(repo, NO_EVENT_BUS, duplicate).await;
-        assert!(result.is_err());
-        match result.expect_err("duplicate should fail") {
-            CommandPipelineError::WorkspacePreferences(ref e)
-                if *e.kind() == WorkspacePreferencesErrorKind::AlreadyInitialized => {}
-            other => panic!("Expected AlreadyInitialized, got: {other:?}"),
-        }
+        assert!(result.expect("a second initialize").is_empty());
     }
 
     #[tokio::test]

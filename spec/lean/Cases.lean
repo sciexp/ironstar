@@ -224,7 +224,7 @@ def visibility : Visibility → String
 def theme : Theme → String
   | .light => "light" | .dark => "dark" | .system => "system"
 def preferencesRefusal : PreferencesRefusal → String
-  | .alreadyInitialized => "AlreadyInitialized" | .notInitialized => "NotInitialized"
+  | .notInitialized => "NotInitialized"
 def placement (p : Placement) : Line :=
   [p.chart, p.definition, toString p.position.1, toString p.position.2, toString p.size.1, toString p.size.2] ++ p.tab.toList
 

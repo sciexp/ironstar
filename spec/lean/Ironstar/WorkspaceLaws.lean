@@ -30,6 +30,27 @@ theorem Workspace.renamed_right (typed : String) (workspace : Workspace) (old ne
       · injection h with h; injection h with h; injection h with a b
         subst a; subst b; exact ⟨rfl, _, _, rfl⟩
 
+/-- **A setting can be saved again and again:** setting up first, as the page does each
+time, never stands in the way, and changes nothing that was set. -/
+theorem UserPreferences.saved_again (theme : Theme) (now : UserPreferences) :
+    ∃ setUp saved, UserPreferences.decide .initialize now = .ok setUp ∧
+      UserPreferences.decide (.setTheme theme) (setUp.foldl UserPreferences.evolve now) = .ok saved ∧
+      ∃ locale uiState, (setUp ++ saved).foldl UserPreferences.evolve now = .set theme locale uiState := by
+  cases now with
+  | none => cases theme <;> exact ⟨_, _, rfl, rfl, _, _, rfl⟩
+  | set old locale uiState => cases theme <;> cases old <;> exact ⟨_, _, rfl, rfl, _, _, rfl⟩
+
+theorem WorkspacePreferences.saved_again (uri : String) (now : WorkspacePreferences) :
+    ∃ setUp saved, WorkspacePreferences.decide .initialize now = .ok setUp ∧
+      WorkspacePreferences.decide (.setDefaultCatalog uri) (setUp.foldl WorkspacePreferences.evolve now) = .ok saved ∧
+      ∃ layout, (setUp ++ saved).foldl WorkspacePreferences.evolve now = .set (some uri) layout := by
+  cases now with
+  | none => exact ⟨_, _, rfl, rfl, _, rfl⟩
+  | set old layout =>
+    by_cases h : old = some uri
+    · exact ⟨[], [], rfl, by simp [decide, h], layout, by simp [h]⟩
+    · exact ⟨[], [.defaultCatalogSet uri], rfl, by simp [decide, h], layout, rfl⟩
+
 /-- Each chart lies on the dashboard once, and each tab stands there once. -/
 def Board.Once (board : Board) : Prop := (board.charts.map (·.chart)).Nodup ∧ (board.tabs.map (·.id)).Nodup
 

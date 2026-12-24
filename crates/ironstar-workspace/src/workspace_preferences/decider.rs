@@ -93,7 +93,7 @@ fn decide(
         (
             WorkspacePreferencesCommand::InitializeWorkspacePreferences { .. },
             WorkspacePreferencesState::Initialized { .. },
-        ) => Err(WorkspacePreferencesError::already_initialized()),
+        ) => Ok(vec![]),
 
         // SetDefaultCatalog: Initialized → Initialized (idempotent if same URI)
         (
@@ -307,7 +307,7 @@ mod tests {
     }
 
     #[test]
-    fn initialize_when_already_initialized_fails() {
+    fn initialize_again_changes_nothing() {
         let ws_id = sample_workspace_id();
         let ts = sample_time();
 
@@ -320,7 +320,7 @@ mod tests {
                     initialized_at: ts,
                 },
             )
-            .then_error(WorkspacePreferencesError::already_initialized());
+            .then(vec![]);
     }
 
     // --- SetDefaultCatalog transitions ---

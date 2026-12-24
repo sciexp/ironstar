@@ -159,6 +159,9 @@ broken "moving one chart moves all" WorkspaceTried $W 'if p.chart = chart then {
 broken "a tab goes and leaves its charts" WorkspaceTried $W 'charts := board.charts.filter (·.tab ≠ some tab)' 'charts := board.charts'
 broken "a tab goes and takes all tabs' charts" WorkspaceTried $W '(·.tab ≠ some tab)' '(fun p => p.tab = none ∧ p.tab ≠ some tab)'
 broken "a deleted query can be renamed" WorkspaceTried $W '| .kept .., .deleted => .absent' '| .kept w n s d, .deleted => .kept w n s d'
+broken "settings can be set up only once" WorkspaceTried $W '  | .initialize, .set .. => .ok []
+  | .setTheme' '  | .initialize, .set .. => .error .notInitialized
+  | .setTheme'
 broken "a setting is changed before there are any" WorkspaceTried $W '| .setTheme new, .set theme _ _ => .ok' '| .setTheme _, .none => .ok [] | .setTheme new, .set theme _ _ => .ok'
 broken "the usual catalogue cannot be taken back" WorkspaceTried $W '| .set _ layout, .defaultCatalogCleared => .set Option.none layout' '| .set catalog layout, .defaultCatalogCleared => .set catalog layout'
 Q=Ironstar/Analytics.lean

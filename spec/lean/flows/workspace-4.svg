@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 776 486" font-family="Helvetica, Arial, sans-serif" font-size="13">
-<rect width="776" height="486" fill="#0d1117"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 932 486" font-family="Helvetica, Arial, sans-serif" font-size="13">
+<rect width="932" height="486" fill="#0d1117"/>
 <text x="16" y="30" font-size="17" font-weight="bold" fill="#e6edf3">The settings of a user</text>
-<line x1="0" y1="56" x2="776" y2="56" stroke="#30363d"/>
+<line x1="0" y1="56" x2="932" y2="56" stroke="#30363d"/>
 <text x="16" y="102" fill="#8b949e">a person</text>
 <rect x="142" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
 <text x="214" y="85" text-anchor="middle" fill="#e6edf3">colours:</text>
@@ -11,16 +11,19 @@
 <text x="526" y="85" text-anchor="middle" fill="#e6edf3">colours:</text>
 <text x="526" y="103" text-anchor="middle" fill="#e6edf3">dark</text>
 <text x="526" y="121" text-anchor="middle" fill="#e6edf3">(ada)</text>
-<rect x="610" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="682" y="85" text-anchor="middle" fill="#e6edf3">language:</text>
-<text x="682" y="103" text-anchor="middle" fill="#e6edf3">de-DE</text>
-<text x="682" y="121" text-anchor="middle" fill="#e6edf3">(ada)</text>
-<line x1="0" y1="140" x2="776" y2="140" stroke="#30363d"/>
+<rect x="766" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
+<text x="838" y="85" text-anchor="middle" fill="#e6edf3">colours:</text>
+<text x="838" y="103" text-anchor="middle" fill="#e6edf3">light</text>
+<text x="838" y="121" text-anchor="middle" fill="#e6edf3">(ada)</text>
+<line x1="0" y1="140" x2="932" y2="140" stroke="#30363d"/>
 <text x="16" y="186" fill="#8b949e">the program</text>
 <rect x="298" y="148" width="144" height="68" rx="5" fill="#1c2430" stroke="#6ea3f7"/>
 <text x="370" y="178" text-anchor="middle" fill="#e6edf3">sets them up</text>
 <text x="370" y="196" text-anchor="middle" fill="#e6edf3">(ada)</text>
-<line x1="0" y1="224" x2="776" y2="224" stroke="#30363d"/>
+<rect x="610" y="148" width="144" height="68" rx="5" fill="#1c2430" stroke="#6ea3f7"/>
+<text x="682" y="178" text-anchor="middle" fill="#e6edf3">sets them up</text>
+<text x="682" y="196" text-anchor="middle" fill="#e6edf3">(ada)</text>
+<line x1="0" y1="224" x2="932" y2="224" stroke="#30363d"/>
 <text x="16" y="270" fill="#8b949e">written in the log</text>
 <line x1="370" y1="216" x2="370" y2="232" stroke="#8b949e"/>
 <rect x="298" y="232" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
@@ -28,10 +31,10 @@
 <line x1="526" y1="132" x2="526" y2="232" stroke="#8b949e"/>
 <rect x="454" y="232" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
 <text x="526" y="271" text-anchor="middle" fill="#e6edf3">theme: dark</text>
-<line x1="682" y1="132" x2="682" y2="232" stroke="#8b949e"/>
-<rect x="610" y="232" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
-<text x="682" y="271" text-anchor="middle" fill="#e6edf3">locale: de-DE</text>
-<line x1="0" y1="308" x2="776" y2="308" stroke="#30363d"/>
+<line x1="838" y1="132" x2="838" y2="232" stroke="#8b949e"/>
+<rect x="766" y="232" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
+<text x="838" y="271" text-anchor="middle" fill="#e6edf3">theme: light</text>
+<line x1="0" y1="308" x2="932" y2="308" stroke="#30363d"/>
 <text x="16" y="354" fill="#8b949e">the answer</text>
 <line x1="214" y1="132" x2="214" y2="316" stroke="#8b949e"/>
 <rect x="142" y="316" width="144" height="68" rx="5" fill="#1c2430" stroke="#8b949e"/>
@@ -43,10 +46,13 @@
 <line x1="526" y1="300" x2="526" y2="316" stroke="#8b949e"/>
 <rect x="454" y="316" width="144" height="68" rx="5" fill="#1c2430" stroke="#8b949e"/>
 <text x="526" y="355" text-anchor="middle" fill="#e6edf3">done</text>
-<line x1="682" y1="300" x2="682" y2="316" stroke="#8b949e"/>
+<line x1="682" y1="216" x2="682" y2="316" stroke="#8b949e"/>
 <rect x="610" y="316" width="144" height="68" rx="5" fill="#1c2430" stroke="#8b949e"/>
-<text x="682" y="355" text-anchor="middle" fill="#e6edf3">done</text>
-<line x1="0" y1="392" x2="776" y2="392" stroke="#30363d"/>
+<text x="682" y="355" text-anchor="middle" fill="#e6edf3">nothing to do</text>
+<line x1="838" y1="300" x2="838" y2="316" stroke="#8b949e"/>
+<rect x="766" y="316" width="144" height="68" rx="5" fill="#1c2430" stroke="#8b949e"/>
+<text x="838" y="355" text-anchor="middle" fill="#e6edf3">done</text>
+<line x1="0" y1="392" x2="932" y2="392" stroke="#30363d"/>
 <text x="16" y="438" fill="#8b949e">the page shows</text>
 <line x1="214" y1="384" x2="214" y2="400" stroke="#8b949e"/>
 <rect x="142" y="400" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
@@ -62,5 +68,9 @@
 <line x1="682" y1="384" x2="682" y2="400" stroke="#8b949e"/>
 <rect x="610" y="400" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
 <text x="682" y="430" text-anchor="middle" fill="#e6edf3">dark</text>
-<text x="682" y="448" text-anchor="middle" fill="#e6edf3">de-DE</text>
+<text x="682" y="448" text-anchor="middle" fill="#e6edf3">en-US</text>
+<line x1="838" y1="384" x2="838" y2="400" stroke="#8b949e"/>
+<rect x="766" y="400" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
+<text x="838" y="430" text-anchor="middle" fill="#e6edf3">light</text>
+<text x="838" y="448" text-anchor="middle" fill="#e6edf3">en-US</text>
 </svg>

@@ -29,8 +29,8 @@
 //! - `POST /api/{id}/preferences/catalog/clear` - Clear default catalog
 //!
 //! User preferences:
-//! - `POST /api/user/preferences/theme` - Set user theme
-//! - `POST /api/user/preferences/locale` - Set user locale
+//! - `POST /api/user/preferences/{user_id}/theme` - Set user theme
+//! - `POST /api/user/preferences/{user_id}/locale` - Set user locale
 
 use axum::Json;
 use axum::Router;
@@ -123,8 +123,8 @@ pub fn routes() -> Router<AppState> {
             post(clear_default_catalog),
         )
         // User preferences
-        .route("/api/user/preferences/theme", post(set_theme))
-        .route("/api/user/preferences/locale", post(set_locale))
+        .route("/api/user/preferences/{user_id}/theme", post(set_theme))
+        .route("/api/user/preferences/{user_id}/locale", post(set_locale))
 }
 
 // =============================================================================
@@ -587,7 +587,6 @@ pub async fn set_default_catalog(
     };
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
 
-    // Initialize is idempotent — will return empty events if already initialized
     let _ = handle_workspace_preferences_command_zenoh(
         Arc::clone(&state.workspace_preferences_repo),
         event_bus_ref,
@@ -651,14 +650,14 @@ pub async fn clear_default_catalog(
 // User preferences command handlers
 // =============================================================================
 
-/// POST /api/user/preferences/theme - Set user theme.
+/// POST /api/user/preferences/{user_id}/theme - Set user theme.
 #[instrument(name = "handler.user_preferences.set_theme", skip(state, request))]
 pub async fn set_theme(
     State(state): State<WorkspaceAppState>,
+    Path(user_id): Path<Uuid>,
     Json(request): Json<SetThemeRequest>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
-    // Generate a user ID for now; will come from auth context later (jqv epic)
-    let user_id = UserId::new();
+    let user_id = UserId::from_uuid(user_id);
     let prefs_id = PreferencesId::new();
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
@@ -698,13 +697,14 @@ pub async fn set_theme(
     ))
 }
 
-/// POST /api/user/preferences/locale - Set user locale.
+/// POST /api/user/preferences/{user_id}/locale - Set user locale.
 #[instrument(name = "handler.user_preferences.set_locale", skip(state, request))]
 pub async fn set_locale(
     State(state): State<WorkspaceAppState>,
+    Path(user_id): Path<Uuid>,
     Json(request): Json<SetLocaleRequest>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
-    let user_id = UserId::new();
+    let user_id = UserId::from_uuid(user_id);
     let prefs_id = PreferencesId::new();
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
@@ -922,5 +922,87 @@ mod tests {
             .expect("request should succeed");
 
         assert_eq!(response.status(), StatusCode::ACCEPTED);
+    }
+
+    async fn ask(
+        app: &Router,
+        method: &str,
+        uri: &str,
+        body: serde_json::Value,
+    ) -> (StatusCode, serde_json::Value) {
+        let request = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        let response = app.clone().oneshot(request).await.expect("response");
+        let status = response.status();
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("body");
+        (status, serde_json::from_slice(&body).unwrap_or_default())
+    }
+
+    async fn settings_router() -> Router {
+        let pool = create_test_pool().await;
+        Router::new()
+            .route("/{id}/catalog", post(set_default_catalog))
+            .route("/user/{user_id}", get(get_user_preferences))
+            .route("/user/{user_id}/theme", post(set_theme))
+            .route("/user/{user_id}/locale", post(set_locale))
+            .with_state(WorkspaceAppState {
+                workspace_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
+                dashboard_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
+                saved_query_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
+                user_preferences_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
+                workspace_preferences_repo: Arc::new(SqliteEventRepository::new(pool)),
+                event_bus: None,
+            })
+    }
+
+    #[tokio::test]
+    async fn the_usual_catalogue_can_be_set_again() {
+        let app = settings_router().await;
+        let uri = format!("/{}/catalog", Uuid::new_v4());
+        for catalog in ["ducklake:a", "ducklake:b", "ducklake:b"] {
+            let body = serde_json::json!({ "catalogUri": catalog });
+            assert_eq!(
+                ask(&app, "POST", &uri, body).await.0,
+                StatusCode::ACCEPTED,
+                "{catalog}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn settings_are_kept_for_the_person_who_chose_them() {
+        let app = settings_router().await;
+        let (ada, bob) = (
+            format!("/user/{}", Uuid::new_v4()),
+            format!("/user/{}", Uuid::new_v4()),
+        );
+        for (person, theme) in [(&ada, "Dark"), (&bob, "Dark"), (&ada, "Light")] {
+            let body = serde_json::json!({ "theme": theme });
+            assert_eq!(
+                ask(&app, "POST", &format!("{person}/theme"), body).await.0,
+                StatusCode::ACCEPTED
+            );
+        }
+        let body = serde_json::json!({ "locale": "de-DE" });
+        assert_eq!(
+            ask(&app, "POST", &format!("{ada}/locale"), body).await.0,
+            StatusCode::ACCEPTED
+        );
+        let ada = ask(&app, "GET", &ada, serde_json::json!(null)).await.1;
+        let bob = ask(&app, "GET", &bob, serde_json::json!(null)).await.1;
+        assert_eq!(
+            (&ada["theme"], &ada["locale"]),
+            (&serde_json::json!("Light"), &serde_json::json!("de-DE"))
+        );
+        assert_eq!(
+            (&bob["theme"], &bob["locale"]),
+            (&serde_json::json!("Dark"), &serde_json::json!("en-US"))
+        );
     }
 }

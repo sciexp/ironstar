@@ -190,7 +190,7 @@ def themeWord : Theme → String
   | .light => "light" | .dark => "dark" | .system => "as the system"
 
 def preferencesWord : PreferencesRefusal → String
-  | .alreadyInitialized => "they are set up" | .notInitialized => "not set up"
+  | .notInitialized => "not set up"
 
 def userPreferencesWords : Words UserPreferencesCommand UserPreferences UserPreferencesEvent PreferencesRefusal where
   command

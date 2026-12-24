@@ -405,13 +405,6 @@ impl From<CommandPipelineError> for AppError {
             CommandPipelineError::WorkspacePreferences(wp_err) => {
                 let kind = wp_err.kind().clone();
                 match kind {
-                    WorkspacePreferencesErrorKind::AlreadyInitialized => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(DomainErrorKind::AlreadyExists {
-                            aggregate_type: "WorkspacePreferences".to_string(),
-                            aggregate_id: "unknown".to_string(),
-                        })),
-                    ),
                     WorkspacePreferencesErrorKind::NotInitialized => Self::with_id(
                         error_id,
                         AppErrorKind::Domain(DomainError::new(DomainErrorKind::NotFound {
@@ -491,13 +484,6 @@ impl From<CommandPipelineError> for AppError {
             CommandPipelineError::UserPreferences(up_err) => {
                 let kind = up_err.kind().clone();
                 match kind {
-                    UserPreferencesErrorKind::AlreadyInitialized => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(DomainErrorKind::AlreadyExists {
-                            aggregate_type: "UserPreferences".to_string(),
-                            aggregate_id: "unknown".to_string(),
-                        })),
-                    ),
                     UserPreferencesErrorKind::NotInitialized => Self::with_id(
                         error_id,
                         AppErrorKind::Domain(DomainError::new(DomainErrorKind::NotFound {

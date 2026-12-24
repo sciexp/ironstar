@@ -94,7 +94,6 @@ inductive WorkspacePreferencesEvent where
   deriving DecidableEq, Repr
 
 inductive PreferencesRefusal where
-  | alreadyInitialized
   | notInitialized
   deriving DecidableEq, Repr
 
@@ -115,13 +114,13 @@ def WorkspacePreferences.evolve : WorkspacePreferences → WorkspacePreferencesE
 def WorkspacePreferences.decide :
     WorkspacePreferencesCommand → WorkspacePreferences → Except PreferencesRefusal (List WorkspacePreferencesEvent)
   | .initialize, .none => .ok [.initialized]
-  | .initialize, .set .. => .error .alreadyInitialized
+  | .initialize, .set .. => .ok []
   | .setDefaultCatalog uri, .set catalog _ => .ok (if catalog = some uri then [] else [.defaultCatalogSet uri])
   | .clearDefaultCatalog, .set catalog _ => .ok (if catalog = Option.none then [] else [.defaultCatalogCleared])
   | .updateLayoutDefaults new, .set _ layout => .ok (if new = layout then [] else [.layoutDefaultsUpdated new])
   | _, .none => .error .notInitialized
 
-/-- The program sets them up before the first of them is changed. -/
+/-- The program sets them up before each change. When they are set up, that does nothing. -/
 def WorkspacePreferencesCommand.giver : WorkspacePreferencesCommand → Actor
   | .initialize => .program
   | _ => .person
@@ -327,13 +326,13 @@ def UserPreferences.evolve : UserPreferences → UserPreferencesEvent → UserPr
 def UserPreferences.decide :
     UserPreferencesCommand → UserPreferences → Except PreferencesRefusal (List UserPreferencesEvent)
   | .initialize, .none => .ok [.initialized]
-  | .initialize, .set .. => .error .alreadyInitialized
+  | .initialize, .set .. => .ok []
   | .setTheme new, .set theme _ _ => .ok (if new = theme then [] else [.themeSet new])
   | .setLocale new, .set _ locale _ => .ok (if new = locale then [] else [.localeSet new])
   | .updateUiState new, .set _ _ uiState => .ok (if new = uiState then [] else [.uiStateUpdated new])
   | _, .none => .error .notInitialized
 
-/-- The program sets them up before the first of them is changed. -/
+/-- The program sets them up before each change. When they are set up, that does nothing. -/
 def UserPreferencesCommand.giver : UserPreferencesCommand → Actor
   | .initialize => .program
   | _ => .person

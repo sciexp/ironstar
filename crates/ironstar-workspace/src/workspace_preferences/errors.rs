@@ -18,9 +18,6 @@ pub struct WorkspacePreferencesError {
 /// Error variants for the WorkspacePreferences decider.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WorkspacePreferencesErrorKind {
-    /// Preferences already initialized for this workspace.
-    AlreadyInitialized,
-
     /// Preferences not yet initialized (must initialize first).
     NotInitialized,
 
@@ -66,10 +63,6 @@ impl WorkspacePreferencesError {
         }
     }
 
-    pub fn already_initialized() -> Self {
-        Self::new(WorkspacePreferencesErrorKind::AlreadyInitialized)
-    }
-
     pub fn not_initialized() -> Self {
         Self::new(WorkspacePreferencesErrorKind::NotInitialized)
     }
@@ -86,9 +79,6 @@ impl WorkspacePreferencesError {
 impl fmt::Display for WorkspacePreferencesError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.kind {
-            WorkspacePreferencesErrorKind::AlreadyInitialized => {
-                write!(f, "workspace preferences already initialized")
-            }
             WorkspacePreferencesErrorKind::NotInitialized => {
                 write!(f, "workspace preferences not initialized")
             }
@@ -121,10 +111,6 @@ mod tests {
 
     #[test]
     fn error_display_messages() {
-        assert_eq!(
-            WorkspacePreferencesError::already_initialized().to_string(),
-            "workspace preferences already initialized"
-        );
         assert_eq!(
             WorkspacePreferencesError::not_initialized().to_string(),
             "workspace preferences not initialized"
