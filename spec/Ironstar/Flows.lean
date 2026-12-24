@@ -13,7 +13,7 @@ open Ironstar.Pelts
 abbrev F := Flow String String String
 abbrev P := Played String String String String
 
-def pelts : MayBeUsed := ⟨⟨owner, [years21File], layout⟩, 1⟩
+def pelts : MayBeUsed := ⟨⟨"somebody", [years21File], layout⟩, 1⟩
 def first : DataRef := ⟨years21Id, 1⟩
 def analysis : Analysis String := ⟨first, "predict"⟩
 

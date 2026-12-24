@@ -46,7 +46,7 @@ def inForce : List (Lean.Name × String) :=
     (``Pelts.PeltYear, "ironstar_predator_prey::PeltYear"), (``Pelts.layout, "ironstar_predator_prey::pelt_layout"),
     (``Pelts.readCell, "ironstar_predator_prey::read_cell"), (``Pelts.readNamed, "ironstar_predator_prey::read_named"),
     (``Pelts.readSpaced, "ironstar_predator_prey::read_spaced"), (``Pelts.years21, "ironstar_predator_prey::years_21"),
-    (``Pelts.years91, "ironstar_predator_prey::years_91"), (``Pelts.owner, "ironstar_predator_prey::OWNER"),
+    (``Pelts.years91, "ironstar_predator_prey::years_91"),
     (``Pelts.years21File, "ironstar_predator_prey::years_21_file"), (``Pelts.years91File, "ironstar_predator_prey::years_91_file"),
     (``Pelts.years21Id, "ironstar_predator_prey::YEARS_21"), (``Pelts.years91Id, "ironstar_predator_prey::YEARS_91"),
     (``Pelts.shape, "ironstar_predator_prey::PeltShape"),

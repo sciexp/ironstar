@@ -228,7 +228,6 @@ pub fn years_91() -> PeltShape {
     }
 }
 
-pub const OWNER: &str = "cameronraysmith";
 pub const YEARS_21: &str = "pelts-1900-1920";
 pub const YEARS_91: &str = "pelts-1845-1935";
 

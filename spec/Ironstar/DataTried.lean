@@ -22,6 +22,7 @@ def sum (text : String) : String := if text.startsWith "# a remark" then file.ch
 def came {shape : Shape PeltYear Nat} : Except (Refused Nat) (DataSet shape) → Except (Refused Nat) (List PeltYear)
   | .ok set => .ok set.rows
   | .error why => .error why
+def owner : String := "somebody"
 def is {A B : Type} [BEq A] [BEq B] : Except A B → Except A B → Bool
   | .ok a, .ok b => a == b
   | .error a, .error b => a == b

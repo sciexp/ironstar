@@ -100,8 +100,6 @@ def shape (first last : Nat) (read : String → Except Unreadable (List PeltYear
 def years21 : Shape PeltYear Nat := shape 1900 1920 (readNamed [])
 def years91 : Shape PeltYear Nat := shape 1845 1935 (readSpaced [])
 
-def owner : String := "cameronraysmith"
-
 def years21File : SourceFile where
   origin := "https://github.com/stan-dev/example-models, commit e5b7d9e2e9ecc375805c7e49e4a4d4c1882b5e3b, knitr/lotka-volterra/hudson-bay-lynx-hare.csv"
   checksum := "66d3b24d30221a5654ab48cc461ea1d3f725f8f5719016f702cfb56610b4ee63"

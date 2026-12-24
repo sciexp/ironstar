@@ -387,7 +387,7 @@ def main (args : List String) : IO UInt32 := do
   if let [a, b] := args then
     let mut bad := false
     for (shape, file, path) in [(years21, years21File, a), (years91, years91File, b)] do
-      let out := answer (shape.accept Sha256.digest owner [file] [← IO.FS.readFile path])
+      let out := answer (shape.accept Sha256.digest "somebody" [file] [← IO.FS.readFile path])
       IO.println out
       unless out.startsWith "accepted" do bad := true
     return if bad then 1 else 0

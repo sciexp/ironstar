@@ -2,8 +2,8 @@
 //! which `spec/check.sh` compares with what the Lean prints.
 
 use ironstar_predator_prey::{
-    OWNER, PeltShape, PeltYear, Pelts, Why, read_named, read_spaced, years_21, years_21_file,
-    years_91, years_91_file,
+    PeltShape, PeltYear, Pelts, Why, read_named, read_spaced, years_21, years_21_file, years_91,
+    years_91_file,
 };
 use ironstar_run::{
     Cell, DataSet, Description, Download, Lacking, Layout, Refused, SourceFile, accept,
@@ -114,7 +114,7 @@ fn takes_both_published_files() {
         let arrived = [Download::new(
             std::fs::read_to_string(folder.join(name)).unwrap(),
         )];
-        let set = accept(&shape, OWNER.to_owned(), vec![file], &arrived).unwrap();
+        let set = accept(&shape, "somebody".to_owned(), vec![file], &arrived).unwrap();
         assert_eq!(set.rows().len(), rows);
         assert!(set.description().lacks().is_empty());
     }
