@@ -170,14 +170,16 @@ test("the chart page says when it gets no data", async ({ page }) => {
 	await page.route("**/charts/api/**", (route) =>
 		route.fulfill({ status: 503, json: { message: "off" } }),
 	);
-	await page.goto("/charts/astronauts");
+	await page.goto("/charts/pelts");
 	await expect(notice(page)).toContainText("error in the server");
 });
 
-// Here the server itself answers. The browser tests run without DuckDB.
+// Here the server itself answers. The browser tests run without tables.
 test("the chart page shows what the server answers", async ({ page }) => {
-	await page.goto("/charts/astronauts");
-	await expect(page.locator(".chart-error")).toContainText("error");
+	await page.goto("/charts/pelts");
+	await expect(page.locator(".chart-error")).toContainText(
+		"no folder with tables",
+	);
 	await expect(page.locator(".chart-loading")).toBeHidden();
 });
 
@@ -198,7 +200,7 @@ test("a bar of the chart, the only control of its page", async ({ page }) => {
 			body: `event: datastar-patch-signals\ndata: signals ${JSON.stringify(signals)}\n\n`,
 		}),
 	);
-	await page.goto("/charts/astronauts");
+	await page.goto("/charts/pelts");
 	await expect(page.locator("ds-echarts svg")).toBeVisible();
 	await page.locator("ds-echarts").click();
 	await expect(page.getByText("Only: 7")).toBeVisible();

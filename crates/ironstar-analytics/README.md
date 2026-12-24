@@ -59,5 +59,5 @@ flowchart TD
 
 ## Cross-links
 
-- [ironstar-analytics-infra](../ironstar-analytics-infra/README.md) for the DuckDB service, moka cache, and infrastructure implementations of `SchemaLoader` and `QueryExecutor`.
+- [ironstar-analytics-infra](../ironstar-analytics-infra/README.md) for the tables, the queries on them, and infrastructure implementations of `SchemaLoader` and `QueryExecutor`.
 - [Specification](../../spec/Ironstar/Analytics.lean) in Lean; its laws are in `AnalyticsLaws.lean`.

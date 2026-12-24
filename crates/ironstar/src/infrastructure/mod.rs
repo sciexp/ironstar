@@ -52,7 +52,7 @@
 //! |----------|----------|------------|
 //! | Persistence | Event store, session store, projections | `sqlx::SqlitePool` |
 //! | Messaging | Event bus, pub/sub | `zenoh::Publisher`, `tokio::broadcast` |
-//! | Caching | Analytics cache, query results | `moka::future::Cache` |
+//! | Tables | Data sets, queries | `Tables`, on Lance and DataFusion |
 //! | External APIs | OAuth providers, third-party services | `reqwest::Client` |
 //!
 //! # Testability
@@ -83,7 +83,7 @@
 //!
 //! - Database adapters (SQLite event store, session store, projections)
 //! - Message bus adapters (Zenoh publisher/subscriber, broadcast channels)
-//! - Cache implementations (moka async cache)
+//! - Tables and queries on them (Lance, DataFusion)
 //! - External service clients (OAuth, HTTP APIs)
 //! - File system operations (asset loading, configuration)
 //!
@@ -110,8 +110,7 @@ pub mod event_bus {
         pub use ironstar_event_bus::workspace::{
             ALL_WORKSPACE_AGGREGATE_TYPES, DASHBOARD_TYPE, SAVED_QUERY_TYPE, USER_PREFERENCES_TYPE,
             WORKSPACE_TYPE, WorkspaceSubscriberFactory, ZenohSubscriber, dashboard_events_pattern,
-            saved_query_events_pattern, user_preferences_events_pattern,
-            workspace_cache_dependencies, workspace_events_pattern,
+            saved_query_events_pattern, user_preferences_events_pattern, workspace_events_pattern,
         };
     }
 }
@@ -141,37 +140,9 @@ pub mod key_expr {
     };
 }
 
-pub mod cache_dependency {
-    //! Cache dependency re-exports from `ironstar-event-bus` crate.
-    pub use ironstar_event_bus::{CacheDependency, matches_key_expression};
-}
-
 pub mod analytics {
-    //! Analytics infrastructure re-exports from `ironstar-analytics-infra` crate.
-    pub use ironstar_analytics_infra::analytics::duckdb;
-    pub use ironstar_analytics_infra::{AnalyticsState, DuckDBService, DuckDbPool};
-}
-
-pub mod analytics_cache {
-    //! Analytics cache re-exports from `ironstar-analytics-infra` crate.
-    pub use ironstar_analytics_infra::AnalyticsCache;
-}
-
-pub mod cached_analytics {
-    //! Cached analytics service re-exports from `ironstar-analytics-infra` crate.
-    pub use ironstar_analytics_infra::{CachedAnalyticsService, cache_key, query_hash};
-}
-
-pub mod cache_invalidation {
-    //! Cache invalidation re-exports from `ironstar-analytics-infra` crate.
-    pub use ironstar_analytics_infra::{CacheInvalidationRegistry, spawn_cache_invalidation};
-}
-
-pub mod embedded_catalogs {
-    //! Embedded catalogs re-exports from `ironstar-analytics-infra` crate.
-    pub use ironstar_analytics_infra::embedded_catalogs::{
-        DuckLakeCatalogs, attach_all, embedded_cache_key_prefix, extract_catalog,
-    };
+    //! Tables and queries, from the `ironstar-analytics-infra` crate.
+    pub use ironstar_analytics_infra::{Limits, NewColumn, Rows, Tables, Values};
 }
 
 pub mod sse_stream {
@@ -187,19 +158,13 @@ pub mod assets;
 pub mod error;
 pub mod metrics;
 
-pub use analytics::{AnalyticsState, DuckDBService};
-pub use analytics_cache::AnalyticsCache;
+pub use analytics::Tables;
 pub use assets::{AssetManifest, StaticAssets, create_static_router, static_file_handler};
-pub use cache_dependency::{CacheDependency, matches_key_expression};
-pub use cache_invalidation::{CacheInvalidationRegistry, spawn_cache_invalidation};
-pub use cached_analytics::{CachedAnalyticsService, cache_key, query_hash};
-pub use embedded_catalogs::{DuckLakeCatalogs, embedded_cache_key_prefix};
 pub use error::{InfrastructureError, InfrastructureErrorKind};
 pub use event_bus::workspace::{
     ALL_WORKSPACE_AGGREGATE_TYPES, DASHBOARD_TYPE, SAVED_QUERY_TYPE, USER_PREFERENCES_TYPE,
     WORKSPACE_TYPE, WorkspaceSubscriberFactory, dashboard_events_pattern,
-    saved_query_events_pattern, user_preferences_events_pattern, workspace_cache_dependencies,
-    workspace_events_pattern,
+    saved_query_events_pattern, user_preferences_events_pattern, workspace_events_pattern,
 };
 pub use event_bus::{
     EventBus, ZenohEventBus, open_embedded_session, publish_events_fire_and_forget,

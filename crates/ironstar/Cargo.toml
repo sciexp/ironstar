@@ -16,6 +16,8 @@ doctest = false
 
 [dependencies]
 ironstar-analytics = { workspace = true }
+ironstar-predator-prey = { workspace = true }
+ironstar-run = { workspace = true }
 axum = { workspace = true }
 axum-extra = { workspace = true }
 cookie = { workspace = true }
@@ -24,7 +26,6 @@ hypertext = { workspace = true }
 datastar = { workspace = true }
 sqlx = { workspace = true }
 redb = { workspace = true }
-async-duckdb = { workspace = true }
 ts-rs = { workspace = true }
 rust-embed = { workspace = true }
 serde = { workspace = true }
@@ -38,8 +39,6 @@ futures = { workspace = true }
 tokio-stream = { workspace = true }
 
 # Analytics caching
-moka = { workspace = true }
-rkyv = { workspace = true }
 
 # Event bus
 zenoh = { workspace = true }

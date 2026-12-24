@@ -34,7 +34,7 @@ pub enum WorkspacePreferencesState {
     Initialized {
         /// The workspace these preferences belong to.
         workspace_id: WorkspaceId,
-        /// Default DuckDB catalog URI, if set.
+        /// Default catalog URI, if set.
         default_catalog: Option<CatalogUri>,
         /// Layout defaults as JSON string.
         layout_defaults: LayoutDefaults,

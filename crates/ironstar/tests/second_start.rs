@@ -30,7 +30,6 @@ fn start(port: u16, database: &str) -> Program {
         Command::new(env!("CARGO_BIN_EXE_ironstar"))
             .env("IRONSTAR_PORT", port.to_string())
             .env("IRONSTAR_DATABASE_URL", database)
-            .env("IRONSTAR_ENABLE_ANALYTICS", "false")
             .env("IRONSTAR_ENABLE_ZENOH", "false")
             .stdout(Stdio::null())
             .stderr(Stdio::null())

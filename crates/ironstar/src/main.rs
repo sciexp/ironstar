@@ -13,19 +13,16 @@
 //! 5. Run database migrations
 //! 6. Load asset manifest (graceful fallback)
 //! 7. Initialize Zenoh event bus (optional, graceful fallback)
-//! 8. Initialize DuckDB analytics pool (optional, graceful fallback)
-//! 9. Attach DuckLake catalogs (embedded first, network fallback)
-//! 10. Initialize analytics cache layer
-//! 11. Spawn cache invalidation subscriber
-//! 12. Construct AppState
-//! 13. Compose router
-//! 14. Start server with graceful shutdown
+//! 8. Open the folder with the tables (optional, graceful fallback)
+//! 9. Construct AppState
+//! 10. Compose router
+//! 11. Start server with graceful shutdown
 
 use axum::extract::FromRef;
 use ironstar::config::Config;
+use ironstar::infrastructure::analytics::{Limits, Tables};
 use ironstar::infrastructure::{
-    AnalyticsCache, AssetManifest, CachedAnalyticsService, DuckDBService, ZenohEventBus,
-    embedded_catalogs, init_prometheus_recorder, open_embedded_session, spawn_cache_invalidation,
+    AssetManifest, ZenohEventBus, init_prometheus_recorder, open_embedded_session,
 };
 use ironstar::presentation::analytics::AnalyticsAppState;
 use ironstar::presentation::app_router;
@@ -51,6 +48,9 @@ pub enum StartupError {
     #[error("Failed to run migrations: {0}")]
     Migration(#[from] sqlx::migrate::MigrateError),
 
+    #[error("Failed to make the table: {0}")]
+    Pelts(String),
+
     #[error("Failed to bind to address: {0}")]
     Bind(std::io::Error),
 
@@ -58,8 +58,24 @@ pub enum StartupError {
     MetricsRecorder(#[from] metrics_exporter_prometheus::BuildError),
 }
 
-/// Where the catalogues that come with ironstar lie, and all the data they name.
-const CATALOG_ADDRESS: &str = "hf://datasets/sciexp/fixtures/";
+async fn make_pelts(config: &Config) -> Result<(), StartupError> {
+    let mut words = std::env::args_os().skip(2);
+    let (Some(folder), Some(file), Some(whom), None) =
+        (&config.data_dir, words.next(), words.next(), words.next())
+    else {
+        return Err(StartupError::Pelts(
+            "IRONSTAR_DATA_DIR=<folder> ironstar pelts <file> <whom to ask about the data>".into(),
+        ));
+    };
+    let tables = Tables::open(folder, Limits::default())
+        .await
+        .map_err(|e| StartupError::Pelts(e.to_string()))?;
+    let name = ironstar::pelts::keep(&tables, file.as_ref(), &whom.to_string_lossy())
+        .await
+        .map_err(StartupError::Pelts)?;
+    tracing::info!(name, "Table made");
+    Ok(())
+}
 
 #[tokio::main]
 async fn main() -> Result<(), StartupError> {
@@ -75,11 +91,28 @@ async fn main() -> Result<(), StartupError> {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
+    for gone in [
+        "IRONSTAR_ENABLE_ANALYTICS",
+        "IRONSTAR_ANALYTICS_PATH",
+        "IRONSTAR_ANALYTICS_NUM_CONNS",
+    ] {
+        if std::env::var_os(gone).is_some() {
+            tracing::warn!("{gone} has no effect any more: IRONSTAR_DATA_DIR names the tables");
+        }
+    }
+
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|command| command == "pelts")
+    {
+        return make_pelts(&config).await;
+    }
+
     tracing::info!(
         port = config.port,
         database_url = %config.database_url,
         enable_zenoh = config.enable_zenoh,
-        enable_analytics = config.enable_analytics,
+        data_dir = ?config.data_dir,
         shutdown_timeout_secs = config.shutdown_timeout.as_secs(),
         "Starting ironstar"
     );
@@ -96,19 +129,18 @@ async fn main() -> Result<(), StartupError> {
         std::fs::create_dir_all(&dir)?;
     }
 
-    // 5. Create SQLite pool
     tracing::debug!(url = %config.database_url, "Connecting to database");
     let db_pool = SqlitePoolOptions::new()
         .max_connections(5)
         .connect(&config.database_url)
         .await?;
 
-    // 6. Run migrations
+    // 5. Run migrations
     tracing::info!("Running database migrations");
     sqlx::migrate!("./migrations").run(&db_pool).await?;
     tracing::info!("Database migrations complete");
 
-    // 7. Load asset manifest (graceful fallback)
+    // 6. Load asset manifest (graceful fallback)
     let assets = AssetManifest::load();
     if assets.is_empty() {
         tracing::warn!(
@@ -119,7 +151,7 @@ async fn main() -> Result<(), StartupError> {
         tracing::debug!("Asset manifest loaded");
     }
 
-    // 8. Initialize Zenoh event bus (optional)
+    // 7. Initialize Zenoh event bus (optional)
     let event_bus = if config.enable_zenoh {
         match open_embedded_session().await {
             Ok(session) => {
@@ -139,149 +171,38 @@ async fn main() -> Result<(), StartupError> {
         None
     };
 
-    // 9. Initialize DuckDB analytics pool (optional)
-    let analytics = if config.enable_analytics {
-        let mut builder = async_duckdb::PoolBuilder::new().num_conns(config.analytics_num_conns);
-        if let Some(ref path) = config.analytics_database_path {
-            builder = builder.path(path);
+    // 8. Open the folder with the tables (optional)
+    let tables = match &config.data_dir {
+        None => {
+            tracing::info!("IRONSTAR_DATA_DIR is not set, continuing without queries and charts");
+            None
         }
-        match builder.open().await {
-            Ok(pool) => {
-                tracing::info!(
-                    num_conns = config.analytics_num_conns,
-                    path = ?config.analytics_database_path,
-                    "DuckDB analytics pool initialized"
-                );
-
-                // Load httpfs and ducklake extensions on all connections
-                let service = DuckDBService::new(Some(pool.clone()));
-                match service.initialize_extensions().await {
-                    Ok(()) => {
-                        tracing::info!("DuckDB extensions loaded (httpfs, ducklake)");
-
-                        // Attach embedded DuckLake catalogs (zero-latency, from binary)
-                        match embedded_catalogs::attach_all(&service).await {
-                            Ok(names) if !names.is_empty() => {
-                                tracing::info!(
-                                    catalogs = ?names,
-                                    source = "embedded",
-                                    "Attached embedded DuckLake catalogs"
-                                );
-                            }
-                            Ok(_) => {
-                                // No embedded catalogs — fall back to network ATTACH
-                                tracing::debug!("No embedded catalogs, trying network ATTACH");
-                                let catalog_uri =
-                                    format!("ducklake:{CATALOG_ADDRESS}lakes/frozen/space.db");
-                                match service.attach_catalog("space", &catalog_uri).await {
-                                    Ok(()) => {
-                                        tracing::info!(
-                                            catalog = "space",
-                                            source = "hf://sciexp/fixtures",
-                                            "Attached DuckLake catalog via network"
-                                        );
-                                    }
-                                    Err(e) => {
-                                        tracing::warn!(
-                                            error = %e,
-                                            catalog = "space",
-                                            "Failed to attach DuckLake catalog, \
-                                             continuing without demo data"
-                                        );
-                                    }
-                                }
-                            }
-                            Err(e) => {
-                                tracing::warn!(
-                                    error = %e,
-                                    "Failed to attach embedded catalogs"
-                                );
-                            }
-                        }
-
-                        // Whoever may ask a query must not read or write the rest of
-                        // this machine with it.
-                        let mut readable = vec![CATALOG_ADDRESS.to_string()];
-                        match config.data_dir_names() {
-                            Ok(names) => readable.extend(names),
-                            Err(e) => tracing::warn!(
-                                error = %e,
-                                dir = ?config.data_dir,
-                                "IRONSTAR_DATA_DIR cannot be read, queries will not see it"
-                            ),
-                        }
-                        match service.confine(readable).await {
-                            Ok(()) => Some(pool),
-                            Err(e) => {
-                                tracing::warn!(
-                                    error = %e,
-                                    "DuckDB could not be confined, continuing without analytics"
-                                );
-                                None
-                            }
-                        }
-                    }
-                    Err(e) => {
-                        tracing::warn!(
-                            error = %e,
-                            "Failed to load DuckDB extensions, continuing without analytics"
-                        );
-                        None
-                    }
-                }
-            }
+        Some(folder) => match Tables::open(folder, Limits::default()).await {
+            Ok(tables) => Some(tables),
             Err(e) => {
-                tracing::warn!(
-                    error = %e,
-                    "Failed to initialize DuckDB analytics pool, continuing without analytics"
-                );
+                tracing::warn!(error = %e, "Continuing without queries and charts");
                 None
             }
-        }
-    } else {
-        tracing::info!("DuckDB analytics disabled by configuration");
-        None
+        },
     };
 
-    // 10. Initialize analytics cache layer (if analytics available)
-    let cached_analytics = analytics.as_ref().map(|pool| {
-        let service = DuckDBService::new(Some(pool.clone()));
-        let cache = AnalyticsCache::new();
-        let cached = CachedAnalyticsService::new(service, cache);
-        tracing::info!("Analytics cache layer initialized");
-        cached
-    });
-
-    // 11. Spawn cache invalidation subscriber (if both Zenoh and cached analytics)
-    if let (Some(bus), Some(cached)) = (&event_bus, &cached_analytics) {
-        let registry = ironstar::infrastructure::CacheInvalidationRegistry::new(cached.clone());
-        // Dependencies will be registered as domain aggregates are added.
-        // For now, the registry is empty and ready for 3gd domain integration.
-        let _handle = spawn_cache_invalidation(bus.session().clone(), registry);
-        tracing::info!("Cache invalidation subscriber spawned");
-    }
-
-    // 12. Construct AppState
+    // 9. Construct AppState
     let mut app_state = AppState::new(db_pool.clone(), assets, prometheus_handle);
     if let Some(bus) = event_bus {
         app_state = app_state.with_event_bus(bus);
     }
-    let analytics_to_close = analytics.clone();
-    if let Some(pool) = analytics {
-        app_state = app_state.with_analytics(pool);
-    }
-    if let Some(cached) = cached_analytics {
-        app_state = app_state.with_cached_analytics(cached);
+    if let Some(tables) = tables {
+        app_state = app_state.with_tables(tables);
     }
 
-    // 13. Compose router
+    // 10. Compose router
     let query_sessions = AnalyticsAppState::from_ref(&app_state).query_session_repo;
     let app = app_router(app_state).layer(axum::middleware::from_fn_with_state(
         config.socket_addr().ip().is_loopback(),
         own_pages_only,
     ));
 
-    // 14. Start server with graceful shutdown
+    // 11. Start server with graceful shutdown
     let addr = config.socket_addr();
     tracing::info!(addr = %addr, "Listening");
 
@@ -300,15 +221,6 @@ async fn main() -> Result<(), StartupError> {
     serve_until(listener, app, shutdown_signal(), config.shutdown_timeout)
         .await
         .map_err(StartupError::Bind)?;
-
-    // DuckDB clears up on threads of its own, and crashes if the process ends meanwhile.
-    if let Some(pool) = analytics_to_close {
-        match tokio::time::timeout(config.shutdown_timeout, pool.close()).await {
-            Ok(Ok(())) => {}
-            Ok(Err(error)) => tracing::warn!(%error, "DuckDB was not closed"),
-            Err(_) => tracing::warn!("DuckDB still works on a query, stopping without closing it"),
-        }
-    }
 
     tracing::info!("Shutdown complete");
     Ok(())

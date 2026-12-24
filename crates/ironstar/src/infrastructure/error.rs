@@ -53,7 +53,7 @@ pub enum InfrastructureErrorKind {
     EventBus(String),
     /// Cache operation failed.
     Cache(String),
-    /// Analytics query failed (DuckDB).
+    /// A query was refused or failed.
     Analytics(String),
     /// Resource not found in infrastructure layer.
     NotFound { resource: String, id: String },
@@ -230,10 +230,6 @@ impl From<ironstar_analytics_infra::AnalyticsInfraError> for InfrastructureError
         match e.kind() {
             ironstar_analytics_infra::AnalyticsInfraErrorKind::Analytics(_) => {
                 Self::analytics(e.to_string())
-            }
-            ironstar_analytics_infra::AnalyticsInfraErrorKind::Cache(_)
-            | ironstar_analytics_infra::AnalyticsInfraErrorKind::Serialization(_) => {
-                Self::cache(e.to_string())
             }
             ironstar_analytics_infra::AnalyticsInfraErrorKind::NotFound { resource, id } => {
                 Self::not_found(resource, id)

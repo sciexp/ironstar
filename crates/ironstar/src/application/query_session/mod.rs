@@ -12,7 +12,7 @@
 //! # Spawn-after-persist
 //!
 //! Unlike Todo (synchronous end-to-end), QuerySession uses the spawn-after-persist
-//! pattern: after `QueryStarted` is persisted, background DuckDB execution is
+//! pattern: after `QueryStarted` is persisted, the query is
 //! spawned and completion/failure commands are issued back through the Decider.
 //! See the `spawn` module for the async execution pattern.
 
@@ -25,4 +25,4 @@ pub use handlers::{
     handle_query_session_command_zenoh,
 };
 pub use queries::{query_query_history, query_session_state};
-pub use spawn::{QueryExecutionParams, spawn_query_execution};
+pub use spawn::{QueryExecutionParams, RunningQuery, spawn_query_execution};

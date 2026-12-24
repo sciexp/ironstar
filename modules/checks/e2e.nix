@@ -46,7 +46,6 @@
           PLAYWRIGHT_BROWSERS_PATH = "${self'.packages.playwright-browsers-nixpkgs}";
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
-          IRONSTAR_ENABLE_ANALYTICS = "false";
           IRONSTAR_ENABLE_ZENOH = "true";
         };
 

@@ -26,13 +26,7 @@
 //!
 //! [`WorkspaceSubscriberFactory`] creates typed Zenoh subscribers for each aggregate
 //! type, following the subscribe-before-replay invariant required for SSE feeds.
-//!
-//! # Cache invalidation
-//!
-//! [`workspace_cache_dependencies`] registers cache invalidation hooks so that
-//! workspace-related cache entries are invalidated when aggregate events arrive.
 
-use crate::cache_dependency::CacheDependency;
 use crate::error::EventBusError;
 use crate::key_expr::aggregate_type_pattern;
 use std::sync::Arc;
@@ -177,40 +171,6 @@ impl WorkspaceSubscriberFactory {
     }
 }
 
-/// Create cache invalidation dependencies for Workspace bounded context events.
-///
-/// Returns a set of `CacheDependency` entries that map workspace-related cache keys
-/// to the aggregate event streams they depend on. Register these with a
-/// `CacheInvalidationRegistry` to enable automatic invalidation when workspace
-/// events are published.
-///
-/// # Cache key conventions
-///
-/// | Cache key prefix | Invalidated by | Use case |
-/// |-----------------|----------------|----------|
-/// | `workspace:list` | Workspace events | Workspace list view |
-/// | `dashboard:layout` | Dashboard events | Dashboard layout projections |
-/// | `saved_query:list` | SavedQuery events | Saved query list view |
-/// | `user_preferences` | UserPreferences events | User preferences view |
-///
-/// # Example
-///
-/// ```rust,ignore
-/// let deps = workspace_cache_dependencies();
-/// let registry = CacheInvalidationRegistry::new(cached_service)
-///     .register_all(deps);
-/// spawn_cache_invalidation(session, registry);
-/// ```
-#[must_use]
-pub fn workspace_cache_dependencies() -> Vec<CacheDependency> {
-    vec![
-        CacheDependency::new("workspace:list").depends_on_aggregate(WORKSPACE_TYPE),
-        CacheDependency::new("dashboard:layout").depends_on_aggregate(DASHBOARD_TYPE),
-        CacheDependency::new("saved_query:list").depends_on_aggregate(SAVED_QUERY_TYPE),
-        CacheDependency::new("user_preferences").depends_on_aggregate(USER_PREFERENCES_TYPE),
-    ]
-}
-
 #[cfg(test)]
 #[allow(clippy::expect_used, clippy::panic)]
 mod tests {
@@ -264,56 +224,6 @@ mod tests {
             user_preferences_events_pattern(),
             "events/UserPreferences/**"
         );
-    }
-
-    #[test]
-    fn workspace_cache_dependencies_covers_all_aggregate_types() {
-        let deps = workspace_cache_dependencies();
-        assert_eq!(deps.len(), 4);
-
-        let cache_keys: Vec<&str> = deps.iter().map(|d| d.cache_key()).collect();
-        assert!(cache_keys.contains(&"workspace:list"));
-        assert!(cache_keys.contains(&"dashboard:layout"));
-        assert!(cache_keys.contains(&"saved_query:list"));
-        assert!(cache_keys.contains(&"user_preferences"));
-    }
-
-    #[test]
-    fn cache_dependency_matches_correct_aggregate_events() {
-        let deps = workspace_cache_dependencies();
-
-        // Workspace dependency matches workspace events
-        let ws_dep = deps
-            .iter()
-            .find(|d| d.cache_key() == "workspace:list")
-            .unwrap();
-        assert!(ws_dep.matches("events/Workspace/some-id"));
-        assert!(ws_dep.matches("events/Workspace/some-id/1"));
-        assert!(!ws_dep.matches("events/Dashboard/some-id"));
-
-        // Dashboard dependency matches dashboard events
-        let db_dep = deps
-            .iter()
-            .find(|d| d.cache_key() == "dashboard:layout")
-            .unwrap();
-        assert!(db_dep.matches("events/Dashboard/dashboard_abc"));
-        assert!(!db_dep.matches("events/Workspace/some-id"));
-
-        // SavedQuery dependency
-        let sq_dep = deps
-            .iter()
-            .find(|d| d.cache_key() == "saved_query:list")
-            .unwrap();
-        assert!(sq_dep.matches("events/SavedQuery/saved_query_abc"));
-        assert!(!sq_dep.matches("events/Dashboard/abc"));
-
-        // UserPreferences dependency
-        let up_dep = deps
-            .iter()
-            .find(|d| d.cache_key() == "user_preferences")
-            .unwrap();
-        assert!(up_dep.matches("events/UserPreferences/user_abc/preferences"));
-        assert!(!up_dep.matches("events/Workspace/abc"));
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 1)]

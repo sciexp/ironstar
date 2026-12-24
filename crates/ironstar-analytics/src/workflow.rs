@@ -43,7 +43,7 @@ pub struct QueryResult {
 
 /// Loads schema from a dataset reference.
 ///
-/// Implemented by infrastructure layer (DuckDB httpfs, local file, etc.)
+/// Implemented by infrastructure layer (a folder of tables, a file)
 pub trait SchemaLoader {
     /// Load schema asynchronously.
     fn load_schema(
@@ -54,7 +54,7 @@ pub trait SchemaLoader {
 
 /// Executes a SQL query against a dataset.
 ///
-/// Implemented by infrastructure layer (async-duckdb).
+/// Implemented by infrastructure layer (DataFusion).
 pub trait QueryExecutor {
     /// Execute query asynchronously.
     fn execute(

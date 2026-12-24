@@ -52,7 +52,7 @@ The `src/` directory is organized into four layers plus configuration and state.
 
 ```
 src/
-  main.rs              startup sequence (14 steps), graceful shutdown
+  main.rs              startup sequence, graceful shutdown
   lib.rs               top-level module declarations
   config.rs            Config from environment variables (12-factor)
   state.rs             AppState container, FromRef implementations
@@ -84,7 +84,7 @@ src/
     todo.rs            Todo HTTP handlers and SSE endpoints
     todo_templates.rs  hypertext templates for Todo UI
     analytics.rs       Analytics HTTP handlers
-    chart.rs           Chart HTTP handlers and SSE feed
+    chart.rs           The page with the pelts and the values for it
     chart_templates.rs ECharts template rendering
     chart_transformer.rs  QueryResult → ChartConfig transformation
     bar_chart_transformer.rs  bar chart specialization
@@ -102,7 +102,7 @@ src/
 
 ## Startup sequence
 
-The `main.rs` entry point follows a deterministic 14-step initialization.
+The `main.rs` entry point follows a deterministic initialization.
 
 1. Load `Config` from environment variables
 2. Initialize tracing subscriber with `RUST_LOG` filter
@@ -112,20 +112,27 @@ The `main.rs` entry point follows a deterministic 14-step initialization.
 6. Run database migrations
 7. Load asset manifest (graceful fallback if frontend not built)
 8. Initialize Zenoh event bus in embedded mode (optional, graceful fallback)
-9. Initialize DuckDB analytics pool and load extensions (optional, graceful fallback)
-10. Attach DuckLake catalogs (embedded first, network fallback)
-11. Initialize analytics cache layer (moka)
-12. Spawn cache invalidation subscriber (Zenoh key expression matching)
-13. Construct `AppState` and compose the axum router
-14. Start HTTP server; after SIGINT or SIGTERM open requests have `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` to finish, then DuckDB as long to close
+9. Open the folder with the tables, `IRONSTAR_DATA_DIR` (optional)
+10. Construct `AppState` and the router
+11. Start HTTP server; after SIGINT or SIGTERM open requests have `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` to finish
 
-Each optional subsystem (Zenoh, DuckDB, analytics cache) degrades gracefully if unavailable, logging a warning and continuing with reduced functionality.
+Each optional subsystem (Zenoh, the tables) degrades gracefully if unavailable, logging a warning and continuing with reduced functionality.
 
 ## Who can reach it
 
-ironstar listens on `127.0.0.1`, so only programs on the same machine reach it. A browser there is one of them, and it sends requests for any page that is open in it: a change is refused when the page is not one of ironstar's own. Nobody signs in yet: whoever reaches it may see and change everything. To let other machines in, a container for example, set `IRONSTAR_HOST=0.0.0.0`. A proxy on the same machine that passes on the name it was asked by gets 403 for every request: let it send `Host: localhost`, or set `IRONSTAR_HOST`, which also opens ironstar to every machine that reaches this one and ends the check of the name. Queries read only the folder named by `IRONSTAR_DATA_DIR` and the addresses of the catalogues that come with ironstar. Only a `SELECT` is run, but that does not mean that nothing is written: a `SELECT` can switch on DuckDB's own log and have it written into `IRONSTAR_DATA_DIR`. Cancelling a query only records that it was cancelled; DuckDB works on until it is done, and there is no limit on its time, its memory or its rows.
+ironstar listens on `127.0.0.1`, so only programs on the same machine reach it. A browser there is one of them, and it sends requests for any page that is open in it: a change is refused when the page is not one of ironstar's own. Nobody signs in yet: whoever reaches it may see and change everything. To let other machines in, a container for example, set `IRONSTAR_HOST=0.0.0.0`. A proxy on the same machine that passes on the name it was asked by gets 403 for every request: let it send `Host: localhost`, or set `IRONSTAR_HOST`, which also opens ironstar to every machine that reaches this one and ends the check of the name. A query reads the tables in the folder named by `IRONSTAR_DATA_DIR` and nothing else on the machine, and it writes nothing. It is answered after 60 seconds at the latest, and sorting, grouping and joining take at most 1 GiB of memory. Cancelling it, or that time, ends its work at the next pause. One call of a function on a very large value has no pause and no limit of memory, so whoever may ask queries can still use up the machine: [what the limits hold](../ironstar-analytics-infra/README.md#what-the-limits-hold-and-what-not).
 
 All settings are listed in [src/config.rs](src/config.rs).
+
+## A first table
+
+The chart at `/charts/pelts` shows how many pelts of hares and lynxes were traded in the years 1900 to 1920. The numbers do not come with ironstar, because their file states no terms of use. With the file on this machine, this makes the table:
+
+```sh
+IRONSTAR_DATA_DIR=<folder> ironstar pelts <file> <whom to ask about the data>
+```
+
+Where the file is found, and the one with the years 1845 to 1935, stands in [ironstar-predator-prey](../ironstar-predator-prey/src/lib.rs); any other file is refused.
 
 ## Effect boundary
 
@@ -160,7 +167,7 @@ Domain crates:
 Infrastructure crates:
 - [ironstar-event-store](../ironstar-event-store/README.md) (SqliteEventRepository, SSE stream composition)
 - [ironstar-event-bus](../ironstar-event-bus/README.md) (ZenohEventBus, key expression utilities)
-- [ironstar-analytics-infra](../ironstar-analytics-infra/README.md) (DuckDBService, moka cache, cache invalidation)
+- [ironstar-analytics-infra](../ironstar-analytics-infra/README.md) (tables in Lance, queries by DataFusion)
 - [ironstar-session-store](../ironstar-session-store/README.md) (SqliteSessionStore, TTL cleanup)
 
 Spec: [spec/](../../spec/README.md) (what is decided; this crate realizes the effects *around* it)

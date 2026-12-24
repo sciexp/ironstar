@@ -1,6 +1,6 @@
 //! Chart transformation from query results to ECharts configuration.
 //!
-//! This module provides types and traits for transforming DuckDB query results
+//! This module provides types and traits for transforming query results
 //! into ECharts option JSON. This is a presentation concern: the transformation
 //! is a view projection that maps tabular data to chart-specific configurations.
 //!
@@ -13,9 +13,9 @@
 //! ```text
 //! QueryResult ──> ChartTransformer ──> serde_json::Value (ECharts option)
 //!     │                  │
-//!     │                  └── validates columns, types, data
+//!     │                  └── validates columns and data
 //!     │
-//!     └── columns: Vec<ColumnMetadata>
+//!     └── columns: Vec<String>
 //!         rows: Vec<Vec<serde_json::Value>>
 //! ```
 //!
@@ -50,24 +50,15 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Column metadata from DuckDB query results.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ColumnMetadata {
-    /// Column name as returned by DuckDB.
-    pub name: String,
-    /// DuckDB type as string (e.g., "VARCHAR", "INTEGER", "DOUBLE").
-    pub data_type: String,
-}
-
 /// Query result for chart transformation.
 ///
-/// Captures DuckDB query output in a format suitable for chart transformers.
+/// Captures the answer of a query in a format suitable for chart transformers.
 /// This is a presentation-layer type, not a domain type. It serves as the
-/// input to chart transformers and is constructed from DuckDB query results.
+/// input to chart transformers and is constructed from it.
 #[derive(Clone, Debug)]
 pub struct QueryResult {
-    /// Column metadata describing the result schema.
-    pub columns: Vec<ColumnMetadata>,
+    /// The names of the columns.
+    pub columns: Vec<String>,
     /// Row data as JSON values, matching column order.
     pub rows: Vec<Vec<serde_json::Value>>,
 }
@@ -75,7 +66,7 @@ pub struct QueryResult {
 impl QueryResult {
     /// Create a new query result.
     #[must_use]
-    pub fn new(columns: Vec<ColumnMetadata>, rows: Vec<Vec<serde_json::Value>>) -> Self {
+    pub fn new(columns: Vec<String>, rows: Vec<Vec<serde_json::Value>>) -> Self {
         Self { columns, rows }
     }
 
@@ -100,13 +91,7 @@ impl QueryResult {
     /// Find a column by name, returning its index if found.
     #[must_use]
     pub fn column_index(&self, name: &str) -> Option<usize> {
-        self.columns.iter().position(|c| c.name == name)
-    }
-
-    /// Get column metadata by name.
-    #[must_use]
-    pub fn column(&self, name: &str) -> Option<&ColumnMetadata> {
-        self.columns.iter().find(|c| c.name == name)
+        self.columns.iter().position(|c| c == name)
     }
 }
 
@@ -116,17 +101,6 @@ pub enum TransformError {
     /// A required column is missing from the query result.
     #[error("missing required column: {0}")]
     MissingColumn(String),
-
-    /// Column has wrong data type for the chart.
-    #[error("invalid data type for column {column}: expected {expected}, got {actual}")]
-    InvalidDataType {
-        /// Column name.
-        column: String,
-        /// Expected DuckDB type.
-        expected: String,
-        /// Actual DuckDB type.
-        actual: String,
-    },
 
     /// Query returned no rows.
     #[error("empty result set")]
@@ -179,7 +153,7 @@ impl ChartType {
     }
 }
 
-/// Transforms DuckDB query results into ECharts option JSON.
+/// Transforms query results into ECharts option JSON.
 ///
 /// Implements the quotient projection from QueryResult to ECharts configuration.
 /// Each implementation handles a specific chart type's data requirements.
@@ -188,7 +162,6 @@ impl ChartType {
 ///
 /// Implementations should:
 /// - Validate that required columns exist in the query result
-/// - Check data types are compatible with the chart type
 /// - Return `TransformError` for invalid inputs rather than panicking
 /// - Produce valid ECharts option JSON that can be passed directly to `setOption()`
 pub trait ChartTransformer {
@@ -196,14 +169,13 @@ pub trait ChartTransformer {
     ///
     /// # Arguments
     ///
-    /// * `result` - Query result from DuckDB
+    /// * `result` - The answer of a query
     /// * `config` - Chart configuration specifying column mappings
     ///
     /// # Errors
     ///
     /// Returns `TransformError` if:
     /// - Required columns are missing
-    /// - Column data types are incompatible
     /// - Result set is empty (when chart requires data)
     fn transform(
         &self,
@@ -219,16 +191,7 @@ mod tests {
 
     #[test]
     fn query_result_construction() {
-        let columns = vec![
-            ColumnMetadata {
-                name: "category".into(),
-                data_type: "VARCHAR".into(),
-            },
-            ColumnMetadata {
-                name: "value".into(),
-                data_type: "INTEGER".into(),
-            },
-        ];
+        let columns = vec!["category".into(), "value".into()];
         let rows = vec![
             vec![json!("A"), json!(10)],
             vec![json!("B"), json!(20)],
@@ -244,10 +207,7 @@ mod tests {
 
     #[test]
     fn query_result_empty() {
-        let columns = vec![ColumnMetadata {
-            name: "x".into(),
-            data_type: "INTEGER".into(),
-        }];
+        let columns = vec!["x".into()];
         let rows = vec![];
 
         let result = QueryResult::new(columns, rows);
@@ -258,29 +218,13 @@ mod tests {
 
     #[test]
     fn query_result_column_lookup() {
-        let columns = vec![
-            ColumnMetadata {
-                name: "a".into(),
-                data_type: "VARCHAR".into(),
-            },
-            ColumnMetadata {
-                name: "b".into(),
-                data_type: "INTEGER".into(),
-            },
-            ColumnMetadata {
-                name: "c".into(),
-                data_type: "DOUBLE".into(),
-            },
-        ];
+        let columns = vec!["a".into(), "b".into(), "c".into()];
         let result = QueryResult::new(columns, vec![]);
 
         assert_eq!(result.column_index("a"), Some(0));
         assert_eq!(result.column_index("b"), Some(1));
         assert_eq!(result.column_index("c"), Some(2));
         assert_eq!(result.column_index("nonexistent"), None);
-
-        let col_b = result.column("b").unwrap();
-        assert_eq!(col_b.data_type, "INTEGER");
     }
 
     #[test]
@@ -306,38 +250,9 @@ mod tests {
     }
 
     #[test]
-    fn column_metadata_equality() {
-        let col1 = ColumnMetadata {
-            name: "x".into(),
-            data_type: "INTEGER".into(),
-        };
-        let col2 = ColumnMetadata {
-            name: "x".into(),
-            data_type: "INTEGER".into(),
-        };
-        let col3 = ColumnMetadata {
-            name: "x".into(),
-            data_type: "VARCHAR".into(),
-        };
-
-        assert_eq!(col1, col2);
-        assert_ne!(col1, col3);
-    }
-
-    #[test]
     fn transform_error_display() {
         let err = TransformError::MissingColumn("category".into());
         assert_eq!(err.to_string(), "missing required column: category");
-
-        let err = TransformError::InvalidDataType {
-            column: "value".into(),
-            expected: "INTEGER".into(),
-            actual: "VARCHAR".into(),
-        };
-        assert_eq!(
-            err.to_string(),
-            "invalid data type for column value: expected INTEGER, got VARCHAR"
-        );
 
         let err = TransformError::EmptyResult;
         assert_eq!(err.to_string(), "empty result set");

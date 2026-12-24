@@ -164,7 +164,11 @@ let
     # The directories whose `.cargo/config.toml` is read with
     # `dotCargoConfig = true`, innermost first: the workspace root and its
     # parents, as far as they are in the same source.
-    dotCargoConfigDirs = [ ./. ];
+    dotCargoConfigDirs = [
+      ./.
+      ../.
+      ../..
+    ];
 
     # Build and dependency information for crates (`internal.crates`).
     # Many of the fields are passed one-to-one to buildRustCrate.
@@ -220,66 +224,7 @@ let
           "zeroize" = [ "dep:zeroize" ];
         };
       };
-      "ahash 0.7.8" = rec {
-        crateName = "ahash";
-        version = "0.7.8";
-        edition = "2018";
-        readme = "README.md";
-        sha256 = "1y9014qsy6gs9xld4ch7a6xi9bpki8vaciawxq4p75d8qvh7f549";
-        hasBuildScript = true;
-        authors = [ "Tom Kaitchuck <Tom.Kaitchuck@gmail.com>" ];
-        dependencies = [
-          {
-            name = "getrandom";
-            packageId = "getrandom 0.2.17";
-            target =
-              { target, features }:
-              (
-                ("linux" == target."os" or null)
-                || ("android" == target."os" or null)
-                || ("windows" == target."os" or null)
-                || ("macos" == target."os" or null)
-                || ("ios" == target."os" or null)
-                || ("freebsd" == target."os" or null)
-                || ("openbsd" == target."os" or null)
-                || ("netbsd" == target."os" or null)
-                || ("dragonfly" == target."os" or null)
-                || ("solaris" == target."os" or null)
-                || ("illumos" == target."os" or null)
-                || ("fuchsia" == target."os" or null)
-                || ("redox" == target."os" or null)
-                || ("cloudabi" == target."os" or null)
-                || ("haiku" == target."os" or null)
-                || ("vxworks" == target."os" or null)
-                || ("emscripten" == target."os" or null)
-                || ("wasi" == target."os" or null)
-              );
-          }
-          {
-            name = "once_cell";
-            packageId = "once_cell";
-            usesDefaultFeatures = false;
-            target =
-              { target, features }:
-              (!(("arm" == target."arch" or null) && ("none" == target."os" or null)));
-            features = [ "alloc" ];
-          }
-        ];
-        buildDependencies = [
-          "version_check"
-        ];
-        features = {
-          "atomic-polyfill" = [
-            "dep:atomic-polyfill"
-            "once_cell/atomic-polyfill"
-          ];
-          "compile-time-rng" = [ "const-random" ];
-          "const-random" = [ "dep:const-random" ];
-          "default" = [ "std" ];
-          "serde" = [ "dep:serde" ];
-        };
-      };
-      "ahash 0.8.12" = rec {
+      "ahash" = rec {
         crateName = "ahash";
         version = "0.8.12";
         edition = "2018";
@@ -415,35 +360,25 @@ let
           "std"
         ];
       };
-      "arbitrary" = rec {
-        crateName = "arbitrary";
-        version = "1.4.2";
-        edition = "2021";
+      "approx" = rec {
+        crateName = "approx";
+        version = "0.5.1";
+        edition = "2015";
         readme = "README.md";
-        sha256 = "1wcbi4x7i3lzcrkjda4810nqv03lpmvfhb0a85xrq1mbqjikdl63";
-        authors = [
-          "The Rust-Fuzz Project Developers"
-          "Nick Fitzgerald <fitzgen@gmail.com>"
-          "Manish Goregaokar <manishsmail@gmail.com>"
-          "Simonas Kazlauskas <arbitrary@kazlauskas.me>"
-          "Brian L. Troutwine <brian@troutwine.us>"
-          "Corey Farwell <coreyf@rwell.org>"
-        ];
+        sha256 = "1ilpv3dgd58rasslss0labarq7jawxmivk17wsh8wmkdm3q15cfa";
+        authors = [ "Brendan Zabarauskas <bjzaba@yahoo.com.au>" ];
         dependencies = [
           {
-            name = "derive_arbitrary";
-            packageId = "derive_arbitrary";
-            optional = true;
+            name = "num-traits";
+            packageId = "num-traits";
+            usesDefaultFeatures = false;
           }
         ];
         features = {
-          "derive" = [ "derive_arbitrary" ];
-          "derive_arbitrary" = [ "dep:derive_arbitrary" ];
+          "default" = [ "std" ];
+          "num-complex" = [ "dep:num-complex" ];
         };
-        resolvedDefaultFeatures = [
-          "derive"
-          "derive_arbitrary"
-        ];
+        resolvedDefaultFeatures = [ "std" ];
       };
       "arc-swap" = rec {
         crateName = "arc-swap";
@@ -458,6 +393,32 @@ let
         features = {
           "serde" = [ "dep:serde" ];
         };
+        resolvedDefaultFeatures = [ "weak" ];
+      };
+      "argminmax" = rec {
+        crateName = "argminmax";
+        version = "0.7.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "00cv21jrbdwgdqbivrp1f57jnba9c0sbcm4z3xc0ql1nr8l9r2h8";
+        authors = [ "Jeroen Van Der Donckt" ];
+        dependencies = [
+          {
+            name = "num-traits";
+            packageId = "num-traits";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "arrow" = [ "dep:arrow" ];
+          "default" = [ "float" ];
+          "half" = [ "dep:half" ];
+          "ndarray" = [ "dep:ndarray" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "float"
+        ];
       };
       "array-init" = rec {
         crateName = "array-init";
@@ -469,6 +430,15 @@ let
           "Manish Goregaokar <manishsmail@gmail.com>"
           "Michal 'vorner' Vaner <vorner@vorner.cz>"
         ];
+
+      };
+      "arrayref" = rec {
+        crateName = "arrayref";
+        version = "0.3.9";
+        edition = "2015";
+        readme = "README.md";
+        sha256 = "1jzyp0nvp10dmahaq9a2rnxqdd5wxgbvp8xaibps3zai8c9fi8kn";
+        authors = [ "David Roundy <roundyd@physics.oregonstate.edu>" ];
 
       };
       "arrayvec" = rec {
@@ -484,21 +454,35 @@ let
           "serde" = [ "dep:serde" ];
           "zeroize" = [ "dep:zeroize" ];
         };
-        resolvedDefaultFeatures = [ "std" ];
       };
       "arrow" = rec {
         crateName = "arrow";
-        version = "56.2.0";
-        edition = "2021";
+        version = "59.3.3";
+        edition = "2024";
         readme = "README.md";
-        sha256 = "1k11701wdx43ncq1ms5kgwy095fra2lli61pv50fv51dzw43i0vf";
+        sha256 = "1lvjqbp5rkqc31iwxxr4r1c2xi9al1dvnyfy93lh20qp2pnz0d7j";
         authors = [ "Apache Arrow <dev@arrow.apache.org>" ];
         dependencies = [
           "arrow-arith"
           "arrow-array"
           "arrow-buffer"
           "arrow-cast"
+          {
+            name = "arrow-csv";
+            packageId = "arrow-csv";
+            optional = true;
+          }
           "arrow-data"
+          {
+            name = "arrow-ipc";
+            packageId = "arrow-ipc";
+            optional = true;
+          }
+          {
+            name = "arrow-json";
+            packageId = "arrow-json";
+            optional = true;
+          }
           "arrow-ord"
           "arrow-row"
           "arrow-schema"
@@ -509,6 +493,7 @@ let
           "arrow-csv" = [ "dep:arrow-csv" ];
           "arrow-ipc" = [ "dep:arrow-ipc" ];
           "arrow-json" = [ "dep:arrow-json" ];
+          "async" = [ "arrow-array/async" ];
           "canonical_extension_types" = [ "arrow-schema/canonical_extension_types" ];
           "chrono-tz" = [ "arrow-array/chrono-tz" ];
           "csv" = [ "arrow-csv" ];
@@ -533,6 +518,7 @@ let
             "arrow-ipc/zstd"
           ];
           "json" = [ "arrow-json" ];
+          "pool" = [ "arrow-array/pool" ];
           "prettyprint" = [ "arrow-cast/prettyprint" ];
           "pyarrow" = [
             "ffi"
@@ -544,15 +530,24 @@ let
           ];
         };
         resolvedDefaultFeatures = [
+          "arrow-csv"
+          "arrow-ipc"
+          "arrow-json"
+          "canonical_extension_types"
+          "chrono-tz"
+          "csv"
+          "default"
           "ffi"
+          "ipc"
+          "json"
           "prettyprint"
         ];
       };
       "arrow-arith" = rec {
         crateName = "arrow-arith";
-        version = "56.2.0";
-        edition = "2021";
-        sha256 = "1y1fh09m66pqgn73gvfwhkfrn5rbvads6g1yk2x613sqh5xqj25d";
+        version = "59.3.3";
+        edition = "2024";
+        sha256 = "108wrg7sbd8xnrx9nkjy9shd91sjm6j4gzgjjpvdq81sy7is8wfy";
         authors = [ "Apache Arrow <dev@arrow.apache.org>" ];
         dependencies = [
           "arrow-array"
@@ -566,8 +561,8 @@ let
             features = [ "clock" ];
           }
           {
-            name = "num";
-            packageId = "num";
+            name = "num-traits";
+            packageId = "num-traits";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
@@ -576,21 +571,21 @@ let
       };
       "arrow-array" = rec {
         crateName = "arrow-array";
-        version = "56.2.0";
-        edition = "2021";
-        sha256 = "13fhfcbgswh795wg47b8sgrg7z2b7qwkfgx4gb7bk38d0xyclj45";
+        version = "59.3.3";
+        edition = "2024";
+        sha256 = "1z3hcp87bcghivyijmbzs0j5zrs3ncljmdpf3wrm4qpkdzzpvza8";
         authors = [ "Apache Arrow <dev@arrow.apache.org>" ];
         dependencies = [
           {
             name = "ahash";
-            packageId = "ahash 0.8.12";
+            packageId = "ahash";
             usesDefaultFeatures = false;
             target = { target, features }: (!("wasm32" == target."arch" or null));
             features = [ "runtime-rng" ];
           }
           {
             name = "ahash";
-            packageId = "ahash 0.8.12";
+            packageId = "ahash";
             usesDefaultFeatures = false;
             target = { target, features }: ("wasm32" == target."arch" or null);
             features = [ "compile-time-rng" ];
@@ -605,6 +600,11 @@ let
             features = [ "clock" ];
           }
           {
+            name = "chrono-tz";
+            packageId = "chrono-tz";
+            optional = true;
+          }
+          {
             name = "half";
             packageId = "half";
             usesDefaultFeatures = false;
@@ -612,30 +612,60 @@ let
           }
           {
             name = "hashbrown";
-            packageId = "hashbrown 0.16.1";
+            packageId = "hashbrown 0.17.2";
             usesDefaultFeatures = false;
           }
           {
-            name = "num";
-            packageId = "num";
+            name = "libc";
+            packageId = "libc";
+            optional = true;
+            usesDefaultFeatures = false;
+            target =
+              { target, features }:
+              (!((builtins.elem "wasm" target."family") && ("unknown" == target."os" or null)));
+          }
+          {
+            name = "num-complex";
+            packageId = "num-complex";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "num-integer";
+            packageId = "num-integer";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "num-traits";
+            packageId = "num-traits";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
         ];
         features = {
+          "async" = [ "dep:futures" ];
           "chrono-tz" = [ "dep:chrono-tz" ];
           "ffi" = [
             "arrow-schema/ffi"
             "arrow-data/ffi"
+            "dep:libc"
+          ];
+          "pool" = [
+            "arrow-buffer/pool"
+            "arrow-data/pool"
           ];
         };
-        resolvedDefaultFeatures = [ "ffi" ];
+        resolvedDefaultFeatures = [
+          "chrono-tz"
+          "ffi"
+        ];
       };
       "arrow-buffer" = rec {
         crateName = "arrow-buffer";
-        version = "56.2.0";
-        edition = "2021";
-        sha256 = "1k7ww9ii7jpb3z9qf87hx8pq5pcr72khf218gr2lc17p6rij20z0";
+        version = "59.3.3";
+        edition = "2024";
+        sha256 = "1i9ha19mh21qfsidwm4p134hxfs60c9zmxd6cy6fihmxcfhdivyj";
         authors = [ "Apache Arrow <dev@arrow.apache.org>" ];
         dependencies = [
           "bytes"
@@ -645,8 +675,14 @@ let
             usesDefaultFeatures = false;
           }
           {
-            name = "num";
-            packageId = "num";
+            name = "num-bigint";
+            packageId = "num-bigint 0.5.1";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "num-traits";
+            packageId = "num-traits";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
@@ -656,18 +692,22 @@ let
       };
       "arrow-cast" = rec {
         crateName = "arrow-cast";
-        version = "56.2.0";
-        edition = "2021";
-        sha256 = "08rh13yibsq8073bjx0dmmw5djqnb5i5yc8sgnkx760jd2h1i54i";
+        version = "59.3.3";
+        edition = "2024";
+        sha256 = "183ysz18gwfqshnyfp0yy50qracslb15s44hyx7f7lh639z00sfk";
         authors = [ "Apache Arrow <dev@arrow.apache.org>" ];
         dependencies = [
           "arrow-array"
           "arrow-buffer"
           "arrow-data"
+          "arrow-ord"
           "arrow-schema"
           "arrow-select"
           "atoi"
-          "base64"
+          {
+            name = "base64";
+            packageId = "base64 0.23.1";
+          }
           {
             name = "chrono";
             packageId = "chrono";
@@ -697,8 +737,8 @@ let
             ];
           }
           {
-            name = "num";
-            packageId = "num";
+            name = "num-traits";
+            packageId = "num-traits";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
@@ -713,11 +753,47 @@ let
           "prettyprint"
         ];
       };
+      "arrow-csv" = rec {
+        crateName = "arrow-csv";
+        version = "59.3.3";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0x5a0vgm48hdvz8cglrcismn9d2rw17li1rwqglhr1ahdbq8n3j3";
+        authors = [ "Apache Arrow <dev@arrow.apache.org>" ];
+        dependencies = [
+          "arrow-array"
+          "arrow-cast"
+          "arrow-schema"
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+            features = [ "clock" ];
+          }
+          {
+            name = "csv";
+            packageId = "csv";
+            usesDefaultFeatures = false;
+          }
+          "csv-core"
+          {
+            name = "regex";
+            packageId = "regex";
+            usesDefaultFeatures = false;
+            features = [
+              "std"
+              "unicode"
+              "perf"
+            ];
+          }
+        ];
+
+      };
       "arrow-data" = rec {
         crateName = "arrow-data";
-        version = "56.2.0";
-        edition = "2021";
-        sha256 = "1l6nggdv06lny1v06cp6ndnb6mav5qppfyl9g0yq6bql3pzlzim5";
+        version = "59.3.3";
+        edition = "2024";
+        sha256 = "0pfyavx7b35kxiqhcxb3p1hjq77lkfynakfn3y14wmsbbsaqdvhs";
         authors = [ "Apache Arrow <dev@arrow.apache.org>" ];
         dependencies = [
           "arrow-buffer"
@@ -728,22 +804,141 @@ let
             usesDefaultFeatures = false;
           }
           {
-            name = "num";
-            packageId = "num";
+            name = "num-integer";
+            packageId = "num-integer";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "num-traits";
+            packageId = "num-traits";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
         ];
         features = {
           "ffi" = [ "arrow-schema/ffi" ];
+          "pool" = [ "arrow-buffer/pool" ];
         };
         resolvedDefaultFeatures = [ "ffi" ];
       };
+      "arrow-ipc" = rec {
+        crateName = "arrow-ipc";
+        version = "59.3.3";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1y8li7r7wxqs812d3z4g13bbykz5kybpzsk3nki5swapcl2zcyga";
+        authors = [ "Apache Arrow <dev@arrow.apache.org>" ];
+        dependencies = [
+          "arrow-array"
+          "arrow-buffer"
+          "arrow-data"
+          "arrow-schema"
+          "arrow-select"
+          {
+            name = "flatbuffers";
+            packageId = "flatbuffers";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "lz4_flex";
+            packageId = "lz4_flex 0.14.2";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [
+              "std"
+              "frame"
+            ];
+          }
+          {
+            name = "zstd";
+            packageId = "zstd 0.13.6";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "default" = [ ];
+          "lz4" = [ "lz4_flex" ];
+          "lz4_flex" = [ "dep:lz4_flex" ];
+          "zstd" = [ "dep:zstd" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "lz4"
+          "lz4_flex"
+          "zstd"
+        ];
+      };
+      "arrow-json" = rec {
+        crateName = "arrow-json";
+        version = "59.3.3";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1gamki73klawblaijcwprj7p1lnxm8vmswimcjny5vi74pnsgfj0";
+        authors = [ "Apache Arrow <dev@arrow.apache.org>" ];
+        dependencies = [
+          "arrow-array"
+          "arrow-buffer"
+          "arrow-cast"
+          "arrow-ord"
+          "arrow-schema"
+          "arrow-select"
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+            features = [ "clock" ];
+          }
+          {
+            name = "half";
+            packageId = "half";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "indexmap";
+            packageId = "indexmap 2.15.0";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          "itoa"
+          {
+            name = "lexical-core";
+            packageId = "lexical-core";
+            usesDefaultFeatures = false;
+          }
+          "memchr"
+          {
+            name = "num-traits";
+            packageId = "num-traits";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          "ryu"
+          {
+            name = "serde_core";
+            packageId = "serde_core";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "serde_json";
+            packageId = "serde_json";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "simdutf8";
+            packageId = "simdutf8";
+            usesDefaultFeatures = false;
+          }
+        ];
+
+      };
       "arrow-ord" = rec {
         crateName = "arrow-ord";
-        version = "56.2.0";
-        edition = "2021";
-        sha256 = "0vznxlcf83mmjp7fv5kmmpgcs837635x2pz59r6xiy5l7rc853rw";
+        version = "59.3.3";
+        edition = "2024";
+        sha256 = "0ihv8xwvhrspcalydwv007jqxyjfz59lin0skxiib8dv9dib6vmp";
         authors = [ "Apache Arrow <dev@arrow.apache.org>" ];
         dependencies = [
           "arrow-array"
@@ -756,9 +951,9 @@ let
       };
       "arrow-row" = rec {
         crateName = "arrow-row";
-        version = "56.2.0";
-        edition = "2021";
-        sha256 = "0lrplx0xkarpxkg7rywrw0k4n3syc2a6ppria04dja92a8jbl1wx";
+        version = "59.3.3";
+        edition = "2024";
+        sha256 = "1x3lrd49fafh1z3i1dd6xvkl5wsb4r222h631q2qga8cgm36g1i5";
         authors = [ "Apache Arrow <dev@arrow.apache.org>" ];
         dependencies = [
           "arrow-array"
@@ -775,9 +970,9 @@ let
       };
       "arrow-schema" = rec {
         crateName = "arrow-schema";
-        version = "56.2.0";
-        edition = "2021";
-        sha256 = "1gps5zpgzfgk2adlgwc3afbz35swy9z0g0l5qa8w5sqiqrcrxamk";
+        version = "59.3.3";
+        edition = "2024";
+        sha256 = "0l9gm496zjd8nca66sk7km1kms4skcjw9w57zjx00w9waq4s0spm";
         authors = [ "Apache Arrow <dev@arrow.apache.org>" ];
         dependencies = [
           {
@@ -786,31 +981,50 @@ let
             optional = true;
             usesDefaultFeatures = false;
           }
+          {
+            name = "serde_core";
+            packageId = "serde_core";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [
+              "std"
+              "rc"
+            ];
+          }
+          {
+            name = "serde_json";
+            packageId = "serde_json";
+            optional = true;
+          }
         ];
         features = {
           "bitflags" = [ "dep:bitflags" ];
           "canonical_extension_types" = [
-            "dep:serde"
+            "dep:serde_core"
             "dep:serde_json"
           ];
           "ffi" = [ "bitflags" ];
-          "serde" = [ "dep:serde" ];
+          "serde" = [
+            "dep:serde_core"
+            "dep:serde"
+          ];
         };
         resolvedDefaultFeatures = [
           "bitflags"
+          "canonical_extension_types"
           "ffi"
         ];
       };
       "arrow-select" = rec {
         crateName = "arrow-select";
-        version = "56.2.0";
-        edition = "2021";
-        sha256 = "0yifdgvd79cjnxqdxr1av3j7ab7v0n8y4c6b9zpcmgwp3syxnhcc";
+        version = "59.3.3";
+        edition = "2024";
+        sha256 = "1ri0rnak7jvyhwliagnkcjjrmjmw4aibwrbsn21nkr39s4wjkpw3";
         authors = [ "Apache Arrow <dev@arrow.apache.org>" ];
         dependencies = [
           {
             name = "ahash";
-            packageId = "ahash 0.8.12";
+            packageId = "ahash";
             usesDefaultFeatures = false;
           }
           "arrow-array"
@@ -818,8 +1032,8 @@ let
           "arrow-data"
           "arrow-schema"
           {
-            name = "num";
-            packageId = "num";
+            name = "num-traits";
+            packageId = "num-traits";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
@@ -828,9 +1042,9 @@ let
       };
       "arrow-string" = rec {
         crateName = "arrow-string";
-        version = "56.2.0";
-        edition = "2021";
-        sha256 = "0kahzl2m5npnlzm360xcxbcbxvn0lwg8caz2xng63g0g2ly1ixak";
+        version = "59.3.3";
+        edition = "2024";
+        sha256 = "1dgg56p1skzyiwcby7dasfm2s756jybz6nzdc041npxhkwdcbhdj";
         authors = [ "Apache Arrow <dev@arrow.apache.org>" ];
         dependencies = [
           "arrow-array"
@@ -840,8 +1054,8 @@ let
           "arrow-select"
           "memchr"
           {
-            name = "num";
-            packageId = "num";
+            name = "num-traits";
+            packageId = "num-traits";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
@@ -877,7 +1091,7 @@ let
           "displaydoc"
           {
             name = "nom";
-            packageId = "nom";
+            packageId = "nom 7.1.3";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
@@ -934,7 +1148,10 @@ let
             packageId = "syn 2.0.114";
             features = [ "full" ];
           }
-          "synstructure"
+          {
+            name = "synstructure";
+            packageId = "synstructure 0.13.2";
+          }
         ];
 
       };
@@ -955,78 +1172,136 @@ let
         ];
 
       };
-      "async-duckdb" = rec {
-        crateName = "async-duckdb";
-        version = "0.3.1";
-        edition = "2024";
+      "async-channel" = rec {
+        crateName = "async-channel";
+        version = "2.5.0";
+        edition = "2021";
         readme = "README.md";
-        sha256 = "148hcvc1bzdivg4jv1b34b2ym6ac8gch2vr9cgyagnp4ns6lc6j7";
-        authors = [
-          "Jesse Rubin"
-          "Ryan Fowler"
-        ];
+        sha256 = "1ljq24ig8lgs2555myrrjighycpx2mbjgrm3q7lpa6rdsmnxjklj";
+        authors = [ "Stjepan Glavina <stjepang@gmail.com>" ];
         dependencies = [
           {
-            name = "crossbeam-channel";
-            packageId = "crossbeam-channel";
-            usesDefaultFeatures = false;
-            features = [ "std" ];
-          }
-          {
-            name = "duckdb";
-            packageId = "duckdb";
+            name = "concurrent-queue";
+            packageId = "concurrent-queue";
             usesDefaultFeatures = false;
           }
           {
-            name = "futures-channel";
-            packageId = "futures-channel";
+            name = "event-listener-strategy";
+            packageId = "event-listener-strategy";
             usesDefaultFeatures = false;
-            features = [ "std" ];
           }
           {
-            name = "futures-util";
-            packageId = "futures-util";
+            name = "futures-core";
+            packageId = "futures-core";
             usesDefaultFeatures = false;
-            features = [
-              "std"
-              "alloc"
-            ];
+          }
+          "pin-project-lite"
+        ];
+        features = {
+          "default" = [ "std" ];
+          "portable-atomic" = [
+            "concurrent-queue/portable-atomic"
+            "event-listener-strategy/portable-atomic"
+            "dep:portable-atomic-util"
+            "dep:portable-atomic"
+          ];
+          "std" = [
+            "concurrent-queue/std"
+            "event-listener-strategy/std"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "std"
+        ];
+      };
+      "async-compression" = rec {
+        crateName = "async-compression";
+        version = "0.4.54";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "060ayjapygha8zjwhncqg02v87l73pyg4hqi9944g560s95j4c8c";
+        authors = [
+          "Wim Looman <wim@nemo157.com>"
+          "Allen Bui <fairingrey@gmail.com>"
+        ];
+        dependencies = [
+          "compression-codecs"
+          "compression-core"
+          {
+            name = "pin-project-lite";
+            packageId = "pin-project-lite";
+            optional = true;
+          }
+          {
+            name = "tokio";
+            packageId = "tokio";
+            optional = true;
+            usesDefaultFeatures = false;
           }
         ];
         features = {
-          "appender-arrow" = [ "duckdb/appender-arrow" ];
-          "buildtime_bindgen" = [ "duckdb/buildtime_bindgen" ];
-          "bundled" = [ "duckdb/bundled" ];
-          "calamine" = [ "duckdb/calamine" ];
-          "chrono" = [ "duckdb/chrono" ];
-          "default" = [ "bundled" ];
-          "duckdb-loadable-macros" = [ "duckdb/duckdb-loadable-macros" ];
-          "extensions-full" = [ "duckdb/extensions-full" ];
-          "json" = [ "duckdb/json" ];
-          "loadable-extension" = [ "duckdb/loadable-extension" ];
-          "modern-full" = [ "duckdb/modern-full" ];
-          "num" = [ "duckdb/num" ];
-          "parquet" = [ "duckdb/parquet" ];
-          "polars" = [ "duckdb/polars" ];
-          "r2d2" = [ "duckdb/r2d2" ];
-          "serde_json" = [ "duckdb/serde_json" ];
-          "url" = [ "duckdb/url" ];
-          "uuid" = [ "duckdb/uuid" ];
-          "vscalar" = [ "duckdb/vscalar" ];
-          "vscalar-arrow" = [ "duckdb/vscalar-arrow" ];
-          "vtab" = [ "duckdb/vtab" ];
-          "vtab-arrow" = [ "duckdb/vtab-arrow" ];
-          "vtab-excel" = [ "duckdb/vtab-excel" ];
-          "vtab-full" = [ "duckdb/vtab-full" ];
-          "vtab-loadable" = [ "duckdb/vtab-loadable" ];
+          "all" = [
+            "all-implementations"
+            "all-algorithms"
+          ];
+          "all-algorithms" = [
+            "brotli"
+            "bzip2"
+            "deflate"
+            "deflate64"
+            "gzip"
+            "lz4"
+            "lzma"
+            "xz"
+            "xz-parallel"
+            "zlib"
+            "zstd"
+          ];
+          "all-implementations" = [
+            "futures-io"
+            "tokio"
+          ];
+          "brotli" = [ "compression-codecs/brotli" ];
+          "brotli-mbrotli" = [ "compression-codecs/brotli-mbrotli" ];
+          "bzip2" = [ "compression-codecs/bzip2" ];
+          "deflate" = [ "compression-codecs/deflate" ];
+          "deflate64" = [ "compression-codecs/deflate64" ];
+          "futures-io" = [
+            "dep:futures-io"
+            "dep:pin-project-lite"
+          ];
+          "gzip" = [ "compression-codecs/gzip" ];
+          "lz4" = [ "compression-codecs/lz4" ];
+          "lzma" = [ "compression-codecs/lzma" ];
+          "tokio" = [
+            "dep:tokio"
+            "dep:pin-project-lite"
+          ];
+          "xz" = [
+            "compression-codecs/xz"
+            "lzma"
+          ];
+          "xz-parallel" = [
+            "compression-codecs/xz-parallel"
+            "xz"
+          ];
+          "xz2" = [
+            "compression-codecs/xz2"
+            "xz"
+          ];
+          "zlib" = [ "compression-codecs/zlib" ];
+          "zstd" = [ "compression-codecs/zstd" ];
+          "zstd-mzstd" = [ "compression-codecs/zstd-mzstd" ];
+          "zstd-zrip" = [ "compression-codecs/zstd-zrip" ];
+          "zstdmt" = [
+            "compression-codecs/zstdmt"
+            "zstd"
+          ];
         };
         resolvedDefaultFeatures = [
-          "bundled"
-          "chrono"
-          "default"
-          "json"
-          "parquet"
-          "uuid"
+          "gzip"
+          "tokio"
         ];
       };
       "async-lock" = rec {
@@ -1065,6 +1340,41 @@ let
           "std"
         ];
       };
+      "async-recursion" = rec {
+        crateName = "async-recursion";
+        version = "1.2.0";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "0lg4v61ax9wnfb5b5m11895qddcmq5a6h57cihf6n9mdp89br2jg";
+        procMacro = true;
+        authors = [ "Robert Usher <266585+dcchut@users.noreply.github.com>" ];
+        dependencies = [
+          {
+            name = "proc-macro2";
+            packageId = "proc-macro2";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "quote";
+            packageId = "quote";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "syn";
+            packageId = "syn 3.0.10";
+            usesDefaultFeatures = false;
+            features = [
+              "full"
+              "visit-mut"
+              "parsing"
+              "printing"
+              "proc-macro"
+              "clone-impls"
+            ];
+          }
+        ];
+
+      };
       "async-trait" = rec {
         crateName = "async-trait";
         version = "0.1.89";
@@ -1091,6 +1401,29 @@ let
           }
         ];
 
+      };
+      "async_cell" = rec {
+        crateName = "async_cell";
+        version = "0.2.3";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "1hp6i3igi3ajx5vfr5hp1gwynaam9sj041qjid0gaidkzf5b4yj4";
+        authors = [ "Sam Sartor <me@samsartor.com>" ];
+        dependencies = [
+          {
+            name = "loom";
+            packageId = "loom";
+            target = { target, features }: (target."loom" or false);
+          }
+        ];
+        features = {
+          "deadlock_detection" = [
+            "parking_lot"
+            "parking_lot/deadlock_detection"
+          ];
+          "parking_lot" = [ "dep:parking_lot" ];
+          "weakref" = [ "dep:weakref" ];
+        };
       };
       "atoi" = rec {
         crateName = "atoi";
@@ -1592,7 +1925,7 @@ let
         };
         resolvedDefaultFeatures = [ "default" ];
       };
-      "base64" = rec {
+      "base64 0.22.1" = rec {
         crateName = "base64";
         version = "0.22.1";
         edition = "2018";
@@ -1609,6 +1942,27 @@ let
           "std"
         ];
       };
+      "base64 0.23.1" = rec {
+        crateName = "base64";
+        version = "0.23.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "19cdw4vh3d8qndbxjmbf6ddvmpicyddg704b4fjxjlchz7ncs1xc";
+        authors = [ "Marshall Pierce <marshall@mpierce.org>" ];
+        features = {
+          "default" = [
+            "std"
+            "simd-unsafe"
+          ];
+          "std" = [ "alloc" ];
+        };
+        resolvedDefaultFeatures = [
+          "alloc"
+          "default"
+          "simd-unsafe"
+          "std"
+        ];
+      };
       "base64ct" = rec {
         crateName = "base64ct";
         version = "1.8.3";
@@ -1620,6 +1974,63 @@ let
           "std" = [ "alloc" ];
         };
         resolvedDefaultFeatures = [ "alloc" ];
+      };
+      "better_io" = rec {
+        crateName = "better_io";
+        version = "0.2.0";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "13x7xya1pag2r1jpiqr4wvnr974r12knjgl6azjl3qs3x5ak22pg";
+        authors = [ "mwlon <m.w.loncaric@gmail.com>" ];
+
+      };
+      "bigdecimal" = rec {
+        crateName = "bigdecimal";
+        version = "0.4.11";
+        edition = "2015";
+        readme = "README.md";
+        sha256 = "0ls69lmy7gs923a9vgpc16j0kxdy2b863pli97zgrpzlrgcg78wg";
+        hasBuildScript = true;
+        authors = [ "Andrew Kubera" ];
+        dependencies = [
+          "libm"
+          {
+            name = "num-bigint";
+            packageId = "num-bigint 0.4.6";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "num-integer";
+            packageId = "num-integer";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "num-traits";
+            packageId = "num-traits";
+            usesDefaultFeatures = false;
+          }
+        ];
+        buildDependencies = [
+          "autocfg"
+        ];
+        features = {
+          "default" = [ "std" ];
+          "serde" = [ "dep:serde" ];
+          "serde-json" = [
+            "serde/derive"
+            "serde_json"
+          ];
+          "serde_json" = [ "dep:serde_json" ];
+          "std" = [
+            "num-bigint/std"
+            "num-integer/std"
+            "num-traits/std"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "std"
+        ];
       };
       "bitflags" = rec {
         crateName = "bitflags";
@@ -1676,9 +2087,94 @@ let
           "serde" = [ "dep:serde" ];
           "std" = [ "alloc" ];
         };
-        resolvedDefaultFeatures = [ "alloc" ];
+        resolvedDefaultFeatures = [
+          "alloc"
+          "atomic"
+          "default"
+          "std"
+        ];
       };
-      "block-buffer" = rec {
+      "blake2" = rec {
+        crateName = "blake2";
+        version = "0.10.6";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "1zlf7w7gql12v61d9jcbbswa3dw8qxsjglylsiljp9f9b3a2ll26";
+        authors = [ "RustCrypto Developers" ];
+        dependencies = [
+          {
+            name = "digest";
+            packageId = "digest 0.10.7";
+            features = [ "mac" ];
+          }
+        ];
+        features = {
+          "default" = [ "std" ];
+          "simd_asm" = [ "simd_opt" ];
+          "simd_opt" = [ "simd" ];
+          "std" = [ "digest/std" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "std"
+        ];
+      };
+      "blake3" = rec {
+        crateName = "blake3";
+        version = "1.8.9";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1mk4cbarp61njvjbvvvg3sw9jgfz77zp76djzw03v6yxhzl7kzk8";
+        hasBuildScript = true;
+        authors = [
+          "Jack O'Connor <oconnor663@gmail.com>"
+          "Samuel Neves"
+        ];
+        dependencies = [
+          {
+            name = "arrayvec";
+            packageId = "arrayvec";
+            usesDefaultFeatures = false;
+          }
+          "cfg-if"
+          {
+            name = "constant_time_eq";
+            packageId = "constant_time_eq";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "cpufeatures";
+            packageId = "cpufeatures 0.3.0";
+            target =
+              { target, features }:
+              (("x86" == target."arch" or null) || ("x86_64" == target."arch" or null));
+          }
+        ];
+        buildDependencies = [
+          "cc"
+        ];
+        features = {
+          "default" = [ "std" ];
+          "digest" = [ "dep:digest" ];
+          "mmap" = [
+            "std"
+            "dep:memmap2"
+          ];
+          "rayon" = [ "dep:rayon-core" ];
+          "serde" = [ "dep:serde" ];
+          "std" = [ "constant_time_eq/std" ];
+          "traits-preview" = [ "dep:digest" ];
+          "zeroize" = [
+            "dep:zeroize"
+            "arrayvec/zeroize"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "std"
+        ];
+      };
+      "block-buffer 0.10.4" = rec {
         crateName = "block-buffer";
         version = "0.10.4";
         edition = "2018";
@@ -1690,75 +2186,19 @@ let
         ];
 
       };
-      "borsh" = rec {
-        crateName = "borsh";
-        version = "1.6.0";
-        edition = "2018";
+      "block-buffer 0.12.3" = rec {
+        crateName = "block-buffer";
+        version = "0.12.3";
+        edition = "2024";
         readme = "README.md";
-        crateBin = [ ];
-        sha256 = "0vvsmxiksyw5fq3ap7i7f9hpdrr9hyb8vj7pxwg70dqlgjvmmnni";
-        hasBuildScript = true;
-        authors = [ "Near Inc <hello@near.org>" ];
+        sha256 = "122yigwlqbd76zf6qqcl92y77wq9cwy7p6zz4731inn4gfyymrs3";
+        authors = [ "RustCrypto Developers" ];
         dependencies = [
-          {
-            name = "borsh-derive";
-            packageId = "borsh-derive";
-            optional = true;
-          }
-        ];
-        buildDependencies = [
-          "cfg_aliases"
+          "hybrid-array"
         ];
         features = {
-          "ascii" = [ "dep:ascii" ];
-          "borsh-derive" = [ "dep:borsh-derive" ];
-          "bson" = [ "dep:bson" ];
-          "bytes" = [ "dep:bytes" ];
-          "default" = [ "std" ];
-          "derive" = [ "borsh-derive" ];
-          "hashbrown" = [ "dep:hashbrown" ];
-          "indexmap" = [ "dep:indexmap" ];
-          "unstable__schema" = [
-            "derive"
-            "borsh-derive/schema"
-          ];
+          "zeroize" = [ "dep:zeroize" ];
         };
-        resolvedDefaultFeatures = [
-          "borsh-derive"
-          "derive"
-          "std"
-          "unstable__schema"
-        ];
-      };
-      "borsh-derive" = rec {
-        crateName = "borsh-derive";
-        version = "1.6.0";
-        edition = "2018";
-        readme = "README.md";
-        sha256 = "0b2ybhmhc60hdn84sgn02kv91xidl3bdfdprk120rb3am9bci1h6";
-        procMacro = true;
-        authors = [ "Near Inc <hello@nearprotocol.com>" ];
-        dependencies = [
-          "once_cell"
-          "proc-macro-crate"
-          "proc-macro2"
-          "quote"
-          {
-            name = "syn";
-            packageId = "syn 2.0.114";
-            features = [
-              "full"
-              "fold"
-            ];
-          }
-        ];
-        features = {
-          "default" = [ ];
-        };
-        resolvedDefaultFeatures = [
-          "default"
-          "schema"
-        ];
       };
       "bstr" = rec {
         crateName = "bstr";
@@ -1820,138 +2260,67 @@ let
         };
         resolvedDefaultFeatures = [ "default" ];
       };
-      "bytecheck 0.6.12" = rec {
-        crateName = "bytecheck";
-        version = "0.6.12";
-        edition = "2021";
-        readme = "crates-io.md";
-        sha256 = "1hmipv4yyxgbamcbw5r65wagv9khs033v9483s9kri9sw9ycbk93";
-        hasBuildScript = true;
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
+      "bytemuck" = rec {
+        crateName = "bytemuck";
+        version = "1.25.2";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "15rp2m7j7kq22s76cbjwmrkd5r8lvacnm0mnrj013cnzka22x0wm";
+        authors = [ "Lokathor <zefria@gmail.com>" ];
         dependencies = [
           {
-            name = "bytecheck_derive";
-            packageId = "bytecheck_derive 0.6.12";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "ptr_meta";
-            packageId = "ptr_meta 0.1.4";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "simdutf8";
-            packageId = "simdutf8";
+            name = "bytemuck_derive";
+            packageId = "bytemuck_derive";
             optional = true;
-            usesDefaultFeatures = false;
           }
         ];
         features = {
-          "default" = [
-            "simdutf8"
-            "std"
+          "bytemuck_derive" = [ "dep:bytemuck_derive" ];
+          "derive" = [ "bytemuck_derive" ];
+          "extern_crate_std" = [ "extern_crate_alloc" ];
+          "latest_stable_rust" = [
+            "aarch64_simd"
+            "avx512_simd"
+            "align_offset"
+            "alloc_uninit"
+            "const_zeroed"
+            "derive"
+            "impl_core_error"
+            "min_const_generics"
+            "must_cast"
+            "must_cast_extra"
+            "pod_saturating"
+            "track_caller"
+            "transparentwrapper_extra"
+            "wasm_simd"
+            "zeroable_atomics"
+            "zeroable_maybe_uninit"
+            "zeroable_unwind_fn"
           ];
-          "simdutf8" = [ "dep:simdutf8" ];
-          "std" = [
-            "ptr_meta/std"
-            "bytecheck_derive/std"
-            "simdutf8/std"
-          ];
-          "uuid" = [ "dep:uuid" ];
+          "must_cast_extra" = [ "must_cast" ];
+          "nightly_portable_simd" = [ "rustversion" ];
+          "rustversion" = [ "dep:rustversion" ];
         };
         resolvedDefaultFeatures = [
-          "simdutf8"
-          "std"
+          "bytemuck_derive"
+          "derive"
+          "extern_crate_alloc"
         ];
       };
-      "bytecheck 0.8.2" = rec {
-        crateName = "bytecheck";
-        version = "0.8.2";
-        edition = "2021";
+      "bytemuck_derive" = rec {
+        crateName = "bytemuck_derive";
+        version = "1.12.1";
+        edition = "2018";
         readme = "README.md";
-        sha256 = "12yasgcsxapxnpiv2ac3jzvmc69zy3gj7isss4ch9jpdq2i37ahc";
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
-        dependencies = [
-          {
-            name = "bytecheck_derive";
-            packageId = "bytecheck_derive 0.8.2";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "ptr_meta";
-            packageId = "ptr_meta 0.3.1";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "rancor";
-            packageId = "rancor";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "simdutf8";
-            packageId = "simdutf8";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-        ];
-        features = {
-          "default" = [ "simdutf8" ];
-          "simdutf8" = [ "dep:simdutf8" ];
-          "uuid-1" = [ "dep:uuid-1" ];
-        };
-        resolvedDefaultFeatures = [ "simdutf8" ];
-      };
-      "bytecheck_derive 0.6.12" = rec {
-        crateName = "bytecheck_derive";
-        version = "0.6.12";
-        edition = "2021";
-        sha256 = "0ng6230brd0hvqpbgcx83inn74mdv3abwn95x515bndwkz90dd1x";
+        sha256 = "17379imphax0d85jzkc50acw746mw89hjbrxqxlw1wmnhxjqj7va";
         procMacro = true;
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
+        authors = [ "Lokathor <zefria@gmail.com>" ];
         dependencies = [
           "proc-macro2"
           "quote"
           {
             name = "syn";
-            packageId = "syn 1.0.109";
-          }
-        ];
-        features = {
-          "default" = [ "std" ];
-        };
-        resolvedDefaultFeatures = [ "std" ];
-      };
-      "bytecheck_derive 0.8.2" = rec {
-        crateName = "bytecheck_derive";
-        version = "0.8.2";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "1ncjsg08a6kawhxhy24rpxn287yclbprbc7034i1v0ninn15wf49";
-        procMacro = true;
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
-        dependencies = [
-          {
-            name = "proc-macro2";
-            packageId = "proc-macro2";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "quote";
-            packageId = "quote";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "syn";
-            packageId = "syn 2.0.114";
-            usesDefaultFeatures = false;
-            features = [
-              "clone-impls"
-              "derive"
-              "full"
-              "parsing"
-              "printing"
-              "proc-macro"
-            ];
+            packageId = "syn 3.0.10";
           }
         ];
 
@@ -1966,14 +2335,17 @@ let
         features = {
           "default" = [ "std" ];
         };
-        resolvedDefaultFeatures = [ "std" ];
+        resolvedDefaultFeatures = [
+          "default"
+          "std"
+        ];
       };
       "bytes" = rec {
         crateName = "bytes";
-        version = "1.11.0";
+        version = "1.12.2";
         edition = "2021";
         readme = "README.md";
-        sha256 = "1cww1ybcvisyj8pbzl4m36bni2jaz0narhczp1348gqbvkxh8lmk";
+        sha256 = "0z6xjs7a66qmhag9nlvv8m4wnk370c8cg8l4qqr8fbay06yzwvbp";
         authors = [
           "Carl Lerche <me@carllerche.com>"
           "Sean McArthur <sean@seanmonstar.com>"
@@ -1987,17 +2359,6 @@ let
           "default"
           "std"
         ];
-      };
-      "cast" = rec {
-        crateName = "cast";
-        version = "0.3.0";
-        edition = "2018";
-        readme = "README.md";
-        sha256 = "1dbyngbyz2qkk0jn2sxil8vrz3rnpcj142y184p9l4nbl9radcip";
-        authors = [ "Jorge Aparicio <jorge@japaric.io>" ];
-        features = {
-        };
-        resolvedDefaultFeatures = [ "std" ];
       };
       "cc" = rec {
         crateName = "cc";
@@ -2045,10 +2406,10 @@ let
       };
       "cfg_aliases" = rec {
         crateName = "cfg_aliases";
-        version = "0.2.1";
+        version = "0.2.2";
         edition = "2018";
         readme = "README.md";
-        sha256 = "092pxdc1dbgjb6qvh83gk56rkic2n2ybm4yvy76cgynmzi3zwfk1";
+        sha256 = "09rm3dv28gbsal7w6q76lg2nfyn8wp789ska9b8vr1w750xfhygh";
         authors = [ "Zicklag <zicklag@katharostech.com>" ];
 
       };
@@ -2087,10 +2448,10 @@ let
       };
       "chrono" = rec {
         crateName = "chrono";
-        version = "0.4.43";
+        version = "0.4.46";
         edition = "2021";
         readme = "README.md";
-        sha256 = "06312amlyys4kkjazl13mbxw0j2f7zxygzjkr1yk7s2sn57p9i7s";
+        sha256 = "1jz8q5rw11fxdf8wk3rymvkrd2s93b0815zfm35m8zljh0c84cal";
         dependencies = [
           {
             name = "iana-time-zone";
@@ -2106,7 +2467,7 @@ let
             target =
               { target, features }:
               (
-                ("wasm32" == target."arch" or null)
+                (builtins.elem "wasm" target."family")
                 && (!(("emscripten" == target."os" or null) || ("wasi" == target."os" or null)))
               );
           }
@@ -2128,13 +2489,13 @@ let
             target =
               { target, features }:
               (
-                ("wasm32" == target."arch" or null)
+                (builtins.elem "wasm" target."family")
                 && (!(("emscripten" == target."os" or null) || ("wasi" == target."os" or null)))
               );
           }
           {
             name = "windows-link";
-            packageId = "windows-link";
+            packageId = "windows-link 0.2.1";
             optional = true;
             target = { target, features }: (target."windows" or false);
           }
@@ -2204,6 +2565,46 @@ let
           "windows-link"
         ];
       };
+      "chrono-tz" = rec {
+        crateName = "chrono-tz";
+        version = "0.10.4";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1hr6rmdvqwgk748g2f69mnk97fzhdkfzaczvdn0wz4pdjy2rl4x6";
+        hasBuildScript = true;
+        dependencies = [
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "phf";
+            packageId = "phf 0.12.1";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "arbitrary" = [ "dep:arbitrary" ];
+          "case-insensitive" = [
+            "dep:uncased"
+            "chrono-tz-build"
+            "chrono-tz-build/case-insensitive"
+            "phf/uncased"
+          ];
+          "chrono-tz-build" = [ "dep:chrono-tz-build" ];
+          "default" = [ "std" ];
+          "filter-by-regex" = [
+            "chrono-tz-build"
+            "chrono-tz-build/filter-by-regex"
+          ];
+          "serde" = [ "dep:serde" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "std"
+        ];
+      };
       "cipher" = rec {
         crateName = "cipher";
         version = "0.4.4";
@@ -2212,7 +2613,10 @@ let
         sha256 = "1b9x9agg67xq5nq879z66ni4l08m6m3hqcshk37d4is4ysd3ngvp";
         authors = [ "RustCrypto Developers" ];
         dependencies = [
-          "crypto-common"
+          {
+            name = "crypto-common";
+            packageId = "crypto-common 0.1.7";
+          }
           "inout"
         ];
         features = {
@@ -2248,14 +2652,8 @@ let
         sha256 = "0mixmz0mhwmmpkdl8109x5dwx514al8g8npgxmxl18h6w3qmml70";
         authors = [ "Arne Beer <contact@arne.beer>" ];
         dependencies = [
-          {
-            name = "strum";
-            packageId = "strum 0.26.3";
-          }
-          {
-            name = "strum_macros";
-            packageId = "strum_macros 0.26.4";
-          }
+          "strum"
+          "strum_macros"
           "unicode-width"
         ];
         features = {
@@ -2271,6 +2669,94 @@ let
           "reexport_crossterm" = [ "tty" ];
           "tty" = [ "crossterm" ];
         };
+      };
+      "compression-codecs" = rec {
+        crateName = "compression-codecs";
+        version = "0.4.49";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "0rykxkrcz4lx076ni179k3v9zn3526x9dfp1y3bciqpvi06zqf7r";
+        authors = [
+          "Wim Looman <wim@nemo157.com>"
+          "Allen Bui <fairingrey@gmail.com>"
+        ];
+        dependencies = [
+          "compression-core"
+          {
+            name = "flate2";
+            packageId = "flate2";
+            optional = true;
+          }
+          {
+            name = "memchr";
+            packageId = "memchr";
+            optional = true;
+          }
+        ];
+        features = {
+          "all-algorithms" = [
+            "brotli"
+            "bzip2"
+            "deflate"
+            "gzip"
+            "lz4"
+            "lzma"
+            "xz-parallel"
+            "xz"
+            "zlib"
+            "zstd"
+            "deflate64"
+          ];
+          "brotli" = [ "dep:brotli" ];
+          "brotli-mbrotli" = [ "dep:mbrotli" ];
+          "bzip2" = [ "dep:bzip2" ];
+          "deflate" = [ "flate2" ];
+          "deflate64" = [ "dep:deflate64" ];
+          "flate2" = [ "dep:flate2" ];
+          "gzip" = [
+            "flate2"
+            "memchr"
+          ];
+          "libzstd" = [ "dep:libzstd" ];
+          "lz4" = [ "dep:lz4" ];
+          "lzma" = [ "dep:liblzma" ];
+          "memchr" = [ "dep:memchr" ];
+          "xz" = [ "lzma" ];
+          "xz-parallel" = [
+            "xz"
+            "liblzma/parallel"
+          ];
+          "xz2" = [ "xz" ];
+          "zlib" = [ "flate2" ];
+          "zstd" = [
+            "libzstd"
+            "zstd-safe"
+          ];
+          "zstd-mzstd" = [ "dep:mzstd" ];
+          "zstd-safe" = [ "dep:zstd-safe" ];
+          "zstd-zrip" = [ "dep:zrip" ];
+          "zstdmt" = [
+            "zstd"
+            "zstd-safe/zstdmt"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "flate2"
+          "gzip"
+          "memchr"
+        ];
+      };
+      "compression-core" = rec {
+        crateName = "compression-core";
+        version = "0.4.34";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "0sn32gnrjjwrvqm5aijqgrarar1vcdi7b1fjbn6vyd65xn4xmg9f";
+        authors = [
+          "Wim Looman <wim@nemo157.com>"
+          "Allen Bui <fairingrey@gmail.com>"
+        ];
+
       };
       "concurrent-queue" = rec {
         crateName = "concurrent-queue";
@@ -2297,7 +2783,18 @@ let
         };
         resolvedDefaultFeatures = [ "std" ];
       };
-      "const-oid" = rec {
+      "const-oid 0.10.3" = rec {
+        crateName = "const-oid";
+        version = "0.10.3";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "16is3l224m0m7lc2zqhmnfhv8mljkv1274v8k6hj32imhjld95dy";
+        authors = [ "RustCrypto Developers" ];
+        features = {
+          "arbitrary" = [ "dep:arbitrary" ];
+        };
+      };
+      "const-oid 0.9.6" = rec {
         crateName = "const-oid";
         version = "0.9.6";
         edition = "2021";
@@ -2423,6 +2920,22 @@ let
         };
         resolvedDefaultFeatures = [ "default" ];
       };
+      "constant_time_eq" = rec {
+        crateName = "constant_time_eq";
+        version = "0.6.2";
+        edition = "2021";
+        readme = "README";
+        sha256 = "1dspvd3vvml6bff86h3gmagrf55lk3v4fvc1nx045647w0fpykhl";
+        hasBuildScript = true;
+        authors = [ "Cesar Eduardo Barros <cesarb@cesarb.eti.br>" ];
+        buildDependencies = [
+          "rustversion"
+        ];
+        features = {
+          "default" = [ "std" ];
+        };
+        resolvedDefaultFeatures = [ "std" ];
+      };
       "cookie" = rec {
         crateName = "cookie";
         version = "0.18.1";
@@ -2532,6 +3045,18 @@ let
           "default"
           "link"
         ];
+      };
+      "core_detect" = rec {
+        crateName = "core_detect";
+        version = "1.0.0";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "0j0xp1j6f9lrp4ybylc3d0zdg8jq2hkmr1122qyil14qk84q13vz";
+        authors = [ "Thom Chiovoloni <chiovolonit@gmail.com>" ];
+        features = {
+          "default" = [ ];
+        };
+        resolvedDefaultFeatures = [ "default" ];
       };
       "cpufeatures 0.2.17" = rec {
         crateName = "cpufeatures";
@@ -2781,7 +3306,10 @@ let
             "crossbeam-utils/std"
           ];
         };
-        resolvedDefaultFeatures = [ "std" ];
+        resolvedDefaultFeatures = [
+          "default"
+          "std"
+        ];
       };
       "crossbeam-epoch" = rec {
         crateName = "crossbeam-epoch";
@@ -2842,6 +3370,39 @@ let
           "std"
         ];
       };
+      "crossbeam-skiplist" = rec {
+        crateName = "crossbeam-skiplist";
+        version = "0.1.3";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "06qmzagqmrv4zwmrvppv6lja6lbm6hi3vv47wp32rjjq1i2dwafz";
+        dependencies = [
+          {
+            name = "crossbeam-epoch";
+            packageId = "crossbeam-epoch";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "crossbeam-utils";
+            packageId = "crossbeam-utils";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "alloc" = [ "crossbeam-epoch/alloc" ];
+          "default" = [ "std" ];
+          "std" = [
+            "alloc"
+            "crossbeam-epoch/std"
+            "crossbeam-utils/std"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "alloc"
+          "default"
+          "std"
+        ];
+      };
       "crossbeam-utils" = rec {
         crateName = "crossbeam-utils";
         version = "0.8.21";
@@ -2874,7 +3435,7 @@ let
           "limit_128"
         ];
       };
-      "crypto-common" = rec {
+      "crypto-common 0.1.7" = rec {
         crateName = "crypto-common";
         version = "0.1.7";
         edition = "2018";
@@ -2894,6 +3455,60 @@ let
           "rand_core" = [ "dep:rand_core" ];
         };
         resolvedDefaultFeatures = [ "std" ];
+      };
+      "crypto-common 0.2.2" = rec {
+        crateName = "crypto-common";
+        version = "0.2.2";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0lql5wjlrjkd3r0w32rwbgqfmgg84ms3h65ldnlckmkc3nb4qvnf";
+        authors = [ "RustCrypto Developers" ];
+        dependencies = [
+          "hybrid-array"
+        ];
+        features = {
+          "getrandom" = [
+            "rand_core"
+            "dep:getrandom"
+          ];
+          "rand_core" = [ "dep:rand_core" ];
+          "zeroize" = [ "hybrid-array/zeroize" ];
+        };
+      };
+      "csv" = rec {
+        crateName = "csv";
+        version = "1.4.0";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "0f7r2ip0rbi7k377c3xmsh9xd69sillffhpfmbgnvz3yrxl9vkaj";
+        authors = [ "Andrew Gallant <jamslam@gmail.com>" ];
+        dependencies = [
+          "csv-core"
+          "itoa"
+          "ryu"
+          "serde_core"
+        ];
+
+      };
+      "csv-core" = rec {
+        crateName = "csv-core";
+        version = "0.1.13";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "10lppd3fdb1i5npgx9xqjs5mjmy2qbdi8n16i48lg03ak4k3qjkh";
+        authors = [ "Andrew Gallant <jamslam@gmail.com>" ];
+        dependencies = [
+          {
+            name = "memchr";
+            packageId = "memchr";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "default" = [ ];
+          "libc" = [ "memchr/libc" ];
+        };
+        resolvedDefaultFeatures = [ "default" ];
       };
       "darling" = rec {
         crateName = "darling";
@@ -2969,6 +3584,40 @@ let
         ];
 
       };
+      "dashmap" = rec {
+        crateName = "dashmap";
+        version = "6.2.1";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "1705w9fx4g30287dx2b0xlmy86l29hnvipba2y5cfq920rf1sdp6";
+        authors = [ "Acrimon <joel.wejdenstal@gmail.com>" ];
+        dependencies = [
+          "cfg-if"
+          "crossbeam-utils"
+          {
+            name = "hashbrown";
+            packageId = "hashbrown 0.14.5";
+            usesDefaultFeatures = false;
+            features = [ "raw" ];
+          }
+          {
+            name = "lock_api";
+            packageId = "lock_api 0.4.14";
+          }
+          "once_cell"
+          {
+            name = "parking_lot_core";
+            packageId = "parking_lot_core 0.9.12";
+          }
+        ];
+        features = {
+          "arbitrary" = [ "dep:arbitrary" ];
+          "inline" = [ "hashbrown/inline-more" ];
+          "rayon" = [ "dep:rayon" ];
+          "serde" = [ "dep:serde" ];
+          "typesize" = [ "dep:typesize" ];
+        };
+      };
       "data-encoding" = rec {
         crateName = "data-encoding";
         version = "2.10.0";
@@ -2984,6 +3633,2091 @@ let
           "alloc"
           "default"
           "std"
+        ];
+      };
+      "datafusion" = rec {
+        crateName = "datafusion";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        crateBin = [ ];
+        sha256 = "0fcwa0q30a9z4gn9hv8crsf67i6zq0x3l6vy6sfyxnbv6007kb9a";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "arrow-schema";
+            packageId = "arrow-schema";
+            usesDefaultFeatures = false;
+            features = [ "canonical_extension_types" ];
+          }
+          "async-trait"
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-catalog"
+          "datafusion-catalog-listing"
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+            features = [ "object_store" ];
+          }
+          "datafusion-common-runtime"
+          {
+            name = "datafusion-datasource";
+            packageId = "datafusion-datasource";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-datasource-arrow";
+            packageId = "datafusion-datasource-arrow";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-datasource-csv";
+            packageId = "datafusion-datasource-csv";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-datasource-json";
+            packageId = "datafusion-datasource-json";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-execution";
+            packageId = "datafusion-execution";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-expr-common"
+          "datafusion-functions"
+          "datafusion-functions-aggregate"
+          {
+            name = "datafusion-functions-nested";
+            packageId = "datafusion-functions-nested";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          "datafusion-functions-table"
+          "datafusion-functions-window"
+          {
+            name = "datafusion-optimizer";
+            packageId = "datafusion-optimizer";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr";
+            packageId = "datafusion-physical-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-adapter";
+            packageId = "datafusion-physical-expr-adapter";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-physical-optimizer"
+          "datafusion-physical-plan"
+          "datafusion-session"
+          {
+            name = "datafusion-sql";
+            packageId = "datafusion-sql";
+            optional = true;
+          }
+          "futures"
+          {
+            name = "indexmap";
+            packageId = "indexmap 2.15.0";
+          }
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+          }
+          "log"
+          {
+            name = "object_store";
+            packageId = "object_store 0.13.2";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "parking_lot";
+            packageId = "parking_lot 0.12.5";
+          }
+          {
+            name = "sqlparser";
+            packageId = "sqlparser";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [
+              "std"
+              "visitor"
+            ];
+          }
+          "tempfile"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "macros"
+              "rt"
+              "sync"
+            ];
+          }
+          "url"
+          {
+            name = "uuid";
+            packageId = "uuid";
+            features = [
+              "v4"
+              "js"
+            ];
+          }
+        ];
+        features = {
+          "array_expressions" = [ "nested_expressions" ];
+          "avro" = [ "datafusion-datasource-avro" ];
+          "backtrace" = [ "datafusion-common/backtrace" ];
+          "bzip2" = [ "dep:bzip2" ];
+          "compression" = [
+            "liblzma"
+            "bzip2"
+            "flate2"
+            "zstd"
+            "datafusion-datasource-arrow/compression"
+            "datafusion-datasource/compression"
+          ];
+          "crypto_expressions" = [ "datafusion-functions/crypto_expressions" ];
+          "datafusion-datasource-avro" = [ "dep:datafusion-datasource-avro" ];
+          "datafusion-datasource-parquet" = [ "dep:datafusion-datasource-parquet" ];
+          "datafusion-functions-nested" = [ "dep:datafusion-functions-nested" ];
+          "datafusion-sql" = [ "dep:datafusion-sql" ];
+          "datetime_expressions" = [ "datafusion-functions/datetime_expressions" ];
+          "default" = [
+            "nested_expressions"
+            "crypto_expressions"
+            "datetime_expressions"
+            "encoding_expressions"
+            "regex_expressions"
+            "string_expressions"
+            "unicode_expressions"
+            "compression"
+            "parquet"
+            "recursive_protection"
+            "sql"
+          ];
+          "encoding_expressions" = [ "datafusion-functions/encoding_expressions" ];
+          "flate2" = [ "dep:flate2" ];
+          "force_hash_collisions" = [
+            "datafusion-physical-plan/force_hash_collisions"
+            "datafusion-common/force_hash_collisions"
+          ];
+          "liblzma" = [ "dep:liblzma" ];
+          "math_expressions" = [ "datafusion-functions/math_expressions" ];
+          "nested_expressions" = [ "datafusion-functions-nested" ];
+          "parquet" = [
+            "datafusion-common/parquet"
+            "dep:parquet"
+            "datafusion-datasource-parquet"
+          ];
+          "parquet_encryption" = [
+            "parquet"
+            "parquet/encryption"
+            "datafusion-common/parquet_encryption"
+            "datafusion-datasource-parquet/parquet_encryption"
+          ];
+          "recursive_protection" = [
+            "datafusion-common/recursive_protection"
+            "datafusion-expr/recursive_protection"
+            "datafusion-optimizer/recursive_protection"
+            "datafusion-physical-optimizer/recursive_protection"
+            "datafusion-physical-expr/recursive_protection"
+            "datafusion-sql?/recursive_protection"
+            "sqlparser?/recursive-protection"
+          ];
+          "regex_expressions" = [ "datafusion-functions/regex_expressions" ];
+          "serde" = [
+            "dep:serde"
+            "arrow-schema/serde"
+          ];
+          "sql" = [
+            "datafusion-common/sql"
+            "datafusion-functions-nested?/sql"
+            "datafusion-sql"
+            "sqlparser"
+          ];
+          "sqlparser" = [ "dep:sqlparser" ];
+          "string_expressions" = [ "datafusion-functions/string_expressions" ];
+          "unicode_expressions" = [
+            "datafusion-sql?/unicode_expressions"
+            "datafusion-functions/unicode_expressions"
+          ];
+          "zstd" = [ "dep:zstd" ];
+        };
+        resolvedDefaultFeatures = [
+          "crypto_expressions"
+          "datafusion-functions-nested"
+          "datafusion-sql"
+          "datetime_expressions"
+          "encoding_expressions"
+          "nested_expressions"
+          "regex_expressions"
+          "sql"
+          "sqlparser"
+          "string_expressions"
+          "unicode_expressions"
+        ];
+      };
+      "datafusion-catalog" = rec {
+        crateName = "datafusion-catalog";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1jd4ipk5hdxs8ap5gf6dz5n243rycja1vwmrxrd0ysfdcgf15q2z";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          "async-trait"
+          "dashmap"
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-common-runtime"
+          {
+            name = "datafusion-datasource";
+            packageId = "datafusion-datasource";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-execution";
+            packageId = "datafusion-execution";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr";
+            packageId = "datafusion-physical-expr";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-physical-plan"
+          "datafusion-session"
+          "futures"
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+          }
+          "log"
+          {
+            name = "object_store";
+            packageId = "object_store 0.13.2";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "parking_lot";
+            packageId = "parking_lot 0.12.5";
+          }
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "macros"
+              "rt"
+              "sync"
+            ];
+          }
+        ];
+
+      };
+      "datafusion-catalog-listing" = rec {
+        crateName = "datafusion-catalog-listing";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1mqjs18s05xmqrg3yw05cx12pmyb2irfyhj932mdzbyx8ld3hvg2";
+        libPath = "src/mod.rs";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          "async-trait"
+          "datafusion-catalog"
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+            features = [ "object_store" ];
+          }
+          {
+            name = "datafusion-datasource";
+            packageId = "datafusion-datasource";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-execution";
+            packageId = "datafusion-execution";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr";
+            packageId = "datafusion-physical-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-adapter";
+            packageId = "datafusion-physical-expr-adapter";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-physical-plan"
+          "futures"
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+          }
+          "log"
+          {
+            name = "object_store";
+            packageId = "object_store 0.13.2";
+            usesDefaultFeatures = false;
+          }
+          "percent-encoding"
+        ];
+
+      };
+      "datafusion-common" = rec {
+        crateName = "datafusion-common";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0hjkbw507p0qpsdrzij91d064s2yc65hpvswymrnwc8930jidk97";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "arrow-ipc";
+            packageId = "arrow-ipc";
+            usesDefaultFeatures = false;
+            features = [
+              "lz4"
+              "zstd"
+            ];
+          }
+          {
+            name = "arrow-schema";
+            packageId = "arrow-schema";
+            usesDefaultFeatures = false;
+            features = [ "canonical_extension_types" ];
+          }
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "foldhash";
+            packageId = "foldhash 0.2.0";
+          }
+          {
+            name = "half";
+            packageId = "half";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "hashbrown";
+            packageId = "hashbrown 0.17.2";
+          }
+          {
+            name = "indexmap";
+            packageId = "indexmap 2.15.0";
+          }
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+          }
+          "libc"
+          "log"
+          "num-traits"
+          {
+            name = "object_store";
+            packageId = "object_store 0.13.2";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "sqlparser";
+            packageId = "sqlparser";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [
+              "std"
+              "visitor"
+            ];
+          }
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "macros"
+              "rt"
+              "sync"
+            ];
+          }
+          {
+            name = "uuid";
+            packageId = "uuid";
+            features = [ "v4" ];
+          }
+          {
+            name = "web-time";
+            packageId = "web-time";
+            target = { target, features }: (builtins.elem "wasm" target."family");
+          }
+        ];
+        features = {
+          "object_store" = [ "dep:object_store" ];
+          "parquet" = [ "dep:parquet" ];
+          "parquet_encryption" = [
+            "parquet"
+            "parquet/encryption"
+            "dep:hex"
+          ];
+          "recursive_protection" = [ "dep:recursive" ];
+          "sql" = [ "sqlparser" ];
+          "sqlparser" = [ "dep:sqlparser" ];
+        };
+        resolvedDefaultFeatures = [
+          "object_store"
+          "sql"
+          "sqlparser"
+        ];
+      };
+      "datafusion-common-runtime" = rec {
+        crateName = "datafusion-common-runtime";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1sckjdilghrlby4qk6mizblb9m72kpllx83b2hkxfjspn12ixg1c";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          "futures"
+          "log"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "macros"
+              "rt"
+              "sync"
+            ];
+          }
+        ];
+
+      };
+      "datafusion-datasource" = rec {
+        crateName = "datafusion-datasource";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1xyhsfgaz9zfga2rylkiaxq54qs3ggpxslh4fhc29dg32r4ny3yv";
+        libPath = "src/mod.rs";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          "async-trait"
+          "bytes"
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+            features = [ "object_store" ];
+          }
+          "datafusion-common-runtime"
+          {
+            name = "datafusion-execution";
+            packageId = "datafusion-execution";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr";
+            packageId = "datafusion-physical-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-adapter";
+            packageId = "datafusion-physical-expr-adapter";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-physical-plan"
+          "datafusion-session"
+          "futures"
+          "glob"
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+          }
+          "log"
+          {
+            name = "object_store";
+            packageId = "object_store 0.13.2";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "parking_lot";
+            packageId = "parking_lot 0.12.5";
+          }
+          {
+            name = "rand";
+            packageId = "rand 0.9.2";
+          }
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "macros"
+              "rt"
+              "sync"
+            ];
+          }
+          "url"
+        ];
+        features = {
+          "async-compression" = [ "dep:async-compression" ];
+          "backtrace" = [ "datafusion-common/backtrace" ];
+          "bzip2" = [ "dep:bzip2" ];
+          "compression" = [
+            "async-compression"
+            "liblzma"
+            "bzip2"
+            "flate2"
+            "zstd"
+            "tokio-util"
+          ];
+          "default" = [ "compression" ];
+          "flate2" = [ "dep:flate2" ];
+          "liblzma" = [ "dep:liblzma" ];
+          "proto" = [
+            "dep:datafusion-proto-models"
+            "datafusion-physical-plan/proto"
+          ];
+          "tempfile" = [ "dep:tempfile" ];
+          "tokio-util" = [ "dep:tokio-util" ];
+          "zstd" = [ "dep:zstd" ];
+        };
+      };
+      "datafusion-datasource-arrow" = rec {
+        crateName = "datafusion-datasource-arrow";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0plx49rz059hz0cq4v08ldnzkbqrk05l8ib6isarhipw4gc0rqna";
+        libPath = "src/mod.rs";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "arrow-ipc";
+            packageId = "arrow-ipc";
+            usesDefaultFeatures = false;
+            features = [
+              "lz4"
+              "zstd"
+            ];
+          }
+          "async-trait"
+          "bytes"
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+            features = [ "object_store" ];
+          }
+          "datafusion-common-runtime"
+          {
+            name = "datafusion-datasource";
+            packageId = "datafusion-datasource";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-execution";
+            packageId = "datafusion-execution";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-physical-plan"
+          "datafusion-session"
+          "futures"
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+          }
+          {
+            name = "object_store";
+            packageId = "object_store 0.13.2";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "macros"
+              "rt"
+              "sync"
+            ];
+          }
+        ];
+        features = {
+          "proto" = [
+            "dep:datafusion-proto-models"
+            "datafusion-datasource/proto"
+            "datafusion-physical-plan/proto"
+          ];
+        };
+      };
+      "datafusion-datasource-csv" = rec {
+        crateName = "datafusion-datasource-csv";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1c6fd4cg7d6vwa2k1bc6gkddqgvk0r0kxdmpi5z21wncnfdaqw3k";
+        libPath = "src/mod.rs";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          "async-trait"
+          "bytes"
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+            features = [ "object_store" ];
+          }
+          "datafusion-common-runtime"
+          {
+            name = "datafusion-datasource";
+            packageId = "datafusion-datasource";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-execution";
+            packageId = "datafusion-execution";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-physical-plan"
+          "datafusion-session"
+          "futures"
+          {
+            name = "object_store";
+            packageId = "object_store 0.13.2";
+            usesDefaultFeatures = false;
+          }
+          "regex"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "macros"
+              "rt"
+              "sync"
+            ];
+          }
+        ];
+        features = {
+          "proto" = [
+            "dep:datafusion-proto-models"
+            "datafusion-datasource/proto"
+            "datafusion-physical-plan/proto"
+          ];
+        };
+      };
+      "datafusion-datasource-json" = rec {
+        crateName = "datafusion-datasource-json";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "086mvfsymswpxd6k3nisnljvk8s42gddl4p4jvv5lnwnkknr52rf";
+        libPath = "src/mod.rs";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          "async-trait"
+          "bytes"
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+            features = [ "object_store" ];
+          }
+          "datafusion-common-runtime"
+          {
+            name = "datafusion-datasource";
+            packageId = "datafusion-datasource";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-execution";
+            packageId = "datafusion-execution";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-physical-plan"
+          "datafusion-session"
+          "futures"
+          {
+            name = "object_store";
+            packageId = "object_store 0.13.2";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "macros"
+              "rt"
+              "sync"
+            ];
+          }
+          {
+            name = "tokio-stream";
+            packageId = "tokio-stream";
+            features = [ "sync" ];
+          }
+        ];
+        features = {
+          "proto" = [
+            "dep:datafusion-proto-models"
+            "datafusion-datasource/proto"
+            "datafusion-physical-plan/proto"
+          ];
+        };
+      };
+      "datafusion-doc" = rec {
+        crateName = "datafusion-doc";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0qxp0vsdys0sp2xsvngjhhmpmg20xls998zz5b51833c3vcn6wrl";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+
+      };
+      "datafusion-execution" = rec {
+        crateName = "datafusion-execution";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1d8fh1rpgqkblmc9kfpc88f5p4w7hgsmq2lw7m429y8cjprqhpj5";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "arrow-buffer";
+            packageId = "arrow-buffer";
+            usesDefaultFeatures = false;
+          }
+          "async-trait"
+          "bytes"
+          "dashmap"
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          "futures"
+          "log"
+          {
+            name = "object_store";
+            packageId = "object_store 0.13.2";
+            usesDefaultFeatures = false;
+            features = [ "fs" ];
+          }
+          {
+            name = "parking_lot";
+            packageId = "parking_lot 0.12.5";
+          }
+          "pin-project-lite"
+          {
+            name = "rand";
+            packageId = "rand 0.9.2";
+          }
+          "tempfile"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "macros"
+              "rt"
+              "sync"
+            ];
+          }
+          {
+            name = "tokio";
+            packageId = "tokio";
+            target = { target, features }: (!("wasm32" == target."arch" or null));
+            features = [
+              "macros"
+              "rt"
+              "sync"
+              "fs"
+            ];
+          }
+          {
+            name = "tokio-util";
+            packageId = "tokio-util";
+            features = [ "io" ];
+          }
+          "url"
+        ];
+        features = {
+          "arrow_buffer_pool" = [ "arrow-buffer/pool" ];
+          "default" = [ "sql" ];
+          "parquet" = [ "dep:parquet" ];
+          "parquet_encryption" = [ "parquet/encryption" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "sql"
+        ];
+      };
+      "datafusion-expr" = rec {
+        crateName = "datafusion-expr";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0vxzx2qdyzfxfsa40jf1al6ic5fm4vd30s87iy76mxas42ph63s3";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+              "canonical_extension_types"
+            ];
+          }
+          {
+            name = "arrow-schema";
+            packageId = "arrow-schema";
+            usesDefaultFeatures = false;
+            features = [ "canonical_extension_types" ];
+          }
+          "async-trait"
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-doc"
+          "datafusion-expr-common"
+          "datafusion-functions-aggregate-common"
+          "datafusion-functions-window-common"
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "indexmap";
+            packageId = "indexmap 2.15.0";
+          }
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          "serde_json"
+          {
+            name = "sqlparser";
+            packageId = "sqlparser";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [
+              "std"
+              "visitor"
+            ];
+          }
+        ];
+        features = {
+          "default" = [ "sql" ];
+          "proto" = [
+            "dep:datafusion-proto-common"
+            "dep:datafusion-proto-models"
+          ];
+          "recursive_protection" = [ "dep:recursive" ];
+          "sql" = [ "sqlparser" ];
+          "sqlparser" = [ "dep:sqlparser" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "sql"
+          "sqlparser"
+        ];
+      };
+      "datafusion-expr-common" = rec {
+        crateName = "datafusion-expr-common";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1nj6vmlmnwvg7rzxg57qwdw99acmn9anh48jqzpaafpkrb7lpjzy";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "indexmap";
+            packageId = "indexmap 2.15.0";
+          }
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+          }
+        ];
+
+      };
+      "datafusion-functions" = rec {
+        crateName = "datafusion-functions";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "15l5x6a6bnaj81d5hva3hi6ssd7akki5xckaacpw9ql2210ln12k";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "arrow-buffer";
+            packageId = "arrow-buffer";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "base64";
+            packageId = "base64 0.23.1";
+            optional = true;
+          }
+          {
+            name = "blake2";
+            packageId = "blake2";
+            optional = true;
+          }
+          {
+            name = "blake3";
+            packageId = "blake3";
+            optional = true;
+          }
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "chrono-tz";
+            packageId = "chrono-tz";
+            optional = true;
+          }
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-doc"
+          {
+            name = "datafusion-execution";
+            packageId = "datafusion-execution";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-expr-common"
+          "datafusion-macros"
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "hex";
+            packageId = "hex";
+            optional = true;
+          }
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+          }
+          "log"
+          {
+            name = "md-5";
+            packageId = "md-5 0.11.0";
+            optional = true;
+          }
+          "memchr"
+          "num-traits"
+          {
+            name = "rand";
+            packageId = "rand 0.9.2";
+          }
+          {
+            name = "regex";
+            packageId = "regex";
+            optional = true;
+          }
+          {
+            name = "sha2";
+            packageId = "sha2 0.11.3";
+            optional = true;
+          }
+          {
+            name = "uuid";
+            packageId = "uuid";
+            optional = true;
+            features = [ "v4" ];
+          }
+        ];
+        features = {
+          "base64" = [ "dep:base64" ];
+          "blake2" = [ "dep:blake2" ];
+          "blake3" = [ "dep:blake3" ];
+          "chrono-tz" = [ "dep:chrono-tz" ];
+          "crypto_expressions" = [
+            "md-5"
+            "sha2"
+            "blake2"
+            "blake3"
+          ];
+          "datetime_expressions" = [ "chrono-tz" ];
+          "default" = [
+            "datetime_expressions"
+            "encoding_expressions"
+            "math_expressions"
+            "regex_expressions"
+            "string_expressions"
+            "unicode_expressions"
+          ];
+          "encoding_expressions" = [
+            "base64"
+            "hex"
+          ];
+          "hex" = [ "dep:hex" ];
+          "md-5" = [ "dep:md-5" ];
+          "regex" = [ "dep:regex" ];
+          "regex_expressions" = [ "regex" ];
+          "sha2" = [ "dep:sha2" ];
+          "string_expressions" = [ "uuid" ];
+          "uuid" = [ "dep:uuid" ];
+        };
+        resolvedDefaultFeatures = [
+          "base64"
+          "blake2"
+          "blake3"
+          "chrono-tz"
+          "crypto_expressions"
+          "datetime_expressions"
+          "default"
+          "encoding_expressions"
+          "hex"
+          "math_expressions"
+          "md-5"
+          "regex"
+          "regex_expressions"
+          "sha2"
+          "string_expressions"
+          "unicode_expressions"
+          "uuid"
+        ];
+      };
+      "datafusion-functions-aggregate" = rec {
+        crateName = "datafusion-functions-aggregate";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1p98jjvqhmq4mc1wwr7g0gwgz588xn74kxbz38640i72fwkfda6i";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-doc"
+          {
+            name = "datafusion-execution";
+            packageId = "datafusion-execution";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-functions-aggregate-common"
+          "datafusion-macros"
+          {
+            name = "datafusion-physical-expr";
+            packageId = "datafusion-physical-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "half";
+            packageId = "half";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "hashbrown";
+            packageId = "hashbrown 0.17.2";
+          }
+          "log"
+          "num-traits"
+        ];
+        features = {
+          "force_hash_collisions" = [ "datafusion-common/force_hash_collisions" ];
+        };
+      };
+      "datafusion-functions-aggregate-common" = rec {
+        crateName = "datafusion-functions-aggregate-common";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1v9d1w24dqk7g3aa85jvhz8vsx51769xchsdv3zp6kxyy520zb6s";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-expr-common"
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+        ];
+
+      };
+      "datafusion-functions-nested" = rec {
+        crateName = "datafusion-functions-nested";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1ipcp4amk81b5865x6smyg3cz2qspyvl7cqc1cpjvjs3fxjksy9i";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "arrow-ord";
+            packageId = "arrow-ord";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-doc"
+          {
+            name = "datafusion-execution";
+            packageId = "datafusion-execution";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-expr-common"
+          "datafusion-functions"
+          "datafusion-functions-aggregate"
+          "datafusion-functions-aggregate-common"
+          "datafusion-macros"
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "hashbrown";
+            packageId = "hashbrown 0.17.2";
+          }
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+            features = [ "use_std" ];
+          }
+          "itoa"
+          "log"
+          "memchr"
+        ];
+        features = {
+          "default" = [ "sql" ];
+          "sql" = [ "datafusion-expr/sql" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "sql"
+        ];
+      };
+      "datafusion-functions-table" = rec {
+        crateName = "datafusion-functions-table";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1dx73hms7ls72kk3dj7kj7msqwjh24aqpmbzh208wjxwp1hmqrd5";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          "async-trait"
+          "datafusion-catalog"
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr";
+            packageId = "datafusion-physical-expr";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-physical-plan"
+          {
+            name = "parking_lot";
+            packageId = "parking_lot 0.12.5";
+          }
+        ];
+
+      };
+      "datafusion-functions-window" = rec {
+        crateName = "datafusion-functions-window";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0f2mn5hqcdpxf691pwmink6q9qphpdvwcg8bpq94r2rmp6yvnini";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-doc"
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-functions-window-common"
+          "datafusion-macros"
+          {
+            name = "datafusion-physical-expr";
+            packageId = "datafusion-physical-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          "log"
+        ];
+
+      };
+      "datafusion-functions-window-common" = rec {
+        crateName = "datafusion-functions-window-common";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0l6wgwa0cjb7s5ffpkg6pmg605d22qp0jjsrx0k4hlnvc541hkhy";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+        ];
+
+      };
+      "datafusion-macros" = rec {
+        crateName = "datafusion-macros";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0naxm6ivpxyzsdgdk9spdnqxva6hib5sb92khjlx9w8avldfzljw";
+        procMacro = true;
+        libPath = "src/user_doc.rs";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          "datafusion-doc"
+          "quote"
+          {
+            name = "syn";
+            packageId = "syn 3.0.10";
+            features = [ "full" ];
+          }
+        ];
+
+      };
+      "datafusion-optimizer" = rec {
+        crateName = "datafusion-optimizer";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "18yzkfndm6yxsaf2q9937c3xfyaxxpwq7xcd6a59kkx7v1v8f3cl";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-common"
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-expr-common"
+          {
+            name = "datafusion-physical-expr";
+            packageId = "datafusion-physical-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "indexmap";
+            packageId = "indexmap 2.15.0";
+          }
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+          }
+          "log"
+          "regex"
+          "regex-syntax"
+        ];
+        features = {
+          "recursive_protection" = [ "dep:recursive" ];
+        };
+      };
+      "datafusion-physical-expr" = rec {
+        crateName = "datafusion-physical-expr";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1h4h3r8287nww2p9i0jaq4m8s9md9kpsm5isw0irfc6xvmdcznh4";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "arrow-schema";
+            packageId = "arrow-schema";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-expr-common"
+          "datafusion-functions-aggregate-common"
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "half";
+            packageId = "half";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "hashbrown";
+            packageId = "hashbrown 0.17.2";
+          }
+          {
+            name = "indexmap";
+            packageId = "indexmap 2.15.0";
+          }
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+            features = [ "use_std" ];
+          }
+          {
+            name = "parking_lot";
+            packageId = "parking_lot 0.12.5";
+          }
+          "petgraph"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "macros"
+              "rt"
+              "sync"
+            ];
+          }
+        ];
+        features = {
+          "proto" = [
+            "dep:datafusion-proto-models"
+            "datafusion-physical-expr-common/proto"
+          ];
+          "recursive_protection" = [ "dep:recursive" ];
+        };
+      };
+      "datafusion-physical-expr-adapter" = rec {
+        crateName = "datafusion-physical-expr-adapter";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "04r2sdwlavlmp7kpb8difp30xam9qvw73l1w74qixr92njvhr3j9";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-functions"
+          {
+            name = "datafusion-physical-expr";
+            packageId = "datafusion-physical-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+          }
+        ];
+
+      };
+      "datafusion-physical-expr-common" = rec {
+        crateName = "datafusion-physical-expr-common";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "02m8jv1f5da5hh0zbcysmbfw5xqv5y5cpl3jwjf00j7ypnnhc8ck";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-expr-common"
+          {
+            name = "hashbrown";
+            packageId = "hashbrown 0.17.2";
+          }
+          {
+            name = "indexmap";
+            packageId = "indexmap 2.15.0";
+          }
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+          }
+          {
+            name = "parking_lot";
+            packageId = "parking_lot 0.12.5";
+          }
+          "pin-project"
+        ];
+        features = {
+          "default" = [ ];
+          "proto" = [ "dep:datafusion-proto-models" ];
+        };
+      };
+      "datafusion-physical-optimizer" = rec {
+        crateName = "datafusion-physical-optimizer";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "00q2n9rxyyz0n81if37xbd4k2mnsi2lgp9dz0rm1vf0wbqbhm934";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-execution";
+            packageId = "datafusion-execution";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-expr-common"
+          {
+            name = "datafusion-physical-expr";
+            packageId = "datafusion-physical-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-physical-plan"
+          "datafusion-pruning"
+          "datafusion-session"
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+          }
+        ];
+        features = {
+          "recursive_protection" = [ "dep:recursive" ];
+        };
+      };
+      "datafusion-physical-plan" = rec {
+        crateName = "datafusion-physical-plan";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0xxbv7lw5vpn45jvfyhff7xy6vv431y4820vjvfzvli0mmbx3c7z";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          {
+            name = "arrow-data";
+            packageId = "arrow-data";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "arrow-ipc";
+            packageId = "arrow-ipc";
+            usesDefaultFeatures = false;
+            features = [
+              "lz4"
+              "zstd"
+              "lz4"
+              "zstd"
+            ];
+          }
+          {
+            name = "arrow-ord";
+            packageId = "arrow-ord";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "arrow-schema";
+            packageId = "arrow-schema";
+            usesDefaultFeatures = false;
+          }
+          "async-trait"
+          "bytes"
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-common-runtime"
+          {
+            name = "datafusion-execution";
+            packageId = "datafusion-execution";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-functions"
+          "datafusion-functions-aggregate-common"
+          "datafusion-functions-window-common"
+          "datafusion-physical-expr"
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          "futures"
+          {
+            name = "half";
+            packageId = "half";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "hashbrown";
+            packageId = "hashbrown 0.17.2";
+          }
+          {
+            name = "indexmap";
+            packageId = "indexmap 2.15.0";
+          }
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+            features = [ "use_std" ];
+          }
+          "log"
+          "num-traits"
+          {
+            name = "parking_lot";
+            packageId = "parking_lot 0.12.5";
+          }
+          "pin-project-lite"
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          "serde_json"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "macros"
+              "rt"
+              "sync"
+            ];
+          }
+        ];
+        features = {
+          "proto" = [
+            "dep:datafusion-proto-models"
+            "dep:datafusion-proto-common"
+            "datafusion-physical-expr/proto"
+            "datafusion-physical-expr-common/proto"
+          ];
+          "test_utils" = [ "arrow/test_utils" ];
+        };
+      };
+      "datafusion-pruning" = rec {
+        crateName = "datafusion-pruning";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0qrn69hh28x06kiszd3dzgszhy9mif75pd5bi23qhzyij44q2ciy";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          "datafusion-common"
+          {
+            name = "datafusion-datasource";
+            packageId = "datafusion-datasource";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-expr-common"
+          {
+            name = "datafusion-physical-expr";
+            packageId = "datafusion-physical-expr";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-physical-expr-common";
+            packageId = "datafusion-physical-expr-common";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-physical-plan"
+          "log"
+        ];
+
+      };
+      "datafusion-session" = rec {
+        crateName = "datafusion-session";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0x5wqjiwpk0z5jqd5dz4rfaqx825ah07s5hmmmjy5xpdqzvwq8hk";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow-schema";
+            packageId = "arrow-schema";
+            usesDefaultFeatures = false;
+          }
+          "async-trait"
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-execution";
+            packageId = "datafusion-execution";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+          }
+          "datafusion-physical-plan"
+          {
+            name = "parking_lot";
+            packageId = "parking_lot 0.12.5";
+          }
+        ];
+
+      };
+      "datafusion-sql" = rec {
+        crateName = "datafusion-sql";
+        version = "55.3.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0hc2birpdkx2z59w2s83ian9brxxrk1qr6n63xsjzyjlx1k3vccd";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "chrono-tz"
+            ];
+          }
+          "bigdecimal"
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            usesDefaultFeatures = false;
+            features = [ "sql" ];
+          }
+          {
+            name = "datafusion-expr";
+            packageId = "datafusion-expr";
+            usesDefaultFeatures = false;
+            features = [ "sql" ];
+          }
+          {
+            name = "datafusion-functions-nested";
+            packageId = "datafusion-functions-nested";
+            usesDefaultFeatures = false;
+            features = [ "sql" ];
+          }
+          {
+            name = "indexmap";
+            packageId = "indexmap 2.15.0";
+          }
+          "log"
+          "regex"
+          {
+            name = "sqlparser";
+            packageId = "sqlparser";
+            usesDefaultFeatures = false;
+            features = [
+              "std"
+              "visitor"
+            ];
+          }
+        ];
+        features = {
+          "default" = [
+            "unicode_expressions"
+            "unparser"
+          ];
+          "recursive_protection" = [
+            "dep:recursive"
+            "dep:stacker"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "unicode_expressions"
+          "unparser"
         ];
       };
       "datastar" = rec {
@@ -3050,7 +5784,7 @@ let
         dependencies = [
           {
             name = "const-oid";
-            packageId = "const-oid";
+            packageId = "const-oid 0.9.6";
             optional = true;
           }
           {
@@ -3111,10 +5845,13 @@ let
             packageId = "displaydoc";
             usesDefaultFeatures = false;
           }
-          "nom"
+          {
+            name = "nom";
+            packageId = "nom 7.1.3";
+          }
           {
             name = "num-bigint";
-            packageId = "num-bigint";
+            packageId = "num-bigint 0.4.6";
             optional = true;
           }
           "num-traits"
@@ -3183,35 +5920,6 @@ let
           "serde"
         ];
       };
-      "derive_arbitrary" = rec {
-        crateName = "derive_arbitrary";
-        version = "1.4.2";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "0annkmfwfavd978vwwrxvrpykjfdnc3w6q1ln3j7kyfg5pc7nmhy";
-        procMacro = true;
-        authors = [
-          "The Rust-Fuzz Project Developers"
-          "Nick Fitzgerald <fitzgen@gmail.com>"
-          "Manish Goregaokar <manishsmail@gmail.com>"
-          "Andre Bogus <bogusandre@gmail.com>"
-          "Corey Farwell <coreyf@rwell.org>"
-        ];
-        dependencies = [
-          "proc-macro2"
-          "quote"
-          {
-            name = "syn";
-            packageId = "syn 2.0.114";
-            features = [
-              "derive"
-              "parsing"
-              "extra-traits"
-            ];
-          }
-        ];
-
-      };
       "diff" = rec {
         crateName = "diff";
         version = "0.1.13";
@@ -3221,7 +5929,7 @@ let
         authors = [ "Utkarsh Kukreti <utkarshkukreti@gmail.com>" ];
 
       };
-      "digest" = rec {
+      "digest 0.10.7" = rec {
         crateName = "digest";
         version = "0.10.7";
         edition = "2018";
@@ -3231,15 +5939,18 @@ let
         dependencies = [
           {
             name = "block-buffer";
-            packageId = "block-buffer";
+            packageId = "block-buffer 0.10.4";
             optional = true;
           }
           {
             name = "const-oid";
-            packageId = "const-oid";
+            packageId = "const-oid 0.9.6";
             optional = true;
           }
-          "crypto-common"
+          {
+            name = "crypto-common";
+            packageId = "crypto-common 0.1.7";
+          }
           {
             name = "subtle";
             packageId = "subtle";
@@ -3273,6 +5984,54 @@ let
           "oid"
           "std"
           "subtle"
+        ];
+      };
+      "digest 0.11.3" = rec {
+        crateName = "digest";
+        version = "0.11.3";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1hnmhd4rkybr11292w42pz9ppzx1h49glrhqg107k4s1b2xnvpgi";
+        authors = [ "RustCrypto Developers" ];
+        dependencies = [
+          {
+            name = "block-buffer";
+            packageId = "block-buffer 0.12.3";
+            optional = true;
+          }
+          {
+            name = "const-oid";
+            packageId = "const-oid 0.10.3";
+            optional = true;
+          }
+          {
+            name = "crypto-common";
+            packageId = "crypto-common 0.2.2";
+            rename = "common";
+          }
+        ];
+        features = {
+          "blobby" = [ "dep:blobby" ];
+          "block-api" = [ "dep:block-buffer" ];
+          "default" = [ "block-api" ];
+          "dev" = [ "blobby" ];
+          "getrandom" = [
+            "common/getrandom"
+            "rand_core"
+          ];
+          "mac" = [ "dep:ctutils" ];
+          "oid" = [ "dep:const-oid" ];
+          "rand_core" = [ "common/rand_core" ];
+          "zeroize" = [
+            "dep:zeroize"
+            "block-buffer?/zeroize"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "alloc"
+          "block-api"
+          "default"
+          "oid"
         ];
       };
       "dirs" = rec {
@@ -3367,121 +6126,14 @@ let
           "cli" = [ "clap" ];
         };
       };
-      "duckdb" = rec {
-        crateName = "duckdb";
-        version = "1.4.4";
+      "dtype_dispatch" = rec {
+        crateName = "dtype_dispatch";
+        version = "0.2.1";
         edition = "2021";
         readme = "README.md";
-        sha256 = "0r9s4kaick483r0s5x24qk46zxkxx231wdhsnsc31248wqn3b1c6";
-        authors = [ "wangfenjin <wangfenj@gmail.com>" ];
-        dependencies = [
-          {
-            name = "arrow";
-            packageId = "arrow";
-            usesDefaultFeatures = false;
-            features = [
-              "prettyprint"
-              "ffi"
-            ];
-          }
-          {
-            name = "cast";
-            packageId = "cast";
-            features = [ "std" ];
-          }
-          {
-            name = "chrono";
-            packageId = "chrono";
-            optional = true;
-            usesDefaultFeatures = false;
-            features = [
-              "std"
-              "clock"
-            ];
-          }
-          "fallible-iterator"
-          "fallible-streaming-iterator"
-          "hashlink"
-          "libduckdb-sys"
-          "num-integer"
-          "rust_decimal"
-          {
-            name = "strum";
-            packageId = "strum 0.27.2";
-            features = [ "derive" ];
-          }
-          {
-            name = "uuid";
-            packageId = "uuid";
-            optional = true;
-          }
-        ];
-        features = {
-          "appender-arrow" = [ "vtab-arrow" ];
-          "buildtime_bindgen" = [ "libduckdb-sys/buildtime_bindgen" ];
-          "bundled" = [ "libduckdb-sys/bundled" ];
-          "calamine" = [ "dep:calamine" ];
-          "chrono" = [ "dep:chrono" ];
-          "default" = [ ];
-          "duckdb-loadable-macros" = [ "dep:duckdb-loadable-macros" ];
-          "extensions-full" = [
-            "json"
-            "parquet"
-            "vtab-full"
-          ];
-          "json" = [
-            "libduckdb-sys/json"
-            "bundled"
-          ];
-          "loadable-extension" = [
-            "vtab"
-            "duckdb-loadable-macros"
-            "libduckdb-sys/loadable-extension"
-          ];
-          "modern-full" = [
-            "chrono"
-            "serde_json"
-            "url"
-            "r2d2"
-            "uuid"
-            "polars"
-          ];
-          "num" = [ "dep:num" ];
-          "parquet" = [
-            "libduckdb-sys/parquet"
-            "bundled"
-          ];
-          "polars" = [
-            "dep:polars"
-            "dep:polars-arrow"
-          ];
-          "r2d2" = [ "dep:r2d2" ];
-          "serde_json" = [ "dep:serde_json" ];
-          "url" = [ "dep:url" ];
-          "uuid" = [ "dep:uuid" ];
-          "vscalar" = [ "vtab-arrow" ];
-          "vtab-arrow" = [
-            "vtab"
-            "num"
-          ];
-          "vtab-excel" = [
-            "vtab"
-            "calamine"
-          ];
-          "vtab-full" = [
-            "vtab-excel"
-            "vtab-arrow"
-            "appender-arrow"
-          ];
-          "vtab-loadable" = [ "loadable-extension" ];
-        };
-        resolvedDefaultFeatures = [
-          "bundled"
-          "chrono"
-          "json"
-          "parquet"
-          "uuid"
-        ];
+        sha256 = "1mwf99g319z5ygwkcsywfmcyyci15ni379b3xs2zvqh4y6fyc8xb";
+        authors = [ "mwlon <m.w.loncaric@gmail.com>" ];
+
       };
       "dunce" = rec {
         crateName = "dunce";
@@ -3530,6 +6182,78 @@ let
           "serde"
           "std"
           "use_std"
+        ];
+      };
+      "encoding_rs" = rec {
+        crateName = "encoding_rs";
+        version = "0.8.44";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1xb9w64hibnyh68sfh9qll8h43k3716j5nzr0jdqdaq4wxsk29c9";
+        hasBuildScript = true;
+        authors = [ "Henri Sivonen <hsivonen@hsivonen.fi>" ];
+        dependencies = [
+          "cfg-if"
+          {
+            name = "core_detect";
+            packageId = "core_detect";
+            target =
+              { target, features }:
+              (("x86_64" == target."arch" or null) || ("x86" == target."arch" or null));
+          }
+          "multiversion_no_op"
+          {
+            name = "rustversion";
+            packageId = "rustversion";
+            optional = true;
+          }
+          {
+            name = "scopeguard";
+            packageId = "scopeguard";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "simdutf8";
+            packageId = "simdutf8";
+            usesDefaultFeatures = false;
+            target =
+              { target, features }:
+              (
+                ("x86_64" == target."arch" or null)
+                || ("x86" == target."arch" or null)
+                || ("aarch64" == target."arch" or null)
+                || (("wasm32" == target."arch" or null) && (builtins.elem "simd128" targetFeatures))
+              );
+            features = [
+              "aarch64_neon"
+              "public_imp"
+            ];
+          }
+        ];
+        buildDependencies = [
+          "rustversion"
+        ];
+        features = {
+          "any_all_workaround" = [ "dep:any_all_workaround" ];
+          "default" = [ "alloc" ];
+          "fast-legacy-encode" = [
+            "fast-hangul-encode"
+            "fast-hanja-encode"
+            "fast-kanji-encode"
+            "fast-gb-hanzi-encode"
+            "fast-big5-hanzi-encode"
+          ];
+          "rustversion" = [ "dep:rustversion" ];
+          "serde" = [ "dep:serde" ];
+          "simd-accel" = [
+            "any_all_workaround"
+            "rustversion"
+          ];
+          "std" = [ "dep:multiversion" ];
+        };
+        resolvedDefaultFeatures = [
+          "alloc"
+          "default"
         ];
       };
       "equivalent" = rec {
@@ -3609,6 +6333,19 @@ let
         ];
 
       };
+      "ethnum" = rec {
+        crateName = "ethnum";
+        version = "1.5.3";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "0pw35s7spvgkn3bvmyv9pgyhkhqplzvdsrp8dzdc87jibwzlqh20";
+        authors = [ "Nicholas Rodrigues Lordello <nlordell@gmail.com>" ];
+        features = {
+          "ethnum-intrinsics" = [ "dep:ethnum-intrinsics" ];
+          "llvm-intrinsics" = [ "ethnum-intrinsics" ];
+          "serde" = [ "dep:serde" ];
+        };
+      };
       "event-listener" = rec {
         crateName = "event-listener";
         version = "5.4.1";
@@ -3683,31 +6420,24 @@ let
         };
         resolvedDefaultFeatures = [ "std" ];
       };
-      "fallible-iterator" = rec {
-        crateName = "fallible-iterator";
-        version = "0.3.0";
+      "fast-float2" = rec {
+        crateName = "fast-float2";
+        version = "0.2.4";
         edition = "2018";
         readme = "README.md";
-        sha256 = "0ja6l56yka5vn4y4pk6hn88z0bpny7a8k1919aqjzp0j1yhy9k1a";
-        authors = [ "Steven Fackler <sfackler@gmail.com>" ];
+        sha256 = "07vn7nyl7r1726cynkyhiq8sgp4malcflfa7m410ml3rws699s66";
+        authors = [
+          "Ivan Smirnov <i.s.smirnov@gmail.com>"
+          "Alex Huszagh <ahuszagh@gmail.com>"
+        ];
         features = {
-          "default" = [ "alloc" ];
-          "std" = [ "alloc" ];
+          "default" = [ "std" ];
+          "no-panic" = [ "dep:no-panic" ];
         };
         resolvedDefaultFeatures = [
-          "alloc"
           "default"
+          "std"
         ];
-      };
-      "fallible-streaming-iterator" = rec {
-        crateName = "fallible-streaming-iterator";
-        version = "0.1.9";
-        edition = "2015";
-        readme = "README.md";
-        sha256 = "0nj6j26p71bjy8h42x6jahx1hn0ng6mc2miwpgwnp8vnwqf4jq3k";
-        authors = [ "Steven Fackler <sfackler@gmail.com>" ];
-        features = {
-        };
       };
       "fastrand" = rec {
         crateName = "fastrand";
@@ -3725,28 +6455,11 @@ let
           ];
           "std" = [ "alloc" ];
         };
-      };
-      "filetime" = rec {
-        crateName = "filetime";
-        version = "0.2.27";
-        edition = "2018";
-        readme = "README.md";
-        sha256 = "1nspbkm1d1km7xfljcbl565swqxrihqyin8bqppig2gf3qal927r";
-        authors = [ "Alex Crichton <alex@alexcrichton.com>" ];
-        dependencies = [
-          "cfg-if"
-          {
-            name = "libc";
-            packageId = "libc";
-            target = { target, features }: (target."unix" or false);
-          }
-          {
-            name = "libredox";
-            packageId = "libredox";
-            target = { target, features }: ("redox" == target."os" or null);
-          }
+        resolvedDefaultFeatures = [
+          "alloc"
+          "default"
+          "std"
         ];
-
       };
       "find-msvc-tools" = rec {
         crateName = "find-msvc-tools";
@@ -3766,6 +6479,29 @@ let
         features = {
           "default" = [ "std" ];
           "serde" = [ "dep:serde" ];
+        };
+      };
+      "flatbuffers" = rec {
+        crateName = "flatbuffers";
+        version = "25.12.19";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "1wvfm49ybn098zknzlim8xpxrfn2y0sazzqyaggav61vgffq7xim";
+        hasBuildScript = true;
+        authors = [
+          "Robert Winslow <hello@rwinslow.com>"
+          "FlatBuffers Maintainers"
+        ];
+        dependencies = [
+          "bitflags"
+        ];
+        buildDependencies = [
+          "rustc_version"
+        ];
+        features = {
+          "default" = [ "std" ];
+          "serde" = [ "dep:serde" ];
+          "serialize" = [ "serde" ];
         };
       };
       "flate2" = rec {
@@ -3800,16 +6536,6 @@ let
             features = [
               "with-alloc"
               "simd"
-            ];
-          }
-          {
-            name = "zlib-rs";
-            packageId = "zlib-rs";
-            optional = true;
-            usesDefaultFeatures = false;
-            features = [
-              "std"
-              "rust-allocator"
             ];
           }
         ];
@@ -3854,11 +6580,9 @@ let
         };
         resolvedDefaultFeatures = [
           "any_impl"
-          "any_zlib"
           "default"
           "miniz_oxide"
           "rust_backend"
-          "zlib-rs"
         ];
       };
       "flume" = rec {
@@ -3978,6 +6702,10 @@ let
         features = {
           "default" = [ "std" ];
         };
+        resolvedDefaultFeatures = [
+          "default"
+          "std"
+        ];
       };
       "form_urlencoded" = rec {
         crateName = "form_urlencoded";
@@ -4006,6 +6734,77 @@ let
           "std"
         ];
       };
+      "frostem" = rec {
+        crateName = "frostem";
+        version = "1.20260821.8";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "0vadnjdxrvczvclh0dcdajlqfhqv11nqplvbrrk7788q0ahqh94y";
+        authors = [ "Xuanwo <github@xuanwo.io>" ];
+        features = {
+          "all" = [
+            "arabic"
+            "armenian"
+            "basque"
+            "catalan"
+            "czech"
+            "danish"
+            "dutch"
+            "dutch_porter"
+            "earlymodernenglish"
+            "english"
+            "esperanto"
+            "estonian"
+            "finnish"
+            "french"
+            "german"
+            "greek"
+            "hindi"
+            "hungarian"
+            "indonesian"
+            "irish"
+            "italian"
+            "lithuanian"
+            "lovins"
+            "nepali"
+            "norwegian"
+            "persian"
+            "polish"
+            "porter"
+            "portuguese"
+            "romanian"
+            "russian"
+            "serbian"
+            "sesotho"
+            "spanish"
+            "swedish"
+            "tamil"
+            "turkish"
+            "yiddish"
+          ];
+          "default" = [ "all" ];
+        };
+        resolvedDefaultFeatures = [
+          "arabic"
+          "danish"
+          "dutch"
+          "english"
+          "finnish"
+          "french"
+          "german"
+          "greek"
+          "hungarian"
+          "italian"
+          "norwegian"
+          "portuguese"
+          "romanian"
+          "russian"
+          "spanish"
+          "swedish"
+          "tamil"
+          "turkish"
+        ];
+      };
       "fs_extra" = rec {
         crateName = "fs_extra";
         version = "1.3.0";
@@ -4014,6 +6813,49 @@ let
         sha256 = "075i25z70j2mz9r7i9p9r521y8xdj81q7skslyb7zhqnnw33fw22";
         authors = [ "Denis Kurilenko <webdesus@gmail.com>" ];
 
+      };
+      "fsst" = rec {
+        crateName = "fsst";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0br2ss4bfsyv6xs71ynrnbq4inr4dysi452nakzdib6c7gbgjlgq";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          "arrow-array"
+          {
+            name = "rand";
+            packageId = "rand 0.9.2";
+            features = [ "small_rng" ];
+          }
+        ];
+
+      };
+      "fst" = rec {
+        crateName = "fst";
+        version = "0.4.7";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "06mnksicgv9rp8b7w0ykkshf355l05zym3ygm74qr5z30ndmpf3s";
+        hasBuildScript = true;
+        authors = [ "Andrew Gallant <jamslam@gmail.com>" ];
+        dependencies = [
+          {
+            name = "utf8-ranges";
+            packageId = "utf8-ranges";
+            optional = true;
+          }
+        ];
+        features = {
+          "default" = [ ];
+          "levenshtein" = [ "utf8-ranges" ];
+          "utf8-ranges" = [ "dep:utf8-ranges" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "levenshtein"
+          "utf8-ranges"
+        ];
       };
       "funty" = rec {
         crateName = "funty";
@@ -4243,10 +7085,13 @@ let
             packageId = "futures-core";
             usesDefaultFeatures = false;
           }
-          "lock_api"
+          {
+            name = "lock_api";
+            packageId = "lock_api 0.4.14";
+          }
           {
             name = "parking_lot";
-            packageId = "parking_lot";
+            packageId = "parking_lot 0.12.5";
             optional = true;
           }
         ];
@@ -4453,6 +7298,34 @@ let
           "sink"
           "slab"
           "std"
+        ];
+      };
+      "generator" = rec {
+        crateName = "generator";
+        version = "0.8.17";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "194r9ix6573f2gsl256gzgwvhdlfpwls2gd3cg033307h50h7slz";
+        authors = [ "Xudong Huang <huangxu008@hotmail.com>" ];
+        dependencies = [
+          {
+            name = "libc";
+            packageId = "libc";
+            target = { target, features }: (target."unix" or false);
+          }
+          "log"
+          {
+            name = "windows-link";
+            packageId = "windows-link 0.101.0";
+            target = { target, features }: (target."windows" or false);
+          }
+        ];
+        features = {
+          "default" = [ "clobber_abi" ];
+        };
+        resolvedDefaultFeatures = [
+          "clobber_abi"
+          "default"
         ];
       };
       "generic-array" = rec {
@@ -4893,6 +7766,15 @@ let
         features = {
         };
       };
+      "glob" = rec {
+        crateName = "glob";
+        version = "0.3.4";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "02zby4rsidb2ksrnysyrsaap7rk6wpp7vl5chflndafhl5gaisz4";
+        authors = [ "The Rust Project Developers" ];
+
+      };
       "globset" = rec {
         crateName = "globset";
         version = "0.4.18";
@@ -4972,7 +7854,7 @@ let
           "http"
           {
             name = "indexmap";
-            packageId = "indexmap 2.13.0";
+            packageId = "indexmap 2.15.0";
             features = [ "std" ];
           }
           "slab"
@@ -5007,6 +7889,13 @@ let
         sha256 = "0jyq42xfa6sghc397mx84av7fayd4xfxr4jahsqv90lmjr5xi8kf";
         authors = [ "Kathryn Long <squeeself@gmail.com>" ];
         dependencies = [
+          {
+            name = "bytemuck";
+            packageId = "bytemuck";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "derive" ];
+          }
           "cfg-if"
           {
             name = "crunchy";
@@ -5043,7 +7932,13 @@ let
           "serde" = [ "dep:serde" ];
           "std" = [ "alloc" ];
         };
-        resolvedDefaultFeatures = [ "num-traits" ];
+        resolvedDefaultFeatures = [
+          "alloc"
+          "bytemuck"
+          "default"
+          "num-traits"
+          "std"
+        ];
       };
       "hashbrown 0.12.3" = rec {
         crateName = "hashbrown";
@@ -5052,14 +7947,6 @@ let
         readme = "README.md";
         sha256 = "1268ka4750pyg2pbgsr43f0289l5zah4arir2k4igx5a8c6fg7la";
         authors = [ "Amanieu d'Antras <amanieu@gmail.com>" ];
-        dependencies = [
-          {
-            name = "ahash";
-            packageId = "ahash 0.7.8";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-        ];
         features = {
           "ahash" = [ "dep:ahash" ];
           "ahash-compile-time-rng" = [ "ahash/compile-time-rng" ];
@@ -5081,12 +7968,7 @@ let
           ];
           "serde" = [ "dep:serde" ];
         };
-        resolvedDefaultFeatures = [
-          "ahash"
-          "default"
-          "inline-more"
-          "raw"
-        ];
+        resolvedDefaultFeatures = [ "raw" ];
       };
       "hashbrown 0.14.5" = rec {
         crateName = "hashbrown";
@@ -5098,7 +7980,7 @@ let
         dependencies = [
           {
             name = "ahash";
-            packageId = "ahash 0.8.12";
+            packageId = "ahash";
             optional = true;
             usesDefaultFeatures = false;
           }
@@ -5271,6 +8153,71 @@ let
           "raw-entry"
         ];
       };
+      "hashbrown 0.17.2" = rec {
+        crateName = "hashbrown";
+        version = "0.17.2";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1g1194xfmdlc8wl098vwg4cqxfh51jwsxyk28glb5zx5lqhslpkk";
+        dependencies = [
+          {
+            name = "allocator-api2";
+            packageId = "allocator-api2";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "alloc" ];
+          }
+          {
+            name = "equivalent";
+            packageId = "equivalent";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "foldhash";
+            packageId = "foldhash 0.2.0";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "alloc" = [ "dep:alloc" ];
+          "allocator-api2" = [ "dep:allocator-api2" ];
+          "core" = [ "dep:core" ];
+          "default" = [
+            "default-hasher"
+            "inline-more"
+            "allocator-api2"
+            "equivalent"
+            "raw-entry"
+          ];
+          "default-hasher" = [ "dep:foldhash" ];
+          "equivalent" = [ "dep:equivalent" ];
+          "nightly" = [
+            "foldhash?/nightly"
+            "bumpalo/allocator_api"
+          ];
+          "rayon" = [ "dep:rayon" ];
+          "rustc-dep-of-std" = [
+            "nightly"
+            "core"
+            "alloc"
+            "rustc-internal-api"
+          ];
+          "serde" = [
+            "dep:serde_core"
+            "dep:serde"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "allocator-api2"
+          "default"
+          "default-hasher"
+          "equivalent"
+          "inline-more"
+          "raw-entry"
+        ];
+      };
       "hashlink" = rec {
         crateName = "hashlink";
         version = "0.10.0";
@@ -5362,7 +8309,7 @@ let
         dependencies = [
           {
             name = "digest";
-            packageId = "digest";
+            packageId = "digest 0.10.7";
             features = [ "mac" ];
           }
         ];
@@ -5518,6 +8465,30 @@ let
         readme = "README.md";
         sha256 = "092lpipp32ayz4kyyn4k3vz59j9blng36wprm5by0g2ykqr14nqk";
         features = {
+        };
+      };
+      "hybrid-array" = rec {
+        crateName = "hybrid-array";
+        version = "0.4.10";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "055jvmp7rsb44z5aimj9zbam9y33nplyagik38m0xd36yy6cyi1r";
+        authors = [ "RustCrypto Developers" ];
+        dependencies = [
+          {
+            name = "typenum";
+            packageId = "typenum";
+            features = [ "const-generics" ];
+          }
+        ];
+        features = {
+          "arbitrary" = [ "dep:arbitrary" ];
+          "bytemuck" = [ "dep:bytemuck" ];
+          "ctutils" = [ "dep:ctutils" ];
+          "serde" = [ "dep:serde" ];
+          "subtle" = [ "dep:subtle" ];
+          "zerocopy" = [ "dep:zerocopy" ];
+          "zeroize" = [ "dep:zeroize" ];
         };
       };
       "hyper" = rec {
@@ -5685,11 +8656,6 @@ let
             usesDefaultFeatures = false;
           }
           "tower-service"
-          {
-            name = "webpki-roots";
-            packageId = "webpki-roots";
-            optional = true;
-          }
         ];
         features = {
           "aws-lc-rs" = [ "rustls/aws_lc_rs" ];
@@ -5726,11 +8692,11 @@ let
         resolvedDefaultFeatures = [
           "aws-lc-rs"
           "http1"
+          "http2"
+          "native-tokio"
           "ring"
           "rustls-native-certs"
           "tls12"
-          "webpki-roots"
-          "webpki-tokio"
         ];
       };
       "hyper-util" = rec {
@@ -5743,7 +8709,7 @@ let
         dependencies = [
           {
             name = "base64";
-            packageId = "base64";
+            packageId = "base64 0.22.1";
             optional = true;
           }
           "bytes"
@@ -5779,7 +8745,7 @@ let
           "pin-project-lite"
           {
             name = "socket2";
-            packageId = "socket2 0.6.2";
+            packageId = "socket2 0.5.10";
             optional = true;
             features = [ "all" ];
           }
@@ -5879,6 +8845,35 @@ let
           "server-auto"
           "service"
           "tokio"
+        ];
+      };
+      "hyperloglogplus" = rec {
+        crateName = "hyperloglogplus";
+        version = "0.4.1";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "1qzvq6b4c0n313dvjd58c81rrsnm6inxgzbm0kjk7b6wjkgyn7b2";
+        authors = [ "Tasos Bakogiannis <t.bakogiannis@gmail.com>" ];
+        dependencies = [
+          {
+            name = "serde";
+            packageId = "serde";
+            usesDefaultFeatures = false;
+            features = [ "derive" ];
+          }
+        ];
+        features = {
+          "alloc" = [ "serde/alloc" ];
+          "default" = [ "std" ];
+          "std" = [
+            "serde/std"
+            "serde/derive"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "const-loop"
+          "default"
+          "std"
         ];
       };
       "hypertext" = rec {
@@ -6052,10 +9047,10 @@ let
       };
       "icu_collections" = rec {
         crateName = "icu_collections";
-        version = "2.1.1";
-        edition = "2021";
+        version = "2.4.0";
+        edition = "2024";
         readme = "README.md";
-        sha256 = "0hsblchsdl64q21qwrs4hvc2672jrf466zivbj1bwyv606bn8ssc";
+        sha256 = "1p85w6wf2bfyv1ffbgzln8n440nczv8kw9k3iknhy56kl110l2gy";
         authors = [ "The ICU4X Project Developers" ];
         dependencies = [
           {
@@ -6068,6 +9063,11 @@ let
             packageId = "potential_utf";
             usesDefaultFeatures = false;
             features = [ "zerovec" ];
+          }
+          {
+            name = "utf8_iter";
+            packageId = "utf8_iter";
+            usesDefaultFeatures = false;
           }
           {
             name = "yoke";
@@ -6110,10 +9110,10 @@ let
       };
       "icu_locale_core" = rec {
         crateName = "icu_locale_core";
-        version = "2.1.1";
-        edition = "2021";
+        version = "2.4.0";
+        edition = "2024";
         readme = "README.md";
-        sha256 = "1djvdc2f5ylmp1ymzv4gcnmq1s4hqfim9nxlcm173lsd01hpifpd";
+        sha256 = "1h44m6jbiff814wpllybb93010nhlb7l28acvk82hrbwq5brpli5";
         authors = [ "The ICU4X Project Developers" ];
         dependencies = [
           {
@@ -6125,6 +9125,13 @@ let
             name = "litemap";
             packageId = "litemap";
             usesDefaultFeatures = false;
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "derive" ];
           }
           {
             name = "tinystr";
@@ -6163,14 +9170,110 @@ let
             "tinystr/zerovec"
           ];
         };
-        resolvedDefaultFeatures = [ "zerovec" ];
+        resolvedDefaultFeatures = [
+          "alloc"
+          "zerovec"
+        ];
+      };
+      "icu_locale_fallback" = rec {
+        crateName = "icu_locale_fallback";
+        version = "2.4.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0g54g2m49svh5piax3c4s5r62skn3f9had19nrys72jxp7jrlvj0";
+        authors = [ "The ICU4X Project Developers" ];
+        dependencies = [
+          {
+            name = "icu_locale_core";
+            packageId = "icu_locale_core";
+            usesDefaultFeatures = false;
+            features = [
+              "alloc"
+              "zerovec"
+            ];
+          }
+          {
+            name = "icu_locale_fallback_data";
+            packageId = "icu_locale_fallback_data";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "icu_provider";
+            packageId = "icu_provider";
+            usesDefaultFeatures = false;
+            features = [ "alloc" ];
+          }
+          {
+            name = "potential_utf";
+            packageId = "potential_utf";
+            usesDefaultFeatures = false;
+            features = [
+              "alloc"
+              "zerovec"
+            ];
+          }
+          {
+            name = "tinystr";
+            packageId = "tinystr";
+            usesDefaultFeatures = false;
+            features = [
+              "alloc"
+              "zerovec"
+            ];
+          }
+          {
+            name = "zerovec";
+            packageId = "zerovec";
+            usesDefaultFeatures = false;
+            features = [
+              "alloc"
+              "yoke"
+            ];
+          }
+        ];
+        features = {
+          "compiled_data" = [
+            "dep:icu_locale_fallback_data"
+            "icu_provider/baked"
+          ];
+          "datagen" = [
+            "serde"
+            "dep:databake"
+            "zerovec/databake"
+            "icu_locale_core/databake"
+            "tinystr/databake"
+            "icu_provider/export"
+          ];
+          "default" = [ "compiled_data" ];
+          "serde" = [
+            "dep:serde"
+            "icu_locale_core/serde"
+            "tinystr/serde"
+            "zerovec/serde"
+            "icu_provider/serde"
+            "potential_utf/serde"
+          ];
+          "std" = [ "icu_provider/std" ];
+        };
+        resolvedDefaultFeatures = [ "compiled_data" ];
+      };
+      "icu_locale_fallback_data" = rec {
+        crateName = "icu_locale_fallback_data";
+        version = "2.4.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0z58pb7xfwzwsmlili3kiqkd5f9ciwlgiga03ax3fdjw1jyyncin";
+        hasBuildScript = true;
+        authors = [ "The ICU4X Project Developers" ];
+
       };
       "icu_normalizer" = rec {
         crateName = "icu_normalizer";
-        version = "2.1.1";
-        edition = "2021";
+        version = "2.4.0";
+        edition = "2024";
         readme = "README.md";
-        sha256 = "16dmn5596la2qm0r3vih0bzjfi0vx9a20yqjha6r1y3vnql8hv2z";
+        sha256 = "16f5hzppvfl136p72ikfdpblljnqjilan8vzzs3mq83g9263njj0";
         authors = [ "The ICU4X Project Developers" ];
         dependencies = [
           {
@@ -6226,6 +9329,7 @@ let
             "utf8_iter"
             "utf16_iter"
           ];
+          "harfbuzz_traits" = [ "dep:harfbuzz-traits" ];
           "icu_properties" = [ "dep:icu_properties" ];
           "serde" = [
             "dep:serde"
@@ -6244,22 +9348,27 @@ let
       };
       "icu_normalizer_data" = rec {
         crateName = "icu_normalizer_data";
-        version = "2.1.1";
-        edition = "2021";
+        version = "2.4.0";
+        edition = "2024";
         readme = "README.md";
-        sha256 = "02jnzizg6q75m41l6c13xc7nkc5q8yr1b728dcgfhpzw076wrvbs";
+        sha256 = "1g4cir7jji6wlv98rkmrqv5a3jz9n46f5jd0gyizfhblzf5hiw10";
         hasBuildScript = true;
         authors = [ "The ICU4X Project Developers" ];
 
       };
       "icu_properties" = rec {
         crateName = "icu_properties";
-        version = "2.1.2";
-        edition = "2021";
+        version = "2.4.0";
+        edition = "2024";
         readme = "README.md";
-        sha256 = "1v3lbmhhi7i6jgw51ikjb1p50qh5rb67grlkdnkc63l7zq1gq2q2";
+        sha256 = "17rpgbrwk5963yaqizl2xq3przhxdi1qdgwqz1y8y5an3jckva1f";
         authors = [ "The ICU4X Project Developers" ];
         dependencies = [
+          {
+            name = "displaydoc";
+            packageId = "displaydoc";
+            usesDefaultFeatures = false;
+          }
           {
             name = "icu_collections";
             packageId = "icu_collections";
@@ -6321,6 +9430,8 @@ let
             "icu_provider/export"
           ];
           "default" = [ "compiled_data" ];
+          "harfbuzz_traits" = [ "dep:harfbuzz-traits" ];
+          "log" = [ "dep:log" ];
           "serde" = [
             "dep:serde"
             "icu_locale_core/serde"
@@ -6335,20 +9446,20 @@ let
       };
       "icu_properties_data" = rec {
         crateName = "icu_properties_data";
-        version = "2.1.2";
-        edition = "2021";
+        version = "2.4.0";
+        edition = "2024";
         readme = "README.md";
-        sha256 = "1bvpkh939rgzrjfdb7hz47v4wijngk0snmcgrnpwc9fpz162jv31";
+        sha256 = "1kyzmmgm1jqlfcpqr3nc0wqvnhz7a21khq81wlzicayhhapjk3xr";
         hasBuildScript = true;
         authors = [ "The ICU4X Project Developers" ];
 
       };
       "icu_provider" = rec {
         crateName = "icu_provider";
-        version = "2.1.1";
-        edition = "2021";
+        version = "2.4.0";
+        edition = "2024";
         readme = "README.md";
-        sha256 = "0576b7dizgyhpfa74kacv86y4g1p7v5ffd6c56kf1q82rvq2r5l5";
+        sha256 = "05458rwq7bnw05z1b7dfiyda0wdr56rr0481izp8ii9naqqrjc21";
         authors = [ "The ICU4X Project Developers" ];
         dependencies = [
           {
@@ -6359,6 +9470,19 @@ let
           {
             name = "icu_locale_core";
             packageId = "icu_locale_core";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "derive" ];
+          }
+          {
+            name = "stable_deref_trait";
+            packageId = "stable_deref_trait";
+            optional = true;
             usesDefaultFeatures = false;
           }
           {
@@ -6436,7 +9560,121 @@ let
           ];
           "std" = [ "alloc" ];
         };
-        resolvedDefaultFeatures = [ "baked" ];
+        resolvedDefaultFeatures = [
+          "alloc"
+          "baked"
+        ];
+      };
+      "icu_segmenter" = rec {
+        crateName = "icu_segmenter";
+        version = "2.4.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0457qxr9gjkqymm4yr740fwp3k169v8kp6zc3ccam0azc3f9bcb1";
+        authors = [ "The ICU4X Project Developers" ];
+        dependencies = [
+          {
+            name = "icu_collections";
+            packageId = "icu_collections";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "icu_locale_fallback";
+            packageId = "icu_locale_fallback";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "icu_provider";
+            packageId = "icu_provider";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "icu_segmenter_data";
+            packageId = "icu_segmenter_data";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "potential_utf";
+            packageId = "potential_utf";
+            usesDefaultFeatures = false;
+            features = [
+              "alloc"
+              "zerovec"
+            ];
+          }
+          {
+            name = "smallvec";
+            packageId = "smallvec";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "utf8_iter";
+            packageId = "utf8_iter";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "zerotrie";
+            packageId = "zerotrie";
+            usesDefaultFeatures = false;
+            features = [
+              "yoke"
+              "zerofrom"
+            ];
+          }
+          {
+            name = "zerovec";
+            packageId = "zerovec";
+            usesDefaultFeatures = false;
+            features = [
+              "alloc"
+              "yoke"
+            ];
+          }
+        ];
+        features = {
+          "auto" = [ "lstm" ];
+          "compiled_data" = [
+            "dep:icu_segmenter_data"
+            "dep:icu_locale_fallback"
+            "icu_locale_fallback?/compiled_data"
+            "icu_provider/baked"
+          ];
+          "datagen" = [
+            "serde"
+            "dep:databake"
+            "potential_utf/databake"
+            "zerovec/databake"
+            "zerotrie/databake"
+            "icu_collections/databake"
+            "icu_provider/export"
+          ];
+          "default" = [
+            "compiled_data"
+            "auto"
+          ];
+          "lstm" = [ "dep:core_maths" ];
+          "serde" = [
+            "dep:serde"
+            "potential_utf/serde"
+            "zerovec/serde"
+            "zerotrie/serde"
+            "icu_collections/serde"
+            "icu_provider/serde"
+          ];
+        };
+        resolvedDefaultFeatures = [ "compiled_data" ];
+      };
+      "icu_segmenter_data" = rec {
+        crateName = "icu_segmenter_data";
+        version = "2.4.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "18xrchfahqfw1yvilba8s8byrqyykwq0f88m953lfmnh98lpsfli";
+        hasBuildScript = true;
+        authors = [ "The ICU4X Project Developers" ];
+
       };
       "id-arena" = rec {
         crateName = "id-arena";
@@ -6562,12 +9800,12 @@ let
           "std"
         ];
       };
-      "indexmap 2.13.0" = rec {
+      "indexmap 2.15.0" = rec {
         crateName = "indexmap";
-        version = "2.13.0";
-        edition = "2021";
+        version = "2.15.0";
+        edition = "2024";
         readme = "README.md";
-        sha256 = "05qh5c4h2hrnyypphxpwflk45syqbzvqsvvyxg43mp576w2ff53p";
+        sha256 = "0y2bl7pvzwl5wqr79py3l3w7rmj2lsdy8x8sr4h2pcxdqprxkxvr";
         dependencies = [
           {
             name = "equivalent";
@@ -6576,7 +9814,7 @@ let
           }
           {
             name = "hashbrown";
-            packageId = "hashbrown 0.16.1";
+            packageId = "hashbrown 0.17.2";
             usesDefaultFeatures = false;
           }
           {
@@ -6623,6 +9861,30 @@ let
         features = {
           "block-padding" = [ "dep:block-padding" ];
           "std" = [ "block-padding/std" ];
+        };
+      };
+      "io-uring" = rec {
+        crateName = "io-uring";
+        version = "0.7.17";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "08s14xq99hlxdwsi98qc374azlim0ii6h23mrf63q5vzyixb5a22";
+        hasBuildScript = true;
+        authors = [ "quininer <quininer@live.com>" ];
+        dependencies = [
+          "bitflags"
+          "cfg-if"
+          {
+            name = "libc";
+            packageId = "libc";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "bindgen" = [ "dep:bindgen" ];
+          "direct-syscall" = [ "sc" ];
+          "overwrite" = [ "bindgen" ];
+          "sc" = [ "dep:sc" ];
         };
       };
       "ipnet" = rec {
@@ -6755,25 +10017,19 @@ let
         ];
         hasLib = true;
         integrationTestNames = [
-          "chart_integration"
-          "duckdb_integration"
           "layout_integration"
+          "second_start"
           "todo_feed"
         ];
         testTargets = [
           {
-            name = "chart_integration";
-            path = "tests/chart_integration.rs";
-            requiredFeatures = [ ];
-          }
-          {
-            name = "duckdb_integration";
-            path = "tests/duckdb_integration.rs";
-            requiredFeatures = [ ];
-          }
-          {
             name = "layout_integration";
             path = "tests/layout_integration.rs";
+            requiredFeatures = [ ];
+          }
+          {
+            name = "second_start";
+            path = "tests/second_start.rs";
             requiredFeatures = [ ];
           }
           {
@@ -6787,25 +10043,13 @@ let
         sourceRoots = [
           "src/lib.rs"
           "src/main.rs"
-          "tests/chart_integration.rs"
-          "tests/duckdb_integration.rs"
           "tests/layout_integration.rs"
+          "tests/second_start.rs"
           "tests/todo_feed.rs"
         ];
         localCrate = "/crates/ironstar";
         libDoctest = false;
         dependencies = [
-          {
-            name = "async-duckdb";
-            packageId = "async-duckdb";
-            features = [
-              "bundled"
-              "parquet"
-              "json"
-              "chrono"
-              "uuid"
-            ];
-          }
           {
             name = "axum";
             packageId = "axum";
@@ -6819,7 +10063,10 @@ let
             packageId = "axum-extra";
             features = [ "cookie" ];
           }
-          "base64"
+          {
+            name = "base64";
+            packageId = "base64 0.22.1";
+          }
           {
             name = "chrono";
             packageId = "chrono";
@@ -6840,6 +10087,8 @@ let
           "ironstar-core"
           "ironstar-event-bus"
           "ironstar-event-store"
+          "ironstar-predator-prey"
+          "ironstar-run"
           "ironstar-session"
           "ironstar-session-store"
           "ironstar-shared-kernel"
@@ -6849,21 +10098,11 @@ let
           "metrics-exporter-prometheus"
           "mime_guess"
           {
-            name = "moka";
-            packageId = "moka";
-            features = [ "future" ];
-          }
-          {
             name = "rand";
             packageId = "rand 0.10.0";
             features = [ "std_rng" ];
           }
           "redb"
-          {
-            name = "rkyv";
-            packageId = "rkyv 0.8.14";
-            features = [ "bytecheck" ];
-          }
           {
             name = "rust-embed";
             packageId = "rust-embed";
@@ -6993,9 +10232,20 @@ let
           };
         };
         hasLib = true;
+        integrationTestNames = [ "analytics_cases" ];
+        testTargets = [
+          {
+            name = "analytics_cases";
+            path = "tests/analytics_cases.rs";
+            requiredFeatures = [ ];
+          }
+        ];
         examples = [ ];
         benches = [ ];
-        sourceRoots = [ "src/lib.rs" ];
+        sourceRoots = [
+          "src/lib.rs"
+          "tests/analytics_cases.rs"
+        ];
         localCrate = "/crates/ironstar-analytics";
         libDoctest = false;
         dependencies = [
@@ -7076,37 +10326,32 @@ let
         localCrate = "/crates/ironstar-analytics-infra";
         libDoctest = false;
         dependencies = [
+          "async-trait"
           {
-            name = "async-duckdb";
-            packageId = "async-duckdb";
+            name = "datafusion";
+            packageId = "datafusion";
+            usesDefaultFeatures = false;
             features = [
-              "bundled"
-              "parquet"
-              "json"
-              "chrono"
-              "uuid"
+              "sql"
+              "nested_expressions"
+              "datetime_expressions"
+              "string_expressions"
+              "unicode_expressions"
+              "regex_expressions"
             ];
           }
+          "futures"
           "ironstar-core"
-          "ironstar-event-bus"
           {
-            name = "moka";
-            packageId = "moka";
-            features = [ "future" ];
+            name = "lance";
+            packageId = "lance";
+            usesDefaultFeatures = false;
           }
+          "lance-namespace"
           {
-            name = "rkyv";
-            packageId = "rkyv 0.8.14";
-            features = [ "bytecheck" ];
-          }
-          {
-            name = "rust-embed";
-            packageId = "rust-embed";
-            features = [
-              "debug-embed"
-              "include-exclude"
-              "interpolate-folder-path"
-            ];
+            name = "lance-namespace-impls";
+            packageId = "lance-namespace-impls";
+            usesDefaultFeatures = false;
           }
           "serde_json"
           {
@@ -7125,15 +10370,6 @@ let
               "serde"
               "v4"
               "v7"
-            ];
-          }
-          {
-            name = "zenoh";
-            packageId = "zenoh";
-            usesDefaultFeatures = false;
-            features = [
-              "transport_tcp"
-              "transport_tls"
             ];
           }
         ];
@@ -7503,7 +10739,10 @@ let
             packageId = "serde";
             features = [ "derive" ];
           }
-          "sha2"
+          {
+            name = "sha2";
+            packageId = "sha2 0.10.9";
+          }
           "thiserror"
         ];
 
@@ -7541,9 +10780,20 @@ let
           };
         };
         hasLib = true;
+        integrationTestNames = [ "session_cases" ];
+        testTargets = [
+          {
+            name = "session_cases";
+            path = "tests/session_cases.rs";
+            requiredFeatures = [ ];
+          }
+        ];
         examples = [ ];
         benches = [ ];
-        sourceRoots = [ "src/lib.rs" ];
+        sourceRoots = [
+          "src/lib.rs"
+          "tests/session_cases.rs"
+        ];
         localCrate = "/crates/ironstar-session";
         libDoctest = false;
         dependencies = [
@@ -7625,7 +10875,10 @@ let
         localCrate = "/crates/ironstar-session-store";
         libDoctest = false;
         dependencies = [
-          "base64"
+          {
+            name = "base64";
+            packageId = "base64 0.22.1";
+          }
           {
             name = "chrono";
             packageId = "chrono";
@@ -7775,9 +11028,20 @@ let
           };
         };
         hasLib = true;
+        integrationTestNames = [ "todo_cases" ];
+        testTargets = [
+          {
+            name = "todo_cases";
+            path = "tests/todo_cases.rs";
+            requiredFeatures = [ ];
+          }
+        ];
         examples = [ ];
         benches = [ ];
-        sourceRoots = [ "src/lib.rs" ];
+        sourceRoots = [
+          "src/lib.rs"
+          "tests/todo_cases.rs"
+        ];
         localCrate = "/crates/ironstar-todo";
         libDoctest = false;
         dependencies = [
@@ -7852,9 +11116,20 @@ let
           };
         };
         hasLib = true;
+        integrationTestNames = [ "workspace_cases" ];
+        testTargets = [
+          {
+            name = "workspace_cases";
+            path = "tests/workspace_cases.rs";
+            requiredFeatures = [ ];
+          }
+        ];
         examples = [ ];
         benches = [ ];
-        sourceRoots = [ "src/lib.rs" ];
+        sourceRoots = [
+          "src/lib.rs"
+          "tests/workspace_cases.rs"
+        ];
         localCrate = "/crates/ironstar-workspace";
         libDoctest = false;
         dependencies = [
@@ -7898,12 +11173,39 @@ let
         ];
 
       };
-      "itertools" = rec {
+      "itertools 0.14.0" = rec {
         crateName = "itertools";
         version = "0.14.0";
         edition = "2018";
         readme = "README.md";
         sha256 = "118j6l1vs2mx65dqhwyssbrxpawa90886m3mzafdvyip41w2q69b";
+        authors = [ "bluss" ];
+        dependencies = [
+          {
+            name = "either";
+            packageId = "either";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "default" = [ "use_std" ];
+          "use_std" = [
+            "use_alloc"
+            "either/use_std"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "use_alloc"
+          "use_std"
+        ];
+      };
+      "itertools 0.15.0" = rec {
+        crateName = "itertools";
+        version = "0.15.0";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "1p412hriqm4kxn7x1539vz2p5c5s1v2m36m4kis2ai4dyn9syjwb";
         authors = [ "bluss" ];
         dependencies = [
           {
@@ -7935,6 +11237,235 @@ let
         features = {
           "no-panic" = [ "dep:no-panic" ];
         };
+      };
+      "jiff" = rec {
+        crateName = "jiff";
+        version = "0.2.46";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "0zsak2pdr6j7krzv8jwn41nw23fmzqfbdy2vk2wrlfyv6iiwcp8p";
+        authors = [ "Andrew Gallant <jamslam@gmail.com>" ];
+        dependencies = [
+          {
+            name = "jiff-core";
+            packageId = "jiff-core";
+            rename = "jcore";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "jiff-static";
+            packageId = "jiff-static";
+            optional = true;
+          }
+          {
+            name = "jiff-static";
+            packageId = "jiff-static";
+            target = { target, features }: false;
+          }
+          {
+            name = "jiff-tzdb-platform";
+            packageId = "jiff-tzdb-platform";
+            optional = true;
+            target =
+              { target, features }:
+              ((target."windows" or false) || (builtins.elem "wasm" target."family"));
+          }
+          {
+            name = "log";
+            packageId = "log";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "portable-atomic";
+            packageId = "portable-atomic";
+            usesDefaultFeatures = false;
+            target = { target, features }: (!(builtins.elem "ptr" (target."has_atomic" or [ ])));
+          }
+          {
+            name = "portable-atomic-util";
+            packageId = "portable-atomic-util";
+            usesDefaultFeatures = false;
+            target = { target, features }: (!(builtins.elem "ptr" (target."has_atomic" or [ ])));
+          }
+          {
+            name = "serde_core";
+            packageId = "serde_core";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "windows-link";
+            packageId = "windows-link 0.2.1";
+            optional = true;
+            target = { target, features }: (target."windows" or false);
+          }
+        ];
+        features = {
+          "alloc" = [
+            "jcore/alloc"
+            "serde_core?/alloc"
+            "portable-atomic-util/alloc"
+          ];
+          "arbitrary" = [
+            "dep:arbitrary"
+            "jcore/arbitrary"
+            "std"
+          ];
+          "default" = [
+            "std"
+            "tz-system"
+            "tz-fat"
+            "tzdb-bundle-platform"
+            "tzdb-zoneinfo"
+            "tzdb-concatenated"
+            "perf-inline"
+          ];
+          "defmt" = [
+            "dep:defmt"
+            "jcore/defmt"
+          ];
+          "js" = [
+            "dep:wasm-bindgen"
+            "dep:js-sys"
+          ];
+          "logging" = [
+            "dep:log"
+            "jcore/logging"
+          ];
+          "serde" = [ "dep:serde_core" ];
+          "static" = [
+            "static-tz"
+            "jiff-static?/tzdb"
+          ];
+          "static-tz" = [ "dep:jiff-static" ];
+          "std" = [
+            "alloc"
+            "jcore/std"
+            "log?/std"
+            "serde_core?/std"
+          ];
+          "tz-fat" = [
+            "jcore/tz-fat"
+            "jiff-static?/tz-fat"
+          ];
+          "tz-system" = [
+            "std"
+            "dep:windows-link"
+          ];
+          "tzdb-bundle-always" = [
+            "dep:jiff-tzdb"
+            "alloc"
+          ];
+          "tzdb-bundle-platform" = [
+            "dep:jiff-tzdb-platform"
+            "alloc"
+          ];
+          "tzdb-concatenated" = [ "std" ];
+          "tzdb-zoneinfo" = [ "std" ];
+        };
+        resolvedDefaultFeatures = [
+          "alloc"
+          "default"
+          "perf-inline"
+          "std"
+          "tz-fat"
+          "tz-system"
+          "tzdb-bundle-platform"
+          "tzdb-concatenated"
+          "tzdb-zoneinfo"
+        ];
+      };
+      "jiff-core" = rec {
+        crateName = "jiff-core";
+        version = "0.1.8";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "06rc38qrwph31vvdzixqvyfrb8myykijsf9yifdh35z5j81bi6g5";
+        authors = [ "Andrew Gallant <jamslam@gmail.com>" ];
+        dependencies = [
+          {
+            name = "log";
+            packageId = "log";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "arbitrary" = [
+            "dep:arbitrary"
+            "std"
+          ];
+          "default" = [
+            "std"
+            "tz-fat"
+          ];
+          "defmt" = [ "dep:defmt" ];
+          "logging" = [ "dep:log" ];
+          "std" = [
+            "alloc"
+            "log?/std"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "alloc"
+          "default"
+          "std"
+          "tz-fat"
+        ];
+      };
+      "jiff-static" = rec {
+        crateName = "jiff-static";
+        version = "0.2.46";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1fpiakx7mcjapb2q0mqqin7xw6v0ahw7wycd8fy58wyl8xsszcf7";
+        procMacro = true;
+        authors = [ "Andrew Gallant <jamslam@gmail.com>" ];
+        dependencies = [
+          {
+            name = "jiff-core";
+            packageId = "jiff-core";
+            rename = "jcore";
+          }
+          "proc-macro2"
+          "quote"
+          {
+            name = "syn";
+            packageId = "syn 2.0.114";
+          }
+        ];
+        features = {
+          "default" = [ ];
+          "tzdb" = [ "dep:jiff-tzdb" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "tz-fat"
+        ];
+      };
+      "jiff-tzdb" = rec {
+        crateName = "jiff-tzdb";
+        version = "0.1.10";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1wh8738bn09kj9vzvpj8kvfkmwx9gdh9f8z8c2yna917rjigr009";
+        libPath = "lib.rs";
+        authors = [ "Andrew Gallant <jamslam@gmail.com>" ];
+
+      };
+      "jiff-tzdb-platform" = rec {
+        crateName = "jiff-tzdb-platform";
+        version = "0.1.3";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1s1ja692wyhbv7f60mc0x90h7kn1pv65xkqi2y4imarbmilmlnl7";
+        libPath = "lib.rs";
+        authors = [ "Andrew Gallant <jamslam@gmail.com>" ];
+        dependencies = [
+          "jiff-tzdb"
+        ];
+
       };
       "jobserver" = rec {
         crateName = "jobserver";
@@ -8033,6 +11564,1648 @@ let
           }
         ];
 
+      };
+      "lance" = rec {
+        crateName = "lance";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        crateBin = [ ];
+        sha256 = "1s7qbjsps8ys77zn8x37wwfkxw5740gqskp8kyn9s8wy9mhm0vfq";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          "arc-swap"
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [ "prettyprint" ];
+          }
+          "arrow-arith"
+          "arrow-array"
+          "arrow-buffer"
+          "arrow-cast"
+          {
+            name = "arrow-ipc";
+            packageId = "arrow-ipc";
+            features = [ "zstd" ];
+          }
+          "arrow-ord"
+          "arrow-row"
+          "arrow-schema"
+          "arrow-select"
+          "async-recursion"
+          "async-trait"
+          "async_cell"
+          "blake3"
+          "byteorder"
+          "bytes"
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+            features = [
+              "std"
+              "now"
+              "serde"
+            ];
+          }
+          "crossbeam-queue"
+          "crossbeam-skiplist"
+          "dashmap"
+          {
+            name = "datafusion";
+            packageId = "datafusion";
+            usesDefaultFeatures = false;
+            features = [
+              "crypto_expressions"
+              "datetime_expressions"
+              "encoding_expressions"
+              "nested_expressions"
+              "regex_expressions"
+              "sql"
+              "string_expressions"
+              "unicode_expressions"
+            ];
+          }
+          "datafusion-expr"
+          {
+            name = "datafusion-functions";
+            packageId = "datafusion-functions";
+            usesDefaultFeatures = false;
+            features = [ "regex_expressions" ];
+          }
+          "datafusion-physical-expr"
+          "datafusion-physical-plan"
+          "either"
+          {
+            name = "fst";
+            packageId = "fst";
+            features = [ "levenshtein" ];
+          }
+          "futures"
+          "hex"
+          "humantime"
+          {
+            name = "itertools";
+            packageId = "itertools 0.14.0";
+          }
+          "lance-arrow"
+          "lance-bitpacking"
+          "lance-core"
+          "lance-datafusion"
+          "lance-encoding"
+          "lance-file"
+          "lance-index"
+          {
+            name = "lance-io";
+            packageId = "lance-io";
+            usesDefaultFeatures = false;
+          }
+          "lance-linalg"
+          "lance-namespace"
+          "lance-select"
+          "lance-table"
+          {
+            name = "lance-table-runtime";
+            packageId = "lance-table-runtime";
+            usesDefaultFeatures = false;
+          }
+          "lance-tokenizer"
+          "log"
+          {
+            name = "moka";
+            packageId = "moka";
+            features = [
+              "future"
+              "sync"
+            ];
+          }
+          "num-traits"
+          {
+            name = "object_store";
+            packageId = "object_store 0.14.3";
+          }
+          "permutation"
+          "pin-project"
+          "prost"
+          "prost-types"
+          {
+            name = "rand";
+            packageId = "rand 0.9.2";
+            features = [ "small_rng" ];
+          }
+          "rayon"
+          "roaring"
+          "rustc-hash"
+          "semver"
+          "serde"
+          "serde_json"
+          "snafu"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "rt-multi-thread"
+              "macros"
+              "fs"
+              "sync"
+            ];
+          }
+          "tokio-stream"
+          "tokio-util"
+          "tracing"
+          "url"
+          {
+            name = "uuid";
+            packageId = "uuid";
+            features = [
+              "v4"
+              "serde"
+            ];
+          }
+        ];
+        features = {
+          "aws" = [
+            "lance-io/aws"
+            "lance-table-runtime/aws"
+          ];
+          "azure" = [
+            "lance-io/azure"
+            "lance-table-runtime/azure"
+          ];
+          "backtrace" = [ "lance-core/backtrace" ];
+          "cli" = [
+            "dep:clap"
+            "lzma-sys/static"
+          ];
+          "default" = [
+            "aws"
+            "azure"
+            "gcp"
+            "oss"
+            "huggingface"
+            "tencent"
+            "tos"
+            "goosefs"
+            "geo"
+          ];
+          "dynamodb" = [
+            "lance-table-runtime/dynamodb"
+            "dep:aws-sdk-dynamodb"
+          ];
+          "dynamodb_tests" = [ "dynamodb" ];
+          "fp16kernels" = [ "lance-linalg/fp16kernels" ];
+          "gcp" = [
+            "lance-io/gcp"
+            "lance-table-runtime/gcp"
+          ];
+          "geo" = [
+            "dep:lance-geo"
+            "lance-datafusion/geo"
+          ];
+          "goosefs" = [
+            "lance-io/goosefs"
+            "lance-table-runtime/goosefs"
+          ];
+          "huggingface" = [
+            "lance-io/huggingface"
+            "lance-table-runtime/huggingface"
+          ];
+          "metrics" = [
+            "lance-core/metrics"
+            "lance-io/metrics"
+          ];
+          "oss" = [
+            "lance-io/oss"
+            "lance-table-runtime/oss"
+          ];
+          "protoc" = [ "lance-datafusion/protoc" ];
+          "substrait" = [ "lance-datafusion/substrait" ];
+          "tencent" = [
+            "lance-io/tencent"
+            "lance-table-runtime/tencent"
+          ];
+          "tos" = [
+            "lance-io/tos"
+            "lance-table-runtime/tos"
+          ];
+        };
+      };
+      "lance-arrow" = rec {
+        crateName = "lance-arrow";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0gi1fcgqmg8gdb7m7mj7sibl70qxpg8y13yg4c2cgn1mpi9afcl5";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          "arrow-array"
+          "arrow-buffer"
+          "arrow-cast"
+          "arrow-data"
+          {
+            name = "arrow-ipc";
+            packageId = "arrow-ipc";
+            features = [ "zstd" ];
+          }
+          "arrow-ord"
+          "arrow-row"
+          "arrow-schema"
+          "arrow-select"
+          {
+            name = "bytemuck";
+            packageId = "bytemuck";
+            usesDefaultFeatures = false;
+            features = [ "extern_crate_alloc" ];
+          }
+          "bytes"
+          "futures"
+          {
+            name = "getrandom";
+            packageId = "getrandom 0.2.17";
+            target = { target, features }: ("wasm32" == target."arch" or null);
+            features = [ "js" ];
+          }
+          {
+            name = "half";
+            packageId = "half";
+            usesDefaultFeatures = false;
+            features = [
+              "num-traits"
+              "std"
+              "bytemuck"
+            ];
+          }
+          "lance-jsonb"
+          "num-traits"
+          {
+            name = "rand";
+            packageId = "rand 0.9.2";
+            features = [ "small_rng" ];
+          }
+        ];
+
+      };
+      "lance-bitpacking" = rec {
+        crateName = "lance-bitpacking";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0gv4rinddzh3a3yfvwbdyry485hg026m8b727p18lkc0xbzzy4q6";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          "arrayref"
+          "crunchy"
+          "paste"
+          "seq-macro"
+        ];
+
+      };
+      "lance-core" = rec {
+        crateName = "lance-core";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0ffy6yfxy49yviwzpv77zayiv9clirknc0xz65m0aaz3vwf05m5y";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          "arrow-array"
+          "arrow-buffer"
+          "arrow-data"
+          "arrow-schema"
+          "async-trait"
+          "blake3"
+          "bytes"
+          {
+            name = "datafusion-common";
+            packageId = "datafusion-common";
+            optional = true;
+          }
+          {
+            name = "datafusion-sql";
+            packageId = "datafusion-sql";
+            optional = true;
+          }
+          "futures"
+          "lance-arrow"
+          "lance-derive"
+          "libc"
+          "libm"
+          "log"
+          {
+            name = "moka";
+            packageId = "moka";
+            features = [
+              "future"
+              "sync"
+            ];
+          }
+          "num_cpus"
+          {
+            name = "object_store";
+            packageId = "object_store 0.14.3";
+          }
+          "pin-project"
+          "prost"
+          "quick_cache"
+          {
+            name = "rand";
+            packageId = "rand 0.9.2";
+            features = [ "small_rng" ];
+          }
+          "roaring"
+          "serde_json"
+          "snafu"
+          "tempfile"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "rt-multi-thread"
+              "macros"
+              "fs"
+              "sync"
+            ];
+          }
+          "tokio-util"
+          "tracing"
+          "twox-hash"
+          "url"
+        ];
+        features = {
+          "datafusion" = [
+            "dep:datafusion-common"
+            "dep:datafusion-sql"
+          ];
+          "metrics" = [ "dep:metrics" ];
+        };
+        resolvedDefaultFeatures = [ "datafusion" ];
+      };
+      "lance-datafusion" = rec {
+        crateName = "lance-datafusion";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1hnv5kayhbps8n7jvgcpvgm6iif627zbgd3623sw968nwnp16f9s";
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "ffi"
+            ];
+          }
+          {
+            name = "arrow-array";
+            packageId = "arrow-array";
+            features = [ "ffi" ];
+          }
+          "arrow-buffer"
+          "arrow-cast"
+          "arrow-ord"
+          "arrow-schema"
+          "arrow-select"
+          "async-trait"
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+            features = [
+              "std"
+              "now"
+              "serde"
+            ];
+          }
+          {
+            name = "datafusion";
+            packageId = "datafusion";
+            usesDefaultFeatures = false;
+            features = [
+              "crypto_expressions"
+              "datetime_expressions"
+              "encoding_expressions"
+              "nested_expressions"
+              "regex_expressions"
+              "sql"
+              "string_expressions"
+              "unicode_expressions"
+            ];
+          }
+          "datafusion-common"
+          {
+            name = "datafusion-functions";
+            packageId = "datafusion-functions";
+            usesDefaultFeatures = false;
+            features = [ "regex_expressions" ];
+          }
+          "datafusion-physical-expr"
+          "futures"
+          {
+            name = "half";
+            packageId = "half";
+            usesDefaultFeatures = false;
+            features = [
+              "num-traits"
+              "std"
+              "bytemuck"
+            ];
+          }
+          "lance-arrow"
+          {
+            name = "lance-core";
+            packageId = "lance-core";
+            features = [ "datafusion" ];
+          }
+          "lance-datafusion-exec"
+          "lance-jsonb"
+          "log"
+          "pin-project"
+          "prost"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "rt-multi-thread"
+              "macros"
+              "fs"
+              "sync"
+            ];
+          }
+          "tracing"
+        ];
+        features = {
+          "datagen" = [ "lance-datafusion-exec/datagen" ];
+          "geo" = [ "dep:geodatafusion" ];
+          "protoc" = [ "datafusion-substrait?/protoc" ];
+          "substrait" = [ "dep:datafusion-substrait" ];
+        };
+      };
+      "lance-datafusion-exec" = rec {
+        crateName = "lance-datafusion-exec";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1d0ck8xl02bshs75pr489sanmy5rs5x1v7qw8wrq30i2qbdk45mm";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "ffi"
+            ];
+          }
+          {
+            name = "arrow-array";
+            packageId = "arrow-array";
+            features = [ "ffi" ];
+          }
+          "arrow-schema"
+          "async-trait"
+          "datafusion-common"
+          "datafusion-execution"
+          "datafusion-expr"
+          {
+            name = "datafusion-functions";
+            packageId = "datafusion-functions";
+            usesDefaultFeatures = false;
+            features = [ "regex_expressions" ];
+          }
+          "datafusion-physical-expr"
+          "datafusion-physical-plan"
+          "futures"
+          {
+            name = "half";
+            packageId = "half";
+            usesDefaultFeatures = false;
+            features = [
+              "num-traits"
+              "std"
+              "bytemuck"
+            ];
+          }
+          "lance-arrow"
+          {
+            name = "lance-core";
+            packageId = "lance-core";
+            features = [ "datafusion" ];
+          }
+          {
+            name = "lance-io";
+            packageId = "lance-io";
+            usesDefaultFeatures = false;
+          }
+          "lance-jsonb"
+          "log"
+          "pin-project"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "rt-multi-thread"
+              "macros"
+              "fs"
+              "sync"
+            ];
+          }
+          "tracing"
+        ];
+        features = {
+          "datagen" = [ "dep:lance-datagen" ];
+        };
+      };
+      "lance-derive" = rec {
+        crateName = "lance-derive";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0i33bg6hhgxczv41hrw23h1gsiqwa1n5s0n5nh9hks098c1kbfz8";
+        procMacro = true;
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          "proc-macro2"
+          "quote"
+          {
+            name = "syn";
+            packageId = "syn 2.0.114";
+            features = [ "full" ];
+          }
+        ];
+
+      };
+      "lance-encoding" = rec {
+        crateName = "lance-encoding";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0vzc5wsh5p53vq2n94cxxdjxkyi6gg06kd9jwhkhcfs97a4g7kxy";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          "arrow-arith"
+          "arrow-array"
+          "arrow-buffer"
+          "arrow-cast"
+          "arrow-data"
+          "arrow-schema"
+          "arrow-select"
+          {
+            name = "bytemuck";
+            packageId = "bytemuck";
+            usesDefaultFeatures = false;
+            features = [ "extern_crate_alloc" ];
+          }
+          "byteorder"
+          "bytes"
+          "fsst"
+          "futures"
+          "hex"
+          {
+            name = "hyperloglogplus";
+            packageId = "hyperloglogplus";
+            features = [ "const-loop" ];
+          }
+          {
+            name = "itertools";
+            packageId = "itertools 0.14.0";
+          }
+          "lance-arrow"
+          {
+            name = "lance-bitpacking";
+            packageId = "lance-bitpacking";
+            optional = true;
+          }
+          "lance-core"
+          "log"
+          {
+            name = "lz4";
+            packageId = "lz4";
+            optional = true;
+          }
+          "num-traits"
+          {
+            name = "pco";
+            packageId = "pco";
+            optional = true;
+          }
+          "prost"
+          "serde_json"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "rt-multi-thread"
+              "macros"
+              "fs"
+              "sync"
+            ];
+          }
+          "tracing"
+          {
+            name = "xxhash-rust";
+            packageId = "xxhash-rust";
+            features = [ "xxh3" ];
+          }
+          {
+            name = "zstd";
+            packageId = "zstd 0.14.6";
+            optional = true;
+          }
+        ];
+        features = {
+          "bitpacking" = [ "dep:lance-bitpacking" ];
+          "default" = [
+            "lz4"
+            "zstd"
+            "bitpacking"
+            "pcodec"
+          ];
+          "lz4" = [ "dep:lz4" ];
+          "pcodec" = [ "dep:pco" ];
+          "zstd" = [ "dep:zstd" ];
+        };
+        resolvedDefaultFeatures = [
+          "bitpacking"
+          "default"
+          "lz4"
+          "pcodec"
+          "zstd"
+        ];
+      };
+      "lance-file" = rec {
+        crateName = "lance-file";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "08ad6xf4gxw1mc5jks27g34wrlpzkcfhii9pykphrax900fs8rxy";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          "arrow-arith"
+          "arrow-array"
+          "arrow-buffer"
+          "arrow-cast"
+          "arrow-data"
+          "arrow-schema"
+          "arrow-select"
+          "async-recursion"
+          "async-trait"
+          "byteorder"
+          "bytes"
+          "futures"
+          "lance-arrow"
+          "lance-core"
+          "lance-encoding"
+          {
+            name = "lance-io";
+            packageId = "lance-io";
+            usesDefaultFeatures = false;
+          }
+          "log"
+          "num-traits"
+          {
+            name = "object_store";
+            packageId = "object_store 0.14.3";
+          }
+          "prost"
+          "prost-types"
+          "serde"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "rt-multi-thread"
+              "macros"
+              "fs"
+              "sync"
+            ];
+          }
+          "tracing"
+        ];
+        features = {
+        };
+      };
+      "lance-index" = rec {
+        crateName = "lance-index";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "00vz4ywvkfylkb9ad9daj2w58f4br220d54nry8lcpnbh0wd7vrf";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          {
+            name = "arc-swap";
+            packageId = "arc-swap";
+            features = [ "weak" ];
+          }
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [ "prettyprint" ];
+          }
+          "arrow-arith"
+          "arrow-array"
+          {
+            name = "arrow-ipc";
+            packageId = "arrow-ipc";
+            features = [ "zstd" ];
+          }
+          "arrow-ord"
+          "arrow-schema"
+          "arrow-select"
+          "async-channel"
+          "async-recursion"
+          "async-trait"
+          "bitvec"
+          "blake3"
+          "bytes"
+          "crossbeam-queue"
+          "datafusion-common"
+          "datafusion-execution"
+          "datafusion-expr"
+          {
+            name = "datafusion-functions";
+            packageId = "datafusion-functions";
+            usesDefaultFeatures = false;
+            features = [
+              "regex_expressions"
+              "regex_expressions"
+              "string_expressions"
+            ];
+          }
+          "datafusion-functions-nested"
+          "datafusion-physical-expr"
+          "datafusion-physical-plan"
+          "dirs"
+          {
+            name = "fst";
+            packageId = "fst";
+            features = [ "levenshtein" ];
+          }
+          "futures"
+          {
+            name = "half";
+            packageId = "half";
+            usesDefaultFeatures = false;
+            features = [
+              "num-traits"
+              "std"
+              "bytemuck"
+            ];
+          }
+          {
+            name = "hashbrown";
+            packageId = "hashbrown 0.16.1";
+            usesDefaultFeatures = false;
+          }
+          "hex"
+          {
+            name = "itertools";
+            packageId = "itertools 0.14.0";
+          }
+          "lance-arrow"
+          "lance-bitpacking"
+          "lance-core"
+          "lance-datafusion"
+          "lance-datafusion-exec"
+          "lance-encoding"
+          "lance-file"
+          "lance-index-core"
+          {
+            name = "lance-io";
+            packageId = "lance-io";
+            usesDefaultFeatures = false;
+          }
+          "lance-jsonb"
+          "lance-linalg"
+          "lance-select"
+          "lance-table"
+          "lance-tokenizer"
+          "libsais-rs"
+          "log"
+          {
+            name = "nalgebra";
+            packageId = "nalgebra";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "ndarray";
+            packageId = "ndarray";
+            features = [ "matrixmultiply-threading" ];
+          }
+          "num-traits"
+          {
+            name = "object_store";
+            packageId = "object_store 0.14.3";
+          }
+          "prost"
+          "prost-types"
+          {
+            name = "rand";
+            packageId = "rand 0.9.2";
+            features = [ "small_rng" ];
+          }
+          "rand_distr"
+          "rangemap"
+          "rayon"
+          "regex-syntax"
+          "roaring"
+          "serde"
+          "serde_json"
+          {
+            name = "smallvec";
+            packageId = "smallvec";
+            features = [ "union" ];
+          }
+          "tempfile"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "rt-multi-thread"
+              "macros"
+              "fs"
+              "sync"
+            ];
+          }
+          "tracing"
+          "twox-hash"
+          {
+            name = "uuid";
+            packageId = "uuid";
+            features = [
+              "v4"
+              "serde"
+            ];
+          }
+        ];
+        features = {
+          "jieba-rs" = [ "tokenizer-jieba" ];
+          "lindera" = [ "tokenizer-lindera" ];
+          "tokenizer-jieba" = [
+            "dep:jieba-rs"
+            "lance-tokenizer/tokenizer-jieba"
+          ];
+          "tokenizer-lindera" = [ "lance-tokenizer/tokenizer-lindera" ];
+        };
+      };
+      "lance-index-core" = rec {
+        crateName = "lance-index-core";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "07pvqc9h23bl8a0wa779cxms559if41nlv4asy7zahvpgzdlm2sh";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          "arrow-array"
+          "arrow-schema"
+          "arrow-select"
+          "async-trait"
+          "bytes"
+          "datafusion-common"
+          "datafusion-execution"
+          "datafusion-expr"
+          "futures"
+          "lance-core"
+          {
+            name = "lance-io";
+            packageId = "lance-io";
+            usesDefaultFeatures = false;
+          }
+          "lance-select"
+          "prost-types"
+          "roaring"
+          "serde"
+          "serde_json"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "rt-multi-thread"
+              "macros"
+              "fs"
+              "sync"
+            ];
+          }
+        ];
+
+      };
+      "lance-io" = rec {
+        crateName = "lance-io";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0b5s1417sv7vyan1if83w9cbjbqjx4sfr982mrgnh1vpf184v36d";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [
+              "prettyprint"
+              "ffi"
+            ];
+          }
+          "arrow-array"
+          "arrow-schema"
+          "async-trait"
+          "byteorder"
+          "bytes"
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+            features = [
+              "std"
+              "now"
+              "serde"
+            ];
+          }
+          "futures"
+          "http"
+          {
+            name = "io-uring";
+            packageId = "io-uring";
+            target = { target, features }: ("linux" == target."os" or null);
+          }
+          "lance-core"
+          "lance-namespace"
+          "log"
+          {
+            name = "moka";
+            packageId = "moka";
+            features = [
+              "future"
+              "sync"
+            ];
+          }
+          {
+            name = "nix";
+            packageId = "nix 0.31.4";
+            usesDefaultFeatures = false;
+            target = { target, features }: (builtins.elem "unix" target."family");
+            features = [ "fs" ];
+          }
+          {
+            name = "object_store";
+            packageId = "object_store 0.14.3";
+          }
+          "path_abs"
+          "pin-project"
+          "prost"
+          {
+            name = "rand";
+            packageId = "rand 0.9.2";
+            features = [ "small_rng" ];
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          "tempfile"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "rt-multi-thread"
+              "macros"
+              "fs"
+              "sync"
+            ];
+          }
+          "tracing"
+          "url"
+          {
+            name = "uuid";
+            packageId = "uuid";
+            features = [
+              "v4"
+              "serde"
+            ];
+          }
+          {
+            name = "windows-sys";
+            packageId = "windows-sys 0.61.2";
+            target = { target, features }: (builtins.elem "windows" target."family");
+            features = [ "Win32_Foundation" ];
+          }
+        ];
+        features = {
+          "aws" = [
+            "object_store/aws"
+            "dep:aws-config"
+            "dep:aws-credential-types"
+            "dep:opendal"
+            "opendal/services-s3"
+            "dep:object_store_opendal"
+            "dep:quick-xml"
+          ];
+          "azure" = [
+            "object_store/azure"
+            "dep:opendal"
+            "opendal/services-azblob"
+            "opendal/services-azdls"
+            "dep:object_store_opendal"
+            "dep:quick-xml"
+          ];
+          "default" = [
+            "aws"
+            "azure"
+            "gcp"
+          ];
+          "gcp" = [
+            "object_store/gcp"
+            "dep:opendal"
+            "opendal/services-gcs"
+            "dep:object_store_opendal"
+            "dep:reqsign-core"
+            "dep:reqsign-file-read-tokio"
+            "dep:reqsign-google"
+            "dep:serde_json"
+            "dep:quick-xml"
+          ];
+          "goosefs" = [
+            "dep:opendal"
+            "opendal/services-goosefs"
+            "dep:opendal-service-goosefs"
+            "opendal-service-goosefs/metadata-cache"
+            "opendal-service-goosefs/page-cache-io-uring"
+            "dep:goosefs-sdk"
+            "dep:object_store_opendal"
+          ];
+          "huggingface" = [
+            "dep:opendal"
+            "opendal/services-huggingface"
+            "dep:object_store_opendal"
+          ];
+          "metrics" = [ "dep:metrics" ];
+          "oss" = [
+            "dep:opendal"
+            "opendal/services-oss"
+            "dep:object_store_opendal"
+          ];
+          "tencent" = [
+            "dep:opendal"
+            "opendal/services-cos"
+            "dep:object_store_opendal"
+          ];
+          "tos" = [
+            "dep:opendal"
+            "opendal/services-tos"
+            "dep:object_store_opendal"
+          ];
+          "tos-test" = [ "tos" ];
+        };
+      };
+      "lance-jsonb" = rec {
+        crateName = "lance-jsonb";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "137k4vvh91zrk0m8ikv64fs7zv6slavwhxij5yssxbjf9cpivxah";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          "byteorder"
+          "ethnum"
+          "fast-float2"
+          "itoa"
+          "jiff"
+          {
+            name = "nom";
+            packageId = "nom 8.0.0";
+          }
+          "num-traits"
+          {
+            name = "ordered-float";
+            packageId = "ordered-float";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          "serde_json"
+          "zmij"
+        ];
+
+      };
+      "lance-linalg" = rec {
+        crateName = "lance-linalg";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0b017dq4v2l3mlbg92yxnfkx2h95fl5k7nznjq3mc7nq1ffkbdij";
+        hasBuildScript = true;
+        dependencies = [
+          "argminmax"
+          "arrow-array"
+          "arrow-schema"
+          {
+            name = "half";
+            packageId = "half";
+            usesDefaultFeatures = false;
+            features = [
+              "num-traits"
+              "std"
+              "bytemuck"
+            ];
+          }
+          "lance-arrow"
+          "lance-core"
+          "num-traits"
+          "rayon"
+        ];
+        buildDependencies = [
+          "cc"
+        ];
+        features = {
+        };
+      };
+      "lance-namespace" = rec {
+        crateName = "lance-namespace";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0jrzaxh0a0z47vaww3wgfnxrs6h8463n8b3af8iyg35kklnvs4pa";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [ "prettyprint" ];
+          }
+          "async-trait"
+          "bytes"
+          "lance-core"
+          "lance-namespace-reqwest-client"
+          "serde"
+          "serde_json"
+          "snafu"
+        ];
+
+      };
+      "lance-namespace-impls" = rec {
+        crateName = "lance-namespace-impls";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1155zxq4yda23fn7lsg165yr6yrsb0cb124cs0sywjnp75j5r5q1";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [ "prettyprint" ];
+          }
+          {
+            name = "arrow-ipc";
+            packageId = "arrow-ipc";
+            features = [ "zstd" ];
+          }
+          "arrow-schema"
+          "async-trait"
+          "bytes"
+          "datafusion-common"
+          "datafusion-physical-plan"
+          "futures"
+          {
+            name = "lance";
+            packageId = "lance";
+            usesDefaultFeatures = false;
+          }
+          "lance-core"
+          "lance-index"
+          {
+            name = "lance-io";
+            packageId = "lance-io";
+            usesDefaultFeatures = false;
+          }
+          "lance-linalg"
+          "lance-namespace"
+          "lance-table"
+          "log"
+          {
+            name = "object_store";
+            packageId = "object_store 0.14.3";
+          }
+          {
+            name = "rand";
+            packageId = "rand 0.9.2";
+            features = [ "small_rng" ];
+          }
+          "roaring"
+          "serde_json"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "rt-multi-thread"
+              "macros"
+              "fs"
+              "sync"
+              "sync"
+              "time"
+            ];
+          }
+          "url"
+          {
+            name = "uuid";
+            packageId = "uuid";
+            features = [
+              "v4"
+              "serde"
+            ];
+          }
+        ];
+        features = {
+          "credential-vendor-aws" = [
+            "dep:aws-sdk-sts"
+            "dep:aws-config"
+            "dep:sha2"
+            "dep:base64"
+            "tokio/fs"
+            "tokio/rt"
+          ];
+          "credential-vendor-azure" = [
+            "dep:reqwest"
+            "dep:serde"
+            "dep:sha2"
+            "dep:base64"
+            "dep:chrono"
+            "dep:hmac"
+            "dep:quick-xml"
+          ];
+          "credential-vendor-gcp" = [
+            "dep:reqwest"
+            "dep:serde"
+            "dep:sha2"
+            "dep:base64"
+            "dep:ring"
+            "dep:rustls-pki-types"
+          ];
+          "default" = [
+            "dir-aws"
+            "dir-azure"
+            "dir-gcp"
+            "dir-oss"
+            "dir-huggingface"
+          ];
+          "dir-aws" = [
+            "lance-io/aws"
+            "lance/aws"
+          ];
+          "dir-azure" = [
+            "lance-io/azure"
+            "lance/azure"
+          ];
+          "dir-gcp" = [
+            "lance-io/gcp"
+            "lance/gcp"
+          ];
+          "dir-goosefs" = [
+            "lance-io/goosefs"
+            "lance/goosefs"
+          ];
+          "dir-huggingface" = [
+            "lance-io/huggingface"
+            "lance/huggingface"
+          ];
+          "dir-oss" = [
+            "lance-io/oss"
+            "lance/oss"
+          ];
+          "rest" = [
+            "dep:arc-swap"
+            "dep:reqwest"
+            "dep:serde"
+          ];
+          "rest-adapter" = [
+            "dep:axum"
+            "dep:tower"
+            "dep:tower-http"
+            "dep:serde"
+            "tokio/net"
+            "tokio/rt"
+          ];
+        };
+      };
+      "lance-namespace-reqwest-client" = rec {
+        crateName = "lance-namespace-reqwest-client";
+        version = "0.13.0";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1hbjrjvmcx52vlpbcrvwbifkxdsn6z7a9gjjhj4rinpychbjk3w2";
+        authors = [ "OpenAPI Generator team and contributors" ];
+        dependencies = [
+          {
+            name = "reqwest";
+            packageId = "reqwest";
+            usesDefaultFeatures = false;
+            features = [
+              "json"
+              "multipart"
+              "charset"
+              "gzip"
+              "http2"
+              "stream"
+              "rustls-tls-native-roots"
+            ];
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          "serde_json"
+          "serde_repr"
+          "serde_with"
+          "url"
+        ];
+
+      };
+      "lance-select" = rec {
+        crateName = "lance-select";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "05sq8l09g55ppcmnrcz444gis6dyb4dfc7bmg9kamd52d4bfkcpp";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          "arrow-array"
+          "arrow-buffer"
+          "arrow-schema"
+          "byteorder"
+          {
+            name = "itertools";
+            packageId = "itertools 0.14.0";
+          }
+          "lance-core"
+          "roaring"
+          "tracing"
+        ];
+
+      };
+      "lance-table" = rec {
+        crateName = "lance-table";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1iqf5ri5d27ydrzjm0axl653h913afb8q7a3d579l2y98xf7bnwr";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          {
+            name = "arrow";
+            packageId = "arrow";
+            features = [ "prettyprint" ];
+          }
+          "arrow-array"
+          "arrow-buffer"
+          {
+            name = "arrow-ipc";
+            packageId = "arrow-ipc";
+            features = [ "zstd" ];
+          }
+          "arrow-schema"
+          "async-trait"
+          "blake3"
+          "byteorder"
+          "bytes"
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+            features = [
+              "std"
+              "now"
+              "serde"
+            ];
+          }
+          "futures"
+          "lance-arrow"
+          "lance-core"
+          "lance-file"
+          {
+            name = "lance-io";
+            packageId = "lance-io";
+            usesDefaultFeatures = false;
+          }
+          "lance-select"
+          "log"
+          "num-traits"
+          {
+            name = "object_store";
+            packageId = "object_store 0.14.3";
+          }
+          "prost"
+          "prost-types"
+          {
+            name = "rand";
+            packageId = "rand 0.9.2";
+            features = [ "small_rng" ];
+          }
+          "rangemap"
+          "rayon"
+          "roaring"
+          "semver"
+          "serde"
+          "serde_json"
+          "snafu"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "rt-multi-thread"
+              "macros"
+              "fs"
+              "sync"
+            ];
+          }
+          "tracing"
+          "url"
+          {
+            name = "uuid";
+            packageId = "uuid";
+            features = [
+              "v4"
+              "serde"
+            ];
+          }
+        ];
+        features = {
+          "dynamodb" = [
+            "dep:aws-sdk-dynamodb"
+            "dep:aws-credential-types"
+            "lance-io/aws"
+          ];
+        };
+      };
+      "lance-table-runtime" = rec {
+        crateName = "lance-table-runtime";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "103jj637s9rlpjrpqfhjmp30pmk9qvq0mhmy9xzz76i5ll7p3xw0";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          "arrow-array"
+          "arrow-buffer"
+          "arrow-cast"
+          "arrow-data"
+          {
+            name = "arrow-ipc";
+            packageId = "arrow-ipc";
+            features = [ "zstd" ];
+          }
+          "arrow-row"
+          "arrow-schema"
+          "arrow-select"
+          "async-trait"
+          "blake3"
+          "byteorder"
+          "bytes"
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+            features = [
+              "std"
+              "now"
+              "serde"
+            ];
+          }
+          "futures"
+          "humantime"
+          {
+            name = "itertools";
+            packageId = "itertools 0.14.0";
+          }
+          "lance-arrow"
+          "lance-core"
+          "lance-encoding"
+          "lance-file"
+          {
+            name = "lance-io";
+            packageId = "lance-io";
+            usesDefaultFeatures = false;
+          }
+          "lance-namespace"
+          "lance-select"
+          "lance-table"
+          "log"
+          {
+            name = "object_store";
+            packageId = "object_store 0.14.3";
+          }
+          "prost"
+          "prost-types"
+          {
+            name = "rand";
+            packageId = "rand 0.9.2";
+            features = [ "small_rng" ];
+          }
+          "roaring"
+          "semver"
+          "serde"
+          "serde_json"
+          "snafu"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "rt-multi-thread"
+              "macros"
+              "fs"
+              "sync"
+            ];
+          }
+          "tracing"
+          "url"
+          {
+            name = "uuid";
+            packageId = "uuid";
+            features = [
+              "v4"
+              "serde"
+            ];
+          }
+        ];
+        features = {
+          "aws" = [ "lance-io/aws" ];
+          "azure" = [ "lance-io/azure" ];
+          "default" = [ ];
+          "dynamodb" = [ "lance-table/dynamodb" ];
+          "gcp" = [ "lance-io/gcp" ];
+          "goosefs" = [ "lance-io/goosefs" ];
+          "huggingface" = [ "lance-io/huggingface" ];
+          "oss" = [ "lance-io/oss" ];
+          "tencent" = [ "lance-io/tencent" ];
+          "tos" = [ "lance-io/tos" ];
+        };
+      };
+      "lance-tokenizer" = rec {
+        crateName = "lance-tokenizer";
+        version = "15.0.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0m9q8xip5a6a0l7jba4jwg3y991npn9hc4v0rxcvry3fqixzcwq3";
+        authors = [ "Lance Devs <dev@lance.org>" ];
+        dependencies = [
+          {
+            name = "frostem";
+            packageId = "frostem";
+            usesDefaultFeatures = false;
+            features = [
+              "arabic"
+              "danish"
+              "dutch"
+              "english"
+              "finnish"
+              "french"
+              "german"
+              "greek"
+              "hungarian"
+              "italian"
+              "norwegian"
+              "portuguese"
+              "romanian"
+              "russian"
+              "spanish"
+              "swedish"
+              "tamil"
+              "turkish"
+            ];
+          }
+          {
+            name = "icu_segmenter";
+            packageId = "icu_segmenter";
+            usesDefaultFeatures = false;
+            features = [ "compiled_data" ];
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          {
+            name = "stop-words";
+            packageId = "stop-words";
+            usesDefaultFeatures = false;
+            features = [
+              "iso"
+              "nltk"
+            ];
+          }
+          "unicode-normalization"
+        ];
+        features = {
+          "jieba-rs" = [ "dep:jieba-rs" ];
+          "lindera" = [ "dep:lindera" ];
+          "tokenizer-jieba" = [ "jieba-rs" ];
+          "tokenizer-lindera" = [ "lindera" ];
+        };
       };
       "lazy_static" = rec {
         crateName = "lazy_static";
@@ -8389,12 +13562,11 @@ let
       };
       "libc" = rec {
         crateName = "libc";
-        version = "0.2.180";
+        version = "0.2.192";
         edition = "2021";
         readme = "README.md";
-        sha256 = "1z2n7hl10fnk1xnv19ahhqxwnb4qi9aclnl6gigim2aaahw5mhxw";
+        sha256 = "0223jax4v8rxd5qkll78qsig4y9892z73h2ccgfrxq3pad8bxk4c";
         hasBuildScript = true;
-        authors = [ "The Rust Project Developers" ];
         features = {
           "default" = [ "std" ];
           "rustc-dep-of-std" = [
@@ -8406,96 +13578,8 @@ let
         };
         resolvedDefaultFeatures = [
           "default"
+          "extra_traits"
           "std"
-        ];
-      };
-      "libduckdb-sys" = rec {
-        crateName = "libduckdb-sys";
-        version = "1.4.4";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "1nnq99d1cim02jlwf6kh91x9nkri1mhrphshnpiwx1imjfwar2yp";
-        hasBuildScript = true;
-        authors = [ "wangfenjin <wangfenj@gmail.com>" ];
-        buildDependencies = [
-          {
-            name = "cc";
-            packageId = "cc";
-            optional = true;
-            features = [ "parallel" ];
-          }
-          "flate2"
-          {
-            name = "pkg-config";
-            packageId = "pkg-config";
-            optional = true;
-          }
-          {
-            name = "reqwest";
-            packageId = "reqwest";
-            usesDefaultFeatures = false;
-            features = [
-              "blocking"
-              "rustls-tls"
-            ];
-          }
-          {
-            name = "serde";
-            packageId = "serde";
-            features = [ "derive" ];
-          }
-          "serde_json"
-          "tar"
-          {
-            name = "vcpkg";
-            packageId = "vcpkg";
-            optional = true;
-          }
-          {
-            name = "zip";
-            packageId = "zip";
-            usesDefaultFeatures = false;
-            features = [ "deflate" ];
-          }
-        ];
-        features = {
-          "bindgen" = [ "dep:bindgen" ];
-          "buildtime_bindgen" = [
-            "bindgen"
-            "pkg-config"
-            "vcpkg"
-          ];
-          "bundled" = [ "cc" ];
-          "cc" = [ "dep:cc" ];
-          "default" = [
-            "vcpkg"
-            "pkg-config"
-          ];
-          "extensions-full" = [
-            "json"
-            "parquet"
-          ];
-          "json" = [ "bundled" ];
-          "loadable-extension" = [
-            "prettyplease"
-            "quote"
-            "syn"
-          ];
-          "parquet" = [ "bundled" ];
-          "pkg-config" = [ "dep:pkg-config" ];
-          "prettyplease" = [ "dep:prettyplease" ];
-          "quote" = [ "dep:quote" ];
-          "syn" = [ "dep:syn" ];
-          "vcpkg" = [ "dep:vcpkg" ];
-        };
-        resolvedDefaultFeatures = [
-          "bundled"
-          "cc"
-          "default"
-          "json"
-          "parquet"
-          "pkg-config"
-          "vcpkg"
         ];
       };
       "libloading" = rec {
@@ -8513,7 +13597,7 @@ let
           }
           {
             name = "windows-link";
-            packageId = "windows-link";
+            packageId = "windows-link 0.2.1";
             target = { target, features }: (target."windows" or false);
           }
         ];
@@ -8575,6 +13659,22 @@ let
           "redox_syscall"
           "std"
         ];
+      };
+      "libsais-rs" = rec {
+        crateName = "libsais-rs";
+        version = "0.2.4";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "10s5wri867jvni14j2mnkcxjnb83d8zdaqmwp24ihwpdfjzbfmgc";
+        hasBuildScript = true;
+        dependencies = [
+          "rayon"
+        ];
+        features = {
+          "default" = [ ];
+          "upstream-c" = [ "dep:cc" ];
+        };
+        resolvedDefaultFeatures = [ "default" ];
       };
       "libsqlite3-sys" = rec {
         crateName = "libsqlite3-sys";
@@ -8699,12 +13799,36 @@ let
           "testing" = [ "alloc" ];
           "yoke" = [ "dep:yoke" ];
         };
+        resolvedDefaultFeatures = [ "alloc" ];
       };
-      "lock_api" = rec {
+      "lock_api 0.4.14" = rec {
         crateName = "lock_api";
         version = "0.4.14";
         edition = "2021";
         sha256 = "0rg9mhx7vdpajfxvdjmgmlyrn20ligzqvn8ifmaz7dc79gkrjhr2";
+        authors = [ "Amanieu d'Antras <amanieu@gmail.com>" ];
+        dependencies = [
+          {
+            name = "scopeguard";
+            packageId = "scopeguard";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "default" = [ "atomic_usize" ];
+          "owning_ref" = [ "dep:owning_ref" ];
+          "serde" = [ "dep:serde" ];
+        };
+        resolvedDefaultFeatures = [
+          "atomic_usize"
+          "default"
+        ];
+      };
+      "lock_api 0.5.0" = rec {
+        crateName = "lock_api";
+        version = "0.5.0";
+        edition = "2024";
+        sha256 = "1bsr9bn8b8fh1nq077l4yris6lizar4q7v6nykf175hpv8i1pnb5";
         authors = [ "Amanieu d'Antras <amanieu@gmail.com>" ];
         dependencies = [
           {
@@ -8771,6 +13895,40 @@ let
         };
         resolvedDefaultFeatures = [ "std" ];
       };
+      "loom" = rec {
+        crateName = "loom";
+        version = "0.7.3";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1lmjgmbidyyjsswflikn4lq0251ng0hgqldxrx1axilxz3disqgi";
+        authors = [ "Carl Lerche <me@carllerche.com>" ];
+        dependencies = [
+          "cfg-if"
+          "generator"
+          "scoped-tls"
+          {
+            name = "tracing";
+            packageId = "tracing";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "tracing-subscriber";
+            packageId = "tracing-subscriber";
+            features = [ "env-filter" ];
+          }
+        ];
+        features = {
+          "checkpoint" = [
+            "serde"
+            "serde_json"
+          ];
+          "default" = [ ];
+          "serde" = [ "dep:serde" ];
+          "serde_json" = [ "dep:serde_json" ];
+        };
+        resolvedDefaultFeatures = [ "default" ];
+      };
       "lru-slab" = rec {
         crateName = "lru-slab";
         version = "0.1.2";
@@ -8780,7 +13938,44 @@ let
         authors = [ "Benjamin Saunders <ben.e.saunders@gmail.com>" ];
 
       };
-      "lz4_flex" = rec {
+      "lz4" = rec {
+        crateName = "lz4";
+        version = "1.28.1";
+        edition = "2018";
+        readme = "README.md";
+        crateBin = [ ];
+        sha256 = "1x2svvs3gkn3krv61nd7ms4vmikibsnfl31mk0z480qdhqz542x2";
+        authors = [
+          "Jens Heyens <jens.heyens@ewetel.net>"
+          "Artem V. Navrotskiy <bozaro@buzzsoft.ru>"
+          "Patrick Marks <pmarks@gmail.com>"
+        ];
+        dependencies = [
+          "lz4-sys"
+        ];
+
+      };
+      "lz4-sys" = rec {
+        crateName = "lz4-sys";
+        version = "1.11.1+lz4-1.10.0";
+        edition = "2015";
+        links = "lz4";
+        sha256 = "1rhqnhwq05fmlc2q39ipsq0vpi0xf6w6p22j6q5x637dqvbc1n3b";
+        hasBuildScript = true;
+        authors = [
+          "Jens Heyens <jens.heyens@ewetel.net>"
+          "Artem V. Navrotskiy <bozaro@buzzsoft.ru>"
+          "Patrick Marks <pmarks@gmail.com>"
+        ];
+        dependencies = [
+          "libc"
+        ];
+        buildDependencies = [
+          "cc"
+        ];
+
+      };
+      "lz4_flex 0.11.5" = rec {
         crateName = "lz4_flex";
         version = "0.11.5";
         edition = "2021";
@@ -8822,6 +14017,46 @@ let
           "std"
         ];
       };
+      "lz4_flex 0.14.2" = rec {
+        crateName = "lz4_flex";
+        version = "0.14.2";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "18yn493vhwkbbm6rwrphnrwp20vp3kn2l1k91m8ajd39ygzmar7m";
+        authors = [
+          "Pascal Seitz <pascal.seitz@gmail.com>"
+          "Arthur Silva <arthurprs@gmail.com>"
+          "ticki <Ticki@users.noreply.github.com>"
+        ];
+        dependencies = [
+          {
+            name = "twox-hash";
+            packageId = "twox-hash";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "xxhash32" ];
+          }
+        ];
+        features = {
+          "default" = [
+            "std"
+            "safe-encode"
+            "safe-decode"
+            "frame"
+            "checked-decode"
+          ];
+          "frame" = [
+            "std"
+            "dep:twox-hash"
+          ];
+          "std" = [ "alloc" ];
+        };
+        resolvedDefaultFeatures = [
+          "alloc"
+          "frame"
+          "std"
+        ];
+      };
       "matchers" = rec {
         crateName = "matchers";
         version = "0.2.0";
@@ -8857,7 +14092,64 @@ let
         };
         resolvedDefaultFeatures = [ "default" ];
       };
-      "md-5" = rec {
+      "matrixmultiply" = rec {
+        crateName = "matrixmultiply";
+        version = "0.3.11";
+        edition = "2018";
+        sha256 = "1izd5yczz4kmlvk99zyasfcvhbkby8fsa5rl0kkqdw2kflipqq1z";
+        hasBuildScript = true;
+        authors = [
+          "bluss"
+          "R. Janis Goldschmidt"
+        ];
+        dependencies = [
+          {
+            name = "num_cpus";
+            packageId = "num_cpus";
+            optional = true;
+          }
+          {
+            name = "once_cell";
+            packageId = "once_cell";
+            optional = true;
+          }
+          "rawpointer"
+          {
+            name = "thread-tree";
+            packageId = "thread-tree";
+            optional = true;
+          }
+        ];
+        buildDependencies = [
+          "autocfg"
+        ];
+        features = {
+          "default" = [
+            "std"
+            "avx512"
+          ];
+          "num_cpus" = [ "dep:num_cpus" ];
+          "once_cell" = [ "dep:once_cell" ];
+          "thread-tree" = [ "dep:thread-tree" ];
+          "threading" = [
+            "thread-tree"
+            "std"
+            "once_cell"
+            "num_cpus"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "avx512"
+          "cgemm"
+          "default"
+          "num_cpus"
+          "once_cell"
+          "std"
+          "thread-tree"
+          "threading"
+        ];
+      };
+      "md-5 0.10.6" = rec {
         crateName = "md-5";
         version = "0.10.6";
         edition = "2018";
@@ -8867,7 +14159,10 @@ let
         authors = [ "RustCrypto Developers" ];
         dependencies = [
           "cfg-if"
-          "digest"
+          {
+            name = "digest";
+            packageId = "digest 0.10.7";
+          }
         ];
         features = {
           "asm" = [ "md5-asm" ];
@@ -8877,12 +14172,42 @@ let
           "std" = [ "digest/std" ];
         };
       };
+      "md-5 0.11.0" = rec {
+        crateName = "md-5";
+        version = "0.11.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "166yqj8b11pawpys7knnn77cr618cby2iywpp0dq4dh3b4gl9dk9";
+        libName = "md5";
+        authors = [ "RustCrypto Developers" ];
+        dependencies = [
+          "cfg-if"
+          {
+            name = "digest";
+            packageId = "digest 0.11.3";
+          }
+        ];
+        features = {
+          "alloc" = [ "digest/alloc" ];
+          "default" = [
+            "alloc"
+            "oid"
+          ];
+          "oid" = [ "digest/oid" ];
+          "zeroize" = [ "digest/zeroize" ];
+        };
+        resolvedDefaultFeatures = [
+          "alloc"
+          "default"
+          "oid"
+        ];
+      };
       "memchr" = rec {
         crateName = "memchr";
-        version = "2.7.6";
+        version = "2.8.4";
         edition = "2021";
         readme = "README.md";
-        sha256 = "0wy29kf6pb4fbhfksjbs05jy2f32r2f3r1ga6qkmpz31k79h0azm";
+        sha256 = "0dpbhrfz8165pbmsc9rfiqdi5ck5i26hzh2y1d9b2z513ydxfrj5";
         authors = [
           "Andrew Gallant <jamslam@gmail.com>"
           "bluss"
@@ -8911,7 +14236,7 @@ let
         dependencies = [
           {
             name = "ahash";
-            packageId = "ahash 0.8.12";
+            packageId = "ahash";
             usesDefaultFeatures = false;
           }
           {
@@ -8935,7 +14260,7 @@ let
         dependencies = [
           {
             name = "base64";
-            packageId = "base64";
+            packageId = "base64 0.22.1";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
@@ -8980,7 +14305,7 @@ let
           }
           {
             name = "indexmap";
-            packageId = "indexmap 2.13.0";
+            packageId = "indexmap 2.15.0";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
@@ -9164,7 +14489,7 @@ let
           }
           {
             name = "rand_xoshiro";
-            packageId = "rand_xoshiro";
+            packageId = "rand_xoshiro 0.7.0";
             optional = true;
             usesDefaultFeatures = false;
           }
@@ -9324,10 +14649,10 @@ let
       };
       "mio" = rec {
         crateName = "mio";
-        version = "1.1.1";
+        version = "1.2.6";
         edition = "2021";
         readme = "README.md";
-        sha256 = "1z2phpalqbdgihrcjp8y09l3kgq6309jnhnr6h11l9s7mnqcm6x6";
+        sha256 = "02ywxgxcxzyr1y8xh5j9xygsz77hrgij8bb7q2s1cs2700p2ip1c";
         authors = [
           "Carl Lerche <me@carllerche.com>"
           "Thomas de Zeeuw <thomasdezeeuw@gmail.com>"
@@ -9337,17 +14662,9 @@ let
           {
             name = "libc";
             packageId = "libc";
-            target = { target, features }: ("hermit" == target."os" or null);
-          }
-          {
-            name = "libc";
-            packageId = "libc";
-            target = { target, features }: ("wasi" == target."os" or null);
-          }
-          {
-            name = "libc";
-            packageId = "libc";
-            target = { target, features }: (target."unix" or false);
+            target =
+              { target, features }:
+              ((target."unix" or false) || ("hermit" == target."os" or null) || ("wasi" == target."os" or null));
           }
           {
             name = "wasi";
@@ -9412,7 +14729,10 @@ let
             packageId = "futures-util";
             optional = true;
           }
-          "parking_lot"
+          {
+            name = "parking_lot";
+            packageId = "parking_lot 0.12.5";
+          }
           "portable-atomic"
           "smallvec"
           "tagptr"
@@ -9443,57 +14763,168 @@ let
           "event-listener"
           "future"
           "futures-util"
+          "sync"
         ];
       };
-      "munge" = rec {
-        crateName = "munge";
-        version = "0.4.7";
+      "multiversion_no_op" = rec {
+        crateName = "multiversion_no_op";
+        version = "1.0.0";
         edition = "2021";
         readme = "README.md";
-        sha256 = "032sj47l2174dirkjkhi18x92wlgdqdld4b4l5n9bfly4lgl05sy";
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
-        dependencies = [
-          {
-            name = "munge_macro";
-            packageId = "munge_macro";
-            usesDefaultFeatures = false;
-          }
-        ];
-
-      };
-      "munge_macro" = rec {
-        crateName = "munge_macro";
-        version = "0.4.7";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "0cgrm4q8a6qm0802d08pacbv2mpcq4c47hrxc3avannlrdfg4s25";
+        sha256 = "03d2k7xk7vky38q48h08miw4jca34ymckggnrqggn60vlddvagvl";
         procMacro = true;
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
+        authors = [ "Henri Sivonen <hsivonen@hsivonen.fi>" ];
+
+      };
+      "nalgebra" = rec {
+        crateName = "nalgebra";
+        version = "0.33.3";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "1zdbhacayfy7nrkapbr22qqc5cg8v63ffbnysvgqac9lrz5dshwx";
+        authors = [ "Sébastien Crozet <developer@crozet.re>" ];
         dependencies = [
           {
-            name = "proc-macro2";
-            packageId = "proc-macro2";
+            name = "approx";
+            packageId = "approx";
             usesDefaultFeatures = false;
           }
           {
-            name = "quote";
-            packageId = "quote";
+            name = "matrixmultiply";
+            packageId = "matrixmultiply";
+            optional = true;
+          }
+          {
+            name = "num-complex";
+            packageId = "num-complex";
             usesDefaultFeatures = false;
           }
           {
-            name = "syn";
-            packageId = "syn 2.0.114";
+            name = "num-rational";
+            packageId = "num-rational";
             usesDefaultFeatures = false;
-            features = [
-              "clone-impls"
-              "full"
-              "parsing"
-              "printing"
-              "proc-macro"
-            ];
           }
+          {
+            name = "num-traits";
+            packageId = "num-traits";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "simba";
+            packageId = "simba";
+            usesDefaultFeatures = false;
+          }
+          "typenum"
         ];
-
+        features = {
+          "alga" = [ "dep:alga" ];
+          "arbitrary" = [ "quickcheck" ];
+          "bytemuck" = [ "dep:bytemuck" ];
+          "compare" = [ "matrixcompare-core" ];
+          "convert-bytemuck" = [
+            "bytemuck"
+            "num-complex/bytemuck"
+          ];
+          "convert-glam014" = [ "glam014" ];
+          "convert-glam015" = [ "glam015" ];
+          "convert-glam016" = [ "glam016" ];
+          "convert-glam017" = [ "glam017" ];
+          "convert-glam018" = [ "glam018" ];
+          "convert-glam019" = [ "glam019" ];
+          "convert-glam020" = [ "glam020" ];
+          "convert-glam021" = [ "glam021" ];
+          "convert-glam022" = [ "glam022" ];
+          "convert-glam023" = [ "glam023" ];
+          "convert-glam024" = [ "glam024" ];
+          "convert-glam025" = [ "glam025" ];
+          "convert-glam027" = [ "glam027" ];
+          "convert-glam028" = [ "glam028" ];
+          "convert-glam029" = [ "glam029" ];
+          "convert-glam030" = [ "glam030" ];
+          "convert-mint" = [ "mint" ];
+          "debug" = [
+            "approx/num-complex"
+            "rand"
+          ];
+          "default" = [
+            "std"
+            "macros"
+          ];
+          "glam014" = [ "dep:glam014" ];
+          "glam015" = [ "dep:glam015" ];
+          "glam016" = [ "dep:glam016" ];
+          "glam017" = [ "dep:glam017" ];
+          "glam018" = [ "dep:glam018" ];
+          "glam019" = [ "dep:glam019" ];
+          "glam020" = [ "dep:glam020" ];
+          "glam021" = [ "dep:glam021" ];
+          "glam022" = [ "dep:glam022" ];
+          "glam023" = [ "dep:glam023" ];
+          "glam024" = [ "dep:glam024" ];
+          "glam025" = [ "dep:glam025" ];
+          "glam027" = [ "dep:glam027" ];
+          "glam028" = [ "dep:glam028" ];
+          "glam029" = [ "dep:glam029" ];
+          "glam030" = [ "dep:glam030" ];
+          "io" = [
+            "pest"
+            "pest_derive"
+          ];
+          "libm" = [ "simba/libm" ];
+          "libm-force" = [ "simba/libm_force" ];
+          "macros" = [ "nalgebra-macros" ];
+          "matrixcompare-core" = [ "dep:matrixcompare-core" ];
+          "matrixmultiply" = [ "dep:matrixmultiply" ];
+          "mint" = [ "dep:mint" ];
+          "nalgebra-macros" = [ "dep:nalgebra-macros" ];
+          "pest" = [ "dep:pest" ];
+          "pest_derive" = [ "dep:pest_derive" ];
+          "proptest" = [ "dep:proptest" ];
+          "proptest-support" = [ "proptest" ];
+          "quickcheck" = [ "dep:quickcheck" ];
+          "rand" = [
+            "rand-no-std"
+            "rand-package/std"
+            "rand-package/std_rng"
+            "rand_distr"
+          ];
+          "rand-no-std" = [ "rand-package" ];
+          "rand-package" = [ "dep:rand-package" ];
+          "rand_distr" = [ "dep:rand_distr" ];
+          "rayon" = [ "dep:rayon" ];
+          "rkyv" = [ "dep:rkyv" ];
+          "rkyv-safe-deser" = [
+            "rkyv-serialize"
+            "rkyv/validation"
+          ];
+          "rkyv-serialize" = [
+            "rkyv-serialize-no-std"
+            "rkyv/std"
+            "rkyv/validation"
+          ];
+          "rkyv-serialize-no-std" = [ "rkyv/size_32" ];
+          "serde" = [ "dep:serde" ];
+          "serde-serialize" = [
+            "serde-serialize-no-std"
+            "serde/std"
+          ];
+          "serde-serialize-no-std" = [
+            "serde"
+            "num-complex/serde"
+          ];
+          "std" = [
+            "matrixmultiply"
+            "num-traits/std"
+            "num-complex/std"
+            "num-rational/std"
+            "approx/std"
+            "simba/std"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "matrixmultiply"
+          "std"
+        ];
       };
       "nanorand" = rec {
         crateName = "nanorand";
@@ -9541,6 +14972,165 @@ let
           "wyrand"
         ];
       };
+      "ndarray" = rec {
+        crateName = "ndarray";
+        version = "0.16.1";
+        edition = "2018";
+        readme = "README-crates.io.md";
+        sha256 = "0ha8sg5ad501pgkxw0wczh8myc2ma3gyxgcny4mq8rckrqnxfbl8";
+        authors = [
+          "Ulrik Sverdrup \"bluss\""
+          "Jim Turner"
+        ];
+        dependencies = [
+          {
+            name = "matrixmultiply";
+            packageId = "matrixmultiply";
+            usesDefaultFeatures = false;
+            features = [ "cgemm" ];
+          }
+          {
+            name = "num-complex";
+            packageId = "num-complex";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "num-integer";
+            packageId = "num-integer";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "num-traits";
+            packageId = "num-traits";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "portable-atomic";
+            packageId = "portable-atomic";
+            target = { target, features }: (!(builtins.elem "ptr" (target."has_atomic" or [ ])));
+          }
+          {
+            name = "portable-atomic-util";
+            packageId = "portable-atomic-util";
+            target = { target, features }: (!(builtins.elem "ptr" (target."has_atomic" or [ ])));
+            features = [ "alloc" ];
+          }
+          "rawpointer"
+        ];
+        features = {
+          "approx" = [ "dep:approx" ];
+          "blas" = [
+            "dep:cblas-sys"
+            "dep:libc"
+          ];
+          "default" = [ "std" ];
+          "docs" = [
+            "approx"
+            "serde"
+            "rayon"
+          ];
+          "matrixmultiply-threading" = [ "matrixmultiply/threading" ];
+          "portable-atomic-critical-section" = [ "portable-atomic/critical-section" ];
+          "rayon" = [
+            "dep:rayon"
+            "std"
+          ];
+          "serde" = [ "dep:serde" ];
+          "serde-1" = [ "dep:serde" ];
+          "std" = [
+            "num-traits/std"
+            "matrixmultiply/std"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "matrixmultiply-threading"
+          "std"
+        ];
+      };
+      "nix 0.31.4" = rec {
+        crateName = "nix";
+        version = "0.31.4";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1xz7bg7jb612vcn77vz43rkaw96qrl8iz0fsfhr4yfwd2kl1rj1b";
+        hasBuildScript = true;
+        dependencies = [
+          "bitflags"
+          "cfg-if"
+          {
+            name = "libc";
+            packageId = "libc";
+            features = [ "extra_traits" ];
+          }
+        ];
+        buildDependencies = [
+          "cfg_aliases"
+        ];
+        features = {
+          "aio" = [ "pin-project-lite" ];
+          "default" = [ ];
+          "dir" = [ "fs" ];
+          "event" = [ "poll" ];
+          "memoffset" = [ "dep:memoffset" ];
+          "mount" = [ "uio" ];
+          "mqueue" = [ "fs" ];
+          "net" = [ "socket" ];
+          "pin-project-lite" = [ "dep:pin-project-lite" ];
+          "ptrace" = [ "process" ];
+          "sched" = [ "process" ];
+          "signal" = [ "process" ];
+          "socket" = [ "memoffset" ];
+          "ucontext" = [ "signal" ];
+          "user" = [ "feature" ];
+          "zerocopy" = [
+            "fs"
+            "uio"
+          ];
+        };
+        resolvedDefaultFeatures = [ "fs" ];
+      };
+      "nix 0.32.0" = rec {
+        crateName = "nix";
+        version = "0.32.0";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1p0vb0zv2aam7kw6qfd6p7xcdszc2p3zwrzan869kx019z9hwwvp";
+        hasBuildScript = true;
+        dependencies = [
+          "bitflags"
+          "cfg-if"
+          {
+            name = "libc";
+            packageId = "libc";
+            features = [ "extra_traits" ];
+          }
+        ];
+        buildDependencies = [
+          "cfg_aliases"
+        ];
+        features = {
+          "aio" = [ "pin-project-lite" ];
+          "default" = [ ];
+          "dir" = [ "fs" ];
+          "event" = [ "poll" ];
+          "memoffset" = [ "dep:memoffset" ];
+          "mount" = [ "uio" ];
+          "mqueue" = [ "fs" ];
+          "net" = [ "socket" ];
+          "pin-project-lite" = [ "dep:pin-project-lite" ];
+          "ptrace" = [ "process" ];
+          "sched" = [ "process" ];
+          "signal" = [ "process" ];
+          "socket" = [ "memoffset" ];
+          "ucontext" = [ "signal" ];
+          "user" = [ "feature" ];
+          "zerocopy" = [
+            "fs"
+            "uio"
+          ];
+        };
+      };
       "no-std-net" = rec {
         crateName = "no-std-net";
         version = "0.6.0";
@@ -9553,7 +15143,7 @@ let
         };
         resolvedDefaultFeatures = [ "std" ];
       };
-      "nom" = rec {
+      "nom 7.1.3" = rec {
         crateName = "nom";
         version = "7.1.3";
         edition = "2018";
@@ -9578,6 +15168,33 @@ let
             "alloc"
             "memchr/std"
             "minimal-lexical/std"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "alloc"
+          "default"
+          "std"
+        ];
+      };
+      "nom 8.0.0" = rec {
+        crateName = "nom";
+        version = "8.0.0";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "01cl5xng9d0gxf26h39m0l8lprgpa00fcc75ps1yzgbib1vn35yz";
+        authors = [ "contact@geoffroycouprie.com" ];
+        dependencies = [
+          {
+            name = "memchr";
+            packageId = "memchr";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "default" = [ "std" ];
+          "std" = [
+            "alloc"
+            "memchr/std"
           ];
         };
         resolvedDefaultFeatures = [
@@ -9645,86 +15262,7 @@ let
           "std"
         ];
       };
-      "num" = rec {
-        crateName = "num";
-        version = "0.4.3";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "08yb2fc1psig7pkzaplm495yp7c30m4pykpkwmi5bxrgid705g9m";
-        authors = [ "The Rust Project Developers" ];
-        dependencies = [
-          {
-            name = "num-bigint";
-            packageId = "num-bigint";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "num-complex";
-            packageId = "num-complex";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "num-integer";
-            packageId = "num-integer";
-            usesDefaultFeatures = false;
-            features = [ "i128" ];
-          }
-          {
-            name = "num-iter";
-            packageId = "num-iter";
-            usesDefaultFeatures = false;
-            features = [ "i128" ];
-          }
-          {
-            name = "num-rational";
-            packageId = "num-rational";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "num-traits";
-            packageId = "num-traits";
-            usesDefaultFeatures = false;
-            features = [ "i128" ];
-          }
-        ];
-        features = {
-          "alloc" = [
-            "dep:num-bigint"
-            "num-rational/num-bigint"
-          ];
-          "default" = [ "std" ];
-          "libm" = [
-            "num-complex/libm"
-            "num-traits/libm"
-          ];
-          "num-bigint" = [ "dep:num-bigint" ];
-          "rand" = [
-            "num-bigint/rand"
-            "num-complex/rand"
-          ];
-          "serde" = [
-            "num-bigint/serde"
-            "num-complex/serde"
-            "num-rational/serde"
-          ];
-          "std" = [
-            "dep:num-bigint"
-            "num-bigint/std"
-            "num-complex/std"
-            "num-integer/std"
-            "num-iter/std"
-            "num-rational/std"
-            "num-rational/num-bigint-std"
-            "num-traits/std"
-          ];
-        };
-        resolvedDefaultFeatures = [
-          "num-bigint"
-          "std"
-        ];
-      };
-      "num-bigint" = rec {
+      "num-bigint 0.4.6" = rec {
         crateName = "num-bigint";
         version = "0.4.6";
         edition = "2021";
@@ -9760,6 +15298,48 @@ let
           "default"
           "std"
         ];
+      };
+      "num-bigint 0.5.1" = rec {
+        crateName = "num-bigint";
+        version = "0.5.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1h77ycws79m3j1s68jq5pvaiifi9z4b76cjhwqw042m8q05q5rwk";
+        dependencies = [
+          {
+            name = "num-integer";
+            packageId = "num-integer";
+            usesDefaultFeatures = false;
+            features = [ "i128" ];
+          }
+          {
+            name = "num-traits";
+            packageId = "num-traits";
+            usesDefaultFeatures = false;
+            features = [ "i128" ];
+          }
+        ];
+        features = {
+          "arbitrary" = [ "dep:arbitrary" ];
+          "default" = [ "std" ];
+          "quickcheck" = [ "dep:quickcheck" ];
+          "rand_0_10" = [
+            "rand_core_0_10"
+            "dep:rand_0_10"
+          ];
+          "rand_0_9" = [
+            "rand_core_0_9"
+            "dep:rand_0_9"
+          ];
+          "rand_core_0_10" = [ "dep:rand_core_0_10" ];
+          "rand_core_0_9" = [ "dep:rand_core_0_9" ];
+          "serde" = [ "dep:serde" ];
+          "std" = [
+            "num-integer/std"
+            "num-traits/std"
+          ];
+        };
+        resolvedDefaultFeatures = [ "std" ];
       };
       "num-bigint-dig" = rec {
         crateName = "num-bigint-dig";
@@ -9901,7 +15481,6 @@ let
           "std" = [ "num-traits/std" ];
         };
         resolvedDefaultFeatures = [
-          "default"
           "i128"
           "std"
         ];
@@ -9937,10 +15516,6 @@ let
             "num-traits/std"
           ];
         };
-        resolvedDefaultFeatures = [
-          "i128"
-          "std"
-        ];
       };
       "num-rational" = rec {
         crateName = "num-rational";
@@ -9952,7 +15527,7 @@ let
         dependencies = [
           {
             name = "num-bigint";
-            packageId = "num-bigint";
+            packageId = "num-bigint 0.4.6";
             optional = true;
             usesDefaultFeatures = false;
           }
@@ -9983,11 +15558,7 @@ let
             "num-traits/std"
           ];
         };
-        resolvedDefaultFeatures = [
-          "num-bigint"
-          "num-bigint-std"
-          "std"
-        ];
+        resolvedDefaultFeatures = [ "std" ];
       };
       "num-traits" = rec {
         crateName = "num-traits";
@@ -10039,6 +15610,352 @@ let
         ];
 
       };
+      "object_store 0.13.2" = rec {
+        crateName = "object_store";
+        version = "0.13.2";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0jcajnvha22jrla3i9as7n9mrra0m864p00mxvi10g0d234wnak2";
+        dependencies = [
+          "async-trait"
+          "bytes"
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+            features = [ "clock" ];
+          }
+          {
+            name = "futures-channel";
+            packageId = "futures-channel";
+            target =
+              { target, features }:
+              (("wasm32" == target."arch" or null) && ("unknown" == target."os" or null));
+            features = [ "sink" ];
+          }
+          "futures-core"
+          {
+            name = "futures-util";
+            packageId = "futures-util";
+            features = [ "sink" ];
+          }
+          "http"
+          "humantime"
+          {
+            name = "itertools";
+            packageId = "itertools 0.14.0";
+          }
+          {
+            name = "parking_lot";
+            packageId = "parking_lot 0.12.5";
+          }
+          "percent-encoding"
+          "thiserror"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            optional = true;
+            features = [
+              "sync"
+              "macros"
+              "rt"
+              "time"
+              "io-util"
+            ];
+          }
+          {
+            name = "tracing";
+            packageId = "tracing";
+            optional = true;
+          }
+          "url"
+          {
+            name = "walkdir";
+            packageId = "walkdir";
+            optional = true;
+          }
+          {
+            name = "wasm-bindgen-futures";
+            packageId = "wasm-bindgen-futures";
+            target =
+              { target, features }:
+              (("wasm32" == target."arch" or null) && ("unknown" == target."os" or null));
+          }
+          {
+            name = "web-time";
+            packageId = "web-time";
+            target =
+              { target, features }:
+              (("wasm32" == target."arch" or null) && ("unknown" == target."os" or null));
+          }
+        ];
+        features = {
+          "aws" = [
+            "cloud"
+            "md-5"
+          ];
+          "azure" = [
+            "cloud"
+            "httparse"
+          ];
+          "base64" = [ "dep:base64" ];
+          "cloud" = [
+            "serde"
+            "serde_json"
+            "quick-xml"
+            "hyper"
+            "reqwest"
+            "reqwest/stream"
+            "chrono/serde"
+            "base64"
+            "rand"
+            "ring"
+            "http-body-util"
+            "form_urlencoded"
+            "serde_urlencoded"
+            "tokio"
+          ];
+          "default" = [ "fs" ];
+          "form_urlencoded" = [ "dep:form_urlencoded" ];
+          "fs" = [
+            "walkdir"
+            "tokio"
+          ];
+          "gcp" = [
+            "cloud"
+            "rustls-pki-types"
+          ];
+          "http" = [ "cloud" ];
+          "http-body-util" = [ "dep:http-body-util" ];
+          "httparse" = [ "dep:httparse" ];
+          "hyper" = [ "dep:hyper" ];
+          "integration" = [
+            "rand"
+            "tokio"
+          ];
+          "md-5" = [ "dep:md-5" ];
+          "quick-xml" = [ "dep:quick-xml" ];
+          "rand" = [ "dep:rand" ];
+          "reqwest" = [ "dep:reqwest" ];
+          "ring" = [ "dep:ring" ];
+          "rustls-pki-types" = [ "dep:rustls-pki-types" ];
+          "serde" = [ "dep:serde" ];
+          "serde_json" = [ "dep:serde_json" ];
+          "serde_urlencoded" = [ "dep:serde_urlencoded" ];
+          "tls-webpki-roots" = [ "reqwest?/rustls-tls-webpki-roots" ];
+          "tokio" = [
+            "dep:tokio"
+            "dep:tracing"
+          ];
+          "walkdir" = [ "dep:walkdir" ];
+        };
+        resolvedDefaultFeatures = [
+          "fs"
+          "tokio"
+          "walkdir"
+        ];
+      };
+      "object_store 0.14.3" = rec {
+        crateName = "object_store";
+        version = "0.14.3";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "12cwpymwz04r4b2igw22736ydnyi0q5wb43mfb5gwfa9j9y2l705";
+        dependencies = [
+          "async-trait"
+          "bytes"
+          {
+            name = "chrono";
+            packageId = "chrono";
+            usesDefaultFeatures = false;
+            features = [ "clock" ];
+          }
+          {
+            name = "futures-channel";
+            packageId = "futures-channel";
+            target =
+              { target, features }:
+              (("wasm32" == target."arch" or null) && ("unknown" == target."os" or null));
+            features = [ "sink" ];
+          }
+          "futures-core"
+          {
+            name = "futures-util";
+            packageId = "futures-util";
+            features = [ "sink" ];
+          }
+          "http"
+          {
+            name = "itertools";
+            packageId = "itertools 0.15.0";
+          }
+          {
+            name = "nix";
+            packageId = "nix 0.32.0";
+            optional = true;
+            usesDefaultFeatures = false;
+            target = { target, features }: (builtins.elem "unix" target."family");
+          }
+          {
+            name = "parking_lot";
+            packageId = "parking_lot 0.13.0";
+          }
+          "percent-encoding"
+          "thiserror"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            optional = true;
+            features = [
+              "sync"
+              "macros"
+              "rt"
+              "time"
+              "io-util"
+            ];
+          }
+          {
+            name = "tracing";
+            packageId = "tracing";
+            optional = true;
+          }
+          "url"
+          {
+            name = "walkdir";
+            packageId = "walkdir";
+            optional = true;
+          }
+          {
+            name = "wasm-bindgen-futures";
+            packageId = "wasm-bindgen-futures";
+            target =
+              { target, features }:
+              (("wasm32" == target."arch" or null) && ("unknown" == target."os" or null));
+          }
+          {
+            name = "web-time";
+            packageId = "web-time";
+            target =
+              { target, features }:
+              (("wasm32" == target."arch" or null) && ("unknown" == target."os" or null));
+          }
+          {
+            name = "windows-sys";
+            packageId = "windows-sys 0.101.0";
+            optional = true;
+            usesDefaultFeatures = false;
+            target = { target, features }: (builtins.elem "windows" target."family");
+            features = [ "Win32_Foundation" ];
+          }
+        ];
+        features = {
+          "aws" = [
+            "aws-base"
+            "reqwest"
+            "reqwest/rustls"
+            "aws-lc-rs"
+          ];
+          "aws-base" = [
+            "aws-core"
+            "md-5"
+          ];
+          "aws-core" = [
+            "cloud-base"
+            "crc-fast"
+          ];
+          "aws-lc-rs" = [
+            "dep:aws-lc-rs"
+            "rustls-pki-types"
+          ];
+          "azure" = [
+            "azure-base"
+            "reqwest"
+            "reqwest/rustls"
+            "aws-lc-rs"
+          ];
+          "azure-base" = [
+            "cloud-base"
+            "httparse"
+          ];
+          "base64" = [ "dep:base64" ];
+          "cloud-base" = [
+            "serde"
+            "serde_json"
+            "quick-xml"
+            "hyper"
+            "chrono/serde"
+            "base64"
+            "rand"
+            "http-body-util"
+            "form_urlencoded"
+            "serde_urlencoded"
+            "tokio"
+          ];
+          "crc-fast" = [ "dep:crc-fast" ];
+          "default" = [ "fs" ];
+          "form_urlencoded" = [ "dep:form_urlencoded" ];
+          "fs" = [
+            "walkdir"
+            "tokio"
+            "nix"
+            "windows-sys"
+          ];
+          "gcp" = [
+            "gcp-base"
+            "reqwest"
+            "reqwest/rustls"
+            "aws-lc-rs"
+          ];
+          "gcp-base" = [
+            "cloud-base"
+            "httparse"
+          ];
+          "http" = [
+            "http-base"
+            "reqwest"
+            "reqwest/rustls"
+            "aws-lc-rs"
+          ];
+          "http-base" = [ "cloud-base" ];
+          "http-body-util" = [ "dep:http-body-util" ];
+          "httparse" = [ "dep:httparse" ];
+          "hyper" = [ "dep:hyper" ];
+          "integration" = [
+            "rand"
+            "tokio"
+          ];
+          "md-5" = [ "dep:md-5" ];
+          "nix" = [ "dep:nix" ];
+          "quick-xml" = [ "dep:quick-xml" ];
+          "rand" = [ "dep:rand" ];
+          "reqwest" = [
+            "dep:reqwest"
+            "reqwest/stream"
+          ];
+          "ring" = [
+            "dep:ring"
+            "rustls-pki-types"
+          ];
+          "rustls-pki-types" = [ "dep:rustls-pki-types" ];
+          "serde" = [ "dep:serde" ];
+          "serde_json" = [ "dep:serde_json" ];
+          "serde_urlencoded" = [ "dep:serde_urlencoded" ];
+          "tokio" = [
+            "dep:tokio"
+            "dep:tracing"
+          ];
+          "walkdir" = [ "dep:walkdir" ];
+          "windows-sys" = [ "dep:windows-sys" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "fs"
+          "nix"
+          "tokio"
+          "walkdir"
+          "windows-sys"
+        ];
+      };
       "oid-registry" = rec {
         crateName = "oid-registry";
         version = "0.8.1";
@@ -10078,10 +15995,10 @@ let
       };
       "once_cell" = rec {
         crateName = "once_cell";
-        version = "1.21.3";
+        version = "1.21.4";
         edition = "2021";
         readme = "README.md";
-        sha256 = "0b9x77lb9f1j6nqgf5aka4s2qj0nly176bpbrv6f9iakk5ff3xa2";
+        sha256 = "0l1v676wf71kjg2khch4dphwh1jp3291ffiymr2mvy1kxd5kwz4z";
         authors = [ "Aleksey Kladov <aleksey.kladov@gmail.com>" ];
         features = {
           "alloc" = [ "race" ];
@@ -10120,6 +16037,79 @@ let
         authors = [ "Simon Ochsenreither <simon@ochsenreither.de>" ];
 
       };
+      "ordered-float" = rec {
+        crateName = "ordered-float";
+        version = "5.5.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1aq0yvv3fk65mvgmd4vv8ycwlyri9nvkb1b3aq4w6172w5n00nbz";
+        authors = [
+          "Jonathan Reem <jonathan.reem@gmail.com>"
+          "Matt Brubeck <mbrubeck@limpet.net>"
+        ];
+        dependencies = [
+          {
+            name = "num-traits";
+            packageId = "num-traits";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "arbitrary" = [ "dep:arbitrary" ];
+          "borsh" = [ "dep:borsh" ];
+          "bytemuck" = [ "dep:bytemuck" ];
+          "default" = [ "std" ];
+          "derive-visitor" = [ "dep:derive-visitor" ];
+          "facet" = [ "dep:facet" ];
+          "libm" = [ "num-traits/libm" ];
+          "num-cmp" = [ "dep:num-cmp" ];
+          "proptest" = [ "dep:proptest" ];
+          "rand" = [ "dep:rand" ];
+          "randtest" = [
+            "rand/std"
+            "rand/std_rng"
+          ];
+          "rkyv" = [ "rkyv_32" ];
+          "rkyv_08" = [ "rkyv_08_32" ];
+          "rkyv_08_16" = [
+            "dep:rkyv_08"
+            "rkyv_08?/pointer_width_16"
+          ];
+          "rkyv_08_32" = [
+            "dep:rkyv_08"
+            "rkyv_08?/pointer_width_32"
+          ];
+          "rkyv_08_64" = [
+            "dep:rkyv_08"
+            "rkyv_08?/pointer_width_64"
+          ];
+          "rkyv_08_ck" = [
+            "dep:rkyv_08"
+            "rkyv_08?/bytecheck"
+          ];
+          "rkyv_16" = [
+            "dep:rkyv"
+            "rkyv?/size_16"
+          ];
+          "rkyv_32" = [
+            "dep:rkyv"
+            "rkyv?/size_32"
+          ];
+          "rkyv_64" = [
+            "dep:rkyv"
+            "rkyv?/size_64"
+          ];
+          "rkyv_ck" = [ "rkyv?/validation" ];
+          "schemars" = [ "dep:schemars" ];
+          "schemars1" = [ "dep:schemars1" ];
+          "serde" = [
+            "dep:serde"
+            "rand?/serde1"
+          ];
+          "speedy" = [ "dep:speedy" ];
+          "std" = [ "num-traits/std" ];
+        };
+      };
       "parking" = rec {
         crateName = "parking";
         version = "2.2.1";
@@ -10134,7 +16124,7 @@ let
           "loom" = [ "dep:loom" ];
         };
       };
-      "parking_lot" = rec {
+      "parking_lot 0.12.5" = rec {
         crateName = "parking_lot";
         version = "0.12.5";
         edition = "2021";
@@ -10142,8 +16132,14 @@ let
         sha256 = "06jsqh9aqmc94j2rlm8gpccilqm6bskbd67zf6ypfc0f4m9p91ck";
         authors = [ "Amanieu d'Antras <amanieu@gmail.com>" ];
         dependencies = [
-          "lock_api"
-          "parking_lot_core"
+          {
+            name = "lock_api";
+            packageId = "lock_api 0.4.14";
+          }
+          {
+            name = "parking_lot_core";
+            packageId = "parking_lot_core 0.9.12";
+          }
         ];
         features = {
           "arc_lock" = [ "lock_api/arc_lock" ];
@@ -10158,7 +16154,76 @@ let
         };
         resolvedDefaultFeatures = [ "default" ];
       };
-      "parking_lot_core" = rec {
+      "parking_lot 0.13.0" = rec {
+        crateName = "parking_lot";
+        version = "0.13.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "09njdx4da5163x3h43x0qpkrmhrg89ir0mc4hxbvgl71liy97kx9";
+        authors = [ "Amanieu d'Antras <amanieu@gmail.com>" ];
+        dependencies = [
+          {
+            name = "lock_api";
+            packageId = "lock_api 0.5.0";
+          }
+          {
+            name = "parking_lot_core";
+            packageId = "parking_lot_core 0.10.0";
+          }
+        ];
+        features = {
+          "arc_lock" = [ "lock_api/arc_lock" ];
+          "deadlock_detection" = [ "parking_lot_core/deadlock_detection" ];
+          "default" = [ ];
+          "nightly" = [ "parking_lot_core/nightly" ];
+          "owning_ref" = [ "lock_api/owning_ref" ];
+          "serde" = [ "lock_api/serde" ];
+        };
+        resolvedDefaultFeatures = [ "default" ];
+      };
+      "parking_lot_core 0.10.0" = rec {
+        crateName = "parking_lot_core";
+        version = "0.10.0";
+        edition = "2024";
+        sha256 = "09lqs4hjq55zz70gbiszx2wpz366h2pzq42hh6kqmhcc0rhg1zww";
+        authors = [ "Amanieu d'Antras <amanieu@gmail.com>" ];
+        dependencies = [
+          {
+            name = "libc";
+            packageId = "libc";
+            target =
+              { target, features }:
+              (
+                ((target."unix" or false) && (!("aix" == target."os" or null))) || ("wasi" == target."os" or null)
+              );
+          }
+          {
+            name = "libc";
+            packageId = "libc";
+            target = { target, features }: ("aix" == target."os" or null);
+          }
+          {
+            name = "redox_syscall";
+            packageId = "redox_syscall 0.9.5";
+            target = { target, features }: ("redox" == target."os" or null);
+          }
+          "smallvec"
+          {
+            name = "windows-link";
+            packageId = "windows-link 0.2.1";
+            target = { target, features }: (target."windows" or false);
+          }
+        ];
+        features = {
+          "backtrace" = [ "dep:backtrace" ];
+          "deadlock_detection" = [
+            "petgraph"
+            "backtrace"
+          ];
+          "petgraph" = [ "dep:petgraph" ];
+        };
+      };
+      "parking_lot_core 0.9.12" = rec {
         crateName = "parking_lot_core";
         version = "0.9.12";
         edition = "2021";
@@ -10180,7 +16245,7 @@ let
           "smallvec"
           {
             name = "windows-link";
-            packageId = "windows-link";
+            packageId = "windows-link 0.2.1";
             target = { target, features }: (target."windows" or false);
           }
         ];
@@ -10203,6 +16268,71 @@ let
         hasBuildScript = true;
         authors = [ "David Tolnay <dtolnay@gmail.com>" ];
 
+      };
+      "path_abs" = rec {
+        crateName = "path_abs";
+        version = "0.5.1";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "1hrkjrk9w2mhgzwl84gl2lmajs7yagdrcpxnjf51vh1a6kv05vq5";
+        authors = [ "Rett Berg <googberg@gmail.com>" ];
+        dependencies = [
+          {
+            name = "serde";
+            packageId = "serde";
+            optional = true;
+          }
+          {
+            name = "serde_derive";
+            packageId = "serde_derive";
+            optional = true;
+          }
+          "std_prelude"
+          {
+            name = "stfu8";
+            packageId = "stfu8";
+            optional = true;
+          }
+        ];
+        features = {
+          "default" = [ "serialize" ];
+          "serde" = [ "dep:serde" ];
+          "serde_derive" = [ "dep:serde_derive" ];
+          "serialize" = [
+            "serde"
+            "serde_derive"
+            "stfu8"
+          ];
+          "stfu8" = [ "dep:stfu8" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "serde"
+          "serde_derive"
+          "serialize"
+          "stfu8"
+        ];
+      };
+      "pco" = rec {
+        crateName = "pco";
+        version = "1.0.4";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1gxzy5qijxcpg577dhick12xsl4gr2r888qw6w170zl43asimw2j";
+        hasBuildScript = true;
+        authors = [ "mwlon <m.w.loncaric@gmail.com>" ];
+        dependencies = [
+          "better_io"
+          "dtype_dispatch"
+          "half"
+          {
+            name = "rand_xoshiro";
+            packageId = "rand_xoshiro 0.6.0";
+          }
+        ];
+        features = {
+          "bench" = [ "dep:divan" ];
+        };
       };
       "pem-rfc7468" = rec {
         crateName = "pem-rfc7468";
@@ -10238,6 +16368,15 @@ let
           "default"
           "std"
         ];
+      };
+      "permutation" = rec {
+        crateName = "permutation";
+        version = "0.4.1";
+        edition = "2015";
+        readme = "readme.md";
+        sha256 = "1msp65z2q3f7p4fkz5b2h6agn03v01xz5mdgancki3jv1w5jn86z";
+        authors = [ "Jeremy Salwen <jeremysalwen@gmail.com>" ];
+
       };
       "pest" = rec {
         crateName = "pest";
@@ -10357,7 +16496,7 @@ let
         buildDependencies = [
           {
             name = "sha2";
-            packageId = "sha2";
+            packageId = "sha2 0.10.9";
             usesDefaultFeatures = false;
           }
         ];
@@ -10394,7 +16533,7 @@ let
           }
           {
             name = "indexmap";
-            packageId = "indexmap 2.13.0";
+            packageId = "indexmap 2.15.0";
             usesDefaultFeatures = false;
           }
           {
@@ -10455,7 +16594,40 @@ let
           "std"
         ];
       };
-      "phf" = rec {
+      "phf 0.12.1" = rec {
+        crateName = "phf";
+        version = "0.12.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1dz85g1wshfca83mrq3va9rm9n8qcdjlpv1i3908y5zc9j4p6cli";
+        authors = [ "Steven Fackler <sfackler@gmail.com>" ];
+        dependencies = [
+          {
+            name = "phf_shared";
+            packageId = "phf_shared 0.12.1";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "default" = [ "std" ];
+          "macros" = [ "phf_macros" ];
+          "phf_macros" = [ "dep:phf_macros" ];
+          "serde" = [ "dep:serde" ];
+          "std" = [
+            "phf_shared/std"
+            "serde?/std"
+          ];
+          "uncased" = [
+            "phf_macros?/uncased"
+            "phf_shared/uncased"
+          ];
+          "unicase" = [
+            "phf_macros?/unicase"
+            "phf_shared/unicase"
+          ];
+        };
+      };
+      "phf 0.13.1" = rec {
         crateName = "phf";
         version = "0.13.1";
         edition = "2021";
@@ -10470,7 +16642,7 @@ let
           }
           {
             name = "phf_shared";
-            packageId = "phf_shared";
+            packageId = "phf_shared 0.13.1";
             usesDefaultFeatures = false;
           }
           {
@@ -10521,7 +16693,7 @@ let
           }
           {
             name = "phf_shared";
-            packageId = "phf_shared";
+            packageId = "phf_shared 0.13.1";
             usesDefaultFeatures = false;
           }
         ];
@@ -10539,7 +16711,7 @@ let
           "phf_generator"
           {
             name = "phf_shared";
-            packageId = "phf_shared";
+            packageId = "phf_shared 0.13.1";
             usesDefaultFeatures = false;
           }
           "proc-macro2"
@@ -10563,7 +16735,23 @@ let
           "unicase_" = [ "dep:unicase_" ];
         };
       };
-      "phf_shared" = rec {
+      "phf_shared 0.12.1" = rec {
+        crateName = "phf_shared";
+        version = "0.12.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "10cr16wpmbjxd7w6k98sxw9yw3zxnzscybl9jzyq3digi045a006";
+        authors = [ "Steven Fackler <sfackler@gmail.com>" ];
+        dependencies = [
+          "siphasher"
+        ];
+        features = {
+          "default" = [ "std" ];
+          "uncased" = [ "dep:uncased" ];
+          "unicase" = [ "dep:unicase" ];
+        };
+      };
+      "phf_shared 0.13.1" = rec {
         crateName = "phf_shared";
         version = "0.13.1";
         edition = "2021";
@@ -10579,6 +16767,42 @@ let
           "unicase" = [ "dep:unicase" ];
         };
         resolvedDefaultFeatures = [ "std" ];
+      };
+      "pin-project" = rec {
+        crateName = "pin-project";
+        version = "1.2.0";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1jac2z46kb5yng2f968w3z7b2y7n0dyawv8accid9fq88wzi5hm6";
+        dependencies = [
+          "pin-project-internal"
+        ];
+
+      };
+      "pin-project-internal" = rec {
+        crateName = "pin-project-internal";
+        version = "1.2.0";
+        edition = "2021";
+        sha256 = "0mkpz2ilap8nl4kblixc9a03rwbmn87vca5k9gjc2i7rdpyki29m";
+        procMacro = true;
+        dependencies = [
+          "proc-macro2"
+          "quote"
+          {
+            name = "syn";
+            packageId = "syn 3.0.10";
+            usesDefaultFeatures = false;
+            features = [
+              "parsing"
+              "printing"
+              "clone-impls"
+              "proc-macro"
+              "full"
+              "visit-mut"
+            ];
+          }
+        ];
+
       };
       "pin-project-lite" = rec {
         crateName = "pin-project-lite";
@@ -10813,6 +17037,32 @@ let
         resolvedDefaultFeatures = [
           "default"
           "fallback"
+          "require-cas"
+        ];
+      };
+      "portable-atomic-util" = rec {
+        crateName = "portable-atomic-util";
+        version = "0.2.8";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "059729m166s1ccvqfyj6lv0wz5kr4qh6yb2gphf3mk5yyfvkxaqh";
+        hasBuildScript = true;
+        dependencies = [
+          {
+            name = "portable-atomic";
+            packageId = "portable-atomic";
+            usesDefaultFeatures = false;
+            features = [ "require-cas" ];
+          }
+        ];
+        features = {
+          "default" = [ ];
+          "serde" = [ "dep:serde" ];
+          "std" = [ "alloc" ];
+        };
+        resolvedDefaultFeatures = [
+          "alloc"
+          "default"
         ];
       };
       "potential_utf" = rec {
@@ -10823,6 +17073,18 @@ let
         sha256 = "0xxg0pkfpq299wvwln409z4fk80rbv55phh3f1jhjajy5x1ljfdp";
         authors = [ "The ICU4X Project Developers" ];
         dependencies = [
+          {
+            name = "serde_core";
+            packageId = "serde_core";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "writeable";
+            packageId = "writeable";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
           {
             name = "zerovec";
             packageId = "zerovec";
@@ -10842,7 +17104,11 @@ let
           "writeable" = [ "dep:writeable" ];
           "zerovec" = [ "dep:zerovec" ];
         };
-        resolvedDefaultFeatures = [ "zerovec" ];
+        resolvedDefaultFeatures = [
+          "alloc"
+          "writeable"
+          "zerovec"
+        ];
       };
       "powerfmt" = rec {
         crateName = "powerfmt";
@@ -10969,37 +17235,28 @@ let
           "proc-macro"
         ];
       };
-      "ptr_meta 0.1.4" = rec {
-        crateName = "ptr_meta";
-        version = "0.1.4";
-        edition = "2018";
-        readme = "crates-io.md";
-        sha256 = "1wd4wy0wxrcays4f1gy8gwcmxg7mskmivcv40p0hidh6xbvwqf07";
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
-        dependencies = [
-          {
-            name = "ptr_meta_derive";
-            packageId = "ptr_meta_derive 0.1.4";
-          }
-        ];
-        features = {
-          "default" = [ "std" ];
-        };
-        resolvedDefaultFeatures = [ "std" ];
-      };
-      "ptr_meta 0.3.1" = rec {
-        crateName = "ptr_meta";
-        version = "0.3.1";
+      "prost" = rec {
+        crateName = "prost";
+        version = "0.14.6";
         edition = "2021";
         readme = "README.md";
-        sha256 = "0yaa4bvghj0rygqjlcd4lkcid58pcywxmjzisihsz5hibbwhr6hb";
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
+        sha256 = "1d18a8nhwip7v3fbx9190p5xlq8zrxifwsjr50xan1yrs5lvbw1y";
+        authors = [
+          "Dan Burkert <dan@danburkert.com>"
+          "Lucio Franco <luciofranco14@gmail.com>"
+          "Casper Meijn <casper@meijn.net>"
+          "Tokio Contributors <team@tokio.rs>"
+        ];
         dependencies = [
           {
-            name = "ptr_meta_derive";
-            packageId = "ptr_meta_derive 0.3.1";
-            optional = true;
+            name = "bytes";
+            packageId = "bytes";
             usesDefaultFeatures = false;
+          }
+          {
+            name = "prost-derive";
+            packageId = "prost-derive";
+            optional = true;
           }
         ];
         features = {
@@ -11007,69 +17264,74 @@ let
             "derive"
             "std"
           ];
-          "derive" = [ "ptr_meta_derive" ];
-          "ptr_meta_derive" = [ "dep:ptr_meta_derive" ];
+          "derive" = [ "dep:prost-derive" ];
         };
         resolvedDefaultFeatures = [
+          "default"
           "derive"
-          "ptr_meta_derive"
           "std"
         ];
       };
-      "ptr_meta_derive 0.1.4" = rec {
-        crateName = "ptr_meta_derive";
-        version = "0.1.4";
-        edition = "2018";
-        sha256 = "1b69cav9wn67cixshizii0q5mlbl0lihx706vcrzm259zkdlbf0n";
+      "prost-derive" = rec {
+        crateName = "prost-derive";
+        version = "0.14.6";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "03fp19322vf89xs6f50pidi2kahhp3x3b4ldkdr2zyjr6i1cbn8s";
         procMacro = true;
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
+        authors = [
+          "Dan Burkert <dan@danburkert.com>"
+          "Lucio Franco <luciofranco14@gmail.com>"
+          "Casper Meijn <casper@meijn.net>"
+          "Tokio Contributors <team@tokio.rs>"
+        ];
         dependencies = [
+          "anyhow"
+          {
+            name = "itertools";
+            packageId = "itertools 0.14.0";
+          }
           "proc-macro2"
           "quote"
           {
             name = "syn";
-            packageId = "syn 1.0.109";
-            features = [ "full" ];
+            packageId = "syn 2.0.114";
+            features = [ "extra-traits" ];
           }
         ];
 
       };
-      "ptr_meta_derive 0.3.1" = rec {
-        crateName = "ptr_meta_derive";
-        version = "0.3.1";
+      "prost-types" = rec {
+        crateName = "prost-types";
+        version = "0.14.6";
         edition = "2021";
         readme = "README.md";
-        sha256 = "1qbg3malg24dmiszfddd7n69g3rb7vl7nxj67gchh4ky19yqcivk";
-        procMacro = true;
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
+        sha256 = "0ny7n70wkqifn9ny5pf3llz086sg1p8s4f6kacdg9kl4g967r6pj";
+        libDoctest = false;
+        authors = [
+          "Dan Burkert <dan@danburkert.com>"
+          "Lucio Franco <luciofranco14@gmail.com>"
+          "Casper Meijn <casper@meijn.net>"
+          "Tokio Contributors <team@tokio.rs>"
+        ];
         dependencies = [
           {
-            name = "proc-macro2";
-            packageId = "proc-macro2";
+            name = "prost";
+            packageId = "prost";
             usesDefaultFeatures = false;
-            features = [ "proc-macro" ];
-          }
-          {
-            name = "quote";
-            packageId = "quote";
-            usesDefaultFeatures = false;
-            features = [ "proc-macro" ];
-          }
-          {
-            name = "syn";
-            packageId = "syn 2.0.114";
-            usesDefaultFeatures = false;
-            features = [
-              "clone-impls"
-              "derive"
-              "full"
-              "parsing"
-              "printing"
-              "proc-macro"
-            ];
+            features = [ "derive" ];
           }
         ];
-
+        features = {
+          "arbitrary" = [ "dep:arbitrary" ];
+          "chrono" = [ "dep:chrono" ];
+          "default" = [ "std" ];
+          "std" = [ "prost/std" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "std"
+        ];
       };
       "quanta" = rec {
         crateName = "quanta";
@@ -11129,6 +17391,48 @@ let
           "prost-types" = [ "dep:prost-types" ];
         };
       };
+      "quick_cache" = rec {
+        crateName = "quick_cache";
+        version = "0.6.24";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1yai63mr8pymilbjqm0py2xw1wrys2hdmgrs9r43nfjizs56bimr";
+        authors = [ "Arthur Silva <arthurprs@gmail.com>" ];
+        dependencies = [
+          {
+            name = "ahash";
+            packageId = "ahash";
+            optional = true;
+          }
+          "equivalent"
+          {
+            name = "hashbrown";
+            packageId = "hashbrown 0.16.1";
+            usesDefaultFeatures = false;
+            features = [ "inline-more" ];
+          }
+          {
+            name = "parking_lot";
+            packageId = "parking_lot 0.12.5";
+            optional = true;
+          }
+        ];
+        features = {
+          "ahash" = [ "dep:ahash" ];
+          "default" = [
+            "ahash"
+            "parking_lot"
+          ];
+          "parking_lot" = [ "dep:parking_lot" ];
+          "sharded-lock" = [ "dep:crossbeam-utils" ];
+          "shuttle" = [ "dep:shuttle" ];
+        };
+        resolvedDefaultFeatures = [
+          "ahash"
+          "default"
+          "parking_lot"
+        ];
+      };
       "quinn" = rec {
         crateName = "quinn";
         version = "0.11.9";
@@ -11162,7 +17466,7 @@ let
           }
           {
             name = "socket2";
-            packageId = "socket2 0.6.2";
+            packageId = "socket2 0.5.10";
             target =
               { target, features }:
               (!((builtins.elem "wasm" target."family") && ("unknown" == target."os" or null)));
@@ -11386,7 +17690,7 @@ let
           }
           {
             name = "socket2";
-            packageId = "socket2 0.6.2";
+            packageId = "socket2 0.5.10";
             target =
               { target, features }:
               (!((builtins.elem "wasm" target."family") && ("unknown" == target."os" or null)));
@@ -11482,26 +17786,6 @@ let
           "myrrlyn <self@myrrlyn.dev>"
         ];
 
-      };
-      "rancor" = rec {
-        crateName = "rancor";
-        version = "0.1.1";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "1vl1y0yhw40j3g6b2h9jgkfjp0pg000cia8xashc49qm71rflqx0";
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
-        dependencies = [
-          {
-            name = "ptr_meta";
-            packageId = "ptr_meta 0.3.1";
-            usesDefaultFeatures = false;
-            features = [ "derive" ];
-          }
-        ];
-        features = {
-          "default" = [ "alloc" ];
-        };
-        resolvedDefaultFeatures = [ "alloc" ];
       };
       "rand 0.10.0" = rec {
         crateName = "rand";
@@ -11827,7 +18111,65 @@ let
           "std"
         ];
       };
-      "rand_xoshiro" = rec {
+      "rand_distr" = rec {
+        crateName = "rand_distr";
+        version = "0.5.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "0qvlzxq4a2rvrf3wq0xq1bfw8iy9zqm6jlmbywqzld6g1paib1ka";
+        authors = [ "The Rand Project Developers" ];
+        dependencies = [
+          {
+            name = "num-traits";
+            packageId = "num-traits";
+            usesDefaultFeatures = false;
+            features = [ "libm" ];
+          }
+          {
+            name = "rand";
+            packageId = "rand 0.9.2";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "alloc" = [ "rand/alloc" ];
+          "default" = [ "std" ];
+          "serde" = [
+            "dep:serde"
+            "dep:serde_with"
+            "rand/serde"
+          ];
+          "std" = [
+            "alloc"
+            "rand/std"
+          ];
+          "std_math" = [ "num-traits/std" ];
+        };
+        resolvedDefaultFeatures = [
+          "alloc"
+          "default"
+          "std"
+        ];
+      };
+      "rand_xoshiro 0.6.0" = rec {
+        crateName = "rand_xoshiro";
+        version = "0.6.0";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "1ajsic84rzwz5qr0mzlay8vi17swqi684bqvwqyiim3flfrcv5vg";
+        authors = [ "The Rand Project Developers" ];
+        dependencies = [
+          {
+            name = "rand_core";
+            packageId = "rand_core 0.6.4";
+          }
+        ];
+        features = {
+          "serde" = [ "dep:serde" ];
+          "serde1" = [ "serde" ];
+        };
+      };
+      "rand_xoshiro 0.7.0" = rec {
         crateName = "rand_xoshiro";
         version = "0.7.0";
         edition = "2021";
@@ -11842,6 +18184,23 @@ let
         ];
         features = {
           "serde" = [ "dep:serde" ];
+        };
+      };
+      "rangemap" = rec {
+        crateName = "rangemap";
+        version = "1.10.0";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "1zdz9ph8kxcq38p02s2w49am849ylgazkkf985pljbfbmgy2vh19";
+        authors = [ "Jeff Parsons <jeff@parsons.io>" ];
+        features = {
+          "ordered-float5" = [ "dep:ordered-float" ];
+          "quickcheck" = [ "dep:quickcheck" ];
+          "serde" = [ "dep:serde" ];
+          "serde1" = [
+            "serde"
+            "ordered-float?/serde"
+          ];
         };
       };
       "raw-cpuid" = rec {
@@ -11875,6 +18234,51 @@ let
             "serde_derive"
           ];
           "termimad" = [ "dep:termimad" ];
+        };
+      };
+      "rawpointer" = rec {
+        crateName = "rawpointer";
+        version = "0.2.1";
+        edition = "2015";
+        sha256 = "1qy1qvj17yh957vhffnq6agq0brvylw27xgks171qrah75wmg8v0";
+        authors = [ "bluss" ];
+
+      };
+      "rayon" = rec {
+        crateName = "rayon";
+        version = "1.12.0";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "0vcj63xgnk72c30vdrak7dhl53snnaqv9x2faf1d94hzg1kb2fgv";
+        dependencies = [
+          {
+            name = "either";
+            packageId = "either";
+            usesDefaultFeatures = false;
+          }
+          "rayon-core"
+        ];
+        features = {
+          "web_spin_lock" = [
+            "dep:wasm_sync"
+            "rayon-core/web_spin_lock"
+          ];
+        };
+      };
+      "rayon-core" = rec {
+        crateName = "rayon-core";
+        version = "1.13.0";
+        edition = "2021";
+        links = "rayon-core";
+        readme = "README.md";
+        sha256 = "14dbr0sq83a6lf1rfjq5xdpk5r6zgzvmzs5j6110vlv2007qpq92";
+        hasBuildScript = true;
+        dependencies = [
+          "crossbeam-deque"
+          "crossbeam-utils"
+        ];
+        features = {
+          "web_spin_lock" = [ "dep:wasm_sync" ];
         };
       };
       "redb" = rec {
@@ -11928,6 +18332,30 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "09zfw2jp6hgpn5pkayv9wh01sw410566qk8zwkljm7p6i44gxws9";
+        libName = "syscall";
+        authors = [ "Jeremy Soller <jackpot51@gmail.com>" ];
+        dependencies = [
+          "bitflags"
+        ];
+        features = {
+          "core" = [ "dep:core" ];
+          "default" = [ "userspace" ];
+          "rustc-dep-of-std" = [
+            "core"
+            "bitflags/rustc-dep-of-std"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "userspace"
+        ];
+      };
+      "redox_syscall 0.9.5" = rec {
+        crateName = "redox_syscall";
+        version = "0.9.5";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1zb8g34sfgrbvja7lgay2isggkj461qf86mdchawn7ml8mc8f32q";
         libName = "syscall";
         authors = [ "Jeremy Soller <jackpot51@gmail.com>" ];
         dependencies = [
@@ -12136,6 +18564,7 @@ let
           "use_std" = [ "std" ];
         };
         resolvedDefaultFeatures = [
+          "default"
           "perf"
           "perf-backtrack"
           "perf-cache"
@@ -12304,10 +18733,10 @@ let
       };
       "regex-syntax" = rec {
         crateName = "regex-syntax";
-        version = "0.8.8";
+        version = "0.8.12";
         edition = "2021";
         readme = "README.md";
-        sha256 = "0n7ggnpk0r32rzgnycy5xrc1yp2kq19m6pz98ch3c6dkaxw9hbbs";
+        sha256 = "1xplhpgv7827jixdkhh17y899s8irsh5hwmrrb1y9898d9p080nr";
         authors = [
           "The Rust Project Developers"
           "Andrew Gallant <jamslam@gmail.com>"
@@ -12329,6 +18758,7 @@ let
           ];
         };
         resolvedDefaultFeatures = [
+          "default"
           "std"
           "unicode"
           "unicode-age"
@@ -12340,60 +18770,6 @@ let
           "unicode-segment"
         ];
       };
-      "rend 0.4.2" = rec {
-        crateName = "rend";
-        version = "0.4.2";
-        edition = "2018";
-        readme = "crates-io.md";
-        sha256 = "0z4rrkycva0lcw0hxq479h4amxj9syn5vq4vb2qid5v2ylj3izki";
-        hasBuildScript = true;
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
-        dependencies = [
-          {
-            name = "bytecheck";
-            packageId = "bytecheck 0.6.12";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-        ];
-        features = {
-          "bytecheck" = [ "dep:bytecheck" ];
-          "bytemuck" = [ "dep:bytemuck" ];
-          "default" = [ "std" ];
-          "std" = [ "bytecheck/std" ];
-          "validation" = [ "bytecheck" ];
-        };
-        resolvedDefaultFeatures = [
-          "bytecheck"
-          "std"
-        ];
-      };
-      "rend 0.5.3" = rec {
-        crateName = "rend";
-        version = "0.5.3";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "1rknl9l1s3x67zizrxz1n3k8w5z7z54dqzsdlrahgwn22zrxxnna";
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
-        dependencies = [
-          {
-            name = "bytecheck";
-            packageId = "bytecheck 0.8.2";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-        ];
-        features = {
-          "bytecheck" = [ "dep:bytecheck" ];
-          "bytemuck-1" = [ "dep:bytemuck-1" ];
-          "default" = [ ];
-          "zerocopy-0_8" = [
-            "dep:zerocopy"
-            "dep:zerocopy-derive"
-          ];
-        };
-        resolvedDefaultFeatures = [ "bytecheck" ];
-      };
       "reqwest" = rec {
         crateName = "reqwest";
         version = "0.12.28";
@@ -12402,11 +18778,14 @@ let
         sha256 = "0iqidijghgqbzl3bjg5hb4zmigwa4r612bgi0yiq0c90b6jkrpgd";
         authors = [ "Sean McArthur <sean@seanmonstar.com>" ];
         dependencies = [
-          "base64"
+          {
+            name = "base64";
+            packageId = "base64 0.22.1";
+          }
           "bytes"
           {
-            name = "futures-channel";
-            packageId = "futures-channel";
+            name = "encoding_rs";
+            packageId = "encoding_rs";
             optional = true;
             target = { target, features }: (!("wasm32" == target."arch" or null));
           }
@@ -12420,6 +18799,12 @@ let
             packageId = "futures-util";
             optional = true;
             usesDefaultFeatures = false;
+          }
+          {
+            name = "h2";
+            packageId = "h2";
+            optional = true;
+            target = { target, features }: (!("wasm32" == target."arch" or null));
           }
           "http"
           {
@@ -12475,6 +18860,18 @@ let
             target = { target, features }: (!("wasm32" == target."arch" or null));
           }
           {
+            name = "mime";
+            packageId = "mime";
+            optional = true;
+            target = { target, features }: (!("wasm32" == target."arch" or null));
+          }
+          {
+            name = "mime_guess";
+            packageId = "mime_guess";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
             name = "percent-encoding";
             packageId = "percent-encoding";
             target = { target, features }: (!("wasm32" == target."arch" or null));
@@ -12505,6 +18902,12 @@ let
               "std"
               "tls12"
             ];
+          }
+          {
+            name = "rustls-native-certs";
+            packageId = "rustls-native-certs";
+            optional = true;
+            target = { target, features }: (!("wasm32" == target."arch" or null));
           }
           {
             name = "rustls-pki-types";
@@ -12549,6 +18952,14 @@ let
             features = [ "tls12" ];
           }
           {
+            name = "tokio-util";
+            packageId = "tokio-util";
+            optional = true;
+            usesDefaultFeatures = false;
+            target = { target, features }: (!("wasm32" == target."arch" or null));
+            features = [ "io" ];
+          }
+          {
             name = "tower";
             packageId = "tower";
             usesDefaultFeatures = false;
@@ -12583,6 +18994,12 @@ let
             target = { target, features }: ("wasm32" == target."arch" or null);
           }
           {
+            name = "wasm-streams";
+            packageId = "wasm-streams";
+            optional = true;
+            target = { target, features }: ("wasm32" == target."arch" or null);
+          }
+          {
             name = "web-sys";
             packageId = "web-sys";
             target = { target, features }: ("wasm32" == target."arch" or null);
@@ -12604,12 +19021,6 @@ let
               "ReadableStream"
               "RequestCache"
             ];
-          }
-          {
-            name = "webpki-roots";
-            packageId = "webpki-roots";
-            optional = true;
-            target = { target, features }: (!("wasm32" == target."arch" or null));
           }
         ];
         features = {
@@ -12732,10 +19143,15 @@ let
           "__rustls"
           "__rustls-ring"
           "__tls"
-          "blocking"
-          "rustls-tls"
-          "rustls-tls-webpki-roots"
-          "rustls-tls-webpki-roots-no-provider"
+          "charset"
+          "gzip"
+          "h2"
+          "http2"
+          "json"
+          "multipart"
+          "rustls-tls-native-roots"
+          "rustls-tls-native-roots-no-provider"
+          "stream"
         ];
       };
       "ring" = rec {
@@ -12839,308 +19255,43 @@ let
         ];
 
       };
-      "rkyv 0.7.46" = rec {
-        crateName = "rkyv";
-        version = "0.7.46";
-        edition = "2021";
-        readme = "crates-io.md";
-        sha256 = "18fngrp1kzsmkkl7asl25661cm7hi05kf8cmpjbdrw53h6fbz5r2";
-        hasBuildScript = true;
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
-        dependencies = [
-          {
-            name = "bitvec";
-            packageId = "bitvec";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "bytecheck";
-            packageId = "bytecheck 0.6.12";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "bytes";
-            packageId = "bytes";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "hashbrown";
-            packageId = "hashbrown 0.12.3";
-            optional = true;
-          }
-          {
-            name = "ptr_meta";
-            packageId = "ptr_meta 0.1.4";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "rend";
-            packageId = "rend 0.4.2";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "rkyv_derive";
-            packageId = "rkyv_derive 0.7.46";
-          }
-          "seahash"
-          {
-            name = "tinyvec";
-            packageId = "tinyvec";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "uuid";
-            packageId = "uuid";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-        ];
-        features = {
-          "alloc" = [
-            "hashbrown"
-            "bitvec?/alloc"
-            "tinyvec?/alloc"
-          ];
-          "arbitrary_enum_discriminant" = [ "rkyv_derive/arbitrary_enum_discriminant" ];
-          "archive_be" = [
-            "rend"
-            "rkyv_derive/archive_be"
-          ];
-          "archive_le" = [
-            "rend"
-            "rkyv_derive/archive_le"
-          ];
-          "arrayvec" = [ "dep:arrayvec" ];
-          "bitvec" = [ "dep:bitvec" ];
-          "bytecheck" = [ "dep:bytecheck" ];
-          "bytes" = [ "dep:bytes" ];
-          "copy" = [ "rkyv_derive/copy" ];
-          "default" = [
-            "size_32"
-            "std"
-          ];
-          "hashbrown" = [ "dep:hashbrown" ];
-          "indexmap" = [ "dep:indexmap" ];
-          "rend" = [ "dep:rend" ];
-          "smallvec" = [ "dep:smallvec" ];
-          "smol_str" = [ "dep:smol_str" ];
-          "std" = [
-            "alloc"
-            "bytecheck?/std"
-            "ptr_meta/std"
-            "rend?/std"
-            "uuid?/std"
-            "bytes?/std"
-          ];
-          "strict" = [ "rkyv_derive/strict" ];
-          "tinyvec" = [ "dep:tinyvec" ];
-          "uuid" = [
-            "dep:uuid"
-            "bytecheck?/uuid"
-          ];
-          "validation" = [
-            "alloc"
-            "bytecheck"
-            "rend/validation"
-          ];
-        };
-        resolvedDefaultFeatures = [
-          "alloc"
-          "hashbrown"
-          "size_32"
-          "std"
-        ];
-      };
-      "rkyv 0.8.14" = rec {
-        crateName = "rkyv";
-        version = "0.8.14";
+      "roaring" = rec {
+        crateName = "roaring";
+        version = "0.11.5";
         edition = "2021";
         readme = "README.md";
-        sha256 = "0scwbgl22i25q8rmvg6v021cs75jsq5ndj777apya95fc4y362rn";
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
+        sha256 = "1qfk569fkbybrbaqk14flzf9m4k4rr0n1pywfqkm6n3ss4vqmg8q";
+        authors = [
+          "Wim Looman <wim@nemo157.com>"
+          "Kerollmops <kero@meilisearch.com>"
+        ];
         dependencies = [
           {
-            name = "bytecheck";
-            packageId = "bytecheck 0.8.2";
+            name = "bytemuck";
+            packageId = "bytemuck";
             optional = true;
-            usesDefaultFeatures = false;
-            features = [ "simdutf8" ];
           }
           {
-            name = "bytes";
-            packageId = "bytes";
-            rename = "bytes-1";
+            name = "byteorder";
+            packageId = "byteorder";
             optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "hashbrown";
-            packageId = "hashbrown 0.16.1";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "indexmap";
-            packageId = "indexmap 2.13.0";
-            rename = "indexmap-2";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "munge";
-            packageId = "munge";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "ptr_meta";
-            packageId = "ptr_meta 0.3.1";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "rancor";
-            packageId = "rancor";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "rend";
-            packageId = "rend 0.5.3";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "rkyv_derive";
-            packageId = "rkyv_derive 0.8.14";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "tinyvec";
-            packageId = "tinyvec";
-            rename = "tinyvec-1";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "uuid";
-            packageId = "uuid";
-            rename = "uuid-1";
-            optional = true;
-            usesDefaultFeatures = false;
           }
         ];
         features = {
-          "alloc" = [
-            "dep:hashbrown"
-            "tinyvec-1?/alloc"
-            "rancor/alloc"
-          ];
-          "arrayvec-0_7" = [ "dep:arrayvec-0_7" ];
-          "bytecheck" = [
-            "dep:bytecheck"
-            "rend/bytecheck"
-            "rkyv_derive/bytecheck"
-          ];
-          "bytes-1" = [ "dep:bytes-1" ];
-          "default" = [
+          "default" = [ "std" ];
+          "serde" = [
+            "dep:serde"
             "std"
-            "bytecheck"
           ];
-          "hashbrown-0_14" = [ "dep:hashbrown-0_14" ];
-          "hashbrown-0_15" = [ "dep:hashbrown-0_15" ];
-          "hashbrown-0_16" = [ "dep:hashbrown" ];
-          "indexmap-2" = [
-            "dep:indexmap-2"
-            "alloc"
-          ];
-          "smallvec-1" = [ "dep:smallvec-1" ];
-          "smol_str-0_2" = [ "dep:smol_str-0_2" ];
-          "smol_str-0_3" = [ "dep:smol_str-0_3" ];
           "std" = [
-            "alloc"
-            "bytes-1?/std"
-            "indexmap-2?/std"
-            "ptr_meta/std"
-            "uuid-1?/std"
-          ];
-          "thin-vec-0_2" = [ "dep:thin-vec-0_2" ];
-          "tinyvec-1" = [ "dep:tinyvec-1" ];
-          "triomphe-0_1" = [
-            "dep:triomphe-0_1"
-            "alloc"
-          ];
-          "uuid-1" = [
-            "dep:uuid-1"
-            "bytecheck?/uuid-1"
+            "dep:bytemuck"
+            "dep:byteorder"
           ];
         };
         resolvedDefaultFeatures = [
-          "alloc"
-          "bytecheck"
           "default"
           "std"
         ];
-      };
-      "rkyv_derive 0.7.46" = rec {
-        crateName = "rkyv_derive";
-        version = "0.7.46";
-        edition = "2021";
-        sha256 = "1x9q626kkppbnbrbbw09nyz2r56b3frhxny87a6h81ld9cnv9mw4";
-        procMacro = true;
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
-        dependencies = [
-          "proc-macro2"
-          "quote"
-          {
-            name = "syn";
-            packageId = "syn 1.0.109";
-          }
-        ];
-        features = {
-          "default" = [ ];
-        };
-        resolvedDefaultFeatures = [ "default" ];
-      };
-      "rkyv_derive 0.8.14" = rec {
-        crateName = "rkyv_derive";
-        version = "0.8.14";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "17kapd797pxszsh69klxp074dis94b6z9b70kyv7lc1bs76zh0kw";
-        procMacro = true;
-        authors = [ "David Koloski <djkoloski@gmail.com>" ];
-        dependencies = [
-          {
-            name = "proc-macro2";
-            packageId = "proc-macro2";
-            usesDefaultFeatures = false;
-            features = [ "proc-macro" ];
-          }
-          {
-            name = "quote";
-            packageId = "quote";
-            usesDefaultFeatures = false;
-            features = [ "proc-macro" ];
-          }
-          {
-            name = "syn";
-            packageId = "syn 2.0.114";
-            usesDefaultFeatures = false;
-            features = [
-              "clone-impls"
-              "derive"
-              "parsing"
-              "printing"
-              "proc-macro"
-            ];
-          }
-        ];
-        features = {
-          "default" = [ ];
-        };
-        resolvedDefaultFeatures = [ "bytecheck" ];
       };
       "ron" = rec {
         crateName = "ron";
@@ -13220,12 +19371,12 @@ let
         dependencies = [
           {
             name = "const-oid";
-            packageId = "const-oid";
+            packageId = "const-oid 0.9.6";
             usesDefaultFeatures = false;
           }
           {
             name = "digest";
-            packageId = "digest";
+            packageId = "digest 0.10.7";
             usesDefaultFeatures = false;
             features = [
               "alloc"
@@ -13466,7 +19617,10 @@ let
             packageId = "globset";
             optional = true;
           }
-          "sha2"
+          {
+            name = "sha2";
+            packageId = "sha2 0.10.9";
+          }
           "walkdir"
         ];
         features = {
@@ -13479,147 +19633,6 @@ let
           "debug-embed"
           "globset"
           "include-exclude"
-        ];
-      };
-      "rust_decimal" = rec {
-        crateName = "rust_decimal";
-        version = "1.40.0";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "1c1yb8lms5aqzlaarwa0d7mn30s2h7x46djipiyginsjk38h7xv1";
-        hasBuildScript = true;
-        authors = [ "Paul Mason <paul@form1.co.nz>" ];
-        dependencies = [
-          {
-            name = "arrayvec";
-            packageId = "arrayvec";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "borsh";
-            packageId = "borsh";
-            optional = true;
-            usesDefaultFeatures = false;
-            features = [
-              "derive"
-              "unstable__schema"
-            ];
-          }
-          {
-            name = "bytes";
-            packageId = "bytes";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "num-traits";
-            packageId = "num-traits";
-            usesDefaultFeatures = false;
-            features = [ "i128" ];
-          }
-          {
-            name = "rand";
-            packageId = "rand 0.8.5";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "rkyv";
-            packageId = "rkyv 0.7.46";
-            optional = true;
-            usesDefaultFeatures = false;
-            features = [
-              "size_32"
-              "std"
-            ];
-          }
-          {
-            name = "serde";
-            packageId = "serde";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "serde_json";
-            packageId = "serde_json";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-        ];
-        features = {
-          "borsh" = [
-            "dep:borsh"
-            "std"
-          ];
-          "db-diesel-mysql" = [
-            "diesel/mysql_backend"
-            "std"
-          ];
-          "db-diesel-postgres" = [
-            "diesel/postgres_backend"
-            "std"
-          ];
-          "db-diesel2-mysql" = [ "db-diesel-mysql" ];
-          "db-diesel2-postgres" = [ "db-diesel-postgres" ];
-          "db-postgres" = [
-            "dep:bytes"
-            "dep:postgres-types"
-            "std"
-          ];
-          "db-tokio-postgres" = [
-            "dep:bytes"
-            "dep:postgres-types"
-            "std"
-          ];
-          "default" = [
-            "serde"
-            "std"
-          ];
-          "diesel" = [ "dep:diesel" ];
-          "macros" = [ "dep:rust_decimal_macros" ];
-          "maths-nopanic" = [ "maths" ];
-          "ndarray" = [ "dep:ndarray" ];
-          "proptest" = [ "dep:proptest" ];
-          "rand" = [ "dep:rand" ];
-          "rand-0_9" = [ "dep:rand-0_9" ];
-          "rkyv" = [ "dep:rkyv" ];
-          "rkyv-safe" = [ "rkyv/validation" ];
-          "rocket-traits" = [
-            "dep:rocket"
-            "std"
-          ];
-          "rust-fuzz" = [ "dep:arbitrary" ];
-          "ryu" = [ "dep:ryu" ];
-          "serde" = [ "dep:serde" ];
-          "serde-arbitrary-precision" = [ "serde-with-arbitrary-precision" ];
-          "serde-bincode" = [ "serde-str" ];
-          "serde-float" = [ "serde-with-float" ];
-          "serde-str" = [ "serde-with-str" ];
-          "serde-with-arbitrary-precision" = [
-            "serde"
-            "serde_json/arbitrary_precision"
-            "serde_json/std"
-            "ryu"
-          ];
-          "serde-with-float" = [ "serde" ];
-          "serde-with-str" = [ "serde" ];
-          "serde_json" = [ "dep:serde_json" ];
-          "std" = [
-            "arrayvec/std"
-            "borsh?/std"
-            "bytes?/std"
-            "rand?/std"
-            "rkyv?/std"
-            "serde?/std"
-            "serde_json?/std"
-          ];
-          "tokio-pg" = [ "db-tokio-postgres" ];
-          "tokio-postgres" = [ "dep:tokio-postgres" ];
-        };
-        resolvedDefaultFeatures = [
-          "default"
-          "serde"
-          "std"
         ];
       };
       "rustc-hash" = rec {
@@ -13662,7 +19675,7 @@ let
         dependencies = [
           {
             name = "nom";
-            packageId = "nom";
+            packageId = "nom 7.1.3";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
@@ -13988,6 +20001,7 @@ let
         };
         resolvedDefaultFeatures = [
           "alloc"
+          "default"
           "fs"
           "std"
         ];
@@ -14273,6 +20287,29 @@ let
           "no-panic" = [ "dep:no-panic" ];
         };
       };
+      "safe_arch" = rec {
+        crateName = "safe_arch";
+        version = "0.7.4";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "08sk47n1kcm5w2di6bpgi2hsw8r2caz2230pwqvbdqfv5pl2vc4n";
+        authors = [ "Lokathor <zefria@gmail.com>" ];
+        dependencies = [
+          {
+            name = "bytemuck";
+            packageId = "bytemuck";
+            optional = true;
+          }
+        ];
+        features = {
+          "bytemuck" = [ "dep:bytemuck" ];
+          "default" = [ ];
+        };
+        resolvedDefaultFeatures = [
+          "bytemuck"
+          "default"
+        ];
+      };
       "same-file" = rec {
         crateName = "same-file";
         version = "1.0.6";
@@ -14450,6 +20487,15 @@ let
         ];
 
       };
+      "scoped-tls" = rec {
+        crateName = "scoped-tls";
+        version = "1.0.1";
+        edition = "2015";
+        readme = "README.md";
+        sha256 = "15524h04mafihcvfpgxd8f4bgc3k95aclz8grjkg9a0rxcvn9kz1";
+        authors = [ "Alex Crichton <alex@alexcrichton.com>" ];
+
+      };
       "scopeguard" = rec {
         crateName = "scopeguard";
         version = "1.2.0";
@@ -14460,21 +20506,6 @@ let
         features = {
           "default" = [ "use_std" ];
         };
-      };
-      "seahash" = rec {
-        crateName = "seahash";
-        version = "4.1.0";
-        edition = "2015";
-        readme = "README.md";
-        sha256 = "0sxsb64np6bvnppjz5hg4rqpnkczhsl8w8kf2a5lr1c08xppn40w";
-        authors = [
-          "ticki <ticki@users.noreply.github.com>"
-          "Tom Almeida <tom@tommoa.me>"
-        ];
-        features = {
-          "default" = [ ];
-        };
-        resolvedDefaultFeatures = [ "default" ];
       };
       "secrecy" = rec {
         crateName = "secrecy";
@@ -14598,6 +20629,16 @@ let
           "default"
           "std"
         ];
+      };
+      "seq-macro" = rec {
+        crateName = "seq-macro";
+        version = "0.3.6";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "1k4sshn0x2i6a9g97sy5jl7ghlqgmmh3n76aj3rrjwxy1x0i3iqv";
+        procMacro = true;
+        authors = [ "David Tolnay <dtolnay@gmail.com>" ];
+
       };
       "serde" = rec {
         crateName = "serde";
@@ -14825,6 +20866,24 @@ let
         ];
 
       };
+      "serde_repr" = rec {
+        crateName = "serde_repr";
+        version = "0.1.21";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "01l987ghc17h1y9cf9xbzmcs77575mbrjf4ca2h70g15vqlicfwd";
+        procMacro = true;
+        authors = [ "David Tolnay <dtolnay@gmail.com>" ];
+        dependencies = [
+          "proc-macro2"
+          "quote"
+          {
+            name = "syn";
+            packageId = "syn 3.0.10";
+          }
+        ];
+
+      };
       "serde_urlencoded" = rec {
         crateName = "serde_urlencoded";
         version = "0.7.1";
@@ -14853,7 +20912,7 @@ let
         dependencies = [
           {
             name = "base64";
-            packageId = "base64";
+            packageId = "base64 0.22.1";
             optional = true;
             usesDefaultFeatures = false;
           }
@@ -14881,7 +20940,7 @@ let
           }
           {
             name = "indexmap";
-            packageId = "indexmap 2.13.0";
+            packageId = "indexmap 2.15.0";
             rename = "indexmap_2";
             optional = true;
             usesDefaultFeatures = false;
@@ -15054,7 +21113,7 @@ let
         dependencies = [
           {
             name = "indexmap";
-            packageId = "indexmap 2.13.0";
+            packageId = "indexmap 2.15.0";
           }
           "itoa"
           "ryu"
@@ -15083,7 +21142,10 @@ let
                 || ("x86_64" == target."arch" or null)
               );
           }
-          "digest"
+          {
+            name = "digest";
+            packageId = "digest 0.10.7";
+          }
         ];
         features = {
           "asm" = [ "sha1-asm" ];
@@ -15093,7 +21155,7 @@ let
           "std" = [ "digest/std" ];
         };
       };
-      "sha2" = rec {
+      "sha2 0.10.9" = rec {
         crateName = "sha2";
         version = "0.10.9";
         edition = "2018";
@@ -15113,7 +21175,10 @@ let
                 || ("x86" == target."arch" or null)
               );
           }
-          "digest"
+          {
+            name = "digest";
+            packageId = "digest 0.10.7";
+          }
         ];
         features = {
           "asm" = [ "sha2-asm" ];
@@ -15126,6 +21191,46 @@ let
         resolvedDefaultFeatures = [
           "default"
           "std"
+        ];
+      };
+      "sha2 0.11.3" = rec {
+        crateName = "sha2";
+        version = "0.11.3";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "072jwg7zdqv4b9v2mlprss2idxmwijcgq8s4hfzn8a6563a86042";
+        authors = [ "RustCrypto Developers" ];
+        dependencies = [
+          "cfg-if"
+          {
+            name = "cpufeatures";
+            packageId = "cpufeatures 0.3.0";
+            target =
+              { target, features }:
+              (
+                ("aarch64" == target."arch" or null)
+                || ("x86_64" == target."arch" or null)
+                || ("x86" == target."arch" or null)
+              );
+          }
+          {
+            name = "digest";
+            packageId = "digest 0.11.3";
+          }
+        ];
+        features = {
+          "alloc" = [ "digest/alloc" ];
+          "default" = [
+            "alloc"
+            "oid"
+          ];
+          "oid" = [ "digest/oid" ];
+          "zeroize" = [ "digest/zeroize" ];
+        };
+        resolvedDefaultFeatures = [
+          "alloc"
+          "default"
+          "oid"
         ];
       };
       "sha2-const-stable" = rec {
@@ -15148,7 +21253,10 @@ let
         sha256 = "0q5s3qlwnk8d5j34jya98j1v2p3009wdmnqdza3yydwgi8kjv1vm";
         authors = [ "RustCrypto Developers" ];
         dependencies = [
-          "digest"
+          {
+            name = "digest";
+            packageId = "digest 0.10.7";
+          }
           "keccak"
         ];
         features = {
@@ -15271,7 +21379,7 @@ let
         dependencies = [
           {
             name = "digest";
-            packageId = "digest";
+            packageId = "digest 0.10.7";
             optional = true;
             usesDefaultFeatures = false;
           }
@@ -15298,6 +21406,65 @@ let
           "std"
         ];
       };
+      "simba" = rec {
+        crateName = "simba";
+        version = "0.9.1";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "15gxgwcm6vs2wbbc5z4x8zsi1rhjl3nvqnxpl95hjrhnnaz894n9";
+        authors = [ "sebcrozet <developer@crozet.re>" ];
+        dependencies = [
+          {
+            name = "approx";
+            packageId = "approx";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "num-complex";
+            packageId = "num-complex";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "num-traits";
+            packageId = "num-traits";
+            usesDefaultFeatures = false;
+          }
+          "paste"
+          {
+            name = "wide";
+            packageId = "wide";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "cordic" = [ "dep:cordic" ];
+          "decimal" = [ "dep:decimal" ];
+          "default" = [ "std" ];
+          "fixed" = [ "dep:fixed" ];
+          "libm" = [ "num-traits/libm" ];
+          "libm_force" = [ "dep:libm_force" ];
+          "partial_fixed_point_support" = [
+            "fixed"
+            "cordic"
+          ];
+          "portable_simd" = [ "std" ];
+          "rand" = [ "dep:rand" ];
+          "rkyv" = [ "dep:rkyv" ];
+          "rkyv-serialize" = [ "rkyv" ];
+          "serde" = [ "dep:serde" ];
+          "serde_serialize" = [
+            "serde"
+            "fixed/serde"
+          ];
+          "std" = [ "wide/std" ];
+          "wide" = [ "dep:wide" ];
+        };
+        resolvedDefaultFeatures = [
+          "std"
+          "wide"
+        ];
+      };
       "simd-adler32" = rec {
         crateName = "simd-adler32";
         version = "0.3.8";
@@ -15311,7 +21478,6 @@ let
             "const-generics"
           ];
         };
-        resolvedDefaultFeatures = [ "std" ];
       };
       "simdutf8" = rec {
         crateName = "simdutf8";
@@ -15323,7 +21489,10 @@ let
         features = {
           "default" = [ "std" ];
         };
-        resolvedDefaultFeatures = [ "std" ];
+        resolvedDefaultFeatures = [
+          "aarch64_neon"
+          "public_imp"
+        ];
       };
       "siphasher" = rec {
         crateName = "siphasher";
@@ -15380,10 +21549,10 @@ let
       };
       "smallvec" = rec {
         crateName = "smallvec";
-        version = "1.15.1";
+        version = "1.16.7";
         edition = "2018";
         readme = "README.md";
-        sha256 = "00xxdxxpgyq5vjnpljvkmy99xij5rxgh913ii1v16kzynnivgcb7";
+        sha256 = "0sxmdj8yx0p82jh2zyfdq3g4c37vj6pykghrdmyszqjkycvrnp54";
         authors = [ "The Servo Project Developers" ];
         dependencies = [
           {
@@ -15410,7 +21579,80 @@ let
           "const_generics"
           "const_new"
           "serde"
+          "union"
         ];
+      };
+      "snafu" = rec {
+        crateName = "snafu";
+        version = "0.9.2";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "1dx44pj4nid04lv64rjbhwihz3bd4arqg637df97pfwa0c2bcp74";
+        authors = [ "Jake Goulding <jake.goulding@gmail.com>" ];
+        dependencies = [
+          "snafu-derive"
+        ];
+        features = {
+          "backtraces-impl-backtrace-crate" = [ "dep:backtrace" ];
+          "default" = [
+            "std"
+            "rust_1_81"
+          ];
+          "futures" = [
+            "dep:futures-core"
+            "dep:pin-project"
+          ];
+          "internal-dev-dependencies" = [ "dep:futures" ];
+          "std" = [ "alloc" ];
+          "unstable-provider-api" = [ "snafu-derive/unstable-provider-api" ];
+        };
+        resolvedDefaultFeatures = [
+          "alloc"
+          "default"
+          "rust_1_81"
+          "std"
+        ];
+      };
+      "snafu-derive" = rec {
+        crateName = "snafu-derive";
+        version = "0.9.2";
+        edition = "2018";
+        sha256 = "0whyc1bp26laq8sczsfkr13cq6kccrnij0rvbv7xgw08000mjzr8";
+        procMacro = true;
+        authors = [ "Jake Goulding <jake.goulding@gmail.com>" ];
+        dependencies = [
+          {
+            name = "heck";
+            packageId = "heck";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "proc-macro2";
+            packageId = "proc-macro2";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "quote";
+            packageId = "quote";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "syn";
+            packageId = "syn 2.0.114";
+            usesDefaultFeatures = false;
+            features = [
+              "clone-impls"
+              "derive"
+              "full"
+              "parsing"
+              "printing"
+              "proc-macro"
+              "visit-mut"
+            ];
+          }
+        ];
+        features = {
+        };
       };
       "socket2 0.5.10" = rec {
         crateName = "socket2";
@@ -15445,12 +21687,12 @@ let
         };
         resolvedDefaultFeatures = [ "all" ];
       };
-      "socket2 0.6.2" = rec {
+      "socket2 0.6.7" = rec {
         crateName = "socket2";
-        version = "0.6.2";
+        version = "0.6.7";
         edition = "2021";
         readme = "README.md";
-        sha256 = "1q073zkvz96h216mfz6niqk2kjqrgqv2va6zj34qh84zv4xamx46";
+        sha256 = "0yzi6daanzgjs1z9gdjzq0qp01v1x553323qbywxq3zcsfvfr0kc";
         authors = [
           "Alex Crichton <alex@alexcrichton.com>"
           "Thomas de Zeeuw <thomasdezeeuw@gmail.com>"
@@ -15459,11 +21701,11 @@ let
           {
             name = "libc";
             packageId = "libc";
-            target = { target, features }: (target."unix" or false);
+            target = { target, features }: ((target."unix" or false) || ("wasi" == target."os" or null));
           }
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.60.2";
+            packageId = "windows-sys 0.61.2";
             target = { target, features }: (target."windows" or false);
             features = [
               "Win32_Foundation"
@@ -15531,7 +21773,7 @@ let
         dependencies = [
           {
             name = "lock_api";
-            packageId = "lock_api";
+            packageId = "lock_api 0.4.14";
             rename = "lock_api_crate";
             optional = true;
           }
@@ -15619,6 +21861,75 @@ let
           "pem"
           "std"
         ];
+      };
+      "sqlparser" = rec {
+        crateName = "sqlparser";
+        version = "0.62.0";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1v3wbvr166w6cr9dl41cpiqyjv01g1n0qamdxq3xyknwa6vd3ihk";
+        authors = [ "Apache DataFusion <dev@datafusion.apache.org>" ];
+        dependencies = [
+          "log"
+          {
+            name = "sqlparser_derive";
+            packageId = "sqlparser_derive";
+            optional = true;
+          }
+        ];
+        features = {
+          "bigdecimal" = [ "dep:bigdecimal" ];
+          "default" = [
+            "std"
+            "recursive-protection"
+          ];
+          "derive-dialect" = [ "sqlparser_derive" ];
+          "json_example" = [
+            "serde_json"
+            "serde"
+          ];
+          "recursive" = [ "dep:recursive" ];
+          "recursive-protection" = [
+            "std"
+            "recursive"
+          ];
+          "serde" = [ "dep:serde" ];
+          "serde_json" = [ "dep:serde_json" ];
+          "sqlparser_derive" = [ "dep:sqlparser_derive" ];
+          "visitor" = [ "sqlparser_derive" ];
+        };
+        resolvedDefaultFeatures = [
+          "sqlparser_derive"
+          "std"
+          "visitor"
+        ];
+      };
+      "sqlparser_derive" = rec {
+        crateName = "sqlparser_derive";
+        version = "0.5.0";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "12fjbfbflmr3v6cav9p4a9gnmpxvri10w6dpzfdjjy8wzkc4bpd6";
+        procMacro = true;
+        authors = [ "sqlparser-rs authors" ];
+        dependencies = [
+          "proc-macro2"
+          "quote"
+          {
+            name = "syn";
+            packageId = "syn 2.0.114";
+            usesDefaultFeatures = false;
+            features = [
+              "full"
+              "printing"
+              "parsing"
+              "derive"
+              "proc-macro"
+              "clone-impls"
+            ];
+          }
+        ];
+
       };
       "sqlx" = rec {
         crateName = "sqlx";
@@ -15865,7 +22176,7 @@ let
         dependencies = [
           {
             name = "base64";
-            packageId = "base64";
+            packageId = "base64 0.22.1";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
@@ -15902,7 +22213,7 @@ let
           "hashlink"
           {
             name = "indexmap";
-            packageId = "indexmap 2.13.0";
+            packageId = "indexmap 2.15.0";
           }
           {
             name = "log";
@@ -15933,7 +22244,7 @@ let
           }
           {
             name = "sha2";
-            packageId = "sha2";
+            packageId = "sha2 0.10.9";
             optional = true;
             usesDefaultFeatures = false;
           }
@@ -16156,7 +22467,10 @@ let
             features = [ "derive" ];
           }
           "serde_json"
-          "sha2"
+          {
+            name = "sha2";
+            packageId = "sha2 0.10.9";
+          }
           {
             name = "sqlx-core";
             packageId = "sqlx-core";
@@ -16326,7 +22640,7 @@ let
           "atoi"
           {
             name = "base64";
-            packageId = "base64";
+            packageId = "base64 0.22.1";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
@@ -16346,7 +22660,7 @@ let
           "crc"
           {
             name = "digest";
-            packageId = "digest";
+            packageId = "digest 0.10.7";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
@@ -16394,7 +22708,7 @@ let
           "log"
           {
             name = "md-5";
-            packageId = "md-5";
+            packageId = "md-5 0.10.6";
             usesDefaultFeatures = false;
           }
           {
@@ -16426,7 +22740,7 @@ let
           }
           {
             name = "sha2";
-            packageId = "sha2";
+            packageId = "sha2 0.10.9";
             usesDefaultFeatures = false;
           }
           "smallvec"
@@ -16501,7 +22815,7 @@ let
           "atoi"
           {
             name = "base64";
-            packageId = "base64";
+            packageId = "base64 0.22.1";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
@@ -16565,7 +22879,7 @@ let
           "log"
           {
             name = "md-5";
-            packageId = "md-5";
+            packageId = "md-5 0.10.6";
             usesDefaultFeatures = false;
           }
           {
@@ -16595,7 +22909,7 @@ let
           }
           {
             name = "sha2";
-            packageId = "sha2";
+            packageId = "sha2 0.10.9";
             usesDefaultFeatures = false;
           }
           {
@@ -16897,6 +23211,55 @@ let
           "default" = [ "std" ];
           "std" = [ "alloc" ];
         };
+        resolvedDefaultFeatures = [ "alloc" ];
+      };
+      "std_prelude" = rec {
+        crateName = "std_prelude";
+        version = "0.2.12";
+        edition = "2015";
+        readme = "README.md";
+        sha256 = "1ghcwnhnqn3rphyhlknmxpj5clzqva46z1vh25k5bpzzan2ff1w2";
+        authors = [ "Garrett Berg <vitiral@gmail.com>" ];
+
+      };
+      "stfu8" = rec {
+        crateName = "stfu8";
+        version = "0.2.7";
+        edition = "2015";
+        readme = "README.md";
+        sha256 = "0y0rzzphh2mzfhjz0sxymnjn0s4ap21c74f469s9xycky24iw7z5";
+        authors = [ "Garrett Berg <googberg@gmail.com>" ];
+        features = {
+          "default" = [ "testing" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "testing"
+        ];
+      };
+      "stop-words" = rec {
+        crateName = "stop-words";
+        version = "0.10.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1lgnjsp4addvy86qwkz6mwm66bg6rrp78cjf8310l0isw5x55vf1";
+        hasBuildScript = true;
+        authors = [ "Chris McComb <ccmcc2012@gmail.com>" ];
+        buildDependencies = [
+          "serde_json"
+        ];
+        features = {
+          "all" = [
+            "iso"
+            "nltk"
+            "constructed"
+          ];
+          "default" = [ "iso" ];
+        };
+        resolvedDefaultFeatures = [
+          "iso"
+          "nltk"
+        ];
       };
       "stringprep" = rec {
         crateName = "stringprep";
@@ -16924,7 +23287,7 @@ let
         ];
 
       };
-      "strum 0.26.3" = rec {
+      "strum" = rec {
         crateName = "strum";
         version = "0.26.3";
         edition = "2018";
@@ -16942,34 +23305,7 @@ let
           "std"
         ];
       };
-      "strum 0.27.2" = rec {
-        crateName = "strum";
-        version = "0.27.2";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "1ksb9jssw4bg9kmv9nlgp2jqa4vnsa3y4q9zkppvl952q7vdc8xg";
-        authors = [ "Peter Glotfelty <peter.glotfelty@microsoft.com>" ];
-        dependencies = [
-          {
-            name = "strum_macros";
-            packageId = "strum_macros 0.27.2";
-            optional = true;
-          }
-        ];
-        features = {
-          "default" = [ "std" ];
-          "derive" = [ "strum_macros" ];
-          "phf" = [ "dep:phf" ];
-          "strum_macros" = [ "dep:strum_macros" ];
-        };
-        resolvedDefaultFeatures = [
-          "default"
-          "derive"
-          "std"
-          "strum_macros"
-        ];
-      };
-      "strum_macros 0.26.4" = rec {
+      "strum_macros" = rec {
         crateName = "strum_macros";
         version = "0.26.4";
         edition = "2018";
@@ -16989,26 +23325,6 @@ let
               "parsing"
               "extra-traits"
             ];
-          }
-        ];
-
-      };
-      "strum_macros 0.27.2" = rec {
-        crateName = "strum_macros";
-        version = "0.27.2";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "19xwikxma0yi70fxkcy1yxcv0ica8gf3jnh5gj936jza8lwcx5bn";
-        procMacro = true;
-        authors = [ "Peter Glotfelty <peter.glotfelty@microsoft.com>" ];
-        dependencies = [
-          "heck"
-          "proc-macro2"
-          "quote"
-          {
-            name = "syn";
-            packageId = "syn 2.0.114";
-            features = [ "parsing" ];
           }
         ];
 
@@ -17130,6 +23446,56 @@ let
           "visit-mut"
         ];
       };
+      "syn 3.0.10" = rec {
+        crateName = "syn";
+        version = "3.0.10";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "0ygaz8ccgap0vb0faifk1xv1p2sayg490r038fab1c57lfzcrsaa";
+        authors = [ "David Tolnay <dtolnay@gmail.com>" ];
+        dependencies = [
+          {
+            name = "proc-macro2";
+            packageId = "proc-macro2";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "quote";
+            packageId = "quote";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          "unicode-ident"
+        ];
+        features = {
+          "default" = [
+            "derive"
+            "parsing"
+            "printing"
+            "clone-impls"
+            "proc-macro"
+          ];
+          "printing" = [ "dep:quote" ];
+          "proc-macro" = [
+            "proc-macro2/proc-macro"
+            "quote?/proc-macro"
+          ];
+          "test" = [ "syn-test-suite/all-features" ];
+        };
+        resolvedDefaultFeatures = [
+          "clone-impls"
+          "default"
+          "derive"
+          "extra-traits"
+          "fold"
+          "full"
+          "parsing"
+          "printing"
+          "proc-macro"
+          "visit"
+          "visit-mut"
+        ];
+      };
       "sync_wrapper" = rec {
         crateName = "sync_wrapper";
         version = "1.0.2";
@@ -17154,7 +23520,7 @@ let
           "futures-core"
         ];
       };
-      "synstructure" = rec {
+      "synstructure 0.13.2" = rec {
         crateName = "synstructure";
         version = "0.13.2";
         edition = "2018";
@@ -17175,6 +23541,51 @@ let
           {
             name = "syn";
             packageId = "syn 2.0.114";
+            usesDefaultFeatures = false;
+            features = [
+              "derive"
+              "parsing"
+              "printing"
+              "clone-impls"
+              "visit"
+              "extra-traits"
+            ];
+          }
+        ];
+        features = {
+          "default" = [ "proc-macro" ];
+          "proc-macro" = [
+            "proc-macro2/proc-macro"
+            "syn/proc-macro"
+            "quote/proc-macro"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "proc-macro"
+        ];
+      };
+      "synstructure 0.14.0" = rec {
+        crateName = "synstructure";
+        version = "0.14.0";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "00kzyz38xqvs7x1dn6rp64y0ckly4m7ywf3qk3qkgqfzs3nh85wh";
+        authors = [ "Nika Layzell <nika@thelayzells.com>" ];
+        dependencies = [
+          {
+            name = "proc-macro2";
+            packageId = "proc-macro2";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "quote";
+            packageId = "quote";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "syn";
+            packageId = "syn 3.0.10";
             usesDefaultFeatures = false;
             features = [
               "derive"
@@ -17220,34 +23631,58 @@ let
         ];
 
       };
-      "tar" = rec {
-        crateName = "tar";
-        version = "0.4.44";
+      "tempfile" = rec {
+        crateName = "tempfile";
+        version = "3.25.0";
         edition = "2021";
         readme = "README.md";
-        sha256 = "0yk69a8j9xv51mdcy0853jai5zh1pd9yn456q4cpmj0js9w3i1hx";
-        authors = [ "Alex Crichton <alex@alexcrichton.com>" ];
+        sha256 = "1wg5jnzbgpb1wmw396v31f0c70dvj5mpik7rk7fzdccmghgpjdh1";
+        authors = [
+          "Steven Allen <steven@stebalien.com>"
+          "The Rust Project Developers"
+          "Ashley Mannix <ashleymannix@live.com.au>"
+          "Jason White <me@jasonwhite.io>"
+        ];
         dependencies = [
-          "filetime"
+          "fastrand"
           {
-            name = "libc";
-            packageId = "libc";
-            target = { target, features }: (target."unix" or false);
+            name = "getrandom";
+            packageId = "getrandom 0.4.2";
+            optional = true;
+            usesDefaultFeatures = false;
+            target =
+              { target, features }:
+              ((target."unix" or false) || (target."windows" or false) || ("wasi" == target."os" or null));
           }
           {
-            name = "xattr";
-            packageId = "xattr";
-            optional = true;
-            target = { target, features }: (target."unix" or false);
+            name = "once_cell";
+            packageId = "once_cell";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "rustix";
+            packageId = "rustix";
+            target = { target, features }: ((target."unix" or false) || ("wasi" == target."os" or null));
+            features = [ "fs" ];
+          }
+          {
+            name = "windows-sys";
+            packageId = "windows-sys 0.61.2";
+            target = { target, features }: (target."windows" or false);
+            features = [
+              "Win32_Storage_FileSystem"
+              "Win32_Foundation"
+            ];
           }
         ];
         features = {
-          "default" = [ "xattr" ];
-          "xattr" = [ "dep:xattr" ];
+          "default" = [ "getrandom" ];
+          "getrandom" = [ "dep:getrandom" ];
         };
         resolvedDefaultFeatures = [
           "default"
-          "xattr"
+          "getrandom"
         ];
       };
       "termcolor" = rec {
@@ -17299,6 +23734,18 @@ let
             name = "syn";
             packageId = "syn 2.0.114";
           }
+        ];
+
+      };
+      "thread-tree" = rec {
+        crateName = "thread-tree";
+        version = "0.3.3";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "0c6n8m5xrxffxkvfqbn7z09n38r493hn77sdjljkm5a7p063gggz";
+        authors = [ "bluss <>" ];
+        dependencies = [
+          "crossbeam-channel"
         ];
 
       };
@@ -17488,15 +23935,21 @@ let
       };
       "tinystr" = rec {
         crateName = "tinystr";
-        version = "0.8.2";
+        version = "0.8.5";
         edition = "2021";
         readme = "README.md";
-        sha256 = "0sa8z88axdsf088hgw5p4xcyi6g3w3sgbb6qdp81bph9bk2fkls2";
+        sha256 = "06l0g5wy57a43bd1qvk92xd5dpnz3qk949vbx3wmhk8m73141j5b";
         authors = [ "The ICU4X Project Developers" ];
         dependencies = [
           {
             name = "displaydoc";
             packageId = "displaydoc";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "serde_core";
+            packageId = "serde_core";
+            optional = true;
             usesDefaultFeatures = false;
           }
           {
@@ -17516,7 +23969,10 @@ let
           "serde" = [ "dep:serde_core" ];
           "zerovec" = [ "dep:zerovec" ];
         };
-        resolvedDefaultFeatures = [ "zerovec" ];
+        resolvedDefaultFeatures = [
+          "alloc"
+          "zerovec"
+        ];
       };
       "tinyvec" = rec {
         crateName = "tinyvec";
@@ -17644,10 +24100,10 @@ let
       };
       "tokio" = rec {
         crateName = "tokio";
-        version = "1.49.0";
+        version = "1.55.0";
         edition = "2021";
         readme = "README.md";
-        sha256 = "11ix3pl03s0bp71q3wddrbf8xr0cpn47d7fzr6m42r3kswy918kj";
+        sha256 = "07mgw9ywb5z2gpp2gw969lka32j58cvp6jmws5yygnvvis2imcpc";
         authors = [ "Tokio Contributors <team@tokio.rs>" ];
         dependencies = [
           {
@@ -17662,6 +24118,12 @@ let
             target =
               { target, features }:
               ((target."tokio_unstable" or false) && ("linux" == target."os" or null));
+          }
+          {
+            name = "libc";
+            packageId = "libc";
+            optional = true;
+            target = { target, features }: ("wasi" == target."os" or null);
           }
           {
             name = "libc";
@@ -17688,11 +24150,6 @@ let
               "os-ext"
             ];
           }
-          {
-            name = "parking_lot";
-            packageId = "parking_lot";
-            optional = true;
-          }
           "pin-project-lite"
           {
             name = "signal-hook-registry";
@@ -17702,9 +24159,15 @@ let
           }
           {
             name = "socket2";
-            packageId = "socket2 0.6.2";
+            packageId = "socket2 0.6.7";
             optional = true;
-            target = { target, features }: (!(builtins.elem "wasm" target."family"));
+            target =
+              { target, features }:
+              (
+                (!(builtins.elem "wasm" target."family"))
+                || ("emscripten" == target."os" or null)
+                || (("wasi" == target."os" or null) && (!("p1" == target."env" or null)))
+              );
             features = [ "all" ];
           }
           {
@@ -17713,8 +24176,8 @@ let
             optional = true;
           }
           {
-            name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            name = "windows-link";
+            packageId = "windows-link 0.101.0";
             optional = true;
             target = { target, features }: (target."windows" or false);
           }
@@ -17728,7 +24191,6 @@ let
             "io-std"
             "macros"
             "net"
-            "parking_lot"
             "process"
             "rt"
             "rt-multi-thread"
@@ -17753,11 +24215,7 @@ let
             "mio/os-ext"
             "mio/net"
             "socket2"
-            "windows-sys/Win32_Foundation"
-            "windows-sys/Win32_Security"
-            "windows-sys/Win32_Storage_FileSystem"
-            "windows-sys/Win32_System_Pipes"
-            "windows-sys/Win32_System_SystemServices"
+            "dep:windows-link"
           ];
           "parking_lot" = [ "dep:parking_lot" ];
           "process" = [
@@ -17767,9 +24225,7 @@ let
             "mio/os-ext"
             "mio/net"
             "signal-hook-registry"
-            "windows-sys/Win32_Foundation"
-            "windows-sys/Win32_System_Threading"
-            "windows-sys/Win32_System_WindowsProgramming"
+            "dep:windows-link"
           ];
           "rt-multi-thread" = [ "rt" ];
           "signal" = [
@@ -17778,8 +24234,7 @@ let
             "mio/net"
             "mio/os-ext"
             "signal-hook-registry"
-            "windows-sys/Win32_Foundation"
-            "windows-sys/Win32_System_Console"
+            "dep:windows-link"
           ];
           "signal-hook-registry" = [ "dep:signal-hook-registry" ];
           "socket2" = [ "dep:socket2" ];
@@ -17791,7 +24246,6 @@ let
           ];
           "tokio-macros" = [ "dep:tokio-macros" ];
           "tracing" = [ "dep:tracing" ];
-          "windows-sys" = [ "dep:windows-sys" ];
         };
         resolvedDefaultFeatures = [
           "bytes"
@@ -17804,7 +24258,6 @@ let
           "macros"
           "mio"
           "net"
-          "parking_lot"
           "process"
           "rt"
           "rt-multi-thread"
@@ -17815,15 +24268,14 @@ let
           "test-util"
           "time"
           "tokio-macros"
-          "windows-sys"
         ];
       };
       "tokio-macros" = rec {
         crateName = "tokio-macros";
-        version = "2.6.0";
+        version = "2.7.2";
         edition = "2021";
         readme = "README.md";
-        sha256 = "19czvgliginbzyhhfbmj77wazqn2y8g27y2nirfajdlm41bphh5g";
+        sha256 = "03kvy2r5gr4zccm4vdx8vvv3q69kbjc1b006rs11aibz74m3lxvq";
         procMacro = true;
         authors = [ "Tokio Contributors <team@tokio.rs>" ];
         dependencies = [
@@ -17831,7 +24283,7 @@ let
           "quote"
           {
             name = "syn";
-            packageId = "syn 2.0.114";
+            packageId = "syn 3.0.10";
             features = [ "full" ];
           }
         ];
@@ -17887,6 +24339,11 @@ let
             packageId = "tokio";
             features = [ "sync" ];
           }
+          {
+            name = "tokio-util";
+            packageId = "tokio-util";
+            optional = true;
+          }
         ];
         features = {
           "default" = [ "time" ];
@@ -17912,7 +24369,9 @@ let
         resolvedDefaultFeatures = [
           "default"
           "fs"
+          "sync"
           "time"
+          "tokio-util"
         ];
       };
       "tokio-util" = rec {
@@ -18022,7 +24481,7 @@ let
         dependencies = [
           {
             name = "indexmap";
-            packageId = "indexmap 2.13.0";
+            packageId = "indexmap 2.15.0";
             features = [ "std" ];
           }
           "toml_datetime"
@@ -18269,6 +24728,12 @@ let
         sha256 = "1y514jwzbyrmrkbaajpwmss4rg0mak82k16d6588w9ncaffmbrnl";
         authors = [ "Tower Maintainers <team@tower-rs.com>" ];
         dependencies = [
+          {
+            name = "async-compression";
+            packageId = "async-compression";
+            optional = true;
+            features = [ "tokio" ];
+          }
           "bitflags"
           "bytes"
           {
@@ -18527,6 +24992,8 @@ let
           "validate-request" = [ "mime" ];
         };
         resolvedDefaultFeatures = [
+          "async-compression"
+          "decompression-gzip"
           "default"
           "follow-redirect"
           "fs"
@@ -19018,6 +25485,15 @@ let
         readme = "README.md";
         sha256 = "1721278f1yc5zvkpdb8gsb1x6nlfjdmwm5fk9ff3fismcxmi78wy";
         authors = [ "Jake Goulding <jake.goulding@gmail.com>" ];
+        dependencies = [
+          {
+            name = "rand";
+            packageId = "rand 0.9.2";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "thread_rng" ];
+          }
+        ];
         features = {
           "default" = [
             "random"
@@ -19031,7 +25507,16 @@ let
           "serialize" = [ "dep:serde" ];
           "std" = [ "alloc" ];
         };
-        resolvedDefaultFeatures = [ "xxhash32" ];
+        resolvedDefaultFeatures = [
+          "alloc"
+          "default"
+          "random"
+          "std"
+          "xxhash32"
+          "xxhash3_128"
+          "xxhash3_64"
+          "xxhash64"
+        ];
       };
       "typeid" = rec {
         crateName = "typeid";
@@ -19058,6 +25543,7 @@ let
           "scale-info" = [ "dep:scale-info" ];
           "scale_info" = [ "scale-info/derive" ];
         };
+        resolvedDefaultFeatures = [ "const-generics" ];
       };
       "ucd-trie" = rec {
         crateName = "ucd-trie";
@@ -19371,6 +25857,15 @@ let
           "std"
         ];
       };
+      "utf8-ranges" = rec {
+        crateName = "utf8-ranges";
+        version = "1.0.5";
+        edition = "2015";
+        readme = "README.md";
+        sha256 = "1fk46654sqis2dqamihlj9b1sv162kp3brgmmqpa0lqfz4kwikvz";
+        authors = [ "Andrew Gallant <jamslam@gmail.com>" ];
+
+      };
       "utf8-width" = rec {
         crateName = "utf8-width";
         version = "0.1.8";
@@ -19391,25 +25886,20 @@ let
       };
       "uuid" = rec {
         crateName = "uuid";
-        version = "1.20.0";
+        version = "1.29.3";
         edition = "2021";
         readme = "README.md";
-        sha256 = "0vwpi7vnwjsfcx58nfks9sgmsz4wpbsk06qlwhgxf34v265x6j7f";
-        authors = [
-          "Ashley Mannix<ashleymannix@live.com.au>"
-          "Dylan DPC<dylan.dpc@gmail.com>"
-          "Hunar Roop Kahlon<hunar.roop@gmail.com>"
-        ];
+        sha256 = "0r1v5bh3xrdqgrywfmg9yqplyjm018a5gs0345qvvx52zxfv251w";
         dependencies = [
           {
             name = "getrandom";
-            packageId = "getrandom 0.3.4";
+            packageId = "getrandom 0.4.2";
             optional = true;
             target =
               { target, features }:
               (
                 !(
-                  ("wasm32" == target."arch" or null)
+                  (builtins.elem "wasm" target."family")
                   && (("unknown" == target."os" or null) || ("none" == target."os" or null))
                 )
               );
@@ -19422,7 +25912,7 @@ let
             target =
               { target, features }:
               (
-                ("wasm32" == target."arch" or null)
+                (builtins.elem "wasm" target."family")
                 && (("unknown" == target."os" or null) || ("none" == target."os" or null))
                 && (builtins.elem "atomics" targetFeatures)
               );
@@ -19441,15 +25931,13 @@ let
             target =
               { target, features }:
               (
-                ("wasm32" == target."arch" or null)
+                (builtins.elem "wasm" target."family")
                 && (("unknown" == target."os" or null) || ("none" == target."os" or null))
               );
-            features = [ "msrv" ];
           }
         ];
         features = {
           "arbitrary" = [ "dep:arbitrary" ];
-          "atomic" = [ "dep:atomic" ];
           "borsh" = [
             "dep:borsh"
             "dep:borsh-derive"
@@ -19486,16 +25974,15 @@ let
             "js-sys?/std"
           ];
           "uuid-rng-internal-lib" = [ "dep:uuid-rng-internal-lib" ];
-          "v1" = [ "atomic" ];
           "v3" = [ "md5" ];
           "v4" = [ "rng" ];
           "v5" = [ "sha1" ];
-          "v6" = [ "atomic" ];
           "v7" = [ "rng" ];
           "zerocopy" = [ "dep:zerocopy" ];
         };
         resolvedDefaultFeatures = [
           "default"
+          "js"
           "rng"
           "serde"
           "std"
@@ -19789,7 +26276,6 @@ let
         };
         resolvedDefaultFeatures = [
           "default"
-          "msrv"
           "std"
         ];
       };
@@ -19956,7 +26442,7 @@ let
           "anyhow"
           {
             name = "indexmap";
-            packageId = "indexmap 2.13.0";
+            packageId = "indexmap 2.15.0";
             usesDefaultFeatures = false;
             features = [ "serde" ];
           }
@@ -20001,6 +26487,60 @@ let
           ];
         };
       };
+      "wasm-streams" = rec {
+        crateName = "wasm-streams";
+        version = "0.4.2";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "0rddn007hp6k2cm91mm9y33n79b0jxv0c3znzszcvv67hn6ks18m";
+        type = [
+          "cdylib"
+          "rlib"
+        ];
+        authors = [ "Mattias Buelens <mattias@buelens.com>" ];
+        dependencies = [
+          {
+            name = "futures-util";
+            packageId = "futures-util";
+            features = [
+              "io"
+              "sink"
+            ];
+          }
+          "js-sys"
+          "wasm-bindgen"
+          "wasm-bindgen-futures"
+          {
+            name = "web-sys";
+            packageId = "web-sys";
+            features = [
+              "AbortSignal"
+              "QueuingStrategy"
+              "ReadableStream"
+              "ReadableStreamType"
+              "ReadableWritablePair"
+              "ReadableStreamByobReader"
+              "ReadableStreamReaderMode"
+              "ReadableStreamReadResult"
+              "ReadableStreamByobRequest"
+              "ReadableStreamDefaultReader"
+              "ReadableByteStreamController"
+              "ReadableStreamGetReaderOptions"
+              "ReadableStreamDefaultController"
+              "StreamPipeOptions"
+              "TransformStream"
+              "TransformStreamDefaultController"
+              "Transformer"
+              "UnderlyingSink"
+              "UnderlyingSource"
+              "WritableStream"
+              "WritableStreamDefaultController"
+              "WritableStreamDefaultWriter"
+            ];
+          }
+        ];
+
+      };
       "wasmparser" = rec {
         crateName = "wasmparser";
         version = "0.244.0";
@@ -20019,7 +26559,7 @@ let
           }
           {
             name = "indexmap";
-            packageId = "indexmap 2.13.0";
+            packageId = "indexmap 2.15.0";
             optional = true;
             usesDefaultFeatures = false;
           }
@@ -21606,7 +28146,18 @@ let
           "Headers"
           "MessageEvent"
           "Performance"
+          "QueuingStrategy"
+          "ReadableByteStreamController"
           "ReadableStream"
+          "ReadableStreamByobReader"
+          "ReadableStreamByobRequest"
+          "ReadableStreamDefaultController"
+          "ReadableStreamDefaultReader"
+          "ReadableStreamGetReaderOptions"
+          "ReadableStreamReadResult"
+          "ReadableStreamReaderMode"
+          "ReadableStreamType"
+          "ReadableWritablePair"
           "Request"
           "RequestCache"
           "RequestCredentials"
@@ -21614,9 +28165,18 @@ let
           "RequestMode"
           "Response"
           "ServiceWorkerGlobalScope"
+          "StreamPipeOptions"
+          "TransformStream"
+          "TransformStreamDefaultController"
+          "Transformer"
+          "UnderlyingSink"
+          "UnderlyingSource"
           "Window"
           "Worker"
           "WorkerGlobalScope"
+          "WritableStream"
+          "WritableStreamDefaultController"
+          "WritableStreamDefaultWriter"
           "default"
           "std"
         ];
@@ -21691,6 +28251,27 @@ let
           "web" = [ "web-sys" ];
           "web-sys" = [ "dep:web-sys" ];
         };
+      };
+      "wide" = rec {
+        crateName = "wide";
+        version = "0.7.33";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "00yd2sg83xvfrjjlwndyk49fjx8jlmlrz8byigndig32rf7dmr8c";
+        authors = [ "Lokathor <zefria@gmail.com>" ];
+        dependencies = [
+          "bytemuck"
+          {
+            name = "safe_arch";
+            packageId = "safe_arch";
+            features = [ "bytemuck" ];
+          }
+        ];
+        features = {
+          "default" = [ "std" ];
+          "serde" = [ "dep:serde" ];
+        };
+        resolvedDefaultFeatures = [ "std" ];
       };
       "winapi" = rec {
         crateName = "winapi";
@@ -21783,7 +28364,7 @@ let
           }
           {
             name = "windows-link";
-            packageId = "windows-link";
+            packageId = "windows-link 0.2.1";
             usesDefaultFeatures = false;
           }
           {
@@ -21875,7 +28456,15 @@ let
         ];
 
       };
-      "windows-link" = rec {
+      "windows-link 0.101.0" = rec {
+        crateName = "windows-link";
+        version = "0.101.0";
+        edition = "2024";
+        readme = "readme.md";
+        sha256 = "1r5w8y4aj42j1ikqw3axgxsgmmgqx9irl1k55g3418jkmqm7prgl";
+
+      };
+      "windows-link 0.2.1" = rec {
         crateName = "windows-link";
         version = "0.2.1";
         edition = "2021";
@@ -21892,7 +28481,7 @@ let
         dependencies = [
           {
             name = "windows-link";
-            packageId = "windows-link";
+            packageId = "windows-link 0.2.1";
             usesDefaultFeatures = false;
           }
         ];
@@ -21910,7 +28499,7 @@ let
         dependencies = [
           {
             name = "windows-link";
-            packageId = "windows-link";
+            packageId = "windows-link 0.2.1";
             usesDefaultFeatures = false;
           }
         ];
@@ -21918,6 +28507,273 @@ let
           "default" = [ "std" ];
         };
         resolvedDefaultFeatures = [ "std" ];
+      };
+      "windows-sys 0.101.0" = rec {
+        crateName = "windows-sys";
+        version = "0.101.0";
+        edition = "2024";
+        readme = "readme.md";
+        sha256 = "0b01sbrijg62hhmnpxiv8c35n24k1n7pbxipfk4691j5bygxzlpf";
+        libDoctest = false;
+        dependencies = [
+          {
+            name = "windows-link";
+            packageId = "windows-link 0.101.0";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "Wdk" = [ "Win32_Foundation" ];
+          "Wdk_Devices" = [ "Wdk" ];
+          "Wdk_Devices_Bluetooth" = [ "Wdk_Devices" ];
+          "Wdk_Devices_HumanInterfaceDevice" = [ "Wdk_Devices" ];
+          "Wdk_Foundation" = [ "Wdk" ];
+          "Wdk_Graphics" = [ "Wdk" ];
+          "Wdk_Graphics_Direct3D" = [ "Wdk_Graphics" ];
+          "Wdk_NetworkManagement" = [ "Wdk" ];
+          "Wdk_NetworkManagement_Ndis" = [ "Wdk_NetworkManagement" ];
+          "Wdk_NetworkManagement_WindowsFilteringPlatform" = [ "Wdk_NetworkManagement" ];
+          "Wdk_Storage" = [ "Wdk" ];
+          "Wdk_Storage_FileSystem" = [ "Wdk_Storage" ];
+          "Wdk_Storage_FileSystem_Minifilters" = [ "Wdk_Storage_FileSystem" ];
+          "Wdk_System" = [ "Wdk" ];
+          "Wdk_System_IO" = [ "Wdk_System" ];
+          "Wdk_System_Memory" = [ "Wdk_System" ];
+          "Wdk_System_OfflineRegistry" = [ "Wdk_System" ];
+          "Wdk_System_Registry" = [ "Wdk_System" ];
+          "Wdk_System_SystemInformation" = [ "Wdk_System" ];
+          "Wdk_System_SystemServices" = [ "Wdk_System" ];
+          "Wdk_System_Threading" = [ "Wdk_System" ];
+          "Win32" = [ "Win32_Foundation" ];
+          "Win32_Data" = [ "Win32" ];
+          "Win32_Data_HtmlHelp" = [ "Win32_Data" ];
+          "Win32_Data_RightsManagement" = [ "Win32_Data" ];
+          "Win32_Devices" = [ "Win32" ];
+          "Win32_Devices_AllJoyn" = [ "Win32_Devices" ];
+          "Win32_Devices_Beep" = [ "Win32_Devices" ];
+          "Win32_Devices_BiometricFramework" = [ "Win32_Devices" ];
+          "Win32_Devices_Bluetooth" = [ "Win32_Devices" ];
+          "Win32_Devices_Cdrom" = [ "Win32_Devices" ];
+          "Win32_Devices_Communication" = [ "Win32_Devices" ];
+          "Win32_Devices_DeviceAndDriverInstallation" = [ "Win32_Devices" ];
+          "Win32_Devices_DeviceQuery" = [ "Win32_Devices" ];
+          "Win32_Devices_Display" = [ "Win32_Devices" ];
+          "Win32_Devices_Dvd" = [ "Win32_Devices" ];
+          "Win32_Devices_Enumeration" = [ "Win32_Devices" ];
+          "Win32_Devices_Enumeration_Pnp" = [ "Win32_Devices_Enumeration" ];
+          "Win32_Devices_Fax" = [ "Win32_Devices" ];
+          "Win32_Devices_HumanInterfaceDevice" = [ "Win32_Devices" ];
+          "Win32_Devices_Nfc" = [ "Win32_Devices" ];
+          "Win32_Devices_Nfp" = [ "Win32_Devices" ];
+          "Win32_Devices_PortableDevices" = [ "Win32_Devices" ];
+          "Win32_Devices_Properties" = [ "Win32_Devices" ];
+          "Win32_Devices_Pwm" = [ "Win32_Devices" ];
+          "Win32_Devices_Sensors" = [ "Win32_Devices" ];
+          "Win32_Devices_SerialCommunication" = [ "Win32_Devices" ];
+          "Win32_Devices_Tapi" = [ "Win32_Devices" ];
+          "Win32_Devices_Usb" = [ "Win32_Devices" ];
+          "Win32_Devices_WebServicesOnDevices" = [ "Win32_Devices" ];
+          "Win32_Foundation" = [ "Win32" ];
+          "Win32_Gaming" = [ "Win32" ];
+          "Win32_Globalization" = [ "Win32" ];
+          "Win32_Graphics" = [ "Win32" ];
+          "Win32_Graphics_Dwm" = [ "Win32_Graphics" ];
+          "Win32_Graphics_Gdi" = [ "Win32_Graphics" ];
+          "Win32_Graphics_GdiPlus" = [ "Win32_Graphics" ];
+          "Win32_Graphics_Hlsl" = [ "Win32_Graphics" ];
+          "Win32_Graphics_OpenGL" = [ "Win32_Graphics" ];
+          "Win32_Graphics_Printing" = [ "Win32_Graphics" ];
+          "Win32_Graphics_Printing_PrintTicket" = [ "Win32_Graphics_Printing" ];
+          "Win32_Management" = [ "Win32" ];
+          "Win32_Management_MobileDeviceManagementRegistration" = [ "Win32_Management" ];
+          "Win32_Media" = [ "Win32" ];
+          "Win32_Media_Audio" = [ "Win32_Media" ];
+          "Win32_Media_DxMediaObjects" = [ "Win32_Media" ];
+          "Win32_Media_KernelStreaming" = [ "Win32_Media" ];
+          "Win32_Media_Multimedia" = [ "Win32_Media" ];
+          "Win32_Media_Streaming" = [ "Win32_Media" ];
+          "Win32_Media_WindowsMediaFormat" = [ "Win32_Media" ];
+          "Win32_NetworkManagement" = [ "Win32" ];
+          "Win32_NetworkManagement_Dhcp" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_Dns" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_InternetConnectionWizard" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_IpHelper" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_Multicast" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_Ndis" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_NetBios" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_NetManagement" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_NetShell" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_NetworkDiagnosticsFramework" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_P2P" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_QoS" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_Rras" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_Snmp" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_WNet" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_WebDav" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_WiFi" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_WindowsConnectionManager" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_WindowsFilteringPlatform" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_WindowsFirewall" = [ "Win32_NetworkManagement" ];
+          "Win32_NetworkManagement_WindowsNetworkVirtualization" = [ "Win32_NetworkManagement" ];
+          "Win32_Networking" = [ "Win32" ];
+          "Win32_Networking_ActiveDirectory" = [ "Win32_Networking" ];
+          "Win32_Networking_Clustering" = [ "Win32_Networking" ];
+          "Win32_Networking_HttpServer" = [ "Win32_Networking" ];
+          "Win32_Networking_Ldap" = [ "Win32_Networking" ];
+          "Win32_Networking_WebSocket" = [ "Win32_Networking" ];
+          "Win32_Networking_WinHttp" = [ "Win32_Networking" ];
+          "Win32_Networking_WinInet" = [ "Win32_Networking" ];
+          "Win32_Networking_WinSock" = [ "Win32_Networking" ];
+          "Win32_Networking_WindowsWebServices" = [ "Win32_Networking" ];
+          "Win32_Security" = [ "Win32" ];
+          "Win32_Security_AppLocker" = [ "Win32_Security" ];
+          "Win32_Security_Authentication" = [ "Win32_Security" ];
+          "Win32_Security_Authentication_Identity" = [ "Win32_Security_Authentication" ];
+          "Win32_Security_Authorization" = [ "Win32_Security" ];
+          "Win32_Security_Credentials" = [ "Win32_Security" ];
+          "Win32_Security_Cryptography" = [ "Win32_Security" ];
+          "Win32_Security_Cryptography_Catalog" = [ "Win32_Security_Cryptography" ];
+          "Win32_Security_Cryptography_Certificates" = [ "Win32_Security_Cryptography" ];
+          "Win32_Security_Cryptography_Sip" = [ "Win32_Security_Cryptography" ];
+          "Win32_Security_Cryptography_UI" = [ "Win32_Security_Cryptography" ];
+          "Win32_Security_DiagnosticDataQuery" = [ "Win32_Security" ];
+          "Win32_Security_DirectoryServices" = [ "Win32_Security" ];
+          "Win32_Security_EnterpriseData" = [ "Win32_Security" ];
+          "Win32_Security_ExtensibleAuthenticationProtocol" = [ "Win32_Security" ];
+          "Win32_Security_Isolation" = [ "Win32_Security" ];
+          "Win32_Security_LicenseProtection" = [ "Win32_Security" ];
+          "Win32_Security_NetworkAccessProtection" = [ "Win32_Security" ];
+          "Win32_Security_WinTrust" = [ "Win32_Security" ];
+          "Win32_Security_WinWlx" = [ "Win32_Security" ];
+          "Win32_Storage" = [ "Win32" ];
+          "Win32_Storage_Cabinets" = [ "Win32_Storage" ];
+          "Win32_Storage_CloudFilters" = [ "Win32_Storage" ];
+          "Win32_Storage_Compression" = [ "Win32_Storage" ];
+          "Win32_Storage_DistributedFileSystem" = [ "Win32_Storage" ];
+          "Win32_Storage_FileHistory" = [ "Win32_Storage" ];
+          "Win32_Storage_FileSystem" = [ "Win32_Storage" ];
+          "Win32_Storage_Imapi" = [ "Win32_Storage" ];
+          "Win32_Storage_IndexServer" = [ "Win32_Storage" ];
+          "Win32_Storage_InstallableFileSystems" = [ "Win32_Storage" ];
+          "Win32_Storage_IscsiDisc" = [ "Win32_Storage" ];
+          "Win32_Storage_Jet" = [ "Win32_Storage" ];
+          "Win32_Storage_Nvme" = [ "Win32_Storage" ];
+          "Win32_Storage_OfflineFiles" = [ "Win32_Storage" ];
+          "Win32_Storage_OperationRecorder" = [ "Win32_Storage" ];
+          "Win32_Storage_Packaging" = [ "Win32_Storage" ];
+          "Win32_Storage_Packaging_Appx" = [ "Win32_Storage_Packaging" ];
+          "Win32_Storage_ProjectedFileSystem" = [ "Win32_Storage" ];
+          "Win32_Storage_StructuredStorage" = [ "Win32_Storage" ];
+          "Win32_Storage_Vhd" = [ "Win32_Storage" ];
+          "Win32_Storage_Xps" = [ "Win32_Storage" ];
+          "Win32_System" = [ "Win32" ];
+          "Win32_System_AddressBook" = [ "Win32_System" ];
+          "Win32_System_Antimalware" = [ "Win32_System" ];
+          "Win32_System_ApplicationInstallationAndServicing" = [ "Win32_System" ];
+          "Win32_System_ApplicationVerifier" = [ "Win32_System" ];
+          "Win32_System_ClrHosting" = [ "Win32_System" ];
+          "Win32_System_Com" = [ "Win32_System" ];
+          "Win32_System_Com_Marshal" = [ "Win32_System_Com" ];
+          "Win32_System_Com_StructuredStorage" = [ "Win32_System_Com" ];
+          "Win32_System_Com_Urlmon" = [ "Win32_System_Com" ];
+          "Win32_System_ComponentServices" = [ "Win32_System" ];
+          "Win32_System_Console" = [ "Win32_System" ];
+          "Win32_System_CorrelationVector" = [ "Win32_System" ];
+          "Win32_System_DataExchange" = [ "Win32_System" ];
+          "Win32_System_DeploymentServices" = [ "Win32_System" ];
+          "Win32_System_DeveloperLicensing" = [ "Win32_System" ];
+          "Win32_System_Diagnostics" = [ "Win32_System" ];
+          "Win32_System_Diagnostics_Ceip" = [ "Win32_System_Diagnostics" ];
+          "Win32_System_Diagnostics_Debug" = [ "Win32_System_Diagnostics" ];
+          "Win32_System_Diagnostics_Debug_Extensions" = [ "Win32_System_Diagnostics_Debug" ];
+          "Win32_System_Diagnostics_Etw" = [ "Win32_System_Diagnostics" ];
+          "Win32_System_Diagnostics_ProcessSnapshotting" = [ "Win32_System_Diagnostics" ];
+          "Win32_System_Diagnostics_ToolHelp" = [ "Win32_System_Diagnostics" ];
+          "Win32_System_Diagnostics_TraceLogging" = [ "Win32_System_Diagnostics" ];
+          "Win32_System_DistributedTransactionCoordinator" = [ "Win32_System" ];
+          "Win32_System_Environment" = [ "Win32_System" ];
+          "Win32_System_ErrorReporting" = [ "Win32_System" ];
+          "Win32_System_EventCollector" = [ "Win32_System" ];
+          "Win32_System_EventLog" = [ "Win32_System" ];
+          "Win32_System_EventNotificationService" = [ "Win32_System" ];
+          "Win32_System_GroupPolicy" = [ "Win32_System" ];
+          "Win32_System_HostCompute" = [ "Win32_System" ];
+          "Win32_System_HostComputeNetwork" = [ "Win32_System" ];
+          "Win32_System_HostComputeSystem" = [ "Win32_System" ];
+          "Win32_System_Hypervisor" = [ "Win32_System" ];
+          "Win32_System_IO" = [ "Win32_System" ];
+          "Win32_System_Iis" = [ "Win32_System" ];
+          "Win32_System_Ioctl" = [ "Win32_System" ];
+          "Win32_System_JobObjects" = [ "Win32_System" ];
+          "Win32_System_Js" = [ "Win32_System" ];
+          "Win32_System_Kernel" = [ "Win32_System" ];
+          "Win32_System_LibraryLoader" = [ "Win32_System" ];
+          "Win32_System_Mailslots" = [ "Win32_System" ];
+          "Win32_System_Mapi" = [ "Win32_System" ];
+          "Win32_System_Memory" = [ "Win32_System" ];
+          "Win32_System_Memory_NonVolatile" = [ "Win32_System_Memory" ];
+          "Win32_System_MessageQueuing" = [ "Win32_System" ];
+          "Win32_System_MixedReality" = [ "Win32_System" ];
+          "Win32_System_Ole" = [ "Win32_System" ];
+          "Win32_System_PasswordManagement" = [ "Win32_System" ];
+          "Win32_System_Performance" = [ "Win32_System" ];
+          "Win32_System_Performance_HardwareCounterProfiling" = [ "Win32_System_Performance" ];
+          "Win32_System_Pipes" = [ "Win32_System" ];
+          "Win32_System_Power" = [ "Win32_System" ];
+          "Win32_System_ProcessStatus" = [ "Win32_System" ];
+          "Win32_System_Recovery" = [ "Win32_System" ];
+          "Win32_System_Registry" = [ "Win32_System" ];
+          "Win32_System_RemoteDesktop" = [ "Win32_System" ];
+          "Win32_System_RemoteManagement" = [ "Win32_System" ];
+          "Win32_System_RestartManager" = [ "Win32_System" ];
+          "Win32_System_Restore" = [ "Win32_System" ];
+          "Win32_System_Rpc" = [ "Win32_System" ];
+          "Win32_System_Search" = [ "Win32_System" ];
+          "Win32_System_Search_Common" = [ "Win32_System_Search" ];
+          "Win32_System_SecurityCenter" = [ "Win32_System" ];
+          "Win32_System_Services" = [ "Win32_System" ];
+          "Win32_System_SetupAndMigration" = [ "Win32_System" ];
+          "Win32_System_Shutdown" = [ "Win32_System" ];
+          "Win32_System_StationsAndDesktops" = [ "Win32_System" ];
+          "Win32_System_SubsystemForLinux" = [ "Win32_System" ];
+          "Win32_System_SystemInformation" = [ "Win32_System" ];
+          "Win32_System_SystemServices" = [ "Win32_System" ];
+          "Win32_System_Threading" = [ "Win32_System" ];
+          "Win32_System_Time" = [ "Win32_System" ];
+          "Win32_System_TpmBaseServices" = [ "Win32_System" ];
+          "Win32_System_UserAccessLogging" = [ "Win32_System" ];
+          "Win32_System_Variant" = [ "Win32_System" ];
+          "Win32_System_VirtualDosMachines" = [ "Win32_System" ];
+          "Win32_System_WindowsProgramming" = [ "Win32_System" ];
+          "Win32_System_Wmi" = [ "Win32_System" ];
+          "Win32_UI" = [ "Win32" ];
+          "Win32_UI_Accessibility" = [ "Win32_UI" ];
+          "Win32_UI_ColorSystem" = [ "Win32_UI" ];
+          "Win32_UI_Controls" = [ "Win32_UI" ];
+          "Win32_UI_Controls_Dialogs" = [ "Win32_UI_Controls" ];
+          "Win32_UI_HiDpi" = [ "Win32_UI" ];
+          "Win32_UI_Input" = [ "Win32_UI" ];
+          "Win32_UI_Input_Ime" = [ "Win32_UI_Input" ];
+          "Win32_UI_Input_KeyboardAndMouse" = [ "Win32_UI_Input" ];
+          "Win32_UI_Input_Pointer" = [ "Win32_UI_Input" ];
+          "Win32_UI_Input_Touch" = [ "Win32_UI_Input" ];
+          "Win32_UI_Input_XboxController" = [ "Win32_UI_Input" ];
+          "Win32_UI_InteractionContext" = [ "Win32_UI" ];
+          "Win32_UI_Magnification" = [ "Win32_UI" ];
+          "Win32_UI_Shell" = [ "Win32_UI" ];
+          "Win32_UI_Shell_Common" = [ "Win32_UI_Shell" ];
+          "Win32_UI_Shell_PropertiesSystem" = [ "Win32_UI_Shell" ];
+          "Win32_UI_TabletPC" = [ "Win32_UI" ];
+          "Win32_UI_TextServices" = [ "Win32_UI" ];
+          "Win32_UI_WindowsAndMessaging" = [ "Win32_UI" ];
+          "Win32_Web" = [ "Win32" ];
+          "Win32_Web_InternetExplorer" = [ "Win32_Web" ];
+          "default" = [ ];
+        };
+        resolvedDefaultFeatures = [
+          "Win32"
+          "Win32_Foundation"
+        ];
       };
       "windows-sys 0.48.0" = rec {
         crateName = "windows-sys";
@@ -22745,8 +29601,6 @@ let
           "Win32_Networking_WinSock"
           "Win32_System"
           "Win32_System_IO"
-          "Win32_System_Threading"
-          "Win32_System_WindowsProgramming"
           "default"
         ];
       };
@@ -22760,7 +29614,7 @@ let
         dependencies = [
           {
             name = "windows-link";
-            packageId = "windows-link";
+            packageId = "windows-link 0.2.1";
             usesDefaultFeatures = false;
           }
         ];
@@ -23041,7 +29895,6 @@ let
           "Win32_System_Memory"
           "Win32_System_Pipes"
           "Win32_System_SystemInformation"
-          "Win32_System_SystemServices"
           "Win32_System_Threading"
           "Win32_System_WindowsProgramming"
           "Win32_UI"
@@ -23218,7 +30071,7 @@ let
         dependencies = [
           {
             name = "windows-link";
-            packageId = "windows-link";
+            packageId = "windows-link 0.2.1";
             usesDefaultFeatures = false;
             target = { target, features }: (target."windows_raw_dylib" or false);
           }
@@ -23619,7 +30472,7 @@ let
           "heck"
           {
             name = "indexmap";
-            packageId = "indexmap 2.13.0";
+            packageId = "indexmap 2.15.0";
           }
           "prettyplease"
           {
@@ -23684,7 +30537,7 @@ let
           "bitflags"
           {
             name = "indexmap";
-            packageId = "indexmap 2.13.0";
+            packageId = "indexmap 2.15.0";
             usesDefaultFeatures = false;
           }
           "log"
@@ -23751,7 +30604,7 @@ let
           "id-arena"
           {
             name = "indexmap";
-            packageId = "indexmap 2.13.0";
+            packageId = "indexmap 2.15.0";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
@@ -23820,15 +30673,16 @@ let
       };
       "writeable" = rec {
         crateName = "writeable";
-        version = "0.6.2";
+        version = "0.6.4";
         edition = "2021";
         readme = "README.md";
-        sha256 = "1fg08y97n6vk7l0rnjggw3xyrii6dcqg54wqaxldrlk98zdy1pcy";
+        sha256 = "1p3r4s4wbf3dksfpj3xyrn7id5p0f7r74mj6qx6ngjfd6cm2vn1s";
         authors = [ "The ICU4X Project Developers" ];
         features = {
           "default" = [ "alloc" ];
           "either" = [ "dep:either" ];
         };
+        resolvedDefaultFeatures = [ "alloc" ];
       };
       "wyz" = rec {
         crateName = "wyz";
@@ -23871,7 +30725,10 @@ let
             features = [ "bigint" ];
           }
           "lazy_static"
-          "nom"
+          {
+            name = "nom";
+            packageId = "nom 7.1.3";
+          }
           {
             name = "oid-registry";
             packageId = "oid-registry";
@@ -23898,46 +30755,16 @@ let
         };
         resolvedDefaultFeatures = [ "default" ];
       };
-      "xattr" = rec {
-        crateName = "xattr";
-        version = "1.6.1";
-        edition = "2021";
+      "xxhash-rust" = rec {
+        crateName = "xxhash-rust";
+        version = "0.8.21";
+        edition = "2018";
         readme = "README.md";
-        sha256 = "0ml1mb43gqasawillql6b344m0zgq8mz0isi11wj8vbg43a5mr1j";
-        authors = [ "Steven Allen <steven@stebalien.com>" ];
-        dependencies = [
-          {
-            name = "libc";
-            packageId = "libc";
-            target =
-              { target, features }:
-              (("freebsd" == target."os" or null) || ("netbsd" == target."os" or null));
-          }
-          {
-            name = "rustix";
-            packageId = "rustix";
-            usesDefaultFeatures = false;
-            target =
-              { target, features }:
-              (
-                ("android" == target."os" or null)
-                || ("linux" == target."os" or null)
-                || ("macos" == target."os" or null)
-                || ("hurd" == target."os" or null)
-              );
-            features = [
-              "fs"
-              "std"
-            ];
-          }
-        ];
+        sha256 = "1mgs121s7ji96jgqb39pzj55g4ni1a203v311p0bqgjjpcyi5pj0";
+        authors = [ "Douman <douman@gmx.se>" ];
         features = {
-          "default" = [ "unsupported" ];
         };
-        resolvedDefaultFeatures = [
-          "default"
-          "unsupported"
-        ];
+        resolvedDefaultFeatures = [ "xxh3" ];
       };
       "yansi" = rec {
         crateName = "yansi";
@@ -23965,10 +30792,10 @@ let
       };
       "yoke" = rec {
         crateName = "yoke";
-        version = "0.8.1";
+        version = "0.8.4";
         edition = "2021";
         readme = "README.md";
-        sha256 = "0m29dm0bf5iakxgma0bj6dbmc3b8qi9b1vaw9sa76kdqmz3fbmkj";
+        sha256 = "1cs06ci8h7pdhr3wzwrnslmc0cb9fhd571awsbdvf063yvyg6zj1";
         authors = [ "Manish Goregaokar <manishsmail@gmail.com>" ];
         dependencies = [
           {
@@ -24005,16 +30832,17 @@ let
           "zerofrom" = [ "dep:zerofrom" ];
         };
         resolvedDefaultFeatures = [
+          "alloc"
           "derive"
           "zerofrom"
         ];
       };
       "yoke-derive" = rec {
         crateName = "yoke-derive";
-        version = "0.8.1";
+        version = "0.8.4";
         edition = "2021";
         readme = "README.md";
-        sha256 = "0pbyja133jnng4mrhimzdq4a0y26421g734ybgz8wsgbfhl0andn";
+        sha256 = "0wbdvvdv9birwxrr9ynxj0k7as0f0ci7ihhck34yi09nvgibv3pc";
         procMacro = true;
         authors = [ "Manish Goregaokar <manishsmail@gmail.com>" ];
         dependencies = [
@@ -24022,10 +30850,16 @@ let
           "quote"
           {
             name = "syn";
-            packageId = "syn 2.0.114";
-            features = [ "fold" ];
+            packageId = "syn 3.0.10";
+            features = [
+              "fold"
+              "visit"
+            ];
           }
-          "synstructure"
+          {
+            name = "synstructure";
+            packageId = "synstructure 0.14.0";
+          }
         ];
 
       };
@@ -24044,10 +30878,7 @@ let
           "kydos <angelo@icorsaro.net>"
         ];
         dependencies = [
-          {
-            name = "ahash";
-            packageId = "ahash 0.8.12";
-          }
+          "ahash"
           "arc-swap"
           "async-trait"
           "bytes"
@@ -24056,7 +30887,10 @@ let
           "flume"
           "futures"
           "git-version"
-          "itertools"
+          {
+            name = "itertools";
+            packageId = "itertools 0.14.0";
+          }
           "json5"
           "lazy_static"
           {
@@ -24068,7 +30902,7 @@ let
           "petgraph"
           {
             name = "phf";
-            packageId = "phf";
+            packageId = "phf 0.13.1";
             features = [ "macros" ];
           }
           {
@@ -24327,7 +31161,7 @@ let
         dependencies = [
           {
             name = "ahash";
-            packageId = "ahash 0.8.12";
+            packageId = "ahash";
             usesDefaultFeatures = false;
           }
         ];
@@ -24810,7 +31644,10 @@ let
         ];
         dependencies = [
           "async-trait"
-          "base64"
+          {
+            name = "base64";
+            packageId = "base64 0.22.1";
+          }
           {
             name = "rustls";
             packageId = "rustls";
@@ -25210,7 +32047,10 @@ let
           "crossbeam-utils"
           "flume"
           "lazy_static"
-          "lz4_flex"
+          {
+            name = "lz4_flex";
+            packageId = "lz4_flex 0.11.5";
+          }
           {
             name = "rand";
             packageId = "rand 0.8.5";
@@ -25484,7 +32324,10 @@ let
           "default" = [ "alloc" ];
           "derive" = [ "dep:zerofrom-derive" ];
         };
-        resolvedDefaultFeatures = [ "derive" ];
+        resolvedDefaultFeatures = [
+          "alloc"
+          "derive"
+        ];
       };
       "zerofrom-derive" = rec {
         crateName = "zerofrom-derive";
@@ -25502,7 +32345,10 @@ let
             packageId = "syn 2.0.114";
             features = [ "fold" ];
           }
-          "synstructure"
+          {
+            name = "synstructure";
+            packageId = "synstructure 0.13.2";
+          }
         ];
 
       };
@@ -25527,10 +32373,10 @@ let
       };
       "zerotrie" = rec {
         crateName = "zerotrie";
-        version = "0.2.3";
+        version = "0.2.5";
         edition = "2021";
         readme = "README.md";
-        sha256 = "0lbqznlqazmrwwzslw0ci7p3pqxykrbfhq29npj0gmb2amxc2n9a";
+        sha256 = "0gss16krjzk22m57dz5hkdjg99ibj6pa41qr68na7w1jpp1nk8jf";
         authors = [ "The ICU4X Project Developers" ];
         dependencies = [
           {
@@ -25551,13 +32397,21 @@ let
             optional = true;
             usesDefaultFeatures = false;
           }
+          {
+            name = "zerovec";
+            packageId = "zerovec";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
         ];
         features = {
+          "alloc" = [ "zerovec?/alloc" ];
           "databake" = [
             "dep:databake"
             "zerovec?/databake"
           ];
           "default" = [ ];
+          "dense" = [ "dep:zerovec" ];
           "litemap" = [
             "dep:litemap"
             "alloc"
@@ -25574,18 +32428,26 @@ let
           "zerovec" = [ "dep:zerovec" ];
         };
         resolvedDefaultFeatures = [
+          "alloc"
           "yoke"
           "zerofrom"
         ];
       };
       "zerovec" = rec {
         crateName = "zerovec";
-        version = "0.11.5";
+        version = "0.11.9";
         edition = "2021";
         readme = "README.md";
-        sha256 = "00m0p47k2g9mkv505hky5xh3r6ps7v8qc0dy4pspg542jj972a3c";
+        sha256 = "0h3amsfmvqx93grkpy576z5r7nwfxx9bvvd8gq66g8g9rycjg2pm";
         authors = [ "The ICU4X Project Developers" ];
         dependencies = [
+          {
+            name = "serde";
+            packageId = "serde";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "derive" ];
+          }
           {
             name = "yoke";
             packageId = "yoke";
@@ -25612,20 +32474,25 @@ let
             "dep:twox-hash"
             "alloc"
           ];
+          "schemars" = [
+            "dep:schemars"
+            "alloc"
+          ];
           "serde" = [ "dep:serde" ];
           "yoke" = [ "dep:yoke" ];
         };
         resolvedDefaultFeatures = [
+          "alloc"
           "derive"
           "yoke"
         ];
       };
       "zerovec-derive" = rec {
         crateName = "zerovec-derive";
-        version = "0.11.2";
+        version = "0.11.7";
         edition = "2021";
         readme = "README.md";
-        sha256 = "1wsig4h5j7a1scd5hrlnragnazjny9qjc44hancb6p6a76ay7p7a";
+        sha256 = "0ypr1gq2nvb4mvwawcgyknbn408dsjcy3qhsrllxjf3pykdksx63";
         procMacro = true;
         authors = [ "Manish Goregaokar <manishsmail@gmail.com>" ];
         dependencies = [
@@ -25633,140 +32500,11 @@ let
           "quote"
           {
             name = "syn";
-            packageId = "syn 2.0.114";
+            packageId = "syn 3.0.10";
             features = [ "extra-traits" ];
           }
         ];
 
-      };
-      "zip" = rec {
-        crateName = "zip";
-        version = "6.0.0";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "12qn4kxpvgqs07z5hfzpj1cp1njczgvwjxl5n04nrpkgqg3haapb";
-        authors = [
-          "Mathijs van de Nes <git@mathijs.vd-nes.nl>"
-          "Marli Frost <marli@frost.red>"
-          "Ryan Levick <ryan.levick@gmail.com>"
-          "Chris Hennick <hennickc@amazon.com>"
-        ];
-        dependencies = [
-          {
-            name = "arbitrary";
-            packageId = "arbitrary";
-            target = { target, features }: (target."fuzzing" or false);
-            features = [ "derive" ];
-          }
-          "crc32fast"
-          {
-            name = "flate2";
-            packageId = "flate2";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "indexmap";
-            packageId = "indexmap 2.13.0";
-          }
-          "memchr"
-          {
-            name = "zopfli";
-            packageId = "zopfli";
-            optional = true;
-          }
-        ];
-        features = {
-          "aes-crypto" = [
-            "dep:aes"
-            "dep:constant_time_eq"
-            "hmac"
-            "pbkdf2"
-            "sha1"
-            "getrandom"
-            "zeroize"
-          ];
-          "bitstream-io" = [ "dep:bitstream-io" ];
-          "bzip2" = [ "dep:bzip2" ];
-          "chrono" = [ "dep:chrono" ];
-          "default" = [
-            "aes-crypto"
-            "bzip2"
-            "deflate64"
-            "deflate"
-            "lzma"
-            "ppmd"
-            "time"
-            "zstd"
-            "xz"
-          ];
-          "deflate" = [
-            "deflate-zopfli"
-            "deflate-flate2-zlib-rs"
-          ];
-          "deflate-flate2" = [
-            "_deflate-any"
-            "dep:flate2"
-          ];
-          "deflate-flate2-zlib" = [
-            "deflate-flate2"
-            "flate2/zlib"
-          ];
-          "deflate-flate2-zlib-rs" = [
-            "deflate-flate2"
-            "flate2/zlib-rs"
-          ];
-          "deflate-zopfli" = [
-            "dep:zopfli"
-            "_deflate-any"
-          ];
-          "deflate64" = [ "dep:deflate64" ];
-          "getrandom" = [ "dep:getrandom" ];
-          "hmac" = [ "dep:hmac" ];
-          "jiff-02" = [ "dep:jiff" ];
-          "legacy-zip" = [ "bitstream-io" ];
-          "lzma" = [ "dep:lzma-rust2" ];
-          "lzma-static" = [ "lzma" ];
-          "nt-time" = [ "dep:nt-time" ];
-          "pbkdf2" = [ "dep:pbkdf2" ];
-          "ppmd" = [ "dep:ppmd-rust" ];
-          "sha1" = [ "dep:sha1" ];
-          "time" = [ "dep:time" ];
-          "xz" = [ "dep:lzma-rust2" ];
-          "xz-static" = [ "lzma" ];
-          "zeroize" = [ "dep:zeroize" ];
-          "zstd" = [ "dep:zstd" ];
-        };
-        resolvedDefaultFeatures = [
-          "_deflate-any"
-          "deflate"
-          "deflate-flate2"
-          "deflate-flate2-zlib-rs"
-          "deflate-zopfli"
-        ];
-      };
-      "zlib-rs" = rec {
-        crateName = "zlib-rs";
-        version = "0.5.5";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "1lxa1hf3bs8ip15jq8i8h9wdaaahcgxlzxvsj2vc5qmaa7fhx6a0";
-        features = {
-          "__internal-fuzz" = [ "arbitrary" ];
-          "__internal-test" = [ "quickcheck" ];
-          "arbitrary" = [ "dep:arbitrary" ];
-          "avx512" = [ "vpclmulqdq" ];
-          "default" = [
-            "std"
-            "c-allocator"
-          ];
-          "quickcheck" = [ "dep:quickcheck" ];
-          "std" = [ "rust-allocator" ];
-        };
-        resolvedDefaultFeatures = [
-          "rust-allocator"
-          "std"
-        ];
       };
       "zmij" = rec {
         crateName = "zmij";
@@ -25780,53 +32518,207 @@ let
           "no-panic" = [ "dep:no-panic" ];
         };
       };
-      "zopfli" = rec {
-        crateName = "zopfli";
-        version = "0.8.3";
-        edition = "2021";
-        readme = "README.md";
-        crateBin = [ ];
-        sha256 = "0jaj5dyh3mks0805h4ldrsh5pwq4i2jc9dc9zwjm91k3gmwxhp7h";
+      "zstd 0.13.6" = rec {
+        crateName = "zstd";
+        version = "0.13.6";
+        edition = "2018";
+        readme = "Readme.md";
+        sha256 = "0icbgqfrbcq185xf66dd54mabvpw43pnpb1xwbmxiazlggf5aimh";
+        authors = [ "Alexandre Bury <alexandre.bury@gmail.com>" ];
         dependencies = [
-          "bumpalo"
           {
-            name = "crc32fast";
-            packageId = "crc32fast";
-            optional = true;
+            name = "zstd-safe";
+            packageId = "zstd-safe 7.4.2";
             usesDefaultFeatures = false;
+            features = [ "std" ];
           }
+        ];
+        features = {
+          "arrays" = [ "zstd-safe/arrays" ];
+          "bindgen" = [ "zstd-safe/bindgen" ];
+          "debug" = [ "zstd-safe/debug" ];
+          "default" = [
+            "legacy"
+            "arrays"
+            "zdict_builder"
+          ];
+          "experimental" = [ "zstd-safe/experimental" ];
+          "fat-lto" = [ "zstd-safe/fat-lto" ];
+          "legacy" = [ "zstd-safe/legacy" ];
+          "no_asm" = [ "zstd-safe/no_asm" ];
+          "pkg-config" = [ "zstd-safe/pkg-config" ];
+          "thin" = [ "zstd-safe/thin" ];
+          "thin-lto" = [ "zstd-safe/thin-lto" ];
+          "zdict_builder" = [ "zstd-safe/zdict_builder" ];
+          "zstdmt" = [ "zstd-safe/zstdmt" ];
+        };
+      };
+      "zstd 0.14.6" = rec {
+        crateName = "zstd";
+        version = "0.14.6";
+        edition = "2018";
+        readme = "Readme.md";
+        sha256 = "0zwfh3bkkkl4kvnw7f5wcqb0hvjw260jai4shyn0mdq2f1w3cpyj";
+        authors = [ "Alexandre Bury <alexandre.bury@gmail.com>" ];
+        dependencies = [
           {
-            name = "log";
-            packageId = "log";
-            optional = true;
+            name = "zstd-safe";
+            packageId = "zstd-safe 8.5.0";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
           }
+        ];
+        features = {
+          "arrays" = [ "zstd-safe/arrays" ];
+          "bindgen" = [ "zstd-safe/bindgen" ];
+          "cmake" = [ "zstd-safe/cmake" ];
+          "debug" = [ "zstd-safe/debug" ];
+          "default" = [
+            "legacy"
+            "arrays"
+            "zdict_builder"
+          ];
+          "experimental" = [ "zstd-safe/experimental" ];
+          "fat-lto" = [ "zstd-safe/fat-lto" ];
+          "legacy" = [ "zstd-safe/legacy" ];
+          "no_asm" = [ "zstd-safe/no_asm" ];
+          "pkg-config" = [ "zstd-safe/pkg-config" ];
+          "rust-backend" = [ "zstd-safe/rust-backend" ];
+          "thin" = [ "zstd-safe/thin" ];
+          "thin-lto" = [ "zstd-safe/thin-lto" ];
+          "vendored" = [ "zstd-safe/vendored" ];
+          "with-rust-allocator" = [ "zstd-safe/with-rust-allocator" ];
+          "zdict_builder" = [ "zstd-safe/zdict_builder" ];
+          "zstdmt" = [ "zstd-safe/zstdmt" ];
+        };
+        resolvedDefaultFeatures = [
+          "arrays"
+          "default"
+          "legacy"
+          "zdict_builder"
+        ];
+      };
+      "zstd-safe 7.4.2" = rec {
+        crateName = "zstd-safe";
+        version = "7.4.2";
+        edition = "2018";
+        readme = "Readme.md";
+        sha256 = "10bjgf633yywyjgl81kal3y5lap3vn68krwza2nwqgia1dlpa9fz";
+        hasBuildScript = true;
+        authors = [ "Alexandre Bury <alexandre.bury@gmail.com>" ];
+        dependencies = [
           {
-            name = "simd-adler32";
-            packageId = "simd-adler32";
-            optional = true;
+            name = "zstd-sys";
+            packageId = "zstd-sys";
             usesDefaultFeatures = false;
           }
         ];
         features = {
+          "bindgen" = [ "zstd-sys/bindgen" ];
+          "debug" = [ "zstd-sys/debug" ];
           "default" = [
-            "gzip"
-            "std"
-            "zlib"
+            "legacy"
+            "arrays"
+            "zdict_builder"
           ];
-          "gzip" = [ "dep:crc32fast" ];
-          "nightly" = [ "crc32fast?/nightly" ];
+          "experimental" = [ "zstd-sys/experimental" ];
+          "fat-lto" = [ "zstd-sys/fat-lto" ];
+          "legacy" = [ "zstd-sys/legacy" ];
+          "no_asm" = [ "zstd-sys/no_asm" ];
+          "pkg-config" = [ "zstd-sys/pkg-config" ];
+          "seekable" = [ "zstd-sys/seekable" ];
+          "std" = [ "zstd-sys/std" ];
+          "thin" = [ "zstd-sys/thin" ];
+          "thin-lto" = [ "zstd-sys/thin-lto" ];
+          "zdict_builder" = [ "zstd-sys/zdict_builder" ];
+          "zstdmt" = [ "zstd-sys/zstdmt" ];
+        };
+        resolvedDefaultFeatures = [ "std" ];
+      };
+      "zstd-safe 8.5.0" = rec {
+        crateName = "zstd-safe";
+        version = "8.5.0";
+        edition = "2018";
+        readme = "Readme.md";
+        sha256 = "1k4gxk6np7l9minlrs3lrzv66z1hcfaspvhsz4sga7x758m7758g";
+        hasBuildScript = true;
+        authors = [ "Alexandre Bury <alexandre.bury@gmail.com>" ];
+        dependencies = [
+          {
+            name = "zstd-sys";
+            packageId = "zstd-sys";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "bindgen" = [ "zstd-sys/bindgen" ];
+          "cmake" = [ "zstd-sys/cmake" ];
+          "debug" = [ "zstd-sys/debug" ];
+          "default" = [
+            "legacy"
+            "arrays"
+            "zdict_builder"
+          ];
+          "experimental" = [ "zstd-sys/experimental" ];
+          "fat-lto" = [ "zstd-sys/fat-lto" ];
+          "legacy" = [ "zstd-sys/legacy" ];
+          "no_asm" = [ "zstd-sys/no_asm" ];
+          "pkg-config" = [ "zstd-sys/pkg-config" ];
+          "rust-backend" = [ "zstd-sys/rust-backend" ];
+          "seekable" = [ "zstd-sys/seekable" ];
           "std" = [
-            "crc32fast?/std"
-            "dep:log"
-            "simd-adler32?/std"
+            "alloc"
+            "zstd-sys/std"
           ];
-          "zlib" = [ "dep:simd-adler32" ];
+          "thin" = [ "zstd-sys/thin" ];
+          "thin-lto" = [ "zstd-sys/thin-lto" ];
+          "vendored" = [ "zstd-sys/vendored" ];
+          "with-rust-allocator" = [ "experimental" ];
+          "zdict_builder" = [ "zstd-sys/zdict_builder" ];
+          "zstdmt" = [
+            "zstd-sys/zstdmt"
+            "alloc"
+          ];
         };
         resolvedDefaultFeatures = [
-          "default"
-          "gzip"
+          "alloc"
+          "arrays"
+          "legacy"
           "std"
-          "zlib"
+          "zdict_builder"
+        ];
+      };
+      "zstd-sys" = rec {
+        crateName = "zstd-sys";
+        version = "2.2.1+zstd.1.6.0";
+        edition = "2018";
+        links = "zstd";
+        readme = "Readme.md";
+        sha256 = "09q1ykjlw2nks2cwlya91vswhr7n0481w297hrq8k3kwwyyjm57j";
+        hasBuildScript = true;
+        libDoctest = false;
+        authors = [ "Alexandre Bury <alexandre.bury@gmail.com>" ];
+        buildDependencies = [
+          {
+            name = "cc";
+            packageId = "cc";
+            features = [ "parallel" ];
+          }
+          "pkg-config"
+        ];
+        features = {
+          "bindgen" = [ "dep:bindgen" ];
+          "cmake" = [ "dep:cmake" ];
+          "default" = [
+            "legacy"
+            "zdict_builder"
+          ];
+          "rust-backend" = [ "dep:libzstd-rs-sys" ];
+        };
+        resolvedDefaultFeatures = [
+          "legacy"
+          "std"
+          "zdict_builder"
         ];
       };
     };

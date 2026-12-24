@@ -30,7 +30,7 @@ pub enum QuerySessionEvent {
         started_at: DateTime<Utc>,
     },
 
-    /// Query execution has begun (DuckDB task spawned).
+    /// Query execution has begun (its task is spawned).
     ExecutionBegan {
         query_id: QueryId,
         began_at: DateTime<Utc>,

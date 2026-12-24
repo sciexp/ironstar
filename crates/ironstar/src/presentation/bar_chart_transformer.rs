@@ -1,6 +1,6 @@
-//! Bar chart transformer for DuckDB query results.
+//! Bar chart transformer for query results.
 //!
-//! Transforms tabular DuckDB results into ECharts bar chart configuration.
+//! Transforms tables into ECharts bar chart configuration.
 //! This is a presentation concern: mapping query results to chart-specific JSON.
 
 use crate::presentation::chart_transformer::{
@@ -23,7 +23,7 @@ use crate::presentation::chart_transformer::{
 /// ```rust,ignore
 /// use ironstar::presentation::{
 ///     BarChartTransformer, ChartConfig, ChartTransformer, ChartType,
-///     ColumnMetadata, QueryResult,
+///     QueryResult,
 /// };
 /// use serde_json::json;
 ///
@@ -146,6 +146,13 @@ impl ChartTransformer for BarChartTransformer {
             );
         }
 
+        // Several bars for each category need their names.
+        if config.value_columns.len() > 1
+            && let Some(obj) = option.as_object_mut()
+        {
+            obj.insert("legend".to_string(), serde_json::json!({ "top": 28 }));
+        }
+
         Ok(option)
     }
 }
@@ -153,21 +160,11 @@ impl ChartTransformer for BarChartTransformer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::presentation::chart_transformer::ColumnMetadata;
     use serde_json::json;
 
     fn astronaut_result() -> QueryResult {
         QueryResult::new(
-            vec![
-                ColumnMetadata {
-                    name: "nationality".into(),
-                    data_type: "VARCHAR".into(),
-                },
-                ColumnMetadata {
-                    name: "count".into(),
-                    data_type: "BIGINT".into(),
-                },
-            ],
+            vec!["nationality".into(), "count".into()],
             vec![
                 vec![json!("USA"), json!(123)],
                 vec![json!("Russia"), json!(72)],
@@ -218,20 +215,7 @@ mod tests {
     fn bar_chart_multiple_value_columns() {
         let transformer = BarChartTransformer;
         let result = QueryResult::new(
-            vec![
-                ColumnMetadata {
-                    name: "year".into(),
-                    data_type: "INTEGER".into(),
-                },
-                ColumnMetadata {
-                    name: "sales".into(),
-                    data_type: "DOUBLE".into(),
-                },
-                ColumnMetadata {
-                    name: "revenue".into(),
-                    data_type: "DOUBLE".into(),
-                },
-            ],
+            vec!["year".into(), "sales".into(), "revenue".into()],
             vec![
                 vec![json!(2022), json!(100.5), json!(150.0)],
                 vec![json!(2023), json!(120.3), json!(180.5)],
@@ -260,6 +244,8 @@ mod tests {
 
         assert_eq!(series[1]["name"], "revenue");
         assert_eq!(series[1]["data"], json!([150.0, 180.5, 210.2]));
+
+        assert!(option["legend"].is_object());
 
         // Verify no title when not provided
         assert!(option.get("title").is_none());
@@ -305,16 +291,7 @@ mod tests {
     fn bar_chart_empty_result() {
         let transformer = BarChartTransformer;
         let result = QueryResult::new(
-            vec![
-                ColumnMetadata {
-                    name: "nationality".into(),
-                    data_type: "VARCHAR".into(),
-                },
-                ColumnMetadata {
-                    name: "count".into(),
-                    data_type: "BIGINT".into(),
-                },
-            ],
+            vec!["nationality".into(), "count".into()],
             vec![], // empty rows
         );
         let config = astronaut_config();
@@ -387,16 +364,7 @@ mod tests {
     fn bar_chart_null_values_handled() {
         let transformer = BarChartTransformer;
         let result = QueryResult::new(
-            vec![
-                ColumnMetadata {
-                    name: "category".into(),
-                    data_type: "VARCHAR".into(),
-                },
-                ColumnMetadata {
-                    name: "value".into(),
-                    data_type: "INTEGER".into(),
-                },
-            ],
+            vec!["category".into(), "value".into()],
             vec![
                 vec![json!("A"), json!(10)],
                 vec![json!("B"), serde_json::Value::Null],

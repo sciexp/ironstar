@@ -109,12 +109,11 @@
         '';
       });
 
-      # Per-member derived source trees re-establishing the parent layout that the
-      # two rust-embed reads require. Under crate2nix each local member's src is its
-      # own crates/<name> subdir, so the `$CARGO_MANIFEST_DIR/../../` reads in
-      # assets.rs and embedded_catalogs.rs would resolve above an isolated member
-      # tree and silently embed nothing. These derived trees place the member at
-      # $out/crates/<name> and re-materialize the sibling asset dirs two levels up.
+      # The source of the ironstar member with the parent layout that its rust-embed
+      # read needs. Under crate2nix a member's src is its own crates/<name>, so the
+      # `$CARGO_MANIFEST_DIR/../../` in assets.rs would lead above it and silently
+      # embed nothing. The member is placed at $out/crates/ironstar here, with the
+      # assets two levels up.
       #
       # Fixed derivation names keep these content-addressed: a no-op commit must not
       # rebuild them (the name="ironstar-src" stability discipline).
@@ -123,19 +122,6 @@
         name = "ironstar-member-source";
         filter = cargoSourceFilter;
       };
-      ironstarAnalyticsInfraMemberSrc = builtins.path {
-        path = inputs.self + "/crates/ironstar-analytics-infra";
-        name = "ironstar-analytics-infra-member-source";
-        filter = cargoSourceFilter;
-      };
-
-      # Empty ducklake-catalogs tree: the .db files are gitignored, so
-      # ironstar-analytics-infra embeds an empty catalog. rust-embed silently
-      # embeds nothing when the folder is absent, so an empty directory is
-      # required to materialize the intended empty embed rather than a missing one.
-      ducklakeCatalogsSrc = pkgs.runCommand "ironstar-ducklake-catalogs" { } ''
-        mkdir -p $out
-      '';
 
       # ironstar member tree: crate at $out/crates/ironstar, with $out/static/dist
       # (the built frontendAssets) two levels up so
@@ -148,15 +134,6 @@
         rm -rf $out/crates/ironstar/migrations
         cp -r ${migrationsSrc} $out/crates/ironstar/migrations
         cp -r ${frontendAssets} $out/static/dist
-      '';
-
-      # ironstar-analytics-infra member tree: crate at $out/crates/<name>, with
-      # $out/assets/ducklake-catalogs two levels up so
-      # `#[folder = "$CARGO_MANIFEST_DIR/../../assets/ducklake-catalogs"]` resolves.
-      ironstarAnalyticsInfraSrcInjected = pkgs.runCommand "ironstar-analytics-infra-c2n-member-src" { } ''
-        mkdir -p $out/crates $out/assets
-        cp -r ${ironstarAnalyticsInfraMemberSrc} $out/crates/ironstar-analytics-infra
-        cp -r ${ducklakeCatalogsSrc} $out/assets/ducklake-catalogs
       '';
 
       memberNames = map baseNameOf (lib.importTOML ../Cargo.toml).workspace.members;
@@ -193,25 +170,9 @@
                 tests = true;
               };
             };
-            # DuckDB writes extensions below HOME.
-            test.run."*".preRun = "export HOME=$TMPDIR";
           };
 
           crates = {
-            libduckdb-sys = {
-              env.HOME = "/tmp";
-              # libc++ 22 compares these iterators with ==. DuckDB defines it from
-              # 1.5.0 on (duckdb/duckdb fccde6aa19); from then on this can go.
-              preConfigure = ''
-                tar xzf duckdb.tar.gz
-                substituteInPlace duckdb/third_party/thrift/thrift/Thrift.h \
-                  --replace-fail "  std::pair<int, const char*> operator*() const" \
-                    "  bool operator==(const TEnumIterator& end) { return !(*this != end); }
-                  std::pair<int, const char*> operator*() const"
-                tar czf duckdb.tar.gz --sort=name --mtime=@0 --owner=0 --group=0 duckdb
-                rm -r duckdb
-              '';
-            };
             aws-lc-sys.nativeBuildInputs = [
               pkgs.cmake
               pkgs.perl
@@ -220,10 +181,6 @@
             ironstar = {
               src = ironstarSrcInjected;
               workspaceMember = "crates/ironstar";
-            };
-            ironstar-analytics-infra = {
-              src = ironstarAnalyticsInfraSrcInjected;
-              workspaceMember = "crates/ironstar-analytics-infra";
             };
           };
         };

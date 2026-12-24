@@ -27,7 +27,7 @@ pub enum QuerySessionStatus {
         started_at: DateTime<Utc>,
     },
 
-    /// Query is currently executing in DuckDB.
+    /// Query is currently executing.
     Executing {
         query_id: QueryId,
         sql: SqlQuery,

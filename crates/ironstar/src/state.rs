@@ -9,7 +9,7 @@
 //!
 //! - `event_bus: Option<Arc<ZenohEventBus>>` — pub/sub for SSE feeds
 //! - `session_store: Option<Arc<dyn SessionStore>>` — authentication sessions
-//! - `analytics: Option<DuckDbPool>` — OLAP queries (Pool is Clone internally)
+//! - `tables: Option<Tables>` — tables for queries and charts
 //!
 //! This allows the application to start with reduced functionality when some
 //! infrastructure is unavailable or disabled.
@@ -25,6 +25,7 @@
 //! }
 //! ```
 
+use crate::application::query_session::RunningQuery;
 use crate::domain::dashboard::{DashboardCommand, DashboardEvent};
 use crate::domain::saved_query::{SavedQueryCommand, SavedQueryEvent};
 use crate::domain::todo::commands::TodoCommand;
@@ -36,8 +37,7 @@ use crate::domain::workspace_preferences::{
 };
 use crate::domain::{CatalogCommand, CatalogEvent, QuerySessionCommand, QuerySessionEvent};
 use crate::infrastructure::{
-    AnalyticsState, AssetManifest, CachedAnalyticsService, DuckDBService, SqliteEventRepository,
-    SqliteSessionStore, ZenohEventBus,
+    AssetManifest, SqliteEventRepository, SqliteSessionStore, Tables, ZenohEventBus,
 };
 use crate::presentation::analytics::AnalyticsAppState;
 use crate::presentation::health::HealthState;
@@ -51,12 +51,6 @@ use std::sync::Arc;
 
 // Re-export Session for convenience.
 pub use crate::infrastructure::Session;
-
-/// Type alias for the DuckDB connection pool.
-///
-/// The async-duckdb Pool is internally Arc-wrapped and Clone, so no need for
-/// additional Arc wrapping. This alias provides documentation clarity.
-pub type DuckDbPool = async_duckdb::Pool;
 
 /// Central application state container.
 ///
@@ -81,17 +75,11 @@ pub struct AppState {
     /// When `None`, authentication is disabled.
     pub session_store: Option<Arc<SqliteSessionStore>>,
 
-    /// Optional DuckDB pool for analytics queries.
-    ///
-    /// When `None`, analytics endpoints return 503 Service Unavailable.
-    /// Pool is Clone (internally Arc-wrapped), so no additional Arc needed.
-    pub analytics: Option<DuckDbPool>,
+    /// The tables for queries and charts. When `None`, they answer that there are none.
+    pub tables: Option<Tables>,
 
-    /// Optional cached analytics service for memoized DuckDB queries.
-    ///
-    /// When present, handlers can use cache-aside queries that transparently
-    /// check the moka cache before executing DuckDB queries.
-    pub cached_analytics: Option<CachedAnalyticsService>,
+    /// The query that is being worked on.
+    pub running_query: RunningQuery,
 
     /// Prometheus metrics handle for rendering exposition format.
     ///
@@ -151,8 +139,8 @@ impl AppState {
             assets,
             event_bus: None,
             session_store: None,
-            analytics: None,
-            cached_analytics: None,
+            tables: None,
+            running_query: RunningQuery::default(),
             prometheus_handle,
             todo_repo,
             catalog_repo,
@@ -179,17 +167,10 @@ impl AppState {
         self
     }
 
-    /// Set the analytics pool.
+    /// Set the tables.
     #[must_use]
-    pub fn with_analytics(mut self, analytics: DuckDbPool) -> Self {
-        self.analytics = Some(analytics);
-        self
-    }
-
-    /// Set the cached analytics service.
-    #[must_use]
-    pub fn with_cached_analytics(mut self, cached: CachedAnalyticsService) -> Self {
-        self.cached_analytics = Some(cached);
+    pub fn with_tables(mut self, tables: Tables) -> Self {
+        self.tables = Some(tables);
         self
     }
 
@@ -203,12 +184,6 @@ impl AppState {
     #[must_use]
     pub fn has_session_store(&self) -> bool {
         self.session_store.is_some()
-    }
-
-    /// Check if analytics is available.
-    #[must_use]
-    pub fn has_analytics(&self) -> bool {
-        self.analytics.is_some()
     }
 }
 
@@ -231,7 +206,8 @@ impl FromRef<AppState> for AnalyticsAppState {
             catalog_repo: Arc::clone(&app_state.catalog_repo),
             query_session_repo: Arc::clone(&app_state.query_session_repo),
             event_bus: app_state.event_bus.clone(),
-            duckdb: DuckDBService::new(app_state.analytics.clone()),
+            tables: app_state.tables.clone(),
+            running_query: app_state.running_query.clone(),
         }
     }
 }
@@ -277,13 +253,9 @@ impl FromRef<AppState> for SqlitePool {
     }
 }
 
-impl FromRef<AppState> for AnalyticsState {
+impl FromRef<AppState> for Option<Tables> {
     fn from_ref(app_state: &AppState) -> Self {
-        let service = DuckDBService::new(app_state.analytics.clone());
-        match &app_state.cached_analytics {
-            Some(cached) => Self::with_cached(service, cached.clone()),
-            None => Self::new(service),
-        }
+        app_state.tables.clone()
     }
 }
 
@@ -312,7 +284,7 @@ mod tests {
 
         assert!(!state.has_event_bus());
         assert!(!state.has_session_store());
-        assert!(!state.has_analytics());
+        assert!(state.tables.is_none());
     }
 
     #[tokio::test]
@@ -350,17 +322,5 @@ mod tests {
         // MetricsState should render without error
         let output = metrics_state.prometheus_handle.render();
         assert!(output.is_empty() || output.contains('#'));
-    }
-
-    #[tokio::test]
-    async fn from_ref_analytics_state_unavailable() {
-        let pool = create_test_pool().await;
-        let assets = AssetManifest::default();
-        let handle = test_prometheus_handle();
-        let state = AppState::new(pool, assets, handle);
-
-        // Without analytics pool, service should be unavailable
-        let analytics: AnalyticsState = AnalyticsState::from_ref(&state);
-        assert!(!analytics.service.is_available());
     }
 }

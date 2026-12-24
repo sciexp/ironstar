@@ -1,0 +1,705 @@
+//! The tables of one folder, and queries that only read them.
+//!
+//! The folder is a Lance directory namespace: each table is a folder `name.lance` in it, and
+//! a query names it `name`. Whoever may ask a query can send any SQL, so a query sees these
+//! tables and nothing else and changes nothing. `Limits` says how far it is held in time
+//! and memory.
+
+use std::collections::HashMap;
+use std::fmt;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, LazyLock};
+use std::time::Duration;
+
+use datafusion::arrow::array::{
+    Array, ArrayRef, AsArray, Float64Array, RecordBatch, RecordBatchIterator, StringArray,
+    UInt32Array,
+};
+use datafusion::arrow::compute::cast;
+use datafusion::arrow::datatypes::{DataType, Field, Float64Type, Int64Type, Schema};
+use datafusion::arrow::util::display::{ArrayFormatter, FormatOptions};
+use datafusion::catalog::{CatalogProvider, MemoryCatalogProvider, SchemaProvider, TableProvider};
+use datafusion::error::DataFusionError;
+use datafusion::execution::SendableRecordBatchStream;
+use datafusion::execution::context::SQLOptions;
+use datafusion::execution::disk_manager::{DiskManagerBuilder, DiskManagerMode};
+use datafusion::execution::runtime_env::{RuntimeEnv, RuntimeEnvBuilder};
+use datafusion::prelude::{SessionConfig, SessionContext};
+use futures::TryStreamExt;
+use lance::Dataset;
+use lance::datafusion::LanceTableProvider;
+use lance::dataset::builder::DatasetBuilder;
+use lance::dataset::{WriteMode, WriteParams};
+use lance_namespace::LanceNamespace;
+use lance_namespace::models::ListTablesRequest;
+use lance_namespace_impls::DirectoryNamespaceBuilder;
+use tokio::runtime::{Builder, Runtime};
+use tokio::task::JoinSet;
+
+use crate::error::AnalyticsInfraError;
+
+/// Queries have threads of their own, so that one which computes for long does not hold up
+/// the pages. DataFusion walks through an expression by recursion, and one as long as a
+/// query may be needs far more than the usual 2 MiB of stack. Without them it would end the
+/// whole program.
+static QUERIES: LazyLock<std::io::Result<Runtime>> = LazyLock::new(|| {
+    Builder::new_multi_thread()
+        .thread_name("query")
+        .worker_threads(4)
+        .thread_stack_size(STACK)
+        .enable_all()
+        .build()
+});
+
+/// Only what is used of it becomes memory. The longest sum that fits into a query needs more
+/// than 128 MiB in a debug build.
+const STACK: usize = 512 * 1024 * 1024;
+
+/// The schema in which a query finds the tables. It is the default, so it can be left out.
+const SCHEMA: &str = "data";
+
+/// Where a query ends if it does not end by itself.
+#[derive(Debug, Clone, Copy)]
+pub struct Limits {
+    pub time: Duration,
+    /// For all queries together, in bytes: what sorting, grouping and joining hold. One call
+    /// of a function is not counted, and `repeat('x', 1000000000)` takes what it needs.
+    pub memory: usize,
+    /// Of an answer that is handed out. Counting has no such limit.
+    pub rows: usize,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            time: Duration::from_secs(60),
+            memory: 1 << 30,
+            rows: 10_000,
+        }
+    }
+}
+
+/// An answer: the names of its columns, and its rows.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Rows {
+    pub columns: Vec<String>,
+    pub rows: Vec<Vec<serde_json::Value>>,
+}
+
+/// A column of a table that is made, with what is to be said about it, such as its unit.
+#[derive(Debug, Clone)]
+pub struct NewColumn {
+    pub name: String,
+    pub about: HashMap<String, String>,
+    pub values: Values,
+}
+
+#[derive(Debug, Clone)]
+pub enum Values {
+    Whole(Vec<u32>),
+    Decimal(Vec<Option<f64>>),
+    Text(Vec<Option<String>>),
+}
+
+#[derive(Clone)]
+pub struct Tables {
+    path: PathBuf,
+    folder: Arc<dyn LanceNamespace>,
+    runtime: Arc<RuntimeEnv>,
+    limits: Limits,
+}
+
+impl fmt::Debug for Tables {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Tables")
+            .field("path", &self.path)
+            .field("limits", &self.limits)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Tables {
+    /// Opens a folder that exists. Nothing is written into it.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such folder.
+    pub async fn open(folder: &Path, limits: Limits) -> Result<Self, AnalyticsInfraError> {
+        let path = folder
+            .canonicalize()
+            .map_err(|e| AnalyticsInfraError::analytics(format!("{}: {e}", folder.display())))?;
+        let runtime = RuntimeEnvBuilder::new()
+            .with_memory_limit(limits.memory, 1.0)
+            // What does not fit into memory is refused, not put on the disk.
+            .with_disk_manager_builder(
+                DiskManagerBuilder::default().with_mode(DiskManagerMode::Disabled),
+            )
+            .build_arc()
+            .map_err(refused)?;
+        // By default the namespace keeps a list of its own, and writes it into the folder.
+        let folder = DirectoryNamespaceBuilder::new(path.display().to_string())
+            .manifest_enabled(false)
+            .build()
+            .await
+            .map_err(|e| AnalyticsInfraError::analytics(e.to_string()))?;
+        Ok(Self {
+            path,
+            folder: Arc::new(folder),
+            runtime,
+            limits,
+        })
+    }
+
+    /// The names of the tables that are in the folder now.
+    ///
+    /// # Errors
+    ///
+    /// When the folder cannot be read.
+    pub async fn names(&self) -> Result<Vec<String>, AnalyticsInfraError> {
+        names(self.folder.as_ref()).await.map_err(refused)
+    }
+
+    /// Makes a table with what is to be said about it. Whole numbers are never missing.
+    ///
+    /// # Errors
+    ///
+    /// When a table of this name exists, the name is not of small letters, digits, `_` and `-`, or
+    /// the columns do not have the same length.
+    pub async fn create(
+        &self,
+        name: &str,
+        about: HashMap<String, String>,
+        columns: Vec<NewColumn>,
+    ) -> Result<(), AnalyticsInfraError> {
+        let plain = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "_-".contains(c);
+        if name.is_empty() || !name.chars().all(plain) {
+            return Err(AnalyticsInfraError::analytics(format!(
+                "not a name for a table: {name}"
+            )));
+        }
+        if self.names().await?.iter().any(|there| there == name) {
+            return Err(AnalyticsInfraError::analytics(format!(
+                "there is a table {name} already"
+            )));
+        }
+        let (fields, columns): (Vec<Field>, Vec<ArrayRef>) = columns
+            .into_iter()
+            .map(|column| {
+                let values: ArrayRef = match column.values {
+                    Values::Whole(v) => Arc::new(UInt32Array::from(v)),
+                    Values::Decimal(v) => Arc::new(Float64Array::from(v)),
+                    Values::Text(v) => Arc::new(StringArray::from(v)),
+                };
+                let whole = *values.data_type() == DataType::UInt32;
+                let field = Field::new(column.name, values.data_type().clone(), !whole);
+                (field.with_metadata(column.about), values)
+            })
+            .unzip();
+        let schema = Arc::new(Schema::new_with_metadata(fields, about));
+        let rows = RecordBatch::try_new(Arc::clone(&schema), columns)
+            .map_err(|e| AnalyticsInfraError::analytics(e.to_string()))?;
+        let how = WriteParams {
+            mode: WriteMode::Create,
+            ..Default::default()
+        };
+        let to = self
+            .path
+            .join(format!("{name}.lance"))
+            .display()
+            .to_string();
+        Dataset::write(RecordBatchIterator::new([Ok(rows)], schema), &to, Some(how))
+            .await
+            .map_err(|e| AnalyticsInfraError::analytics(e.to_string()))?;
+        Ok(())
+    }
+
+    /// How many rows a query answers with.
+    ///
+    /// Dropping the future stops the work, at the next place where it pauses.
+    ///
+    /// # Errors
+    ///
+    /// When it is not a query that only reads, fails, or meets the limit of time or memory.
+    pub async fn count(&self, sql: &str) -> Result<usize, AnalyticsInfraError> {
+        let (tables, sql) = (self.clone(), sql.to_owned());
+        self.within_time(async move {
+            tables
+                .ask(&sql)
+                .await?
+                .try_fold(0, |sum, batch| async move { Ok(sum + batch.num_rows()) })
+                .await
+        })
+        .await
+    }
+
+    /// What a query answers.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::count`], and when there are more rows than the limit.
+    pub async fn rows(&self, sql: &str) -> Result<Rows, AnalyticsInfraError> {
+        let (tables, sql) = (self.clone(), sql.to_owned());
+        self.within_time(async move {
+            let mut stream = tables.ask(&sql).await?;
+            let schema = stream.schema();
+            let mut answer = Rows {
+                columns: schema.fields().iter().map(|f| f.name().clone()).collect(),
+                rows: Vec::new(),
+            };
+            while let Some(batch) = stream.try_next().await? {
+                if answer.rows.len() + batch.num_rows() > tables.limits.rows {
+                    return Err(DataFusionError::ResourcesExhausted(format!(
+                        "the answer has more than {} rows",
+                        tables.limits.rows
+                    )));
+                }
+                add(&mut answer.rows, &batch)?;
+            }
+            Ok(answer)
+        })
+        .await
+    }
+
+    /// Whoever asks has an ending after the limit in any case. The work itself pauses between
+    /// two batches of rows and ends there; one call of a function on one value does not pause.
+    async fn within_time<T: Send + 'static>(
+        &self,
+        work: impl Future<Output = Result<T, DataFusionError>> + Send + 'static,
+    ) -> Result<T, AnalyticsInfraError> {
+        let queries = QUERIES
+            .as_ref()
+            .map_err(|e| AnalyticsInfraError::analytics(e.to_string()))?;
+        // Dropping the set aborts its task.
+        let mut running = JoinSet::new();
+        running.spawn_on(work, queries.handle());
+        match tokio::time::timeout(self.limits.time, running.join_next()).await {
+            Ok(Some(Ok(done))) => done.map_err(refused),
+            Ok(_) => Err(AnalyticsInfraError::analytics(
+                "the query ended by a fault in the program",
+            )),
+            Err(_) => Err(AnalyticsInfraError::analytics(format!(
+                "the query took longer than {} s",
+                self.limits.time.as_secs_f32()
+            ))),
+        }
+    }
+
+    async fn ask(&self, sql: &str) -> Result<SendableRecordBatchStream, DataFusionError> {
+        let tables = Arc::new(FolderTables {
+            names: names(self.folder.as_ref()).await?,
+            folder: Arc::clone(&self.folder),
+        });
+        let catalog = MemoryCatalogProvider::new();
+        catalog.register_schema(SCHEMA, tables)?;
+        let config = SessionConfig::new()
+            .with_default_catalog_and_schema("ironstar", SCHEMA)
+            .with_create_default_catalog_and_schema(false);
+        let session = SessionContext::new_with_config_rt(config, Arc::clone(&self.runtime));
+        session.register_catalog("ironstar", Arc::new(catalog));
+        // Without these options COPY writes a file anywhere, CREATE EXTERNAL TABLE reads one
+        // from anywhere, and SET lifts the limits.
+        let only_reading = SQLOptions::new()
+            .with_allow_ddl(false)
+            .with_allow_dml(false)
+            .with_allow_statements(false);
+        session
+            .sql_with_options(sql, only_reading)
+            .await?
+            .execute_stream()
+            .await
+    }
+}
+
+fn refused(e: DataFusionError) -> AnalyticsInfraError {
+    AnalyticsInfraError::analytics(e.strip_backtrace())
+}
+
+fn outside(e: impl std::error::Error + Send + Sync + 'static) -> DataFusionError {
+    DataFusionError::External(Box::new(e))
+}
+
+async fn names(folder: &dyn LanceNamespace) -> Result<Vec<String>, DataFusionError> {
+    let all = ListTablesRequest {
+        id: Some(Vec::new()),
+        ..Default::default()
+    };
+    Ok(folder.list_tables(all).await.map_err(outside)?.tables)
+}
+
+/// The tables of the folder, for one query. Each is opened when it is asked for, in its
+/// latest version.
+///
+/// `lance-namespace-datafusion` offers the same and keeps the opened tables. Its version
+/// 15.0.0 waits for ever when a kept table has got a new version, because it changes its list
+/// while it holds it. That is mended on the main branch of Lance, in
+/// <https://github.com/lance-format/lance/blob/main/rust/lance-namespace-datafusion/src/schema.rs>;
+/// with a release that has it, this can go.
+#[derive(Debug)]
+struct FolderTables {
+    folder: Arc<dyn LanceNamespace>,
+    names: Vec<String>,
+}
+
+#[async_trait::async_trait]
+impl SchemaProvider for FolderTables {
+    fn table_names(&self) -> Vec<String> {
+        self.names.clone()
+    }
+
+    fn table_exist(&self, name: &str) -> bool {
+        self.names.iter().any(|n| n == name)
+    }
+
+    async fn table(&self, name: &str) -> Result<Option<Arc<dyn TableProvider>>, DataFusionError> {
+        if !self.table_exist(name) {
+            return Ok(None);
+        }
+        let table = DatasetBuilder::from_namespace(Arc::clone(&self.folder), vec![name.to_owned()])
+            .await
+            .map_err(outside)?
+            .load()
+            .await
+            .map_err(outside)?;
+        Ok(Some(Arc::new(LanceTableProvider::new(
+            Arc::new(table),
+            false,
+            false,
+        ))))
+    }
+}
+
+/// Numbers and truth values as such, everything else as text.
+fn add(rows: &mut Vec<Vec<serde_json::Value>>, batch: &RecordBatch) -> Result<(), DataFusionError> {
+    let first = rows.len();
+    rows.resize_with(first + batch.num_rows(), Vec::new);
+    for column in batch.columns() {
+        for (row, value) in rows.iter_mut().skip(first).zip(values(column)?) {
+            row.push(value);
+        }
+    }
+    Ok(())
+}
+
+fn values(column: &ArrayRef) -> Result<Vec<serde_json::Value>, DataFusionError> {
+    let kind = column.data_type();
+    Ok(if *kind == DataType::Boolean {
+        column.as_boolean().iter().map(Into::into).collect()
+    } else if kind.is_integer() && *kind != DataType::UInt64 {
+        let numbers = cast(column, &DataType::Int64)?;
+        numbers
+            .as_primitive::<Int64Type>()
+            .iter()
+            .map(Into::into)
+            .collect()
+    } else if kind.is_floating() {
+        let numbers = cast(column, &DataType::Float64)?;
+        numbers
+            .as_primitive::<Float64Type>()
+            .iter()
+            .map(Into::into)
+            .collect()
+    } else {
+        let text = ArrayFormatter::try_new(column, &FormatOptions::default())?;
+        (0..column.len())
+            .map(|i| match column.is_null(i) {
+                true => serde_json::Value::Null,
+                false => text.value(i).to_string().into(),
+            })
+            .collect()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    struct Folder(PathBuf);
+
+    impl Folder {
+        fn new(name: &str) -> Self {
+            let path =
+                std::env::temp_dir().join(format!("ironstar-tables-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&path);
+            std::fs::create_dir_all(path.join("sets")).unwrap();
+            Self(path.canonicalize().unwrap())
+        }
+
+        async fn write(&self, name: &str, years: &[u32]) {
+            let hares = years
+                .iter()
+                .map(|y| (y % 2 == 0).then_some(f64::from(*y) / 2.0));
+            let column = |name: &str, values| NewColumn {
+                name: name.to_owned(),
+                about: HashMap::new(),
+                values,
+            };
+            self.open(Limits::default())
+                .await
+                .create(
+                    name,
+                    HashMap::new(),
+                    vec![
+                        column("year", Values::Whole(years.to_vec())),
+                        column("hare", Values::Decimal(hares.collect())),
+                        column(
+                            "note",
+                            Values::Text(vec![Some("invented".to_owned()); years.len()]),
+                        ),
+                    ],
+                )
+                .await
+                .unwrap();
+        }
+
+        async fn open(&self, limits: Limits) -> Tables {
+            Tables::open(&self.0.join("sets"), limits).await.unwrap()
+        }
+
+        fn files(&self) -> Vec<PathBuf> {
+            fn walk(at: &Path, all: &mut Vec<PathBuf>) {
+                for entry in std::fs::read_dir(at).unwrap() {
+                    let path = entry.unwrap().path();
+                    if path.is_dir() {
+                        walk(&path, all)
+                    } else {
+                        all.push(path)
+                    }
+                }
+            }
+            let mut all = Vec::new();
+            walk(&self.0, &mut all);
+            all.sort();
+            all
+        }
+    }
+
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_table_is_asked_by_its_name() {
+        let folder = Folder::new("name");
+        folder.write("hares", &[1900, 1901]).await;
+        let tables = folder.open(Limits::default()).await;
+
+        assert_eq!(tables.names().await.unwrap(), ["hares"]);
+        assert_eq!(tables.count("select * from hares").await.unwrap(), 2);
+        let answer = tables
+            .rows("select * from data.hares order by year")
+            .await
+            .unwrap();
+        assert_eq!(answer.columns, ["year", "hare", "note"]);
+        assert_eq!(
+            answer.rows,
+            [
+                vec![json!(1900), json!(950.0), json!("invented")],
+                vec![json!(1901), json!(null), json!("invented")]
+            ]
+        );
+        assert!(tables.count("select * from lynxes").await.is_err());
+    }
+
+    /// The connector of Lance 15.0.0 waits for ever at the last of these.
+    #[tokio::test]
+    async fn what_comes_later_is_found() {
+        let folder = Folder::new("later");
+        let tables = folder.open(Limits::default()).await;
+        assert_eq!(tables.names().await.unwrap(), Vec::<String>::new());
+
+        folder.write("hares", &[1900]).await;
+        assert_eq!(tables.count("select * from hares").await.unwrap(), 1);
+        let to = folder.0.join("sets/hares.lance").display().to_string();
+        let mut hares = Dataset::open(&to).await.unwrap();
+        hares.delete("year = 1900").await.unwrap();
+        assert_eq!(tables.count("select * from hares").await.unwrap(), 0);
+    }
+
+    #[tokio::test]
+    async fn a_query_reads_the_folder_and_changes_nothing() {
+        let folder = Folder::new("reads");
+        folder.write("hares", &[1900]).await;
+        let outside = folder.0.join("outside.csv");
+        std::fs::write(&outside, "a\n1\n").unwrap();
+        let tables = folder.open(Limits::default()).await;
+        let before = folder.files();
+
+        let (outside, written) = (outside.display(), folder.0.join("written.csv"));
+        for sql in [
+            format!(
+                "copy (select 1 as a) to '{}' stored as csv",
+                written.display()
+            ),
+            format!("create external table t stored as csv location '{outside}'"),
+            "set datafusion.execution.batch_size = 1".to_owned(),
+            format!("select * from '{outside}'"),
+            "insert into hares values (1901, 1.0, 'x')".to_owned(),
+            "delete from hares".to_owned(),
+            "update hares set hare = 0".to_owned(),
+            "drop table hares".to_owned(),
+            "create table mine as select 1 as a".to_owned(),
+            "select 1; select 2".to_owned(),
+        ] {
+            assert!(tables.count(&sql).await.is_err(), "{sql}");
+        }
+        assert_eq!(folder.files(), before);
+        assert_eq!(tables.count("select * from hares").await.unwrap(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_query_ends_at_a_limit() {
+        let folder = Folder::new("limits");
+        let endless = "select count(*) from generate_series(1, 100000000000) a(x) where x % 7 = 3";
+        let short = folder
+            .open(Limits {
+                time: Duration::from_millis(200),
+                ..Limits::default()
+            })
+            .await;
+        let said = short.count(endless).await.unwrap_err().to_string();
+        assert!(said.contains("longer than"), "{said}");
+
+        let small = folder
+            .open(Limits {
+                memory: 1 << 20,
+                rows: 3,
+                ..Limits::default()
+            })
+            .await;
+        let sorted = "select x from generate_series(1, 5000000) a(x) order by x % 1000, x";
+        let said = small.count(sorted).await.unwrap_err().to_string();
+        assert!(said.contains("Resources exhausted"), "{said}");
+        assert_eq!(
+            small
+                .rows("select x from generate_series(1, 3) a(x)")
+                .await
+                .unwrap()
+                .rows
+                .len(),
+            3
+        );
+        let said = small
+            .rows("select x from generate_series(1, 4) a(x)")
+            .await
+            .unwrap_err()
+            .to_string();
+        assert!(said.contains("more than 3 rows"), "{said}");
+    }
+
+    #[tokio::test]
+    async fn the_longest_queries_leave_the_program_alive() {
+        let folder = Folder::new("deep");
+        folder.write("hares", &[1900]).await;
+        let tables = folder.open(Limits::default()).await;
+        for (start, more, times, end) in [
+            // The time grows with the square of the length, so not the longest here.
+            ("select 1", "+1", 1_000, ""),
+            (
+                "select count(*) from hares where year=1",
+                " or year=2",
+                990,
+                "",
+            ),
+            ("select 1", " union all select 1", 520, ""),
+            ("select 1 in (1", ",1", 4_990, ")"),
+            ("select ", "- ", 4_990, "1"),
+            ("select ", "abs(", 2_490, "1"),
+        ] {
+            let sql = format!("{start}{}{end}", more.repeat(times));
+            // Some are refused. What counts is that there is an answer.
+            let _ = tables.count(&sql).await;
+        }
+        assert_eq!(tables.count("select 1").await.unwrap(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_fault_in_a_query_ends_only_that_query() {
+        let folder = Folder::new("fault");
+        folder.write("hares", &[1900]).await;
+        let tables = folder.open(Limits::default()).await;
+        let real = tables.path.is_absolute();
+        #[expect(clippy::panic, reason = "the fault")]
+        let fault = async move {
+            if real {
+                panic!("a fault");
+            }
+            Ok(())
+        };
+        assert!(tables.within_time(fault).await.is_err());
+        assert_eq!(tables.count("select 1").await.unwrap(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_call_that_never_pauses_is_answered_in_time() {
+        let folder = Folder::new("pause");
+        folder.write("hares", &[1900]).await;
+        let tables = folder
+            .open(Limits {
+                time: Duration::from_millis(200),
+                ..Limits::default()
+            })
+            .await;
+        // The work holds its thread until the answer is here, so no clock has to be read.
+        let (answered, wait) = std::sync::mpsc::channel::<()>();
+        let work = async move {
+            let _ = wait.recv_timeout(Duration::from_secs(30));
+            Ok(())
+        };
+        assert!(tables.within_time(work).await.is_err());
+        drop(answered);
+    }
+
+    #[tokio::test]
+    async fn a_table_is_made_once() {
+        let folder = Folder::new("once");
+        folder.write("hares", &[1900]).await;
+        let tables = folder.open(Limits::default()).await;
+        let years = |n: usize| {
+            vec![
+                NewColumn {
+                    name: "year".into(),
+                    about: HashMap::new(),
+                    values: Values::Whole(vec![1; 2]),
+                },
+                NewColumn {
+                    name: "text".into(),
+                    about: HashMap::new(),
+                    values: Values::Text(vec![None; n]),
+                },
+            ]
+        };
+        assert!(
+            tables
+                .create("hares", HashMap::new(), years(2))
+                .await
+                .is_err()
+        );
+        assert!(
+            tables
+                .create("../lynxes", HashMap::new(), years(2))
+                .await
+                .is_err()
+        );
+        assert!(
+            tables
+                .create("lynxes", HashMap::new(), years(3))
+                .await
+                .is_err()
+        );
+        assert_eq!(tables.names().await.unwrap(), ["hares"]);
+        assert_eq!(tables.count("select * from hares").await.unwrap(), 1);
+    }
+
+    #[tokio::test]
+    async fn without_a_folder_there_are_no_tables() {
+        assert!(
+            Tables::open(Path::new("/no/such/folder"), Limits::default())
+                .await
+                .is_err()
+        );
+    }
+}

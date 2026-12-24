@@ -35,7 +35,7 @@ pub enum WorkspacePreferencesCommand {
         initialized_at: DateTime<Utc>,
     },
 
-    /// Set the default DuckDB catalog for this workspace.
+    /// Set the default catalog for this workspace.
     ///
     /// Requires preferences to be initialized. Idempotent when
     /// setting the same catalog URI.

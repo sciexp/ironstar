@@ -21,7 +21,7 @@
 //! # Example
 //!
 //! ```rust,ignore
-//! use ironstar::presentation::chart_templates::echarts_chart;
+//! use ironstar::presentation::chart_templates::echarts_chart_with_feedback;
 //! use ironstar::domain::signals::ChartSignals;
 //!
 //! let signals = ChartSignals {
@@ -35,7 +35,7 @@
 //!     error: None,
 //! };
 //!
-//! let html = echarts_chart("my-chart", &signals, "400px").render();
+//! let html = echarts_chart_with_feedback("my-chart", &signals, "400px").render();
 //! ```
 
 use hypertext::Raw;
@@ -59,55 +59,6 @@ fn ds_echarts_element(height: &str) -> Raw<String> {
     Raw::dangerously_create(html)
 }
 
-/// Renders a ds-echarts component with Datastar signal bindings.
-///
-/// # Arguments
-///
-/// * `id` - Unique element ID for the chart container
-/// * `signals` - Initial chart signals (chartOption, selected, loading, error)
-/// * `height` - CSS height value (e.g., "400px", "100%")
-///
-/// # Datastar attributes
-///
-/// - `data-signals`: JSON-stringified ChartSignals for initial state
-/// - `data-attr:option`: Binds $chartOption signal to component
-/// - `data-ignore-morph`: Prevents Datastar from morphing ECharts DOM
-/// - Event handlers for chart-ready, chart-click, chart-error
-///
-/// # XSS safety
-///
-/// maud automatically escapes all interpolated values for XSS safety.
-/// The ds-echarts custom element is rendered via a helper function since
-/// custom element names with hyphens cannot be expressed in maud syntax.
-pub fn echarts_chart(id: &str, signals: &ChartSignals, height: &str) -> impl Renderable {
-    let signals_json = serde_json::to_string(signals).unwrap_or_else(|_| "{}".to_string());
-
-    maud! {
-        div
-            id=(id)
-            class="chart-container"
-            "data-signals"=(signals_json)
-        {
-            div
-                class="chart-loading"
-                style="display: none;"
-                "data-show"="$loading"
-            {
-                span class="loading-spinner" {}
-                "Loading..."
-            }
-            div
-                class="chart-error"
-                style="display: none;"
-                "data-show"="$error"
-            {
-                span "data-text"="$error" {}
-            }
-            (ds_echarts_element(height))
-        }
-    }
-}
-
 /// Renders a chart page with SSE connection for data streaming.
 ///
 /// This template provides the outer page structure for chart-focused views,
@@ -119,7 +70,7 @@ pub fn echarts_chart(id: &str, signals: &ChartSignals, height: &str) -> impl Ren
 /// * `manifest` - Asset manifest for CSS/JS paths
 /// * `title` - Page title displayed as h1
 /// * `chart_id` - ID for the chart container (used in DOM targeting)
-/// * `sse_endpoint` - SSE endpoint path (e.g., "/api/charts/astronauts/data")
+/// * `sse_endpoint` - SSE endpoint path (e.g., "/charts/api/pelts/data")
 ///
 /// # SSE initialization
 ///
@@ -162,7 +113,7 @@ pub fn chart_page(
 
 /// Renders a chart with selection feedback section.
 ///
-/// Extends the basic chart template with a reactive display showing the
+/// The chart with a reactive display showing the
 /// currently selected data point. Useful for demonstrating chart interaction
 /// and for dashboards where selection drives other UI updates.
 ///
@@ -238,9 +189,9 @@ mod tests {
     }
 
     #[test]
-    fn echarts_chart_renders_with_data_signals() {
+    fn chart_renders_with_data_signals() {
         let signals = sample_signals();
-        let raw = echarts_chart("test-chart", &signals, "400px");
+        let raw = echarts_chart_with_feedback("test-chart", &signals, "400px");
         let html = raw.render();
         let body = html.as_inner();
 
@@ -249,9 +200,9 @@ mod tests {
     }
 
     #[test]
-    fn echarts_chart_has_data_ignore_morph() {
+    fn chart_has_data_ignore_morph() {
         let signals = sample_signals();
-        let raw = echarts_chart("test-chart", &signals, "400px");
+        let raw = echarts_chart_with_feedback("test-chart", &signals, "400px");
         let html = raw.render();
         let body = html.as_inner();
 
@@ -259,9 +210,9 @@ mod tests {
     }
 
     #[test]
-    fn echarts_chart_renders_container_id() {
+    fn chart_renders_container_id() {
         let signals = sample_signals();
-        let raw = echarts_chart("my-unique-chart", &signals, "300px");
+        let raw = echarts_chart_with_feedback("my-unique-chart", &signals, "300px");
         let html = raw.render();
         let body = html.as_inner();
 
@@ -269,9 +220,9 @@ mod tests {
     }
 
     #[test]
-    fn echarts_chart_renders_height_style() {
+    fn chart_renders_height_style() {
         let signals = sample_signals();
-        let raw = echarts_chart("test-chart", &signals, "500px");
+        let raw = echarts_chart_with_feedback("test-chart", &signals, "500px");
         let html = raw.render();
         let body = html.as_inner();
 
@@ -279,9 +230,9 @@ mod tests {
     }
 
     #[test]
-    fn echarts_chart_has_loading_indicator() {
+    fn chart_has_loading_indicator() {
         let signals = sample_signals();
-        let raw = echarts_chart("test-chart", &signals, "400px");
+        let raw = echarts_chart_with_feedback("test-chart", &signals, "400px");
         let html = raw.render();
         let body = html.as_inner();
 
@@ -290,9 +241,9 @@ mod tests {
     }
 
     #[test]
-    fn echarts_chart_has_error_display() {
+    fn chart_has_error_display() {
         let signals = sample_signals();
-        let raw = echarts_chart("test-chart", &signals, "400px");
+        let raw = echarts_chart_with_feedback("test-chart", &signals, "400px");
         let html = raw.render();
         let body = html.as_inner();
 
@@ -301,9 +252,9 @@ mod tests {
     }
 
     #[test]
-    fn echarts_chart_has_event_handlers() {
+    fn chart_has_event_handlers() {
         let signals = sample_signals();
-        let raw = echarts_chart("test-chart", &signals, "400px");
+        let raw = echarts_chart_with_feedback("test-chart", &signals, "400px");
         let html = raw.render();
         let body = html.as_inner();
 
@@ -313,9 +264,9 @@ mod tests {
     }
 
     #[test]
-    fn echarts_chart_escapes_xss_in_id() {
+    fn chart_escapes_xss_in_id() {
         let signals = sample_signals();
-        let raw = echarts_chart("<script>alert(1)</script>", &signals, "400px");
+        let raw = echarts_chart_with_feedback("<script>alert(1)</script>", &signals, "400px");
         let html = raw.render();
         let body = html.as_inner();
 
@@ -331,19 +282,12 @@ mod tests {
     #[test]
     fn chart_page_renders_with_sse_endpoint() {
         let manifest = test_manifest();
-        let raw = chart_page(
-            &manifest,
-            "Test Chart",
-            "astronauts",
-            "/api/charts/astronauts/data",
-        );
+        let raw = chart_page(&manifest, "Test Chart", "pelts", "/charts/api/pelts/data");
         let html = raw.render();
         let body = html.as_inner();
 
         assert!(
-            body.contains(
-                r#"@get('/api/charts/astronauts/data',{requestCancellation:'disabled'})"#
-            )
+            body.contains(r#"@get('/charts/api/pelts/data',{requestCancellation:'disabled'})"#)
         );
         assert!(body.contains("data-init"));
     }
@@ -351,12 +295,12 @@ mod tests {
     #[test]
     fn chart_page_renders_title() {
         let manifest = test_manifest();
-        let raw = chart_page(&manifest, "Astronaut Statistics", "astronauts", "/api/data");
+        let raw = chart_page(&manifest, "Pelts of hare and lynx", "pelts", "/api/data");
         let html = raw.render();
         let body = html.as_inner();
 
         assert!(body.contains("<h1>"));
-        assert!(body.contains("Astronaut Statistics"));
+        assert!(body.contains("Pelts of hare and lynx"));
     }
 
     #[test]
@@ -418,20 +362,6 @@ mod tests {
     }
 
     #[test]
-    fn echarts_chart_with_feedback_has_all_standard_features() {
-        let signals = sample_signals();
-        let raw = echarts_chart_with_feedback("test-chart", &signals, "400px");
-        let html = raw.render();
-        let body = html.as_inner();
-
-        // Should have all features from basic echarts_chart
-        assert!(body.contains("data-signals="));
-        assert!(body.contains(r#"data-ignore-morph="true""#));
-        assert!(body.contains(r#"data-show="$loading""#));
-        assert!(body.contains(r#"data-show="$error""#));
-    }
-
-    #[test]
     fn data_signals_attribute_escapes_html_in_json() {
         // Verify that HTML characters in signal values are escaped
         // when rendered in the data-signals attribute
@@ -444,7 +374,7 @@ mod tests {
             error: Some("Error with <html> tags".to_string()),
         };
 
-        let raw = echarts_chart("test", &signals, "400px");
+        let raw = echarts_chart_with_feedback("test", &signals, "400px");
         let html = raw.render();
         let body = html.as_inner();
 

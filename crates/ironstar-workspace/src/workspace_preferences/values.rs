@@ -1,6 +1,6 @@
 //! Value objects for the WorkspacePreferences aggregate.
 //!
-//! - `CatalogUri`: Validated URI referencing a DuckDB catalog
+//! - `CatalogUri`: Validated URI referencing a catalog
 //! - `LayoutDefaults`: JSON string for workspace layout defaults
 //!
 //! Catalog existence validation is deferred to the boundary layer;
@@ -17,7 +17,7 @@ use super::errors::WorkspacePreferencesErrorKind;
 /// Maximum length for a catalog URI in characters.
 pub const CATALOG_URI_MAX_LENGTH: usize = 512;
 
-/// URI referencing a DuckDB catalog.
+/// URI referencing a catalog.
 ///
 /// Structural guarantees:
 /// - Non-empty (at least one non-whitespace character)
@@ -25,7 +25,7 @@ pub const CATALOG_URI_MAX_LENGTH: usize = 512;
 /// - Trimmed of leading/trailing whitespace
 ///
 /// Semantic guarantee (enforced at boundary):
-/// - References a valid DuckDB catalog (e.g., `"ducklake:hf://datasets/sciexp"`)
+/// - References a valid catalog (e.g., `"ducklake:hf://datasets/sciexp"`)
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "domain/", type = "string")]
 #[serde(try_from = "String", into = "String")]

@@ -1,6 +1,6 @@
 # Workspace dependency DAG
 
-The ironstar Cargo workspace contains 11 crates organized into four role-based layers.
+The ironstar Cargo workspace contains 13 crates organized into four role-based layers.
 Edges in the diagram represent workspace-internal path dependencies only.
 Each crate has its own README with module structure, type documentation, and cross-links to the corresponding [specification](../spec/README.md).
 
@@ -9,6 +9,7 @@ flowchart TD
     subgraph Foundation["Foundation"]
         core["ironstar-core\n(domain traits, error types)"]
         shared["ironstar-shared-kernel\n(cross-domain value objects)"]
+        run["ironstar-run\n(what must be known about data)"]
     end
 
     subgraph Domain["Domain"]
@@ -16,12 +17,13 @@ flowchart TD
         session["ironstar-session\n(Session aggregate)"]
         analytics["ironstar-analytics\n(Catalog, QuerySession)"]
         workspace["ironstar-workspace\n(5 aggregates)"]
+        pelts["ironstar-predator-prey\n(the counted pelts)"]
     end
 
     subgraph Infrastructure["Infrastructure"]
         evstore["ironstar-event-store\n(SqliteEventRepository)"]
         evbus["ironstar-event-bus\n(ZenohEventBus)"]
-        ainfra["ironstar-analytics-infra\n(DuckDB, moka cache)"]
+        ainfra["ironstar-analytics-infra\n(tables in Lance,\nqueries by DataFusion)"]
         sstore["ironstar-session-store\n(SqliteSessionStore)"]
     end
 
@@ -37,12 +39,12 @@ flowchart TD
     workspace --> core
     workspace --> shared
     workspace --> analytics
+    pelts --> run
 
     %% Infrastructure crate dependencies
     evstore --> core
     evbus --> core
     ainfra --> core
-    ainfra --> evbus
     sstore --> core
 
     %% Binary crate dependencies
@@ -52,6 +54,8 @@ flowchart TD
     app --> session
     app --> analytics
     app --> workspace
+    app --> pelts
+    app --> run
     app --> evstore
     app --> evbus
     app --> ainfra

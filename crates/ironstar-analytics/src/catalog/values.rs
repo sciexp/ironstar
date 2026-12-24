@@ -95,7 +95,7 @@ pub struct DatasetInfo {
 ///
 /// Contains the list of datasets and the timestamp of the last refresh.
 /// This is populated by the application layer after introspecting the catalog
-/// via DuckDB and injected into the `RefreshCatalogMetadata` command.
+/// from the catalogue and injected into the `RefreshCatalogMetadata` command.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "domain/")]
 pub struct CatalogMetadata {

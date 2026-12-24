@@ -5,7 +5,7 @@ title: ironstar-event-bus
 # ironstar-event-bus
 
 Infrastructure crate implementing event distribution via Zenoh for ironstar.
-It realizes the waking of followers in the [specification](../../spec/Ironstar/Feed.lean), providing fire-and-forget event publishing, key expression routing, subscriber factories, and declarative cache invalidation.
+It realizes the waking of followers in the [specification](../../spec/Ironstar/Feed.lean), providing fire-and-forget event publishing, key expression routing, and subscriber factories.
 See the [crate DAG](../README.md) for where this crate fits in the workspace dependency graph.
 
 ## Module structure
@@ -15,19 +15,16 @@ flowchart TD
     lib["lib.rs\n(re-exports)"]
     eb["event_bus.rs\n(EventBus trait,\nZenohEventBus,\nembedded config)"]
     ke["key_expr.rs\n(EventKeyExpr,\npattern constructors,\nparse/display)"]
-    cd["cache_dependency.rs\n(CacheDependency,\nmatches_key_expression)"]
-    ws["workspace.rs\n(WorkspaceSubscriberFactory,\ncache dependencies)"]
+    ws["workspace.rs\n(WorkspaceSubscriberFactory)"]
     err["error.rs\n(EventBusError,\nEventBusErrorKind)"]
 
     lib --> eb
     lib --> ke
-    lib --> cd
     lib --> ws
     lib --> err
     eb --> ke
     eb --> err
     ws --> ke
-    ws --> cd
     ws --> err
 ```
 
@@ -82,21 +79,7 @@ Pattern constructors build key expressions for common subscription scenarios:
 
 The `EventKeyExpr` type provides validated, parsed key expressions with `FromStr`/`Display` implementations and round-trip fidelity.
 
-## Cache invalidation
-
-The `cache_dependency` module enables declarative cache invalidation by mapping cache keys to Zenoh key expression patterns they depend on.
-When an event is published, `CacheDependency::matches` checks whether the event's key expression matches any declared dependency, indicating the cache entry should be invalidated.
-
-```rust
-let dep = CacheDependency::new("dashboard:summary")
-    .depends_on_aggregate("Todo")
-    .depends_on_instance("Session", "user-42");
-```
-
-The `workspace` module pre-declares cache dependencies for the four workspace bounded context aggregates (Workspace, Dashboard, SavedQuery, UserPreferences) and provides `WorkspaceSubscriberFactory` for creating typed Zenoh subscribers that satisfy the subscribe-before-replay invariant.
-
 ## Cross-links
 
 - [Feed.lean](../../spec/Ironstar/Feed.lean) -- what a page shows, whatever is lost, repeated or late on the bus.
 - [ironstar-event-store](../ironstar-event-store/README.md) -- Event persistence layer (realizes `EventRepository`).
-- [ironstar-analytics-infra](../ironstar-analytics-infra/README.md) -- DuckDB analytics and moka cache, which consumes cache invalidation events from this crate.

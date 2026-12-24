@@ -35,7 +35,7 @@ use uuid::Uuid;
 
 use crate::application::catalog::{handle_catalog_command_zenoh, query_catalog_state};
 use crate::application::query_session::{
-    handle_query_session_command_with_spawn, handle_query_session_command_zenoh,
+    RunningQuery, handle_query_session_command_with_spawn, handle_query_session_command_zenoh,
     query_query_history, query_session_state,
 };
 use crate::domain::traits::EventType;
@@ -44,7 +44,7 @@ use crate::domain::{
     CatalogCommand, CatalogEvent, CatalogMetadata, CatalogRef, DatasetInfo, QueryId,
     QuerySessionCommand, QuerySessionEvent, SqlQuery,
 };
-use crate::infrastructure::analytics::DuckDBService;
+use crate::infrastructure::analytics::Tables;
 use crate::infrastructure::error::InfrastructureError;
 use crate::infrastructure::event_bus::ZenohEventBus;
 use crate::infrastructure::event_store::{SqliteEventRepository, StoredEvent};
@@ -65,7 +65,9 @@ pub struct AnalyticsAppState {
     pub query_session_repo: Arc<SqliteEventRepository<QuerySessionCommand, QuerySessionEvent>>,
     pub event_bus: Option<Arc<ZenohEventBus>>,
     /// Runs the queries.
-    pub duckdb: DuckDBService,
+    pub tables: Option<Tables>,
+    /// The query that is being worked on.
+    pub running_query: RunningQuery,
 }
 
 // =============================================================================
@@ -447,9 +449,9 @@ pub async fn start_query(
     State(state): State<AnalyticsAppState>,
     Json(request): Json<StartQueryRequest>,
 ) -> Result<(StatusCode, Json<StartQueryResponse>), AppError> {
-    if !state.duckdb.is_available() {
-        return Err(InfrastructureError::analytics("analytics service unavailable").into());
-    }
+    let Some(tables) = state.tables.clone() else {
+        return Err(InfrastructureError::analytics("there is no folder with tables").into());
+    };
 
     let query_id = QueryId::new();
     let sql = SqlQuery::new(&request.sql)?;
@@ -469,7 +471,8 @@ pub async fn start_query(
     let events = handle_query_session_command_with_spawn(
         Arc::clone(&state.query_session_repo),
         state.event_bus.clone(),
-        state.duckdb.clone(),
+        tables,
+        &state.running_query,
         command,
     )
     .await?;
@@ -522,6 +525,8 @@ pub async fn cancel_query(
     )
     .await?;
 
+    state.running_query.stop(query_id);
+
     Ok((
         StatusCode::ACCEPTED,
         Json(AnalyticsCommandResponse {
@@ -562,7 +567,8 @@ mod tests {
             catalog_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
             query_session_repo: Arc::new(SqliteEventRepository::new(pool)),
             event_bus: None,
-            duckdb: DuckDBService::new(None),
+            tables: None,
+            running_query: RunningQuery::default(),
         }
     }
 
@@ -570,7 +576,7 @@ mod tests {
         Router::new()
             .route("/api/catalog", get(get_catalog))
             .route("/api/queries", get(list_query_history).post(start_query))
-            .route("/api/queries/{id}", get(get_query))
+            .route("/api/queries/{id}", get(get_query).delete(cancel_query))
             .with_state(state)
     }
 
@@ -718,32 +724,92 @@ mod tests {
         "still running".to_owned()
     }
 
+    struct Folder(std::path::PathBuf);
+
+    impl Folder {
+        fn new(name: &str) -> Self {
+            let path = std::env::temp_dir().join(format!("ironstar-{name}-{}", std::process::id()));
+            std::fs::create_dir_all(&path).expect("a folder");
+            Self(path)
+        }
+    }
+
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    async fn state_with_tables(folder: &Folder) -> AnalyticsAppState {
+        let tables = Tables::open(
+            &folder.0,
+            crate::infrastructure::analytics::Limits::default(),
+        );
+        AnalyticsAppState {
+            tables: Some(tables.await.expect("tables")),
+            ..create_analytics_state(create_test_pool().await)
+        }
+    }
+
     #[tokio::test]
     async fn queries_run_one_after_another() {
-        let mut state = create_analytics_state(create_test_pool().await);
-        let duckdb = async_duckdb::PoolBuilder::new()
-            .num_conns(3)
-            .open()
-            .await
-            .expect("DuckDB");
-        state.duckdb = DuckDBService::new(Some(duckdb));
-        state.duckdb.confine(vec![]).await.expect("confine");
-        let app = create_router(state);
+        let folder = Folder::new("queries");
+        let app = create_router(state_with_tables(&folder).await);
 
         let first = ending(&app, "select unnest([1, 2, 3])").await;
         assert!(first.starts_with("Completed { row_count: 3"), "{first}");
         let wrong = ending(&app, "select * from no_such_table").await;
         assert!(wrong.starts_with("Failed"), "{wrong}");
-        let outside = ending(&app, "select * from read_text('/etc/hosts')").await;
+        let outside = ending(&app, "select * from '/etc/hosts'").await;
         assert!(outside.starts_with("Failed"), "{outside}");
         let writing = ending(&app, "copy (select 1) to 'new.csv'").await;
         assert!(writing.starts_with("Failed"), "{writing}");
+        let unknown = format!("select * from {}", "x".repeat(9_000));
+        let unknown = ending(&app, &unknown).await;
+        assert!(
+            unknown.starts_with("Failed") && unknown.len() < 700,
+            "{unknown}"
+        );
         let next = ending(&app, "select 1").await;
         assert!(next.starts_with("Completed { row_count: 1"), "{next}");
     }
 
     #[tokio::test]
-    async fn without_duckdb_no_query_is_accepted() {
+    async fn cancelling_ends_the_work() {
+        let folder = Folder::new("cancel");
+        let state = state_with_tables(&folder).await;
+        let running = state.running_query.clone();
+        let app = create_router(state);
+
+        let endless = "select count(*) from generate_series(1, 100000000000) a(x) where x % 7 = 3";
+        let (status, started) = ask(&app, "POST", endless).await;
+        assert_eq!(status, StatusCode::ACCEPTED);
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        assert!(running.is_working());
+
+        let request = Request::builder()
+            .method("DELETE")
+            .uri(format!(
+                "/api/queries/{}",
+                started["queryId"].as_str().expect("an id")
+            ))
+            .body(Body::empty())
+            .expect("a request");
+        let answer = app.clone().oneshot(request).await.expect("an answer");
+        assert_eq!(answer.status(), StatusCode::ACCEPTED);
+        for _ in 0..100 {
+            if !running.is_working() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        assert!(!running.is_working(), "it works on");
+        let next = ending(&app, "select 1").await;
+        assert!(next.starts_with("Completed"), "{next}");
+    }
+
+    #[tokio::test]
+    async fn without_tables_no_query_is_accepted() {
         let app = create_router(create_analytics_state(create_test_pool().await));
         assert_eq!(
             ask(&app, "POST", "select 1").await.0,

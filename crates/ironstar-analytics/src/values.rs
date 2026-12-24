@@ -215,7 +215,7 @@ impl From<DatasetRef> for String {
 /// - Trimmed of leading/trailing whitespace
 ///
 /// Note: This performs basic validation only. Full SQL parsing and
-/// authorization checks happen at the DuckDB execution layer.
+/// authorization checks happen at the execution layer.
 ///
 /// # Example
 ///

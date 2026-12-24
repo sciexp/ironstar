@@ -1,7 +1,7 @@
 //! SavedQuery aggregate for user-defined reusable queries.
 //!
 //! Manages saved queries that reference datasets and contain SQL for
-//! execution by DuckDB. Each query belongs to a workspace and can be
+//! execution by DataFusion. Each query belongs to a workspace and can be
 //! renamed, updated, or deleted.
 //!
 //! # State machine

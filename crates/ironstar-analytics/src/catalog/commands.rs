@@ -14,7 +14,7 @@ use super::values::{CatalogMetadata, CatalogRef};
 /// by the application layer; the decider never calls `Utc::now()`.
 ///
 /// For `RefreshCatalogMetadata`, the application layer introspects the
-/// DuckLake catalog via DuckDB and provides the metadata in the command.
+/// catalogue and provides the metadata in the command.
 /// They are known at the effect boundary, not in the Decider.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "domain/")]
@@ -31,7 +31,7 @@ pub enum CatalogCommand {
     /// Refresh the metadata for the active catalog.
     /// Only valid when a catalog is active.
     RefreshCatalogMetadata {
-        /// Fresh metadata from DuckDB catalog introspection.
+        /// Fresh metadata from the catalogue.
         metadata: CatalogMetadata,
         /// Timestamp when the refresh was performed (injected by application layer).
         refreshed_at: DateTime<Utc>,
