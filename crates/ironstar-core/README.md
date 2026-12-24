@@ -1,7 +1,7 @@
 # ironstar-core
 
 Foundation crate providing domain traits, error types, validated value objects, and fmodel-rust re-exports.
-This crate realizes `Decider` and `View` of the [specification](../../spec/lean/Ironstar/Decider.lean) and sits at the root of the [crate dependency DAG](../README.md).
+This crate realizes `Decider` and `View` of the [specification](../../spec/Ironstar/Decider.lean) and sits at the root of the [crate dependency DAG](../README.md).
 Every domain crate depends on ironstar-core rather than on fmodel-rust directly, so that its version is managed in one place.
 
 ## Module structure
@@ -48,7 +48,7 @@ The re-exported types are `Decider`, `View`, `Identifier`, `EventComputation`, `
 
 `Decider` and `View` in Lean are the structs of the same names in fmodel-rust: `decide`, `evolve` and the initial state, and a view without `decide`.
 `IsFinal` is the trait of the same name.
-What follows from an event is not a saga here but a workflow, in [Workflow.lean](../../spec/lean/Ironstar/Workflow.lean).
+What follows from an event is not a saga here but a workflow, in [Workflow.lean](../../spec/Ironstar/Workflow.lean).
 
 Keeping the log and waking its readers are *not* in this crate but in [ironstar-event-store](../ironstar-event-store/README.md) and [ironstar-event-bus](../ironstar-event-bus/README.md).
 
@@ -72,7 +72,7 @@ Downstream newtypes like `DashboardTitle`, `TabTitle`, `TodoText`, and `Workspac
 
 ## Cross-links
 
-Spec: [Decider.lean](../../spec/lean/Ironstar/Decider.lean)
+Spec: [Decider.lean](../../spec/Ironstar/Decider.lean)
 
 Domain crates that depend on ironstar-core:
 - [ironstar-shared-kernel](../ironstar-shared-kernel/README.md) (cross-domain value objects)

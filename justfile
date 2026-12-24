@@ -1072,12 +1072,12 @@ rust-nix-build:
 # Type-check the Lean specification
 [group('spec')]
 spec-build:
-  cd spec/lean && lake build
+  cd spec && lake build
 
 # Try it, plant faults in it, and compare it with the Rust
 [group('spec')]
 spec-check:
-  cd spec/lean && ./check.sh
+  cd spec && ./check.sh
 
 # List crates in JSON format for CI matrix
 [group('CI/CD')]

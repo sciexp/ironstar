@@ -1,5 +1,5 @@
 //! The Rust gives the same answer as the Lean on every case in `analytics-cases.jsonl`,
-//! which `spec/lean/check.sh` compares with what the Lean prints.
+//! which `spec/check.sh` compares with what the Lean prints.
 //!
 //! A case is commands with what each answered, or events in any order, and ends with the
 //! state. A `history` is events and the ended queries that a page shows.

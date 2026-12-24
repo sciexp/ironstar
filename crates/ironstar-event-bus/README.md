@@ -5,7 +5,7 @@ title: ironstar-event-bus
 # ironstar-event-bus
 
 Infrastructure crate implementing event distribution via Zenoh for ironstar.
-It realizes the waking of followers in the [specification](../../spec/lean/Ironstar/Feed.lean), providing fire-and-forget event publishing, key expression routing, subscriber factories, and declarative cache invalidation.
+It realizes the waking of followers in the [specification](../../spec/Ironstar/Feed.lean), providing fire-and-forget event publishing, key expression routing, subscriber factories, and declarative cache invalidation.
 See the [crate DAG](../README.md) for where this crate fits in the workspace dependency graph.
 
 ## Module structure
@@ -97,6 +97,6 @@ The `workspace` module pre-declares cache dependencies for the four workspace bo
 
 ## Cross-links
 
-- [Feed.lean](../../spec/lean/Ironstar/Feed.lean) -- what a page shows, whatever is lost, repeated or late on the bus.
+- [Feed.lean](../../spec/Ironstar/Feed.lean) -- what a page shows, whatever is lost, repeated or late on the bus.
 - [ironstar-event-store](../ironstar-event-store/README.md) -- Event persistence layer (realizes `EventRepository`).
 - [ironstar-analytics-infra](../ironstar-analytics-infra/README.md) -- DuckDB analytics and moka cache, which consumes cache invalidation events from this crate.

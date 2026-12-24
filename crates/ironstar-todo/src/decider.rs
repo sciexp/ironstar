@@ -1,7 +1,7 @@
 //! Pure Todo Decider implementing fmodel-rust patterns.
 //!
 //! The Decider is the core decision-making component that embodies the
-//! state machine from `spec/lean/Ironstar/Todo.lean`. It is a pure function with
+//! state machine from `spec/Ironstar/Todo.lean`. It is a pure function with
 //! no side effects: all I/O (timestamps, persistence) happens at boundaries.
 //!
 //! # State Machine
@@ -51,7 +51,7 @@ pub type TodoDecider<'a> = Decider<'a, TodoCommand, Option<TodoState>, TodoEvent
 
 /// Factory function creating a pure Todo Decider.
 ///
-/// The decider embodies the state machine from `spec/lean/Ironstar/Todo.lean`:
+/// The decider embodies the state machine from `spec/Ironstar/Todo.lean`:
 /// - NonExistent → Active → Completed ↔ Active → Deleted (terminal)
 /// - Idempotent operations return `Ok(vec![])` when already in target state
 /// - Precondition violations return `Err(TodoError::X)`

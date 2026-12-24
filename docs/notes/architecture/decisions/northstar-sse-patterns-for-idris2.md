@@ -1,6 +1,6 @@
 # Northstar SSE patterns for Idris2 formalization
 
-> This was written for the former specification in Idris. The specification is Lean now: what a page shows, whatever is lost or late, stands in `spec/lean/Ironstar/Feed.lean`.
+> This was written for the former specification in Idris. The specification is Lean now: what a page shows, whatever is lost or late, stands in `spec/Ironstar/Feed.lean`.
 
 **Status**: Extracted from northstar Go template for Task .14
 **Purpose**: Identify effect boundaries and type signatures for Idris2 formal specification

@@ -1,5 +1,5 @@
 //! The Rust gives the same answer as the Lean on every case in `workspace-cases.jsonl`,
-//! which `spec/lean/check.sh` compares with what the Lean prints.
+//! which `spec/check.sh` compares with what the Lean prints.
 //!
 //! A case names one of the five kinds of streams and either commands, with what each
 //! answered, or events in any order. Both end with the state.

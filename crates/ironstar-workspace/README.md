@@ -7,7 +7,7 @@ title: ironstar-workspace
 Rust implementation of the Workspace bounded context with 5 sub-aggregates composed via fmodel-rust `Decider` instances.
 This is a supporting domain crate managing workspace lifecycle, dashboard layouts, saved queries, and user/workspace preferences.
 
-See the [specification](../../spec/lean/Ironstar/Workspace.lean) in Lean and the [crate DAG](../README.md) for dependency relationships.
+See the [specification](../../spec/Ironstar/Workspace.lean) in Lean and the [crate DAG](../README.md) for dependency relationships.
 
 ## Module structure
 
@@ -65,11 +65,11 @@ flowchart TB
 
 ## Specification
 
-`spec/lean/Ironstar/Workspace.lean` says what each command and event does, for each of the five kinds of streams. `tests/workspace_cases.rs` compares the five deciders and the short texts with it on the cases beside it, which the Lean prints. The identifiers and the times that the Rust types carry stand in the Lean in the stream and in the log.
+`spec/Ironstar/Workspace.lean` says what each command and event does, for each of the five kinds of streams. `tests/workspace_cases.rs` compares the five deciders and the short texts with it on the cases beside it, which the Lean prints. The identifiers and the times that the Rust types carry stand in the Lean in the stream and in the log.
 
 ## Cross-links
 
-- [Specification](../../spec/lean/Ironstar/Workspace.lean)
+- [Specification](../../spec/Ironstar/Workspace.lean)
 - [Crate DAG](../README.md)
 - [ironstar-core](../ironstar-core/README.md) (Decider, View traits)
 - [ironstar-shared-kernel](../ironstar-shared-kernel/README.md) (UserId)

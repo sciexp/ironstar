@@ -329,7 +329,7 @@ This is standard event sourcing practice, neither positive nor negative.
 
 ## References
 
-- `spec/lean/Ironstar/Session.lean` — Session aggregate and identity types
+- `spec/Ironstar/Session.lean` — Session aggregate and identity types
 - `docs/notes/architecture/decisions/oauth-authentication.md` — OAuth flow and user storage schema
 - `docs/notes/architecture/infrastructure/session-implementation.md` — Session service implementation patterns
 - [Cedar language documentation](https://www.cedarpolicy.com/en/tutorial/overview) — ABAC policy language

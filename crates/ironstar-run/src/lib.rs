@@ -1,6 +1,6 @@
 //! What must be known about data before anyone uses them, and how files become a data set.
 //!
-//! Follows `spec/lean/Ironstar/Data.lean`; `tests/data_cases.rs` in `ironstar-predator-prey`
+//! Follows `spec/Ironstar/Data.lean`; `tests/data_cases.rs` in `ironstar-predator-prey`
 //! compares the answers.
 
 mod data_set;

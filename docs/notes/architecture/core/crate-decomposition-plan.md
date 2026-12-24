@@ -306,4 +306,4 @@ No behavioral changes occurred during the migration; this was a purely structura
 - Algebraic layer interpretation: `crate-architecture.md` section "Algebraic interpretation of layers"
 - Design principles: `design-principles.md`
 - Architecture decisions: `architecture-decisions.md`
-- Specification: `spec/lean/`
+- Specification: `spec/`

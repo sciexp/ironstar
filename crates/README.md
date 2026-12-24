@@ -68,14 +68,14 @@ flowchart TD
 
 | Crate | README | Spec counterpart |
 |-------|--------|-----------------|
-| ironstar-core | [README](ironstar-core/README.md) | [spec/lean/](../spec/lean/Ironstar/Decider.lean) |
-| ironstar-shared-kernel | [README](ironstar-shared-kernel/README.md) | [spec/lean/](../spec/lean/Ironstar/Session.lean) |
-| ironstar-todo | [README](ironstar-todo/README.md) | [spec/lean/](../spec/lean/Ironstar/Todo.lean) |
-| ironstar-session | [README](ironstar-session/README.md) | [spec/lean/](../spec/lean/Ironstar/Session.lean) |
-| ironstar-analytics | [README](ironstar-analytics/README.md) | [spec/lean/](../spec/lean/Ironstar/Analytics.lean) |
-| ironstar-workspace | [README](ironstar-workspace/README.md) | [spec/lean/](../spec/lean/Ironstar/Workspace.lean) |
-| ironstar-event-store | [README](ironstar-event-store/README.md) | [spec/lean/](../spec/lean/Ironstar/Log.lean) |
-| ironstar-event-bus | [README](ironstar-event-bus/README.md) | [spec/lean/](../spec/lean/Ironstar/Feed.lean) |
+| ironstar-core | [README](ironstar-core/README.md) | [spec/](../spec/Ironstar/Decider.lean) |
+| ironstar-shared-kernel | [README](ironstar-shared-kernel/README.md) | [spec/](../spec/Ironstar/Session.lean) |
+| ironstar-todo | [README](ironstar-todo/README.md) | [spec/](../spec/Ironstar/Todo.lean) |
+| ironstar-session | [README](ironstar-session/README.md) | [spec/](../spec/Ironstar/Session.lean) |
+| ironstar-analytics | [README](ironstar-analytics/README.md) | [spec/](../spec/Ironstar/Analytics.lean) |
+| ironstar-workspace | [README](ironstar-workspace/README.md) | [spec/](../spec/Ironstar/Workspace.lean) |
+| ironstar-event-store | [README](ironstar-event-store/README.md) | [spec/](../spec/Ironstar/Log.lean) |
+| ironstar-event-bus | [README](ironstar-event-bus/README.md) | [spec/](../spec/Ironstar/Feed.lean) |
 | ironstar-analytics-infra | [README](ironstar-analytics-infra/README.md) | (no spec counterpart) |
 | ironstar-session-store | [README](ironstar-session-store/README.md) | (no spec counterpart) |
 | ironstar | [README](ironstar/README.md) | (composition root, outside spec scope) |

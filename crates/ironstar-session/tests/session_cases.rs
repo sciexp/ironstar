@@ -1,5 +1,5 @@
 //! The Rust gives the same answer as the Lean on every case in `session-cases.jsonl`,
-//! which `spec/lean/check.sh` compares with what the Lean prints.
+//! which `spec/check.sh` compares with what the Lean prints.
 
 #![allow(clippy::indexing_slicing, clippy::panic, clippy::unwrap_used)]
 

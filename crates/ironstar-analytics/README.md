@@ -5,7 +5,7 @@ title: ironstar-analytics
 # ironstar-analytics
 
 Rust implementation of the Analytics bounded context, providing DuckLake catalog management, query session lifecycle, and chart visualization values.
-See the [specification](../../spec/lean/Ironstar/Analytics.lean) in Lean.
+See the [specification](../../spec/Ironstar/Analytics.lean) in Lean.
 See the [crate dependency DAG](../README.md) for how this crate fits into the workspace.
 
 ## Module structure
@@ -55,9 +55,9 @@ flowchart TD
 
 ## Specification
 
-`spec/lean/Ironstar/Analytics.lean` says what each command and event does, for the catalogue in use and for the queries of a session. `tests/analytics_cases.rs` compares both deciders and the history of ended queries with it on the cases in `tests/analytics-cases.jsonl`, which the Lean prints. Not in the Lean: the charts, the times, and how a query is run.
+`spec/Ironstar/Analytics.lean` says what each command and event does, for the catalogue in use and for the queries of a session. `tests/analytics_cases.rs` compares both deciders and the history of ended queries with it on the cases in `tests/analytics-cases.jsonl`, which the Lean prints. Not in the Lean: the charts, the times, and how a query is run.
 
 ## Cross-links
 
 - [ironstar-analytics-infra](../ironstar-analytics-infra/README.md) for the DuckDB service, moka cache, and infrastructure implementations of `SchemaLoader` and `QueryExecutor`.
-- [Specification](../../spec/lean/Ironstar/Analytics.lean) in Lean; its laws are in `AnalyticsLaws.lean`.
+- [Specification](../../spec/Ironstar/Analytics.lean) in Lean; its laws are in `AnalyticsLaws.lean`.

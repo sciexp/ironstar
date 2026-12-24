@@ -1,6 +1,6 @@
 //! The hare and lynx pelts, the first two data sets.
 //!
-//! Follows `spec/lean/Ironstar/Pelts.lean`. The numbers stay where they are published,
+//! Follows `spec/Ironstar/Pelts.lean`. The numbers stay where they are published,
 //! because neither file states terms for them.
 
 use ironstar_run::{

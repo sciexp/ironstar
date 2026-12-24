@@ -163,7 +163,7 @@ Todo (Generality Canary) ──────[Isolated for template generality val
 
 **Relationship patterns:**
 
-- **Shared Kernel** (Session ↔ Workspace): UserId is defined in the crate `ironstar-shared-kernel`, specified in `spec/lean/Ironstar/Session.lean`, and used by both contexts for bidirectional ownership. Session uses UserId for session state and events; Workspace uses UserId for workspace ownership. Neither context owns the type — it is neutral shared infrastructure.
+- **Shared Kernel** (Session ↔ Workspace): UserId is defined in the crate `ironstar-shared-kernel`, specified in `spec/Ironstar/Session.lean`, and used by both contexts for bidirectional ownership. Session uses UserId for session state and events; Workspace uses UserId for workspace ownership. Neither context owns the type — it is neutral shared infrastructure.
 - **Customer-Supplier** (Analytics → Workspace): Analytics defines Chart value objects (ChartConfig, ChartType, ChartData); Workspace consumes them for dashboard layout; Analytics owns the schema, Workspace uses them
 - **Isolated** (Todo): No domain coupling with other contexts; validates template generality by proving CQRS/ES infrastructure works for any domain without coupling to Analytics-specific concerns
 
@@ -568,7 +568,7 @@ This is the root aggregate of the Workspace bounded context — all other aggreg
 
 **State pattern:**
 
-The states are given by `inductive Workspace` in `spec/lean/Ironstar/Workspace.lean`: a workspace is absent, or it exists with its name, its owner and its visibility.
+The states are given by `inductive Workspace` in `spec/Ironstar/Workspace.lean`: a workspace is absent, or it exists with its name, its owner and its visibility.
 Before creation, rename and visibility commands are refused; after it, only another creation is.
 
 This follows Law 8 (Hoffman): Use sum types to make illegal states unrepresentable.
@@ -624,7 +624,7 @@ Dashboard manages persistent UI layout configuration: chart placements, tab orga
 
 **State pattern (canonical for workspace-scoped aggregates)**: Dashboard uses a sum type for state that distinguishes non-existence from existence:
 
-See `inductive Dashboard` in `spec/lean/Ironstar/Workspace.lean`.
+See `inductive Dashboard` in `spec/Ironstar/Workspace.lean`.
 
 This pattern has several important properties:
 
@@ -645,7 +645,7 @@ Each query references a dataset and contains SQL for DuckDB execution, with opti
 
 **State pattern**: SavedQuery uses the same canonical sum type pattern as Dashboard to distinguish non-existence from existence:
 
-See `inductive SavedQuery` in `spec/lean/Ironstar/Workspace.lean`.
+See `inductive SavedQuery` in `spec/Ironstar/Workspace.lean`.
 
 Properties:
 

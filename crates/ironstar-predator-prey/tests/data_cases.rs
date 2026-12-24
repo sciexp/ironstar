@@ -1,5 +1,5 @@
 //! The Rust gives the same answer as the Lean on every case in `data-cases.jsonl`,
-//! which `spec/lean/check.sh` compares with what the Lean prints.
+//! which `spec/check.sh` compares with what the Lean prints.
 
 use ironstar_predator_prey::{
     OWNER, PeltShape, PeltYear, Pelts, Why, read_named, read_spaced, years_21, years_21_file,

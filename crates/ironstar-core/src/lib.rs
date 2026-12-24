@@ -4,7 +4,7 @@
 //! bounded context crates: domain traits, error types, validated value
 //! objects, error codes, and re-exports from fmodel-rust.
 //!
-//! `Decider` and `View` are specified in `spec/lean/Ironstar/Decider.lean`.
+//! `Decider` and `View` are specified in `spec/Ironstar/Decider.lean`.
 
 pub mod error;
 pub mod error_code;

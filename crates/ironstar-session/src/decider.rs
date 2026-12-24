@@ -1,7 +1,7 @@
 //! Pure Session Decider implementing fmodel-rust patterns.
 //!
 //! The Decider is the core decision-making component that embodies the
-//! state machine from `spec/lean/Ironstar/Session.lean`. It is a pure function with
+//! state machine from `spec/Ironstar/Session.lean`. It is a pure function with
 //! no side effects: all I/O (OAuth callbacks, timestamps) happens at boundaries.
 //!
 //! # State Machine
@@ -48,7 +48,7 @@ pub type SessionDecider<'a> = Decider<'a, SessionCommand, SessionState, SessionE
 
 /// Factory function creating a pure Session Decider.
 ///
-/// The decider embodies the state machine from `spec/lean/Ironstar/Session.lean`:
+/// The decider embodies the state machine from `spec/Ironstar/Session.lean`:
 /// - NoSession -> Active (Create)
 /// - Active -> Active (Refresh - extends TTL)
 /// - Active -> Invalidated (Invalidate)

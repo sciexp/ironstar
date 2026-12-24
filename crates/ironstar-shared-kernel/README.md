@@ -6,7 +6,7 @@ title: ironstar-shared-kernel
 
 Foundation crate providing cross-context identity types for the ironstar workspace.
 These types form the shared kernel in DDD terms, imported by Session, Workspace, and Analytics contexts without coupling them to each other.
-`spec/lean/Ironstar/Session.lean` specifies both types.
+`spec/Ironstar/Session.lean` specifies both types.
 
 ## Types
 
@@ -36,6 +36,6 @@ Both types derive `TS` for TypeScript type generation via ts-rs.
 
 ## Cross-links
 
-- [Specification](../../spec/lean/Ironstar/Session.lean) in Lean.
+- [Specification](../../spec/Ironstar/Session.lean) in Lean.
 - [ironstar-session](../ironstar-session/README.md) for session aggregate consuming `UserId`.
 - [ironstar-workspace](../ironstar-workspace/README.md) for workspace ownership consuming `UserId`.

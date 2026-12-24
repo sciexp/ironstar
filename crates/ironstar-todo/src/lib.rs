@@ -2,7 +2,7 @@
 //!
 //! The Todo decider is a pure function that embodies the state machine
 //! for managing todo item lifecycles. It implements the patterns from
-//! `spec/lean/Ironstar/Todo.lean`.
+//! `spec/Ironstar/Todo.lean`.
 //!
 //! # State Machine
 //!

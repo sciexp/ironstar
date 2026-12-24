@@ -1,7 +1,7 @@
 //! Pure Workspace Decider implementing fmodel-rust patterns.
 //!
 //! The Decider is the core decision-making component that embodies the
-//! state machine from `spec/lean/Ironstar/Workspace.lean`. It is a pure function with
+//! state machine from `spec/Ironstar/Workspace.lean`. It is a pure function with
 //! no side effects: all I/O (timestamps, persistence) happens at boundaries.
 //!
 //! # State Machine
@@ -47,7 +47,7 @@ pub type WorkspaceDecider<'a> =
 
 /// Factory function creating a pure Workspace Decider.
 ///
-/// The decider embodies the state machine from `spec/lean/Ironstar/Workspace.lean`:
+/// The decider embodies the state machine from `spec/Ironstar/Workspace.lean`:
 /// - NotCreated → Active (Create)
 /// - Active → Active (Rename, SetVisibility)
 /// - Idempotent operations return `Ok(vec![])` when already in target state

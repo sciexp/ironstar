@@ -1,5 +1,5 @@
 # The Lean specification builds, its Rust names, cases and crates are the ones in
-# the source, and every fault that spec/lean/check.sh plants is noticed.
+# the source, and every fault that spec/check.sh plants is noticed.
 { ... }:
 {
   perSystem =
@@ -11,7 +11,7 @@
     }:
     let
       version = lib.removePrefix "leanprover/lean4:v" (
-        lib.trim (builtins.readFile ../../spec/lean/lean-toolchain)
+        lib.trim (builtins.readFile ../../spec/lean-toolchain)
       );
       # Proofs can break between versions of Lean, so it is exactly the one the
       # specification names, as its makers release it, and not nixpkgs' own.
@@ -59,7 +59,7 @@
 
       # Built once: a changed line of Rust leaves it as it is.
       built = pkgs.runCommandCC "lean-spec-built" tools ''
-        cp -r ${source ../../spec/lean}/spec/lean $out
+        cp -r ${source ../../spec}/spec $out
         chmod -R u+w $out
         cd $out
         HOME=$TMPDIR lake build -q
@@ -70,11 +70,10 @@
         pkgs.runCommandCC name tools ''
           cp -r ${source files} source
           chmod -R u+w source
-          mkdir -p source/spec
-          cp -r --preserve=timestamps ${built} source/spec/lean
+          cp -r --preserve=timestamps ${built} source/spec
           chmod -R u+w source/spec
           export HOME=$PWD
-          bash source/spec/lean/check.sh ${part} | tee $out
+          bash source/spec/check.sh ${part} | tee $out
         '';
     in
     lib.optionalAttrs (archives ? ${system}) {

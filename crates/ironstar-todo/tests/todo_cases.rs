@@ -1,5 +1,5 @@
 //! The Rust gives the same answer as the Lean on every case in `todo-cases.jsonl`, which
-//! `spec/lean/check.sh` compares with what the Lean prints.
+//! `spec/check.sh` compares with what the Lean prints.
 
 #![allow(clippy::panic, clippy::unwrap_used)]
 

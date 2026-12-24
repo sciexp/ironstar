@@ -1,7 +1,7 @@
 //! Pure UserPreferences Decider implementing fmodel-rust patterns.
 //!
 //! The Decider embodies the state machine from
-//! `spec/lean/Ironstar/Workspace.lean`. It is a pure function with
+//! `spec/Ironstar/Workspace.lean`. It is a pure function with
 //! no side effects: all I/O (timestamps, locale validation) happens at
 //! boundaries.
 //!
@@ -51,7 +51,7 @@ pub type UserPreferencesDecider<'a> = Decider<
 
 /// Factory function creating a pure UserPreferences Decider.
 ///
-/// Translates the specification from `spec/lean/Ironstar/Workspace.lean`
+/// Translates the specification from `spec/Ironstar/Workspace.lean`
 /// into Rust, preserving the state machine transitions and idempotency invariants.
 pub fn user_preferences_decider<'a>() -> UserPreferencesDecider<'a> {
     Decider {
