@@ -208,3 +208,53 @@ test("a bar of the chart, the only control of its page", async ({ page }) => {
 		page.locator("a, button, input, select, textarea, [contenteditable]"),
 	).toHaveCount(0);
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+	test(`the words of a chart can be read on a ${colorScheme} page`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ colorScheme });
+		const signals = {
+			chartOption: { animation: false, title: { text: "Readable" } },
+			loading: false,
+		};
+		await page.route("**/charts/api/**", (route) =>
+			route.fulfill({
+				contentType: "text/event-stream",
+				body: `event: datastar-patch-signals\ndata: signals ${JSON.stringify(signals)}\n\n`,
+			}),
+		);
+		await page.goto("/charts/pelts");
+		const title = page.locator("ds-echarts svg text", { hasText: "Readable" });
+		await expect(title).toBeVisible();
+		// WCAG's contrast between the words and the page; 4.5 is its least for text.
+		const contrast = await title.evaluate((text) => {
+			const context = document.createElement("canvas").getContext("2d", {
+				willReadFrequently: true,
+			});
+			if (!context) throw new Error("no canvas");
+			const light = (color: string) => {
+				context.fillStyle = color;
+				context.fillRect(0, 0, 1, 1);
+				const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map(
+					(value) => {
+						const part = value / 255;
+						return part <= 0.04045
+							? part / 12.92
+							: ((part + 0.055) / 1.055) ** 2.4;
+					},
+				);
+				return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+			};
+			// The page has the colour the browser gives it, which only an element knows.
+			const page = document.body.appendChild(document.createElement("div"));
+			page.style.backgroundColor = "Canvas";
+			const [low, high] = [
+				light(getComputedStyle(text).fill),
+				light(getComputedStyle(page).backgroundColor),
+			].sort((a, b) => a - b);
+			return (high + 0.05) / (low + 0.05);
+		});
+		expect(contrast).toBeGreaterThan(4.5);
+	});
+}

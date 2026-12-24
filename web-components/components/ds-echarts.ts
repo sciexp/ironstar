@@ -63,11 +63,7 @@ export class DsEcharts extends LitElement {
 		// Dispose existing chart if any
 		this.chart?.dispose();
 
-		// Initialize ECharts (null theme = ECharts default)
-		const themeArg = this.currentTheme === "default" ? null : this.currentTheme;
-		this.chart = echarts.init(this.chartContainer, themeArg, {
-			renderer: this.renderer,
-		});
+		this.chart = this.createChart(this.chartContainer);
 
 		// Mark as initialized BEFORE calling updateOption to prevent recursion
 		// (updateOption checks this.initialized and calls initChart if false)
@@ -95,6 +91,18 @@ export class DsEcharts extends LitElement {
 
 		// Set up event listeners (by6.10)
 		this.setupEventListeners();
+	}
+
+	/** The theme "default" follows the reader's choice between light and dark. */
+	private createChart(container: HTMLDivElement): ECharts {
+		const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+		const theme =
+			this.currentTheme === "default"
+				? dark
+					? "dark"
+					: null
+				: this.currentTheme;
+		return echarts.init(container, theme, { renderer: this.renderer });
 	}
 
 	private ensureDimensions() {
@@ -127,22 +135,14 @@ export class DsEcharts extends LitElement {
 		if (changedProperties.has("theme") && this.theme !== this.currentTheme) {
 			this.currentTheme = this.theme;
 			this.chart.dispose();
-			const themeArg =
-				this.currentTheme === "default" ? null : this.currentTheme;
-			this.chart = echarts.init(this.chartContainer!, themeArg, {
-				renderer: this.renderer,
-			});
+			this.chart = this.createChart(this.chartContainer!);
 			this.updateOption();
 		}
 
 		// Handle renderer changes (requires chart reinit)
 		if (changedProperties.has("renderer")) {
 			this.chart.dispose();
-			const themeArg =
-				this.currentTheme === "default" ? null : this.currentTheme;
-			this.chart = echarts.init(this.chartContainer!, themeArg, {
-				renderer: this.renderer,
-			});
+			this.chart = this.createChart(this.chartContainer!);
 			this.updateOption();
 		}
 	}
@@ -158,7 +158,8 @@ export class DsEcharts extends LitElement {
 		try {
 			const parsed = JSON.parse(this.option || "{}");
 			if (Object.keys(parsed).length > 0) {
-				this.chart.setOption(parsed);
+				// The page's own background shows through, also in the dark theme.
+				this.chart.setOption({ backgroundColor: "transparent", ...parsed });
 
 				// Emit chart-updated event (by6.6)
 				if (this.isEventEnabled("lifecycle")) {
@@ -215,9 +216,7 @@ export class DsEcharts extends LitElement {
 			// Only reinit if using default theme (which should respond to system preference)
 			if (this.theme === "default") {
 				this.chart.dispose();
-				this.chart = echarts.init(this.chartContainer, null, {
-					renderer: this.renderer,
-				});
+				this.chart = this.createChart(this.chartContainer);
 				this.updateOption();
 			}
 		};
