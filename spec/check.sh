@@ -5,6 +5,7 @@
 #   check.sh source     only the comparison with the source, which is quick
 #   check.sh faults     only the faults, which need nothing of the Rust
 set -euo pipefail
+((BASH_VERSINFO[0] >= 5)) || { echo "this needs a newer bash, such as that of \`nix develop\`"; exit 2; }
 cd "$(dirname "$0")"
 part=${1:-both}
 case $part in both | source | faults) ;; *) echo "not a part: $part"; exit 2 ;; esac
@@ -65,9 +66,10 @@ fi
 [ "$part" != source ] || exit 0
 
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+copy=$work/lean
 change() { # file, old text, new text: in a copy
-  rm -rf "$work/lean"; cp -R . "$work/lean"
-  python3 - "$work/lean/$1" "$2" "$3" <<'P'
+  rm -rf "$copy"; cp -R . "$copy"
+  python3 - "$copy/$1" "$2" "$3" <<'P'
 import sys
 p, old, new = sys.argv[1:]; s = open(p).read()
 assert s.count(old) == 1, f"the text to change occurs {s.count(old)} times: {old}"
@@ -76,14 +78,25 @@ P
 }
 # A fault must change the result of a case that was tried. A law that no longer
 # compiles proves nothing: its proof may only have lost its form.
-broken() { # what is broken, the module that tries it, then as for `change`
+broken_alone() { # what is broken, the module that tries it, then as for `change`
+  copy=$(mktemp -d "$work/XXXXXX"); trap 'rm -rf "$copy"' EXIT
   change "$3" "$4" "$5"
   local module=${3%.lean}; module=${module//\//.}
-  (cd "$work/lean" && lake build -q "$module" >/dev/null 2>&1) || { echo "does not compile, so it shows nothing: $1"; exit 1; }
-  if (cd "$work/lean" && lake build "Ironstar.$2" >out 2>&1); then echo "NOT NOTICED: $1"; exit 1; fi
-  grep -qE "error: Ironstar/$2\.lean:[0-9]+:[0-9]+: (Tactic .decide. proved that the proposition|Tactic .decide. failed|Expression|in no list|Type mismatch|Not a definitional)" "$work/lean/out" ||
-    { echo "failed for another reason: $1"; grep error "$work/lean/out" | head -3; exit 1; }
+  cd "$copy"
+  lake build -q "$module" >/dev/null 2>&1 || { echo "does not compile, so it shows nothing: $1"; exit 1; }
+  if lake build "Ironstar.$2" >out 2>&1; then echo "NOT NOTICED: $1"; exit 1; fi
+  grep -qE "error: Ironstar/$2\.lean:[0-9]+:[0-9]+: (Tactic .decide. proved that the proposition|Tactic .decide. failed|Expression|in no list|Type mismatch|Not a definitional)" out ||
+    { echo "failed for another reason: $1"; grep error out | head -3; exit 1; }
   echo "noticed: $1"
+}
+# As many at once as there are processors for it.
+at_once=${NIX_BUILD_CORES:-0}; [ "$at_once" -gt 0 ] || at_once=$(getconf _NPROCESSORS_ONLN)
+running=0
+one_ended() { wait -n || { wait; exit 1; }; running=$((running - 1)); }
+broken() {
+  if [ "$running" -ge "$at_once" ]; then one_ended; fi
+  (broken_alone "$@") &
+  running=$((running + 1))
 }
 L=Ironstar/Log.lean
 broken "a late decision is saved" Tried $L 'else if a.expected < log.versionOf a.stream then' 'else if a.expected + 9 < log.versionOf a.stream then'
@@ -254,16 +267,18 @@ broken "a waiting query that was cut off stays open" AnalyticsTried $Q '| .pendi
 broken "a person answers his own query" AnalyticsTried $Q '| .begin _ | .complete .. | .fail .. => .program' '| .complete .. => .person | .begin _ | .fail .. => .program'
 broken "a command from the wrong hand is taken" TodoTried $A 'if id.actor ≠ area.giver command then' 'if id.actor ≠ area.giver command ∧ False then'
 broken "a change goes to the first entry" TodoTried $A 'if id = stream then (id, f state) :: rest' 'if id = stream ∨ id = "a" then (id, f state) :: rest'
+while [ "$running" -gt 0 ]; do one_ended; done
 G=Ironstar/CrateGraph.lean
-if (change $G '| analysis | analyticsInfra => [core, run]' '| analysis | analyticsInfra => [core, run, session]'; cd "$work/lean" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: an adapter uses a domain"; exit 1; fi
+if (change $G '| analysis | analyticsInfra => [core, run]' '| analysis | analyticsInfra => [core, run, session]'; cd "$copy" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: an adapter uses a domain"; exit 1; fi
 echo "noticed: an adapter uses a domain"
-if (change $G '  | workspace => [core, analytics]' '  | workspace => [core, predatorPrey]'; cd "$work/lean" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: the general uses the first model"; exit 1; fi
+if (change $G '  | workspace => [core, analytics]' '  | workspace => [core, predatorPrey]'; cd "$copy" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: the general uses the first model"; exit 1; fi
 echo "noticed: the general uses the first model"
-if (change $G '| door => [core, database, session,' '| door => [core, database, session, todo,'; cd "$work/lean" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: the door knows a program"; exit 1; fi
+if (change $G '| door => [core, database, session,' '| door => [core, database, session, todo,'; cd "$copy" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: the door knows a program"; exit 1; fi
 echo "noticed: the door knows a program"
 broken "a name is in no list" Realization Ironstar/Names.lean 'end Ironstar' 'def extra : Nat := 0
 end Ironstar'
+while [ "$running" -gt 0 ]; do one_ended; done
 # And a change that changes nothing must not be noticed.
 change $L 'if a.life ≠ log.life ∨ log.versionOf a.stream < a.expected then' 'if log.versionOf a.stream < a.expected ∨ a.life ≠ log.life then'
-(cd "$work/lean" && lake build -q Ironstar.Tried) || { echo "a harmless change was noticed"; exit 1; }
+(cd "$copy" && lake build -q Ironstar.Tried) || { echo "a harmless change was noticed"; exit 1; }
 echo "every fault was noticed, and a harmless change was not"
