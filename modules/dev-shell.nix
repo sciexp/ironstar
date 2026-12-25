@@ -6,7 +6,6 @@
   perSystem =
     {
       config,
-      self',
       pkgs,
       lib,
       system,
@@ -91,7 +90,10 @@
       devShells = {
         default = pkgs.mkShell {
           name = "ironstar-dev";
-          inputsFrom = [ config.pre-commit.devShell ] ++ builtins.attrValues self'.checks;
+          inputsFrom = [
+            config.pre-commit.devShell
+            config.ironstar.crateInputs
+          ];
           packages =
             config.ironstar.lean
             ++ (with pkgs; [
@@ -105,7 +107,9 @@
               bun
               bun2nix
               nodejs
+              pnpm
               just
+              jq
               git
 
               # Secrets management

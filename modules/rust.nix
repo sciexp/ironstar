@@ -296,9 +296,14 @@
         type = lib.types.package;
         description = "Rust toolchain package for use by other modules";
       };
+      options.ironstar.crateInputs = lib.mkOption {
+        type = lib.types.package;
+        description = "What our crates and those they use need to be built, for the shell.";
+      };
 
       config = {
         ironstar.rustToolchain = rustToolchain;
+        ironstar.crateInputs = dev.allWorkspaceMembersDevInputs;
 
         # Manual wiring: packages
         packages = {
