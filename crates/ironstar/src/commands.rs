@@ -220,7 +220,8 @@ pub fn take(copy: &Path, place: &Path) -> std::io::Result<()> {
         // Unlike a rename, this does not replace what is there.
         let linked = std::fs::hard_link(&unfinished, place);
         std::fs::remove_file(&unfinished)?;
-        linked
+        linked?;
+        ironstar_database::keep_name(place)
     })();
     std::fs::remove_file(copy)?;
     taken

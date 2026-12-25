@@ -11,7 +11,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-pub use copy::UNFINISHED;
+pub use copy::{UNFINISHED, keep_name};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use turso::Connection;
 pub use turso::{IntoParams, Row, Value};

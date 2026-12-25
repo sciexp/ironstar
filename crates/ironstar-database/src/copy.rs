@@ -40,7 +40,8 @@ impl Database {
             #[cfg(unix)]
             std::fs::set_permissions(&copy, std::os::unix::fs::PermissionsExt::from_mode(0o600))?;
             std::fs::File::open(&copy)?.sync_all()?;
-            Ok(std::fs::rename(&copy, place)?)
+            std::fs::rename(&copy, place)?;
+            Ok(keep_name(place)?)
         });
         let _ = std::fs::remove_dir_all(&folder);
         made
@@ -65,6 +66,16 @@ impl Database {
             Err(DatabaseError::Damaged(said))
         }
     }
+}
+
+/// A file that has got its name now has it also after the power has gone.
+///
+/// # Errors
+///
+/// When the folder cannot be read or the disk does not say that it is done.
+pub fn keep_name(file: &Path) -> std::io::Result<()> {
+    let folder = file.parent().filter(|f| !f.as_os_str().is_empty());
+    std::fs::File::open(folder.unwrap_or_else(|| Path::new(".")))?.sync_all()
 }
 
 #[cfg(test)]
