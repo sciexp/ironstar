@@ -55,5 +55,7 @@ pub use errors::{DashboardError, DashboardErrorKind};
 pub use events::DashboardEvent;
 pub use state::DashboardState;
 pub use values::{
-    ChartDefinitionRef, ChartId, ChartPlacement, DashboardId, GridPosition, TabId, TabInfo,
+    ChartDefinitionRef, ChartId, ChartPlacement, DASHBOARD_TITLE_MAX_LENGTH,
+    DASHBOARD_TITLE_MIN_LENGTH, DashboardId, DashboardTitle, GRID_HEIGHT_MIN, GRID_WIDTH_MIN,
+    GridPosition, GridSize, TAB_TITLE_MAX_LENGTH, TAB_TITLE_MIN_LENGTH, TabId, TabInfo, TabTitle,
 };

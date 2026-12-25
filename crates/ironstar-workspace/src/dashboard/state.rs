@@ -4,8 +4,8 @@
 //! the WorkspacePreferences aggregate pattern for clean state machine semantics.
 
 use super::values::{ChartPlacement, DashboardId, TabInfo};
+use crate::dashboard::DashboardTitle;
 use crate::workspace::WorkspaceId;
-use ironstar_core::DashboardTitle;
 
 /// State of a dashboard, derived from events.
 ///
@@ -102,8 +102,8 @@ impl DashboardState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dashboard::DashboardTitle;
     use crate::workspace::WorkspaceId;
-    use ironstar_core::DashboardTitle;
 
     #[test]
     fn default_state_is_no_dashboard() {

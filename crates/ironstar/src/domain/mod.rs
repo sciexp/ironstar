@@ -109,10 +109,11 @@ pub mod workspace_preferences {
 }
 
 pub mod common {
-    //! Common domain value objects re-exported from `ironstar-core`.
+    //! Common domain value objects.
     pub mod values {
-        pub use ironstar_core::{
-            BoundedString, DASHBOARD_TITLE_MAX_LENGTH, DASHBOARD_TITLE_MIN_LENGTH, DashboardTitle,
+        pub use ironstar_core::BoundedString;
+        pub use ironstar_workspace::dashboard::{
+            DASHBOARD_TITLE_MAX_LENGTH, DASHBOARD_TITLE_MIN_LENGTH, DashboardTitle,
             GRID_HEIGHT_MIN, GRID_WIDTH_MIN, GridSize, TAB_TITLE_MAX_LENGTH, TAB_TITLE_MIN_LENGTH,
             TabTitle,
         };

@@ -11490,16 +11490,6 @@ let
             features = [ "derive" ];
           }
           {
-            name = "ts-rs";
-            packageId = "ts-rs";
-            features = [
-              "serde-compat"
-              "uuid-impl"
-              "chrono-impl"
-              "no-serde-warnings"
-            ];
-          }
-          {
             name = "uuid";
             packageId = "uuid";
             features = [

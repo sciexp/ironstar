@@ -8,10 +8,11 @@
 
 use chrono::{DateTime, Utc};
 use ironstar_analytics::{DatasetRef, SqlQuery};
-use ironstar_core::{DashboardTitle, Decider, GridSize, TabTitle};
+use ironstar_core::Decider;
 use ironstar_workspace::dashboard::{
     ChartDefinitionRef, ChartId, ChartPlacement, DashboardId, GridPosition, TabId, TabInfo,
 };
+use ironstar_workspace::dashboard::{DashboardTitle, GridSize, TabTitle};
 use ironstar_workspace::saved_query::{QueryName, SavedQueryId};
 use ironstar_workspace::user_preferences::{Locale, PreferencesId, Theme, UiState};
 use ironstar_workspace::workspace::{UserId, Visibility, WorkspaceId, WorkspaceName};

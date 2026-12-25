@@ -10,7 +10,7 @@ Every domain crate depends on ironstar-core rather than on fmodel-rust directly,
 flowchart TD
     lib["lib.rs\n(public API, re-exports)"]
     traits["traits\n(DeciderType, EventType, IsFinal)"]
-    values["values\n(BoundedString, DashboardTitle,\nTabTitle, GridSize)"]
+    values["values\n(BoundedString)"]
     error["error\n(ValidationError, DomainError)"]
     error_code["error_code\n(ErrorCode → HTTP status)"]
     fmodel["fmodel-rust\n(Decider, View)"]
@@ -42,7 +42,7 @@ The re-exported types are `Decider`, `View`, `Identifier`, `EventComputation`, `
 `ErrorCode` maps domain errors to HTTP status codes (400, 401, 403, 404, 409, 500, 503).
 
 *Validated value objects* implement the "parse, don't validate" principle.
-`BoundedString`, `DashboardTitle`, `TabTitle`, and `GridSize` enforce invariants at construction time and are detailed in the next section.
+`BoundedString` enforces its invariants at construction time and is detailed in the next section.
 
 ## Correspondence to spec
 

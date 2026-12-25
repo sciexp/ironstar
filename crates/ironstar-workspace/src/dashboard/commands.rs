@@ -9,8 +9,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::values::{ChartId, ChartPlacement, DashboardId, TabId, TabInfo};
+use crate::dashboard::DashboardTitle;
 use crate::workspace::WorkspaceId;
-use ironstar_core::DashboardTitle;
 use ironstar_core::{DeciderType, Identifier};
 
 /// Commands that can be sent to the Dashboard aggregate.
@@ -132,7 +132,7 @@ impl DeciderType for DashboardCommand {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ironstar_core::DashboardTitle;
+    use crate::dashboard::DashboardTitle;
 
     fn sample_time() -> DateTime<Utc> {
         DateTime::parse_from_rfc3339("2024-01-15T10:30:00Z")

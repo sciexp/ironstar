@@ -11,6 +11,7 @@
 use chrono::{DateTime, Utc};
 use ironstar_core::View;
 
+use crate::dashboard::DashboardTitle;
 use crate::dashboard::events::DashboardEvent;
 use crate::dashboard::values::{ChartPlacement, DashboardId, TabInfo};
 use crate::saved_query::events::SavedQueryEvent;
@@ -19,7 +20,6 @@ use crate::user_preferences::events::UserPreferencesEvent;
 use crate::user_preferences::values::{Locale, PreferencesId, Theme, UiState};
 use crate::workspace::events::WorkspaceEvent;
 use crate::workspace::values::{Visibility, WorkspaceId, WorkspaceName};
-use ironstar_core::DashboardTitle;
 use ironstar_shared_kernel::UserId;
 
 // ============================================================================
@@ -448,9 +448,9 @@ fn evolve_user_preferences(
 mod tests {
     use super::*;
     use crate::dashboard::values::{ChartDefinitionRef, GridPosition};
+    use crate::dashboard::{DashboardTitle, GridSize, TabTitle};
     use ironstar_analytics::{DatasetRef, SqlQuery};
     use ironstar_core::ViewStateComputation;
-    use ironstar_core::{DashboardTitle, GridSize, TabTitle};
     use uuid::Uuid;
 
     fn sample_workspace_id() -> WorkspaceId {

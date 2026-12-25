@@ -428,9 +428,9 @@ mod tests {
     use chrono::{DateTime, Utc};
     use ironstar_core::DeciderTestSpecification;
 
+    use crate::dashboard::{DashboardTitle, GridSize, TabTitle};
     use crate::workspace::WorkspaceId;
     use ironstar_analytics::ChartType;
-    use ironstar_core::{DashboardTitle, GridSize, TabTitle};
 
     fn sample_dashboard_id() -> DashboardId {
         DashboardId::from_uuid(uuid::Uuid::nil())
