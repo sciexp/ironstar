@@ -14,25 +14,16 @@ These types form the shared kernel in DDD terms, imported by Session, Workspace,
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(transparent)]
 pub struct UserId(Uuid);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[serde(rename_all = "lowercase")]
-pub enum OAuthProvider {
-    GitHub,
-    Google,
-}
 ```
 
 `UserId` wraps a UUID v4 as the canonical user identity reference, serializing transparently as a UUID string.
 Construction uses `UserId::new()` for fresh identities or `UserId::from_uuid(uuid)` when deserializing from storage.
 
-`OAuthProvider` enumerates authentication providers, serializing as lowercase strings (`"github"`, `"google"`).
-
-Both types derive `TS` for TypeScript type generation via ts-rs.
+It derives `TS` for TypeScript type generation via ts-rs.
 
 ## Who somebody is
 
-`UserId` is an identifier of ironstar's own, and events name only it. The pair of provider and the provider's identifier belongs in a separate table that finds the `UserId` at sign-in. So another way of signing in can be added without changing any event that was written.
+`UserId` is an identifier of ironstar's own, and what he does is written under it only. Whose an account at a sign-in server is, the log says in one stream for each account. So another account can be linked to a person without changing any event that was written.
 
 ## Cross-links
 

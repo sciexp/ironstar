@@ -29,7 +29,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::values::{SessionId, UserId};
+use crate::values::{Account, SessionId, UserId};
 
 /// Session aggregate state (sum type).
 ///
@@ -47,6 +47,8 @@ pub enum SessionState {
         session_id: SessionId,
         /// User who owns this session.
         user_id: UserId,
+        /// The account at the sign-in server by which the person came.
+        account: Account,
         /// When the session expires.
         expires_at: DateTime<Utc>,
     },
@@ -65,6 +67,20 @@ pub enum SessionState {
 }
 
 impl SessionState {
+    /// Who is signed in at a time. A session whose time is over counts no more, whether or
+    /// not that has been written.
+    #[must_use]
+    pub fn user_at(&self, now: DateTime<Utc>) -> Option<UserId> {
+        match self {
+            Self::Active {
+                user_id,
+                expires_at,
+                ..
+            } if now < *expires_at => Some(*user_id),
+            _ => None,
+        }
+    }
+
     /// Check if the session is in the active state.
     ///
     /// Note: This only checks the state machine position; boundary layer
@@ -173,6 +189,7 @@ mod tests {
         let active = SessionState::Active {
             session_id: sample_session_id(),
             user_id: sample_user_id(),
+            account: Account::new("https://auth.example.org", "7f3a"),
             expires_at: sample_expires(),
         };
         let expired = SessionState::Expired {
@@ -194,6 +211,7 @@ mod tests {
         let active = SessionState::Active {
             session_id: sample_session_id(),
             user_id: sample_user_id(),
+            account: Account::new("https://auth.example.org", "7f3a"),
             expires_at: sample_expires(),
         };
         let expired = SessionState::Expired {
@@ -215,6 +233,7 @@ mod tests {
         let active = SessionState::Active {
             session_id: sample_session_id(),
             user_id: sample_user_id(),
+            account: Account::new("https://auth.example.org", "7f3a"),
             expires_at: sample_expires(),
         };
 
@@ -228,6 +247,7 @@ mod tests {
         let active = SessionState::Active {
             session_id: sample_session_id(),
             user_id: sample_user_id(),
+            account: Account::new("https://auth.example.org", "7f3a"),
             expires_at: sample_expires(),
         };
         let expired = SessionState::Expired {
@@ -244,6 +264,7 @@ mod tests {
         let active = SessionState::Active {
             session_id: sample_session_id(),
             user_id: sample_user_id(),
+            account: Account::new("https://auth.example.org", "7f3a"),
             expires_at: sample_expires(),
         };
         let expired = SessionState::Expired {
@@ -260,6 +281,7 @@ mod tests {
         let active = SessionState::Active {
             session_id: sample_session_id(),
             user_id: sample_user_id(),
+            account: Account::new("https://auth.example.org", "7f3a"),
             expires_at: sample_expires(),
         };
         let expired = SessionState::Expired {

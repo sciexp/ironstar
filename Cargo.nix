@@ -10758,8 +10758,16 @@ let
           };
         };
         hasLib = true;
-        integrationTestNames = [ "session_cases" ];
+        integrationTestNames = [
+          "door_cases"
+          "session_cases"
+        ];
         testTargets = [
+          {
+            name = "door_cases";
+            path = "tests/door_cases.rs";
+            requiredFeatures = [ ];
+          }
           {
             name = "session_cases";
             path = "tests/session_cases.rs";
@@ -10770,6 +10778,7 @@ let
         benches = [ ];
         sourceRoots = [
           "src/lib.rs"
+          "tests/door_cases.rs"
           "tests/session_cases.rs"
         ];
         localCrate = "/crates/ironstar-session";
@@ -10788,6 +10797,7 @@ let
             features = [ "derive" ];
           }
           "serde_json"
+          "thiserror"
           "tracing"
           {
             name = "ts-rs";

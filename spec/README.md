@@ -9,7 +9,7 @@ Each bounded context is classified per DDD strategic design.
 | Context | Classification | Rationale |
 |---------|---------------|-----------|
 | Analytics | Core domain | Primary value proposition: DuckLake catalog selection, query execution, chart visualization |
-| Session | Supporting | Enables OAuth authentication and provides user identity to other contexts via shared kernel |
+| Session | Supporting | Signing in by a trusted server, who somebody is, and what he may do |
 | Workspace | Supporting | User organization: dashboards, saved queries, preferences (user-scoped and workspace-scoped) |
 | Todo | Generic (example) | Canonical CQRS/ES demonstration validating the infrastructure works for any domain |
 
@@ -23,7 +23,7 @@ Each bounded context is classified per DDD strategic design.
 | Work that follows from an event | [Workflow.lean](Ironstar/Workflow.lean) | not realized yet |
 | What all areas have in common | [Area.lean](Ironstar/Area.lean) | the handlers in `ironstar` |
 | To-do list | [Todo.lean](Ironstar/Todo.lean) | `ironstar-todo` |
-| Sign-in | [Session.lean](Ironstar/Session.lean) | `ironstar-session`, `ironstar-shared-kernel` |
+| Sign-in, people and rights | [Session.lean](Ironstar/Session.lean), [People.lean](Ironstar/People.lean), [Door.lean](Ironstar/Door.lean) | `ironstar-session`, `ironstar-shared-kernel` |
 | Workspaces | [Workspace.lean](Ironstar/Workspace.lean) | `ironstar-workspace` |
 | Catalogues and queries | [Analytics.lean](Ironstar/Analytics.lean) | `ironstar-analytics` |
 | Data sets and runs | [Data.lean](Ironstar/Data.lean), [Known.lean](Ironstar/Known.lean), [Layouts.lean](Ironstar/Layouts.lean), [Run.lean](Ironstar/Run.lean) | `ironstar-run`, `ironstar-predator-prey` |

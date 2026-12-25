@@ -18,9 +18,8 @@ use uuid::Uuid;
 ///
 /// # Design note
 ///
-/// The provider+externalId lookup (OAuth identity mapping) is an infrastructure
-/// concern handled by the user_identities table. This domain type uses UUID as
-/// the canonical identity reference.
+/// Which person an account at a sign-in server belongs to is written in the log, one stream
+/// for each account (`ironstar-session`, `LinkEvent`).
 ///
 /// # Construction
 ///
@@ -66,28 +65,6 @@ impl std::fmt::Display for UserId {
     }
 }
 
-/// OAuth authentication provider.
-///
-/// GitHub is the primary provider; Google is planned for future extension.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
-#[serde(rename_all = "lowercase")]
-pub enum OAuthProvider {
-    /// GitHub OAuth provider (primary).
-    GitHub,
-    /// Google OAuth/OIDC provider (future).
-    Google,
-}
-
-impl std::fmt::Display for OAuthProvider {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::GitHub => write!(f, "github"),
-            Self::Google => write!(f, "google"),
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -114,34 +91,6 @@ mod tests {
             let id = UserId::from_uuid(Uuid::nil());
             let json = serde_json::to_string(&id).unwrap();
             assert_eq!(json, "\"00000000-0000-0000-0000-000000000000\"");
-        }
-    }
-
-    mod oauth_provider {
-        use super::*;
-
-        #[test]
-        fn serializes_lowercase() {
-            let json = serde_json::to_string(&OAuthProvider::GitHub).unwrap();
-            assert_eq!(json, "\"github\"");
-
-            let json = serde_json::to_string(&OAuthProvider::Google).unwrap();
-            assert_eq!(json, "\"google\"");
-        }
-
-        #[test]
-        fn deserializes_lowercase() {
-            let provider: OAuthProvider = serde_json::from_str("\"github\"").unwrap();
-            assert_eq!(provider, OAuthProvider::GitHub);
-
-            let provider: OAuthProvider = serde_json::from_str("\"google\"").unwrap();
-            assert_eq!(provider, OAuthProvider::Google);
-        }
-
-        #[test]
-        fn display_lowercase() {
-            assert_eq!(OAuthProvider::GitHub.to_string(), "github");
-            assert_eq!(OAuthProvider::Google.to_string(), "google");
         }
     }
 }

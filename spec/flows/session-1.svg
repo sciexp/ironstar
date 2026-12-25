@@ -9,8 +9,8 @@
 <line x1="0" y1="140" x2="776" y2="140" stroke="#30363d"/>
 <text x="16" y="186" fill="#8b949e">the program</text>
 <rect x="142" y="148" width="144" height="68" rx="5" fill="#1c2430" stroke="#6ea3f7"/>
-<text x="214" y="169" text-anchor="middle" fill="#e6edf3">the provider says:</text>
-<text x="214" y="187" text-anchor="middle" fill="#e6edf3">ada, by GitHub</text>
+<text x="214" y="169" text-anchor="middle" fill="#e6edf3">the server says:</text>
+<text x="214" y="187" text-anchor="middle" fill="#e6edf3">it is ada</text>
 <text x="214" y="205" text-anchor="middle" fill="#e6edf3">(s1)</text>
 <rect x="298" y="148" width="144" height="68" rx="5" fill="#1c2430" stroke="#6ea3f7"/>
 <text x="370" y="169" text-anchor="middle" fill="#e6edf3">it is 29: more</text>

@@ -17,21 +17,25 @@ graph TD
     lib --> state[state.rs — SessionState, SessionStatus]
     lib --> values[values.rs — SessionId]
     lib --> decider[decider.rs — session_decider factory]
+    lib --> people[people.rs — whose an account is, rights, entry]
+    lib --> door[door.rs — what passes between ironstar and the sign-in server]
     lib --> errors[errors.rs — SessionError, SessionErrorKind]
-    values -->|re-exports| sk[ironstar-shared-kernel — UserId, OAuthProvider]
+    values -->|re-exports| sk[ironstar-shared-kernel — UserId]
     decider --> commands
     decider --> events
     decider --> state
     decider --> errors
 ```
 
-`lib.rs` re-exports the primary public types (`SessionCommand`, `SessionEvent`, `SessionState`, `SessionStatus`, `SessionDecider`, `session_decider`, `SessionError`, `SessionErrorKind`, `SessionId`, `UserId`, `OAuthProvider`) for ergonomic imports.
+`lib.rs` re-exports the primary public types (`SessionCommand`, `SessionEvent`, `SessionState`, `SessionStatus`, `SessionDecider`, `session_decider`, `SessionError`, `SessionErrorKind`, `SessionId`, `UserId`, `Account`) for ergonomic imports.
 
 ## Specification
 
 `spec/Ironstar/Session.lean` says what each command and event does. `tests/session_cases.rs` compares `session_decider` with it on the cases in `tests/session-cases.jsonl`, which the Lean prints. The session's identifier stands in the Lean in the stream.
 
-Two things of the specification are not in this crate yet: the command that says a session's time is over (`expire`; without it nothing writes `Expired`), and who is signed in at a given time (`userAt`).
+`People.lean` and `Door.lean` say who somebody is, what he may do, and what is taken from a sign-in server; `tests/door_cases.rs` compares `people.rs` and `door.rs` with them.
+
+One thing of the specification is not in this crate yet: the command that says a session's time is over (`expire`; without it nothing writes `Expired`). `SessionState::user_at` needs no such event: a session whose time is over counts no more.
 
 ## Cross-links
 

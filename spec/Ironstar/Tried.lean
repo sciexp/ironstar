@@ -21,7 +21,7 @@ def empty : Log Event := ⟨⟨"first"⟩, []⟩
 
 def request (id : String) (expected : Version) (events : List Event) (stream := one)
     (life : Life := ⟨"first"⟩) (h : events ≠ [] := by decide) : Append Event :=
-  ⟨stream, life, expected, .given id, events, h⟩
+  ⟨stream, life, expected, .given ⟨"ada"⟩ id, events, h⟩
 
 def add (log : Log Event) (a : Append Event) : Log Event := (log.append a ⟨0⟩).1
 def answer (log : Log Event) (a : Append Event) : Appended := (log.append a ⟨0⟩).2
@@ -56,10 +56,10 @@ example : log.after ⟨⟨"second"⟩, 1⟩ = .startAgain ⟨"first"⟩ := by de
 def takeOut : Decider Nat Nat Event Unit :=
   ⟨fun n s => if n ≤ s then .ok [n] else .error (), (· + ·), 0⟩
 
-example : (match decideOn takeOut one (log.read one) (.given "b") 21 with
+example : (match decideOn takeOut one (log.read one) (.given ⟨"ada"⟩ "b") 21 with
     | .append r => some (r.expected, r.life, r.events) | _ => none) = some (2, ⟨"first"⟩, [21]) := by decide
 /-- The command came again after a kill, and could now be refused. -/
-example : (match decideOn takeOut one (log.read one) (.given "a") 99 with
+example : (match decideOn takeOut one (log.read one) (.given ⟨"ada"⟩ "a") 99 with
     | .known r => some r | _ => none) = some (receipt 2 2) := by decide
 
 /-! A page that shows the money in the first account. -/
@@ -105,21 +105,21 @@ def send (file : File Ev String) (command : CommandId) (what : RunCommand String
   | .append a => (file.append a ⟨0⟩).1
   | _ => file
 
-def requested := send ⟨⟨life, []⟩, []⟩ (.given "page 1") (.request "input")
+def requested := send ⟨⟨life, []⟩, []⟩ (.given ⟨"ada"⟩ "page 1") (.request "input")
 def started := send requested startId .start
 def ended := send started finishId (.finish (.finished "table"))
 
 example : requested.started = [(⟨id.stream, 1⟩, "input")] ∧ requested.log.run id = .waiting "input" false := by decide
 /-- Sent again past the decision, and asked for by another command: nothing starts. -/
 def again (command : String) : Append Ev :=
-  { stream := id.stream, life, expected := 0, command := .given command, events := [.requested "input"], notEmpty := by simp }
+  { stream := id.stream, life, expected := 0, command := .given ⟨"ada"⟩ command, events := [.requested "input"], notEmpty := by simp }
 example : (requested.append (again "page 1") ⟨1⟩).1 = requested := by decide
 example : (requested.append (again "page 2") ⟨1⟩).1 = requested := by decide
 example : started.log.run id = .running "input" false ∧ started.started = requested.started := by decide
 example : ended.log.run id = .ended (.finished "table") := by decide
 /-- Every command once more, and another end: nothing is added. -/
-example : send (send (send (send ended (.given "page 1") (.request "input")) startId .start)
-    finishId (.finish (.finished "table"))) (.given "other") (.finish (.failed "late")) = ended := by decide
+example : send (send (send (send ended (.given ⟨"ada"⟩ "page 1") (.request "input")) startId .start)
+    finishId (.finish (.finished "table"))) (.given ⟨"ada"⟩ "other") (.finish (.failed "late")) = ended := by decide
 example : Run.decide [] (.finish .cancelled) (.running "input" false : Run String String String)
     = .error .notAskedToCancel := rfl
 /-- Asked to stop before it began: no attempt is made. -/
@@ -135,7 +135,7 @@ example : Run.decide [] (.finish .cancelled) (.waiting "input" true : Run String
     = .error .notStarted := rfl
 /-- A cancel that is asked for between reading and writing makes the end wait for a
 second look; the table still counts. -/
-example : (send (send started (.given "page 2") .askCancel) finishId (.finish (.finished "table"))).log.run id
+example : (send (send started (.given ⟨"ada"⟩ "page 2") .askCancel) finishId (.finish (.finished "table"))).log.run id
     = .ended (.finished "table") := by decide
 example : afterAttempt (fun _ => true) "too slow" false 2 (.timedOut : Attempted String String) = .attempt := by decide
 /-- The one rule holds for "too slow" as well. -/
@@ -157,7 +157,7 @@ def asked : State := ⟨requested, [], .fresh⟩
 def happened (state : State) (all : List (Happens Nat String)) : State :=
   all.foldl (fun s h => match h with
     | .carried answer => plan.carry id answer ⟨0⟩ s
-    | .cancelAsked => { s with file := s.file.give id (.given "page 2") .askCancel ⟨0⟩ }) state
+    | .cancelAsked => { s with file := s.file.give id (.given ⟨"ada"⟩ "page 2") .askCancel ⟨0⟩ }) state
 
 def outcome (all : List (Happens Nat String)) := (happened asked all).file.log.run id
 
@@ -192,7 +192,7 @@ def agrees (all : List (Happens Nat String)) : Bool :=
   let plain := all.foldl plan.happen (.waiting "input" false, .fresh)
   let page := (Page.blank id.view life).look id.view file.log
   file.log.run id = plain.1 && state.carried = plain.2 && page.state = plain.1 &&
-    send file (.given "page 1") (.request "input") = file && file.started = requested.started
+    send file (.given ⟨"ada"⟩ "page 1") (.request "input") = file && file.started = requested.started
 /-- The program is killed after a table was kept and before the workflow remembered it.
 The next attempt brings other rows. The first table counts, and there is one. -/
 def killed : State :=

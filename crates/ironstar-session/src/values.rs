@@ -7,12 +7,39 @@
 //!
 //! - `SessionId`: UUID wrapper for session identity
 //! - `UserId`: UUID wrapper for user identity (Shared Kernel type)
-//! - `OAuthProvider`: Authentication provider enumeration
+//! - `Account`: Who somebody is at a sign-in server
 
-pub use ironstar_shared_kernel::{OAuthProvider, UserId};
+pub use ironstar_shared_kernel::UserId;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
+
+/// An account at a sign-in server: who somebody is there. The issuer is the server's own
+/// address, and the subject its name for the person, which it never gives to another. The
+/// person's e-mail address is neither: it can change hands.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "domain/")]
+pub struct Account {
+    pub issuer: String,
+    pub subject: String,
+}
+
+impl Account {
+    #[must_use]
+    pub fn new(issuer: impl Into<String>, subject: impl Into<String>) -> Self {
+        Self {
+            issuer: issuer.into(),
+            subject: subject.into(),
+        }
+    }
+
+    /// The name of its stream. The address of a server has no blank in it, so two accounts
+    /// never share one.
+    #[must_use]
+    pub fn stream(&self) -> String {
+        format!("{} {}", self.issuer, self.subject)
+    }
+}
 
 /// Unique identifier for a Session.
 ///

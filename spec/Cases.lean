@@ -1,3 +1,4 @@
+import Ironstar.Door
 import Ironstar
 import Lean.Data.Json
 open Ironstar Pelts Lean
@@ -153,16 +154,16 @@ def ada : UserId := ⟨"ada"⟩
 def refusal : SessionRefusal → String
   | .alreadyActive => "already active" | .noActiveSession => "no active session" | .expired => "expired"
   | .invalidated => "invalidated" | .stillValid => "still valid"
-def provider : Provider → String
-  | .gitHub => "github" | .google => "google"
+def there : Account := ⟨"https://auth.example.org", "7f3a"⟩
+def another : Account := ⟨"https://accounts.example.com", "7f3a"⟩
 def command : SessionCommand → List String
-  | .create u p t => ["create", u.val, provider p, toString t.millis] | .refresh now t => ["refresh", toString now.millis, toString t.millis]
-  | .invalidate => ["invalidate"] | .expire now => ["expire", toString now.millis]
+  | .create u a t => ["create", u.val, a.issuer, a.subject, toString t.millis] | .refresh now t => ["refresh", toString now.millis, toString t.millis]
+  | .invalidate => ["invalidate"] | .endedThere => ["endedThere"] | .expire now => ["expire", toString now.millis]
 def event : SessionEvent → List String
-  | .created u p t => ["created", u.val, provider p, toString t.millis] | .refreshed t => ["refreshed", toString t.millis]
+  | .created u a t => ["created", u.val, a.issuer, a.subject, toString t.millis] | .refreshed t => ["refreshed", toString t.millis]
   | .invalidated => ["invalidated"] | .expired => ["expired"]
 def state : Session → List String
-  | .none => ["none"] | .active u t => ["active", u.val, toString t.millis] | .expired => ["expired"] | .invalidated => ["invalidated"]
+  | .none => ["none"] | .active u a t => ["active", u.val, a.issuer, a.subject, toString t.millis] | .expired => ["expired"] | .invalidated => ["invalidated"]
 
 def decided (commands : List SessionCommand) : String := Id.run do
   let mut now := Session.none
@@ -179,10 +180,79 @@ def evolved (events : List SessionEvent) : String :=
 /-- Without `expire`, which the Rust does not have yet. -/
 def print : IO Unit := do
   for n in [1, 2, 3, 4] do
-    for s in lists [.create ada .gitHub ⟨30⟩, .refresh ⟨29⟩ ⟨60⟩, .refresh ⟨30⟩ ⟨90⟩, .refresh ⟨3⟩ ⟨5⟩, .invalidate] n do IO.println (decided s)
+    for s in lists [.create ada there ⟨30⟩, .refresh ⟨29⟩ ⟨60⟩, .refresh ⟨30⟩ ⟨90⟩, .refresh ⟨3⟩ ⟨5⟩, .invalidate, .endedThere] n do IO.println (decided s)
   for n in [1, 2, 3, 4] do
-    for s in lists [.created ada .gitHub ⟨30⟩, .created ada .gitHub ⟨40⟩, .refreshed ⟨60⟩, .invalidated, .expired] n do IO.println (evolved s)
+    for s in lists [.created ada there ⟨30⟩, .created ada another ⟨40⟩, .refreshed ⟨60⟩, .invalidated, .expired] n do IO.println (evolved s)
 end SessionCases
+
+/-! People, rights, and the door: a kind, its facts, and the answer. "-" is none. -/
+namespace DoorCases
+def ada : UserId := ⟨"ada"⟩
+def bob : UserId := ⟨"bob"⟩
+def here : Trusted := ⟨"https://auth.example.org", "ironstar"⟩
+def out (kind : String) (facts : List String) (answer : String) : IO Unit :=
+  IO.println (Json.mkObj [("kind", kind), ("facts", toJson facts), ("answer", answer)]).compress
+def maybe : Option String → String := (·.getD "-")
+def yes (b : Bool) : String := if b then "yes" else "no"
+def notTaken : NotTaken → String
+  | .notAsked => "not asked" | .tooLate => "too late" | .otherIssuer => "other issuer" | .notForUs => "not for us"
+  | .otherNonce => "other nonce" | .over => "over" | .noProof => "no proof"
+def right : Right → String | .use => "use" | .giveRights => "giveRights"
+def names (l : List String) : String := ",".intercalate l
+def linkCommand : LinkCommand → String | .link p => "link " ++ p.val | .unlink p => "unlink " ++ p.val
+def linkEvent : LinkEvent → String | .linked p => "linked " ++ p.val | .unlinked => "unlinked"
+def linkRefusal : LinkRefusal → String | .someoneElses => "someone else's"
+def rightCommand : RightCommand → String | .give p r _ => "give " ++ right r ++ " " ++ p.val | .take p r _ => "take " ++ right r ++ " " ++ p.val
+
+def print : IO Unit := do
+  for issuer in [here.issuer, here.issuer ++ "/", "https://accounts.example.com"] do
+    for audience in [["ironstar"], [], ["another"], ["ironstar", "another"]] do for nonce in [some "n", some "m", none] do
+      for expires in [2000, 2001] do for signedInAt in [none, some 999, some 1000, some 62000, some 62001] do for how in [[], ["pwd"], ["pwd", "mfa"]] do
+        for proof in [false, true] do
+          let asked : Asked := ⟨"s", "n", "v", ⟨1000⟩, "/", if proof then .prove ada (.given ada "c") else .enter⟩
+          let token : Token := ⟨issuer, audience, "7f3a", nonce, ⟨expires⟩, signedInAt.map (⟨·⟩), how, none⟩
+          out "token" [issuer, names audience, maybe nonce, toString expires, maybe (signedInAt.map toString), names how, yes proof]
+            (match token.check here asked ⟨2000⟩ with | .ok a => a.issuer ++ " " ++ a.subject | .error e => notTaken e)
+  for browser in ["s", "p", "x"] do for state in ["s", "p", "x"] do for now in [1000, 120999, 121000, 600999, 601000] do
+    let kept : List Asked := [⟨"s", "n", "v", ⟨1000⟩, "/", .enter⟩, ⟨"p", "n", "v", ⟨1000⟩, "/", .prove ada (.given ada "c")⟩]
+    let (rest, answer) := takeBack kept browser state ⟨now⟩
+    out "back" [browser, state, toString now] (names (rest.map Asked.state) ++ " " ++ match answer with | .ok a => "taken " ++ a.state | .error e => notTaken e)
+  for path in ["/todos", "/", "/charts/pelts?x=1#y", "", "todos", "//evil.example", "/\\evil.example", "https://evil.example", "/\tx", "/a\nb",
+      "/a//b", "/ä", " /todos", "\\/evil.example"] do out "page" [path] (ownPage path)
+  for owner in [none, some ada, some bob] do for link in [none, some ada, some bob] do
+    out "came" [maybe (owner.map (·.val)), maybe (link.map (·.val))]
+      (match whoCame owner link ⟨"new"⟩ with | .ok p => p.val | .error e => linkRefusal e)
+    for purpose in [Purpose.enter, .link ada, .prove ada (.given ada "c")] do
+      out "proved" [maybe (owner.map (·.val)), match purpose with | .enter => "enter" | .link _ => "link" | .prove .. => "prove"]
+        (yes (purpose.proved owner).isSome)
+      out "linkTo" [maybe (owner.map (·.val)), match purpose with | .enter => "enter" | .link _ => "link" | .prove .. => "prove"]
+        (match purpose.linkTo owner with | .ok p => maybe (p.map (·.val)) | .error e => notTaken e)
+  for rights in [[], [Right.use], [.giveRights], [.use, .giveRights]] do
+    out "giver" [names (rights.map right)] (maybe ((Giver.of ada rights).map (·.person.val)))
+  let giver : Giver := ⟨ada, [.giveRights], rfl⟩
+  for n in [1, 2, 3, 4] do for commands in lists [.link ada, .link bob, .unlink ada, .unlink bob] n do
+    let mut now := none; let mut answers : List String := []
+    for c in commands do
+      match decideLink c now with
+      | .ok es => answers := answers ++ [names (es.map linkEvent)]; now := es.foldl evolveLink now
+      | .error e => answers := answers ++ [linkRefusal e]
+    out "links" (commands.map linkCommand) ("; ".intercalate (answers ++ [maybe (now.map (·.val))]))
+  for whose in [ada, bob] do for n in [1, 2, 3, 4] do
+   for commands in lists [.give whose .use giver, .give whose .giveRights giver, .take whose .use giver, .take whose .giveRights giver] n do
+    let now := commands.foldl (fun now c => match rights.decider.decide c now with | .ok es => es.foldl evolveRights now | .error _ => now) []
+    out "rights" (commands.map rightCommand) (names (now.map right))
+  let a : Account := ⟨here.issuer, "7f3a"⟩; let b : Account := ⟨here.issuer, "91bc"⟩; let c : Account := ⟨"https://accounts.example.com", "7f3a"⟩
+  for accounts in [[], [a], [b], [c], [b, a]] do for written in [[], [Right.use], [.giveRights]] do
+    let held := held a accounts written
+    out "held" [names (accounts.map (·.stream)), names (written.map right)] (names (held.map right))
+    for now in [29, 30] do
+      out "entry" [toString now, names (held.map right)] (match entry (.active ada a ⟨30⟩) ⟨now⟩ (fun _ => held) with
+        | .signIn => "sign in" | .noRight _ => "no right" | .in_ .. => "in")
+  for issuer in [here.issuer, c.issuer] do for audience in [["ironstar"], ["another"], ["ironstar", "another"]] do for subject in [none, some "7f3a", some "91bc"] do
+    for session in [none, some "there", some "elsewhere"] do for nonce in [none, some "n"] do for saysSo in [true, false] do for there in [none, some "there"] do
+      out "out" [issuer, names audience, maybe subject, maybe session, maybe nonce, yes saysSo, maybe there]
+        (yes (SignedOut.ends ⟨issuer, audience, subject, session, nonce, saysSo⟩ here (.active ada a ⟨30⟩) there))
+end DoorCases
 
 namespace WorkspaceCases
 abbrev Line := List String
@@ -383,6 +453,7 @@ end AnalyticsCases
 
 def main (args : List String) : IO UInt32 := do
   if args = ["todo"] then TodoCases.print; return 0
+  if args = ["door"] then DoorCases.print; return 0
   if args = ["session"] then SessionCases.print; return 0
   if args = ["workspace"] then WorkspaceCases.print; return 0
   if args = ["analytics"] then AnalyticsCases.print; AnalyticsCases.history; return 0

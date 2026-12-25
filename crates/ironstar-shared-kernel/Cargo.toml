@@ -2,7 +2,7 @@
 name = "ironstar-shared-kernel"
 version.workspace = true
 edition.workspace = true
-description = "Shared kernel types: UserId, OAuthProvider"
+description = "Shared kernel types: UserId"
 license.workspace = true
 
 [lib]

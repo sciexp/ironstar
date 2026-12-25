@@ -132,8 +132,9 @@ def todoWords : Words TodoCommand Todo TodoEvent TodoRefusal where
 
 def sessionWords : Words SessionCommand Session SessionEvent SessionRefusal where
   command
-    | .create u p _ => [s!"the provider says:", s!"{u.val}, by " ++ (match p with | .gitHub => "GitHub" | .google => "Google")]
+    | .create u _ _ => [s!"the server says:", s!"it is {u.val}"]
     | .refresh now t => [s!"it is {now.millis}: more", s!"time, until {t.millis}"] | .invalidate => ["signs out"]
+    | .endedThere => ["the server says:", "signed out"]
     | .expire now => [s!"it is {now.millis}:", "is it over?"]
   event
     | .created u _ t => s!"created: {u.val}, to {t.millis}" | .refreshed t => s!"refreshed: to {t.millis}"
@@ -142,7 +143,7 @@ def sessionWords : Words SessionCommand Session SessionEvent SessionRefusal wher
     | .alreadyActive => "it is active" | .noActiveSession => "there is none" | .expired => "it is over"
     | .invalidated => "signed out" | .stillValid => "not over yet"
   page all := all.map fun (id, s) => s!"{id}: " ++ match s with
-    | .active u t => s!"{u.val}, to {t.millis}" | .none => "nobody" | .expired => "over" | .invalidated => "signed out"
+    | .active u _ t => s!"{u.val}, to {t.millis}" | .none => "nobody" | .expired => "over" | .invalidated => "signed out"
 
 def visibilityWord : Visibility → String
   | .public => "public" | .private => "private"

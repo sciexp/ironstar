@@ -5,7 +5,7 @@
 
 use chrono::{DateTime, Utc};
 use ironstar_session::{
-    OAuthProvider, SessionCommand, SessionErrorKind, SessionEvent, SessionId, SessionState, UserId,
+    Account, SessionCommand, SessionErrorKind, SessionEvent, SessionId, SessionState, UserId,
     session_decider,
 };
 use serde::Deserialize;
@@ -45,10 +45,10 @@ impl Names {
         let session_id = self.session;
         let words: Vec<&str> = words.iter().map(String::as_str).collect();
         match words[..] {
-            ["created", "ada", "github", t] => SessionEvent::Created {
+            ["created", "ada", issuer, subject, t] => SessionEvent::Created {
                 session_id,
                 user_id: self.ada,
-                provider: OAuthProvider::GitHub,
+                account: Account::new(issuer, subject),
                 created_at: time("0"),
                 expires_at: time(t),
             },
@@ -73,10 +73,10 @@ impl Names {
         let session_id = self.session;
         let words: Vec<&str> = words.iter().map(String::as_str).collect();
         match words[..] {
-            ["create", "ada", "github", t] => SessionCommand::Create {
+            ["create", "ada", issuer, subject, t] => SessionCommand::Create {
                 session_id,
                 user_id: self.ada,
-                provider: OAuthProvider::GitHub,
+                account: Account::new(issuer, subject),
                 created_at: time("0"),
                 expires_at: time(t),
             },
@@ -85,7 +85,7 @@ impl Names {
                 refreshed_at: time(now),
                 new_expires_at: time(t),
             },
-            ["invalidate"] => SessionCommand::Invalidate {
+            ["invalidate" | "endedThere"] => SessionCommand::Invalidate {
                 session_id,
                 invalidated_at: time("0"),
             },
@@ -99,12 +99,15 @@ impl Names {
             SessionState::Active {
                 session_id,
                 user_id,
+                account,
                 expires_at,
             } => {
                 assert!(*session_id == self.session && *user_id == self.ada);
                 vec![
                     "active".to_owned(),
                     "ada".to_owned(),
+                    account.issuer.clone(),
+                    account.subject.clone(),
                     expires_at.timestamp_millis().to_string(),
                 ]
             }

@@ -17,7 +17,7 @@
 //!
 //! # Session lifecycle events
 //!
-//! - `Created`: Session established after OAuth callback
+//! - `Created`: Session established after a sign-in
 //! - `Refreshed`: Session TTL extended (user activity)
 //! - `Invalidated`: Session explicitly terminated (logout)
 //! - `Expired`: Session TTL exceeded (boundary-generated)
@@ -30,7 +30,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::values::{OAuthProvider, SessionId, UserId};
+use crate::values::{Account, SessionId, UserId};
 use ironstar_core::{DeciderType, EventType, Identifier, IsFinal};
 
 /// Events emitted by the Session aggregate.
@@ -46,14 +46,14 @@ use ironstar_core::{DeciderType, EventType, Identifier, IsFinal};
 #[serde(tag = "type")]
 #[ts(export, export_to = "events/")]
 pub enum SessionEvent {
-    /// A new session was created after successful OAuth authentication.
+    /// A new session was created after a sign-in.
     Created {
         /// Unique session identifier.
         session_id: SessionId,
         /// Canonical user identifier.
         user_id: UserId,
-        /// OAuth provider that authenticated this session.
-        provider: OAuthProvider,
+        /// The account at the sign-in server by which the person came.
+        account: Account,
         /// When the session was created.
         created_at: DateTime<Utc>,
         /// When the session expires.
@@ -183,7 +183,7 @@ mod tests {
         let event = SessionEvent::Created {
             session_id: sample_session_id(),
             user_id: sample_user_id(),
-            provider: OAuthProvider::GitHub,
+            account: Account::new("https://auth.example.org", "7f3a"),
             created_at: sample_time(),
             expires_at: sample_expires(),
         };
@@ -193,7 +193,7 @@ mod tests {
         assert_eq!(json["type"], "Created");
         assert_eq!(json["session_id"], "00000000-0000-0000-0000-000000000000");
         assert_eq!(json["user_id"], "00000000-0000-0000-0000-000000000000");
-        assert_eq!(json["provider"], "github");
+        assert_eq!(json["account"]["subject"], "7f3a");
         assert!(json["created_at"].is_string());
         assert!(json["expires_at"].is_string());
     }
@@ -230,7 +230,7 @@ mod tests {
                 SessionEvent::Created {
                     session_id: sample_session_id(),
                     user_id: sample_user_id(),
-                    provider: OAuthProvider::GitHub,
+                    account: Account::new("https://auth.example.org", "7f3a"),
                     created_at: sample_time(),
                     expires_at: sample_expires(),
                 },
@@ -275,7 +275,7 @@ mod tests {
             SessionEvent::Created {
                 session_id: sample_session_id(),
                 user_id: sample_user_id(),
-                provider: OAuthProvider::GitHub,
+                account: Account::new("https://auth.example.org", "7f3a"),
                 created_at: sample_time(),
                 expires_at: sample_expires(),
             },

@@ -62,9 +62,9 @@ def all : List F := [answered, notAllowed, again, stopped, killed]
 
 /-- A command from somebody who may not give it changes nothing. -/
 def asked : File (RunEvent (Analysis String) (Drawn String) String) (Analysis String) :=
-  File.give ⟨⟨⟨"first"⟩, []⟩, []⟩ ⟨"r1"⟩ (.given "a") (.request analysis) ⟨0⟩ [first]
+  File.give ⟨⟨⟨"first"⟩, []⟩, []⟩ ⟨"r1"⟩ (.given ⟨"ada"⟩ "a") (.request analysis) ⟨0⟩ [first]
 #guard asked.log.events.length = 1
-#guard asked.give ⟨"r1"⟩ (.given "b") .start ⟨0⟩ = asked
+#guard asked.give ⟨"r1"⟩ (.given ⟨"ada"⟩ "b") .start ⟨0⟩ = asked
 #guard asked.give ⟨"r1"⟩ (.step "b") .askCancel ⟨0⟩ = asked
 #guard (asked.give ⟨"r1"⟩ startId .start ⟨0⟩).log.events.length = 2
 

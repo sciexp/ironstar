@@ -12,11 +12,17 @@ structure StreamId where
   id : String
   deriving DecidableEq, Repr
 
+/-- A person, by a number that ironstar gives him. It says nothing about him, and stays when
+he signs in by another account. -/
+structure UserId where
+  val : String
+  deriving DecidableEq, Repr
+
 /-- Made once by whoever gives the command, and sent again unchanged with every
 repetition of it. The two kinds keep a workflow's own commands apart from whatever a
-page sends. -/
+page sends. Who the person is comes from his session, never from the request. -/
 inductive CommandId where
-  | given (value : String)
+  | given (person : UserId) (value : String)
   | step (name : String)
   deriving DecidableEq, Repr
 
@@ -28,7 +34,7 @@ inductive Actor where
 
 /-- The kind of a command's id says who gave it. -/
 def CommandId.actor : CommandId → Actor
-  | .given _ => .person
+  | .given .. => .person
   | .step _ => .program
 
 /-- How many events a stream holds. A decision names the version it was made on. -/

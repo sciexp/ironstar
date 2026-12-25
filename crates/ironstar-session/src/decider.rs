@@ -2,7 +2,7 @@
 //!
 //! The Decider is the core decision-making component that embodies the
 //! state machine from `spec/Ironstar/Session.lean`. It is a pure function with
-//! no side effects: all I/O (OAuth callbacks, timestamps) happens at boundaries.
+//! no side effects: all I/O (the sign-in server, timestamps) happens at boundaries.
 //!
 //! # State Machine
 //!
@@ -97,7 +97,7 @@ fn decide(
             SessionCommand::Create {
                 session_id,
                 user_id,
-                provider,
+                account,
                 created_at,
                 expires_at,
             },
@@ -105,7 +105,7 @@ fn decide(
         ) => Ok(vec![SessionEvent::Created {
             session_id: *session_id,
             user_id: *user_id,
-            provider: *provider,
+            account: account.clone(),
             created_at: *created_at,
             expires_at: *expires_at,
         }]),
@@ -227,17 +227,21 @@ fn evolve(state: &SessionState, event: &SessionEvent) -> SessionState {
             SessionEvent::Created {
                 session_id,
                 user_id,
+                account,
                 expires_at,
                 ..
             },
         ) => SessionState::Active {
             session_id: *session_id,
             user_id: *user_id,
+            account: account.clone(),
             expires_at: *expires_at,
         },
 
         (
-            SessionState::Active { user_id, .. },
+            SessionState::Active {
+                user_id, account, ..
+            },
             SessionEvent::Refreshed {
                 session_id,
                 new_expires_at,
@@ -246,6 +250,7 @@ fn evolve(state: &SessionState, event: &SessionEvent) -> SessionState {
         ) => SessionState::Active {
             session_id: *session_id,
             user_id: *user_id,
+            account: account.clone(),
             expires_at: *new_expires_at,
         },
 
@@ -272,7 +277,7 @@ mod tests {
     use chrono::{DateTime, Utc};
     use ironstar_core::DeciderTestSpecification;
 
-    use crate::values::{OAuthProvider, SessionId, UserId};
+    use crate::values::{Account, SessionId, UserId};
 
     fn sample_session_id() -> SessionId {
         SessionId::from_uuid(uuid::Uuid::nil())
@@ -315,14 +320,14 @@ mod tests {
             .when(SessionCommand::Create {
                 session_id: sid,
                 user_id: uid,
-                provider: OAuthProvider::GitHub,
+                account: Account::new("https://auth.example.org", "7f3a"),
                 created_at: ts,
                 expires_at: exp,
             })
             .then(vec![SessionEvent::Created {
                 session_id: sid,
                 user_id: uid,
-                provider: OAuthProvider::GitHub,
+                account: Account::new("https://auth.example.org", "7f3a"),
                 created_at: ts,
                 expires_at: exp,
             }]);
@@ -340,14 +345,14 @@ mod tests {
             .given(vec![SessionEvent::Created {
                 session_id: sid,
                 user_id: uid,
-                provider: OAuthProvider::GitHub,
+                account: Account::new("https://auth.example.org", "7f3a"),
                 created_at: ts,
                 expires_at: exp,
             }])
             .when(SessionCommand::Create {
                 session_id: SessionId::new(),
                 user_id: uid,
-                provider: OAuthProvider::GitHub,
+                account: Account::new("https://auth.example.org", "7f3a"),
                 created_at: ts,
                 expires_at: exp,
             })
@@ -367,7 +372,7 @@ mod tests {
                 SessionEvent::Created {
                     session_id: sid,
                     user_id: uid,
-                    provider: OAuthProvider::GitHub,
+                    account: Account::new("https://auth.example.org", "7f3a"),
                     created_at: ts,
                     expires_at: exp,
                 },
@@ -379,7 +384,7 @@ mod tests {
             .when(SessionCommand::Create {
                 session_id: SessionId::new(),
                 user_id: uid,
-                provider: OAuthProvider::GitHub,
+                account: Account::new("https://auth.example.org", "7f3a"),
                 created_at: ts,
                 expires_at: exp,
             })
@@ -401,7 +406,7 @@ mod tests {
             .given(vec![SessionEvent::Created {
                 session_id: sid,
                 user_id: uid,
-                provider: OAuthProvider::GitHub,
+                account: Account::new("https://auth.example.org", "7f3a"),
                 created_at: ts,
                 expires_at: exp,
             }])
@@ -447,7 +452,7 @@ mod tests {
             .given(vec![SessionEvent::Created {
                 session_id: sid,
                 user_id: uid,
-                provider: OAuthProvider::GitHub,
+                account: Account::new("https://auth.example.org", "7f3a"),
                 created_at: ts,
                 expires_at: exp,
             }])
@@ -473,7 +478,7 @@ mod tests {
                 SessionEvent::Created {
                     session_id: sid,
                     user_id: uid,
-                    provider: OAuthProvider::GitHub,
+                    account: Account::new("https://auth.example.org", "7f3a"),
                     created_at: ts,
                     expires_at: exp,
                 },
@@ -504,7 +509,7 @@ mod tests {
                 SessionEvent::Created {
                     session_id: sid,
                     user_id: uid,
-                    provider: OAuthProvider::GitHub,
+                    account: Account::new("https://auth.example.org", "7f3a"),
                     created_at: ts,
                     expires_at: exp,
                 },
@@ -535,7 +540,7 @@ mod tests {
             .given(vec![SessionEvent::Created {
                 session_id: sid,
                 user_id: uid,
-                provider: OAuthProvider::GitHub,
+                account: Account::new("https://auth.example.org", "7f3a"),
                 created_at: ts,
                 expires_at: exp,
             }])
@@ -576,7 +581,7 @@ mod tests {
             .given(vec![SessionEvent::Created {
                 session_id: sid,
                 user_id: uid,
-                provider: OAuthProvider::GitHub,
+                account: Account::new("https://auth.example.org", "7f3a"),
                 created_at: ts,
                 expires_at: exp,
             }])
@@ -600,7 +605,7 @@ mod tests {
                 SessionEvent::Created {
                     session_id: sid,
                     user_id: uid,
-                    provider: OAuthProvider::GitHub,
+                    account: Account::new("https://auth.example.org", "7f3a"),
                     created_at: ts,
                     expires_at: exp,
                 },
@@ -629,7 +634,7 @@ mod tests {
                 SessionEvent::Created {
                     session_id: sid,
                     user_id: uid,
-                    provider: OAuthProvider::GitHub,
+                    account: Account::new("https://auth.example.org", "7f3a"),
                     created_at: ts,
                     expires_at: exp,
                 },
@@ -660,7 +665,7 @@ mod tests {
             &SessionCommand::Create {
                 session_id: sid,
                 user_id: uid,
-                provider: OAuthProvider::GitHub,
+                account: Account::new("https://auth.example.org", "7f3a"),
                 created_at: ts,
                 expires_at: exp,
             },
@@ -729,6 +734,7 @@ mod tests {
         let active_state = SessionState::Active {
             session_id: sid,
             user_id: uid,
+            account: Account::new("https://auth.example.org", "7f3a"),
             expires_at: exp,
         };
 

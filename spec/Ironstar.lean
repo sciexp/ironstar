@@ -25,6 +25,10 @@ import Ironstar.TodoTried
 import Ironstar.Session
 import Ironstar.SessionLaws
 import Ironstar.SessionTried
+import Ironstar.People
+import Ironstar.Door
+import Ironstar.DoorLaws
+import Ironstar.DoorTried
 import Ironstar.Workspace
 import Ironstar.WorkspaceLaws
 import Ironstar.WorkspaceTried

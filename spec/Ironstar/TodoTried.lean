@@ -12,7 +12,7 @@ def text (typed : String) : String := match TodoText.of typed with
   | .error (.textTooLong n) => s!"too long: {n}"
   | .error _ => "another refusal"
 /-- The `n`th command of a person, on one entry. -/
-def on (stream : String) (n : Nat) (command : TodoCommand) : D := ⟨stream, .given s!"{n}", command⟩
+def on (stream : String) (n : Nat) (command : TodoCommand) : D := ⟨stream, .given ⟨"ada"⟩ s!"{n}", command⟩
 
 def aDay : Course TodoCommand := ⟨"Two entries: one is done, the other is deleted",
   [on "a" 1 (.create "  Buy milk "), on "b" 2 (.create "Walk the dog"), on "a" 3 .complete, on "b" 4 .delete]⟩

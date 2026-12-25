@@ -58,7 +58,7 @@ variable [DecidableEq Question] [DecidableEq Table] [DecidableEq Result] [Decida
 def Moment.play (plan : Plan (Analysis Question) Made Table (Drawn Result) Failure) (run : RunId)
     (now : Moment Question Table Result Failure) (n : Nat) (act : Act Question Made Failure) :
     Moment Question Table Result Failure × Played Question Made Result Failure :=
-  let id : CommandId := .given s!"{n}"
+  let id : CommandId := .given ⟨"ada"⟩ s!"{n}"
   let log := now.going.file.log
   let state := log.run run
   let next : Moment Question Table Result Failure := match act with

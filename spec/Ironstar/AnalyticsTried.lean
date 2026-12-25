@@ -7,7 +7,7 @@ namespace Ironstar.TriedAnalytics
 
 def nth {Command State Event Refusal : Type} (area : Area Command State Event Refusal) (stream : String) (n : Nat)
     (command : Command) : Deed Command :=
-  ⟨stream, match area.giver command with | .person => .given s!"{n}" | .program => .step s!"{n}", command⟩
+  ⟨stream, match area.giver command with | .person => .given ⟨"ada"⟩ s!"{n}" | .program => .step s!"{n}", command⟩
 
 def pelts : DatasetInfo := ⟨"pelts", 1, "1"⟩
 def catalog : Course CatalogCommand := ⟨"A catalogue is chosen, and exchanged for another",
@@ -50,7 +50,7 @@ end
 #guard (queryHistory.replay [.started years, .failed "q1" "the program stopped"]).2.length = 1
 
 -- A person cannot say that a query was answered.
-#guard (querySessions.give ⟨⟨"first"⟩, []⟩ "s" (.given "1") (.complete "q1" 21 8) ⟨0⟩).2 = .notYours
+#guard (querySessions.give ⟨⟨"first"⟩, []⟩ "s" (.given ⟨"ada"⟩ "1") (.complete "q1" 21 8) ⟨0⟩).2 = .notYours
 
 #guard (queryHistory.replay [.started years, .began "q1", .completed "q1" 21 8, .started all, .cancelled "q1" none, .cancelled "q2" none]).2 =
   [⟨years, .completed "q1" 21 8⟩, ⟨all, .cancelled "q2" none⟩]

@@ -45,7 +45,7 @@ P
 [ -n "$(manifests)" ] || { echo "no crates were compared"; exit 1; }
 cases=../crates/ironstar-predator-prey/tests/data-cases.jsonl
 diff "$cases" <(.lake/build/bin/cases) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases > $cases"; exit 1; }
-for pair in todo:todo session:session workspace:workspace workspace:name analytics:analytics; do
+for pair in todo:todo session:session session:door workspace:workspace workspace:name analytics:analytics; do
   area=${pair#*:} file=../crates/ironstar-${pair%:*}/tests/${pair#*:}-cases.jsonl
   diff "$file" <(.lake/build/bin/cases $area) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases $area > $file"; exit 1; }
   echo "$(wc -l < "$file") $area cases are as the Lean prints them"
@@ -166,14 +166,41 @@ broken "clearing takes what is not done" TodoTried $T '  | .clear, .active _ | .
 broken "clearing takes nothing" TodoTried $T 'filter (·.completed)' 'filter (!·.completed)'
 broken "a deleted entry is still shown" TodoTried $T '    | _ => none' '    | (id, _) => some ⟨id, "", true⟩'
 broken "a changed text loses its mark" TodoTried $T '| .completed _, .textUpdated text => .completed text' '| .completed _, .textUpdated text => .active text'
+broken "an account is taken from its owner" DoorTried Ironstar/People.lean 'if person = owner then .ok [] else .error .someoneElses' 'if person = owner then .ok [] else .ok [.linked person]'
+broken "a person links an account to himself" DoorTried Ironstar/People.lean '  giver _ := .program' '  giver _ := .person'
+broken "whoever may use it may give rights" DoorTried Ironstar/People.lean 'rights.contains .giveRights' '!rights.isEmpty'
+broken "an account is given up for another" DoorTried Ironstar/People.lean 'if owner = some person then .ok [.unlinked]' 'if owner.isSome ∧ person = person then .ok [.unlinked]'
+broken "the last one takes from himself the right to give rights" DoorTried Ironstar/People.lean 'if right = .giveRights ∧ giver.person = person then' 'if right = .giveRights ∧ giver.person = person ∧ held = [] then'
+broken "an account is linked to whoever has left his session open" DoorTried Ironstar/Door.lean 'if signedIn = some person then .ok (some person)' 'if signedIn = some person ∨ person = person then .ok (some person)'
+broken "the log names another giver" DoorTried Ironstar/People.lean 'else [.given right giver.person])' 'else [.given right ⟨giver.person.val ++ "x"⟩])'
+broken "an account that is somebody's is linked to another" DoorTried Ironstar/People.lean 'if owner = person then .ok person' 'if owner = person ∨ person = person then .ok person'
+broken "whoever comes first may give rights" DoorTried Ironstar/People.lean 'if named ∈ accounts then [.use, .giveRights] else written' 'if named ∈ accounts ∨ written = [] then [.use, .giveRights] else written'
+broken "an account of another server with the same subject passes" DoorTried Ironstar/People.lean 'if named ∈ accounts then [.use' 'if named.subject ∈ accounts.map (·.subject) then [.use'
+broken "a new person may use everything" DoorTried Ironstar/People.lean 'if .use ∈ rightsOf person then .in_' 'if .use ∈ rightsOf person ∨ rightsOf person = [] then .in_'
+broken "a page shows what others have made" DoorTried Ironstar/People.lean 'log.events.filter fun r => log.isHis person r.stream' 'log.events.filter fun r => (log.begunBy r.stream).isSome || log.isHis person r.stream'
+broken "another one writes on what is mine" DoorTried Ironstar/People.lean '(log.ofStream stream).isEmpty || log.isHis person stream' '(log.ofStream stream).isEmpty || (log.begunBy stream).isSome || log.isHis person stream'
+broken "a token of another server is taken" DoorTried Ironstar/Door.lean 'if token.issuer ≠ trusted.issuer then .error .otherIssuer' 'if token.issuer.isEmpty ∧ trusted.issuer = token.issuer then .error .otherIssuer'
+broken "a token for another program is taken" DoorTried Ironstar/Door.lean 'else if token.audience ≠ [trusted.client] then' 'else if token.audience = [] ∧ trusted.client = trusted.client then'
+broken "a token without our nonce is taken" DoorTried Ironstar/Door.lean 'else if token.nonce ≠ some asked.nonce then' 'else if token.nonce.any (· ≠ asked.nonce) then'
+broken "an old token is taken" DoorTried Ironstar/Door.lean 'token.expires.millis ≤ now.millis' 'token.expires.millis + 1 ≤ now.millis'
+broken "an old sign-in proves something" DoorTried Ironstar/Door.lean 'asked.began.millis ≤ at_.millis ∧' 'asked.began.millis ≤ at_.millis + 1 ∧'
+broken "a sign-in of tomorrow proves something" DoorTried Ironstar/Door.lean '∧ at_.millis ≤ now.millis + Token.ahead' '∧ at_.millis ≤ at_.millis + Token.ahead'
+broken "a proof without a passkey" DoorTried Ironstar/Door.lean '(token.how.contains "mfa" ∧' '(token.how ≠ [] ∧'
+broken "another person proves for me" DoorTried Ironstar/Door.lean 'if owner = some person then some command else none' 'if owner.isSome ∧ person = person then some command else none'
+broken "an answer begun in another browser is taken" DoorTried Ironstar/Door.lean 'if browser ≠ state then (rest' 'if browser.isEmpty ∧ browser ≠ state then (rest'
+broken "an answer is taken twice" DoorTried Ironstar/Door.lean 'let rest := kept.filter (·.state ≠ state)' 'let rest := kept.filter fun _ => true'
+broken "he is sent to another site" DoorTried Ironstar/Door.lean 'if next = '\''/'\'' ∨ next = '\''\\'\'' ∨' 'if next = '\''\\'\'' ∨'
+broken "signing out there ends nothing when only the session is named" DoorTried Ironstar/Door.lean 'out.subject.all (· = account.subject)' 'out.subject.any (· = account.subject)'
+broken "signing out there ends the sessions of others" DoorTried Ironstar/Door.lean 'out.session.all (fun s => there = some s ∨' 'out.session.all (fun s => there = some s ∨ s = s ∨'
+broken "a token for signing in signs out" DoorTried Ironstar/Door.lean ' && out.nonce.isNone &&' ' &&'
 S=Ironstar/Session.lean
 broken "a session is over one moment too late" SessionTried $S 'if now.millis < expires.millis then some user' 'if now.millis ≤ expires.millis then some user'
 broken "a session is ended before its time" SessionTried $S 'if expires.millis ≤ now.millis then' 'if expires.millis ≤ now.millis + 1 then'
-broken "a person says himself who he is" SessionTried $S '| .create .. | .refresh .. | .expire _ => .program' '| .create .. => .person | .refresh .. | .expire _ => .program'
+broken "a person says himself who he is" SessionTried $S '| .create .. | .refresh .. | .expire _ | .endedThere => .program' '| .create .. => .person | .refresh .. | .expire _ | .endedThere => .program'
 broken "a session whose time is over is given more" SessionTried $S 'if now.millis < expires.millis then .ok [.refreshed new] else .error .expired' 'if now.millis < expires.millis then .ok [.refreshed new] else .ok [.refreshed new]'
-broken "a refresh does nothing" SessionTried $S '| .active user _, .refreshed expires => .active user expires' '| .active user old, .refreshed _ => .active user old'
-broken "signing out leaves the session open" SessionTried $S '| .active _ _, .invalidated => .invalidated' '| .active user expires, .invalidated => .active user expires'
-broken "an ended session begins again" SessionTried $S '| .none, .created user _ expires => .active user expires' '| _, .created user _ expires => .active user expires'
+broken "a refresh does nothing" SessionTried $S '| .active user account _, .refreshed expires => .active user account expires' '| .active user account old, .refreshed _ => .active user account old'
+broken "signing out leaves the session open" SessionTried $S '| .active .., .invalidated => .invalidated' '| .active user account expires, .invalidated => .active user account expires'
+broken "an ended session begins again" SessionTried $S '| .none, .created user account expires => .active user account expires' '| _, .created user account expires => .active user account expires'
 W=Ironstar/Workspace.lean
 broken "a name of blanks is taken" WorkspaceTried $W 'if text.isEmpty ∨ longest < text.length then none' 'if longest < text.length then none'
 broken "a private workspace stays private" WorkspaceTried $W '| .active name owner _, .visibilityChanged _ new => .active name owner new' '| .active name owner old, .visibilityChanged _ _ => .active name owner old'

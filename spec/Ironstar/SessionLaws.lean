@@ -21,8 +21,8 @@ theorem Session.ended_stays (session : Session) (h : session = .expired ∨ sess
 
 /-- **A session is never handed to another person:** whoever is signed in by it at any
 later time is the one it was begun for. -/
-theorem Session.same_person (user other : UserId) (expires now : Time) (events : List SessionEvent)
-    (h : (events.foldl Session.evolve (.active user expires)).userAt now = some other) : other = user := by
+theorem Session.same_person (user other : UserId) (account : Account) (expires now : Time) (events : List SessionEvent)
+    (h : (events.foldl Session.evolve (.active user account expires)).userAt now = some other) : other = user := by
   induction events generalizing expires with
   | nil => simp only [List.foldl_nil, userAt] at h; split at h <;> simp_all
   | cons e es ih =>
@@ -38,7 +38,7 @@ signs in again. -/
 theorem Session.refresh_in_time (session : Session) (now expires : Time) (events : List SessionEvent)
     (h : Session.decide (.refresh now expires) session = .ok events) : ∃ user, session.userAt now = some user := by
   cases session with
-  | active user until_ =>
+  | active user account until_ =>
     simp only [decide] at h
     split at h
     · next l => exact ⟨user, by simp [userAt, l]⟩
@@ -49,7 +49,7 @@ theorem Session.refresh_in_time (session : Session) (now expires : Time) (events
 theorem Session.expired_only_then (session : Session) (now : Time)
     (h : Session.decide (.expire now) session = .ok [.expired]) : session.userAt now = Option.none := by
   cases session with
-  | active user expires =>
+  | active user account expires =>
     simp only [decide] at h
     split at h
     · next l =>

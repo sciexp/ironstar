@@ -32,7 +32,7 @@
 //! # Boundary responsibilities
 //!
 //! The decider is pure; all side effects occur at boundaries:
-//! - OAuth callback handling (authentication)
+//! - Talking to the sign-in server
 //! - SessionId/UserId generation (UUID creation)
 //! - Timestamp injection (clock reads)
 //! - TTL enforcement (expiration checks)
@@ -45,15 +45,26 @@
 
 pub mod commands;
 pub mod decider;
+pub mod door;
 pub mod errors;
 pub mod events;
+pub mod people;
 pub mod state;
 pub mod values;
+
+/// How long a session lasts. After that the person is sent to the sign-in server, which may
+/// know him still and send him back at once.
+pub const LASTS: chrono::TimeDelta = chrono::TimeDelta::hours(12);
 
 // Re-export public types for ergonomic imports
 pub use commands::SessionCommand;
 pub use decider::{SessionDecider, session_decider};
+pub use door::{Asked, NotTaken, Purpose, SignedOut, Token, Trusted, own_page, take_back};
 pub use errors::{SessionError, SessionErrorKind};
 pub use events::SessionEvent;
+pub use people::{
+    Entry, Giver, LinkCommand, LinkEvent, LinkRefusal, Right, RightCommand, RightEvent,
+    RightRefusal, entry, held, link_decider, right_decider, who_came,
+};
 pub use state::{SessionState, SessionStatus};
-pub use values::{OAuthProvider, SessionId, UserId};
+pub use values::{Account, SessionId, UserId};

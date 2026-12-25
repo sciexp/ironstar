@@ -221,7 +221,7 @@ pub use views::{
 
 // Session re-exports
 pub use session::{
-    OAuthProvider, SessionCommand, SessionDecider, SessionError, SessionErrorKind, SessionEvent,
+    Account, SessionCommand, SessionDecider, SessionError, SessionErrorKind, SessionEvent,
     SessionId, SessionState, SessionStatus, UserId, session_decider,
 };
 

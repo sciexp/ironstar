@@ -2991,6 +2991,7 @@ dependencies = [
  "ironstar-shared-kernel",
  "serde",
  "serde_json",
+ "thiserror",
  "tracing",
  "ts-rs",
  "uuid",

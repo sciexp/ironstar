@@ -151,7 +151,7 @@ The `AppState` struct holds all infrastructure dependencies and provides `FromRe
 
 Foundation crates:
 - [ironstar-core](../ironstar-core/README.md) (domain traits, error types, BoundedString, fmodel-rust re-exports)
-- [ironstar-shared-kernel](../ironstar-shared-kernel/README.md) (UserId, OAuthProvider)
+- [ironstar-shared-kernel](../ironstar-shared-kernel/README.md) (UserId)
 
 Domain crates:
 - [ironstar-todo](../ironstar-todo/README.md) (Todo aggregate)

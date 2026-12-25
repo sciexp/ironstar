@@ -11,6 +11,7 @@ import Ironstar.Papers
 import Ironstar.Flow
 import Ironstar.Todo
 import Ironstar.Session
+import Ironstar.Door
 import Ironstar.Workspace
 import Ironstar.Analytics
 
@@ -62,6 +63,43 @@ def inForce : List (Lean.Name × String) :=
     (``Todo.decide, "ironstar_todo::todo_decider"), (``Todo.evolve, "ironstar_todo::todo_decider"),
     (``todoItems, "ironstar_todo::todo_view"),
     (``SessionEvent, "ironstar_session::SessionEvent"),
+    (``Account, "ironstar_session::Account"),
+    (``Session.userAt, "ironstar_session::SessionState::user_at"),
+    (``Session.lasts, "ironstar_session::LASTS"),
+    (``LinkCommand, "ironstar_session::LinkCommand"),
+    (``LinkEvent, "ironstar_session::LinkEvent"),
+    (``LinkRefusal, "ironstar_session::LinkRefusal"),
+    (``evolveLink, "ironstar_session::link_decider"),
+    (``decideLink, "ironstar_session::link_decider"),
+    (``Account.stream, "ironstar_session::Account::stream"),
+    (``whoCame, "ironstar_session::who_came"),
+    (``Right, "ironstar_session::Right"),
+    (``mayGiveRights, "ironstar_session::Giver::of"),
+    (``Giver, "ironstar_session::Giver"),
+    (``Giver.of, "ironstar_session::Giver::of"),
+    (``RightCommand, "ironstar_session::RightCommand"),
+    (``RightRefusal, "ironstar_session::RightRefusal"),
+    (``RightEvent, "ironstar_session::RightEvent"),
+    (``evolveRights, "ironstar_session::right_decider"),
+    (``held, "ironstar_session::held"),
+    (``Entry, "ironstar_session::Entry"),
+    (``entry, "ironstar_session::entry"),
+    (``Purpose, "ironstar_session::Purpose"),
+    (``Purpose.isProof, "ironstar_session::Purpose::is_proof"),
+    (``Asked, "ironstar_session::Asked"),
+    (``Asked.lasts, "ironstar_session::Asked::LASTS"),
+    (``Asked.proofLasts, "ironstar_session::Asked::PROOF_LASTS"),
+    (``Token, "ironstar_session::Token"),
+    (``Trusted, "ironstar_session::Trusted"),
+    (``NotTaken, "ironstar_session::NotTaken"),
+    (``Token.ahead, "ironstar_session::Token::AHEAD"),
+    (``Token.check, "ironstar_session::Token::check"),
+    (``Purpose.proved, "ironstar_session::Purpose::proved"),
+    (``Purpose.linkTo, "ironstar_session::Purpose::link_to"),
+    (``takeBack, "ironstar_session::take_back"),
+    (``ownPage, "ironstar_session::own_page"),
+    (``SignedOut, "ironstar_session::SignedOut"),
+    (``SignedOut.ends, "ironstar_session::SignedOut::ends"),
     (``Session, "ironstar_session::SessionState"),
     (``Session.evolve, "ironstar_session::session_decider"),
     (``WorkspaceCommand, "ironstar_workspace::WorkspaceCommand"),
@@ -135,8 +173,9 @@ def realized : List (Lean.Name × String) :=
 def planned : List (Lean.Name × String) :=
   [ (``clearCompleted, "ironstar::presentation::todo::clear_completed"), (``QuerySession.onStart, "ironstar_analytics::QuerySessionState::on_start"), (``CatalogCommand.giver, "ironstar_analytics::CatalogCommand::giver"), (``QueryCommand.giver, "ironstar_analytics::QuerySessionCommand::giver"), (``catalogs, "ironstar_analytics::catalogs"), (``querySessions, "ironstar_analytics::query_sessions"),
     (``workspaces, "ironstar_workspace::workspaces"), (``workspacePreferences, "ironstar_workspace::workspace_preferences_area"), (``dashboards, "ironstar_workspace::dashboards"), (``savedQueries, "ironstar_workspace::saved_queries"), (``userPreferences, "ironstar_workspace::user_preferences_area"), (``WorkspacePreferencesCommand.giver, "ironstar_workspace::WorkspacePreferencesCommand::giver"), (``UserPreferencesCommand.giver, "ironstar_workspace::UserPreferencesCommand::giver"),
-    (``Provider, "ironstar_core::OAuthProvider"), (``UserId, "ironstar_core::UserId"),
-    (``Session.decide, "ironstar_session::SessionCommand::decide"), (``SessionCommand.giver, "ironstar_session::SessionCommand::giver"), (``sessions, "ironstar_session::sessions"), (``Session.userAt, "ironstar_session::SessionState::user_at"),
+    (``UserId, "ironstar_core::UserId"),
+    (``links, "ironstar_session::links"), (``rights, "ironstar_session::rights"), (``Log.begunBy, "ironstar_core::Log::begun_by"), (``Log.isHis, "ironstar_core::Log::is_his"), (``Log.mayWrite, "ironstar_core::Log::may_write"), (``Log.of, "ironstar_core::Log::of"),
+    (``Session.decide, "ironstar_session::SessionCommand::decide"), (``SessionCommand.giver, "ironstar_session::SessionCommand::giver"), (``sessions, "ironstar_session::sessions"),
     (``Area, "ironstar_core::Area"), (``Answer, "ironstar_core::Answer"), (``Area.give, "ironstar_core::Area::give"), (``change, "ironstar_core::change"), (``Area.all, "ironstar_core::Area::all"), (``todos, "ironstar_todo::todos"), (``leftToDo, "ironstar_todo::left_to_do"), (``Actor, "ironstar_core::Actor"), (``CommandId.actor, "ironstar_core::CommandId::actor"),
     (``RunCommand.giver, "ironstar_run::RunCommand::giver"),
     (``Project, "ironstar_analysis::Project"), (``Paper, "ironstar_analysis::Paper"), (``FromProject, "ironstar_analysis::FromProject"), (``How, "ironstar_analysis::How"), (``PaperLink, "ironstar_analysis::PaperLink"), (``LookedUp, "ironstar_analysis::LookedUp"), (``PaperEntry, "ironstar_analysis::PaperEntry"), (``KnownPapers, "ironstar_analysis::KnownPapers"), (``LookedUp.links, "ironstar_analysis::LookedUp::links"), (``lastAnswers, "ironstar_analysis::last_answers"), (``papersOf, "ironstar_analysis::papers_of"),
@@ -307,7 +346,7 @@ def authored : CoreM (List Name) := do
     let some i := env.getModuleIdxFor? n | continue
     let m := env.header.moduleNames[i.toNat]!
     unless [`Ironstar.Names, `Ironstar.Decider, `Ironstar.Log, `Ironstar.Laws,
-        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Known, `Ironstar.Data, `Ironstar.Layouts, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.Area, `Ironstar.Todo, `Ironstar.Session, `Ironstar.Workspace, `Ironstar.Analytics, `Ironstar.CrateGraph].contains m do continue
+        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Known, `Ironstar.Data, `Ironstar.Layouts, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.Area, `Ironstar.Todo, `Ironstar.Session, `Ironstar.People, `Ironstar.Door, `Ironstar.Workspace, `Ironstar.Analytics, `Ironstar.CrateGraph].contains m do continue
     if n.isInternalDetail || isAuxRecursor env n || isNoConfusion env n || Meta.isInstanceCore env n then continue
     if (`Ironstar.Tried).isPrefixOf n || (`Ironstar.TriedRun).isPrefixOf n then continue
     -- what Lean or `deriving` made
