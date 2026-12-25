@@ -53,7 +53,7 @@
       # Produces static/dist/ contents for rust-embed at compile time.
       frontendAssets = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
         pname = "ironstar-frontend";
-        version = "0.1.0";
+        version = "0.0.0";
         src = webComponentsSrc;
 
         nativeBuildInputs = [

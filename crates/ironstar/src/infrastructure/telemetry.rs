@@ -54,7 +54,7 @@ impl Telemetry {
             resource = resource.with_service_name("ironstar");
         }
         let resource = resource
-            .with_attribute(KeyValue::new("service.version", env!("CARGO_PKG_VERSION")))
+            .with_attribute(KeyValue::new("service.version", crate::VERSION))
             .build();
         let spans = SdkTracerProvider::builder()
             .with_resource(resource.clone())

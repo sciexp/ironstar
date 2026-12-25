@@ -11028,7 +11028,7 @@ let
       };
       "ironstar" = rec {
         crateName = "ironstar";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         readme = "README.md";
         cargoLints = {
@@ -11261,7 +11261,7 @@ let
       };
       "ironstar-analytics" = rec {
         crateName = "ironstar-analytics";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         readme = "README.md";
         cargoLints = {
@@ -11349,7 +11349,7 @@ let
       };
       "ironstar-analytics-infra" = rec {
         crateName = "ironstar-analytics-infra";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         readme = "README.md";
         cargoLints = {
@@ -11446,7 +11446,7 @@ let
       };
       "ironstar-core" = rec {
         crateName = "ironstar-core";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         readme = "README.md";
         cargoLints = {
@@ -11516,7 +11516,7 @@ let
       };
       "ironstar-database" = rec {
         crateName = "ironstar-database";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         readme = "README.md";
         cargoLints = {
@@ -11588,7 +11588,7 @@ let
       };
       "ironstar-door" = rec {
         crateName = "ironstar-door";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         readme = "README.md";
         cargoLints = {
@@ -11731,7 +11731,7 @@ let
       };
       "ironstar-event-bus" = rec {
         crateName = "ironstar-event-bus";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         readme = "README.md";
         cargoLints = {
@@ -11811,7 +11811,7 @@ let
       };
       "ironstar-event-store" = rec {
         crateName = "ironstar-event-store";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         readme = "README.md";
         cargoLints = {
@@ -11897,7 +11897,7 @@ let
       };
       "ironstar-live" = rec {
         crateName = "ironstar-live";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         readme = "README.md";
         cargoLints = {
@@ -11964,7 +11964,7 @@ let
       };
       "ironstar-predator-prey" = rec {
         crateName = "ironstar-predator-prey";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         cargoLints = {
           clippy = {
@@ -12025,7 +12025,7 @@ let
       };
       "ironstar-run" = rec {
         crateName = "ironstar-run";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         cargoLints = {
           clippy = {
@@ -12088,7 +12088,7 @@ let
       };
       "ironstar-session" = rec {
         crateName = "ironstar-session";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         readme = "README.md";
         cargoLints = {
@@ -12193,7 +12193,7 @@ let
       };
       "ironstar-session-store" = rec {
         crateName = "ironstar-session-store";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         readme = "README.md";
         cargoLints = {
@@ -12272,7 +12272,7 @@ let
       };
       "ironstar-shared-kernel" = rec {
         crateName = "ironstar-shared-kernel";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         readme = "README.md";
         cargoLints = {
@@ -12341,7 +12341,7 @@ let
       };
       "ironstar-todo" = rec {
         crateName = "ironstar-todo";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         readme = "README.md";
         cargoLints = {
@@ -12428,7 +12428,7 @@ let
       };
       "ironstar-workflow" = rec {
         crateName = "ironstar-workflow";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         readme = "README.md";
         cargoLints = {
@@ -12530,7 +12530,7 @@ let
       };
       "ironstar-workspace" = rec {
         crateName = "ironstar-workspace";
-        version = "0.1.0";
+        version = "0.0.0";
         edition = "2024";
         readme = "README.md";
         cargoLints = {

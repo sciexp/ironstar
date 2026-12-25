@@ -64,7 +64,7 @@ This template uses [semantic-release](https://semantic-release.gitbook.io/) for 
 
 #### Main branch only
 - Single `main` branch (no beta branch initially)
-- Initial version: `0.1.0` (when releases enabled)
+- Versions stand in tags alone; every manifest says `0.0.0`
 
 **Rationale:**
 - Simpler for template users starting out

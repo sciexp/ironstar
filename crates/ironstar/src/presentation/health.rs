@@ -136,7 +136,7 @@ impl HealthResponse {
 /// ```json
 /// {
 ///   "status": "healthy",
-///   "version": "0.1.0",
+///   "version": "0.0.0",
 ///   "checks": {
 ///     "database": "ok",
 ///     "live_pages": "ok",
@@ -161,7 +161,7 @@ pub async fn health(State(state): State<HealthState>) -> impl IntoResponse {
             CheckStatus::Ok => HealthStatus::Degraded,
             _ => HealthStatus::Unhealthy,
         },
-        version: env!("CARGO_PKG_VERSION"),
+        version: crate::VERSION,
         checks: HealthChecks {
             database: database_status,
             live_pages: part(state.live_pages),

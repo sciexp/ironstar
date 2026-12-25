@@ -3114,7 +3114,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
  "axum",
@@ -3162,7 +3162,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-analytics"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "chrono",
  "ironstar-core",
@@ -3175,7 +3175,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-analytics-infra"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "async-trait",
  "datafusion",
@@ -3191,7 +3191,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-core"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "fmodel-rust",
  "serde",
@@ -3202,7 +3202,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-database"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3215,7 +3215,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-door"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "axum",
  "axum-extra",
@@ -3244,7 +3244,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-event-bus"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "futures",
  "ironstar-core",
@@ -3259,7 +3259,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-event-store"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "chrono",
  "futures",
@@ -3276,7 +3276,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-live"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "axum",
  "datastar",
@@ -3289,7 +3289,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-predator-prey"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "ironstar-run",
  "serde",
@@ -3298,7 +3298,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-run"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "ironstar-core",
  "serde",
@@ -3309,7 +3309,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-session"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "chrono",
  "ironstar-core",
@@ -3324,7 +3324,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-session-store"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -3339,7 +3339,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-shared-kernel"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3349,7 +3349,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-todo"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "chrono",
  "ironstar-core",
@@ -3362,7 +3362,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-workflow"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "async-trait",
  "duroxide",
@@ -3377,7 +3377,7 @@ dependencies = [
 
 [[package]]
 name = "ironstar-workspace"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "chrono",
  "ironstar-analytics",

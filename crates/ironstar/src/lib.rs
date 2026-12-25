@@ -12,6 +12,13 @@
 //! - `presentation`: HTTP handlers and hypertext templates
 //! - `state`: Application state container with FromRef implementations
 
+/// What this program calls itself. A release is built with its tag's version in
+/// `IRONSTAR_VERSION`; any other build has none.
+pub const VERSION: &str = match option_env!("IRONSTAR_VERSION") {
+    Some(version) => version,
+    None => env!("CARGO_PKG_VERSION"),
+};
+
 pub mod application;
 pub mod commands;
 pub mod common {
