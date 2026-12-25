@@ -599,9 +599,9 @@ fn no_right(person: UserId, accounts: &[Account]) -> impl Renderable {
             p { "Nobody has given you the right to use ironstar yet." }
             p { "Whoever gives it needs your number: " code { (person.to_string()) } }
             p {
-                "Your account at the sign-in server is "
+                "Your account at the sign-in server: "
                 @for account in accounts { code { (&account.subject) } " " }
-                ". Whoever looks after this program can name it in the settings, as the first one who gives rights."
+                "Whoever gives you the right may ask for it."
             }
             (sign_out_button())
         }
