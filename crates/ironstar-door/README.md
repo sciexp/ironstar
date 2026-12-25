@@ -35,7 +35,8 @@ Browsers send the cookies of a host to every port of it. Programs that share a h
 
 A person makes a key on `/keys`, after his passkey, and gives it to a program. Whoever shows it, in the header `Authorization: Bearer …`, is that person, as far as the key goes. What a key can be allowed is the program's to say: `rights` of the `Door`, each with a name that stays in the log for good. Without any the program has no keys. The rules are in [Keys.lean](../../spec/Ironstar/Keys.lean).
 
-- `guard` refuses every key, also where the handler asks for nobody. The routes that are for keys too stand behind `guard_with_keys`, and each of their handlers has to ask for an `Arrival`, which gives the guest only for a named right. One that asks for nobody there is open to every key.
+- `guard` refuses every key, also where the handler asks for nobody. A route that is for keys too is made with `for_keys`, which takes with it what a key needs: a right of the program, or that the program's own rules ask `Guest::key`. There is no other way to such a route.
+- A proxy in front of the program that adds a header `Authorization` of its own makes every request one by a key, and each gets 401.
 - `Guest::actor` tells the log for whom it writes. By a key, the key is read again in the step that writes, so nothing is written by it after its end.
 - The database needs `KEYS_MIGRATION_SQL` too, for when a key was last used.
 - An open page has to ask `Guest::may_stay` or `Guest::still`, at least every 30 seconds.

@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use axum::Router;
 use axum::middleware::from_fn_with_state;
-use axum::routing::get;
+use axum::routing::{get, post};
 use chrono::Utc;
 use hypertext::prelude::*;
 use ironstar::domain::session::{Account, Trusted};
@@ -24,8 +24,8 @@ use ironstar::state::AppState;
 use ironstar_core::{EventType, Identifier, IsFinal};
 use ironstar_database::Database;
 use ironstar_door::{
-    Arrival, Door, Entrance, Guest, KeyRight, KeyText, Local, Name, People, SignInServer,
-    own_pages_only,
+    Door, Entrance, Guest, KeyNeeds, KeyRight, KeyText, Local, Name, People, SignInServer,
+    for_keys, own_pages_only,
 };
 use ironstar_event_store::{EventRepository, GiveError};
 use ironstar_session::UserId;
@@ -800,6 +800,7 @@ impl IsFinal for Note {
         false
     }
 }
+const NOTES: Name = Name::new("notes");
 type Notes = EventRepository<(), Note>;
 
 /// Another program with the same door: one page and one command. A note that begins with "slow"
@@ -829,7 +830,7 @@ async fn notes(ironstar: &Ironstar) -> (String, Database) {
         ),
         server: SignInServer::new(trusted, SECRET.into()).expect("a client"),
         address: address.clone(),
-        name: Name::new("notes"),
+        name: NOTES,
         look: Box::new(|content| maud! { body id="notes" { (content) } }.render()),
         rights: &[
             KeyRight {
@@ -854,8 +855,7 @@ async fn notes(ironstar: &Ironstar) -> (String, Database) {
     let go = Arc::new(tokio::sync::Notify::new());
     let see = {
         let log = log.clone();
-        async move |arrival: Arrival| {
-            let guest = arrival.with("read")?;
+        async move |guest: Guest| {
             let log = log.of(guest.actor());
             let all = log.fetch_all_events_by_type("Note");
             let all: Vec<_> = all
@@ -869,8 +869,7 @@ async fn notes(ironstar: &Ironstar) -> (String, Database) {
     };
     let add = {
         let go = Arc::clone(&go);
-        async move |arrival: Arrival, note: String| {
-            let guest = arrival.with("write")?;
+        async move |guest: Guest, note: String| {
             if note.starts_with("slow") {
                 go.notified().await;
             }
@@ -889,8 +888,7 @@ async fn notes(ironstar: &Ironstar) -> (String, Database) {
         }
     };
     // It says nothing, and ends when he may not stay any more.
-    let open = async move |arrival: Arrival| {
-        let guest = arrival.with("read")?;
+    let open = async move |guest: Guest| {
         while guest.may_stay().await {
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
@@ -904,13 +902,12 @@ async fn notes(ironstar: &Ironstar) -> (String, Database) {
         .route("/go", get(async move || go.notify_one()))
         .merge(ironstar_door::guest_routes(&entrance))
         .route_layer(from_fn_with_state(entrance.clone(), ironstar_door::guard));
-    let for_keys = Router::new()
-        .route("/", get(see).post(add))
-        .route("/open", get(open))
-        .route_layer(from_fn_with_state(
-            entrance.clone(),
-            ironstar_door::guard_with_keys,
-        ));
+    let read = for_keys(&entrance, KeyNeeds::Right("read"), get(see));
+    let write = for_keys(&entrance, KeyNeeds::Right("write"), post(add));
+    let for_keys = Router::new().route("/", read.merge(write)).route(
+        "/open",
+        for_keys(&entrance, KeyNeeds::Right("read"), get(open)),
+    );
     let app = ironstar_door::open_routes(&entrance)
         .merge(behind)
         .merge(for_keys);
@@ -1079,7 +1076,7 @@ async fn a_key_does_what_stands_on_its_list_and_is_its_person() {
     }
     // No other text is a key, and a cookie does not help who shows one.
     let other = format!("{}z", &text[..text.len() - 1]);
-    for wrong in ["", "x", &other, text.trim_start_matches("ironstar_key_")] {
+    for wrong in ["", "x", &other, text.trim_start_matches("notes_key_")] {
         let agent = Agent::new(&browser.address, wrong);
         assert_eq!(agent.reads().await, StatusCode::UNAUTHORIZED, "{wrong}");
         let request = browser.request(Method::GET, "/").bearer_auth(wrong);
@@ -1098,7 +1095,7 @@ async fn a_key_does_what_stands_on_its_list_and_is_its_person() {
         (),
     );
     let by: String = ironstar_database::get(&rows.await.expect("rows")[0], 0).expect("a key");
-    assert_eq!(by, KeyText::shown(&text).expect("a key").hash().0);
+    assert_eq!(by, KeyText::shown(NOTES, &text).expect("a key").hash().0);
     let sql = "SELECT count(*) FROM events WHERE instr(payload, ?1) OR instr(metadata, ?1) OR instr(aggregate_id, ?1)";
     let rows = database.rows(sql, [text.as_str()]).await.expect("rows");
     assert_eq!(
@@ -1221,7 +1218,7 @@ async fn what_was_under_way_is_not_written_after_the_end() {
     let sent = slow(&mine);
     under_way().await;
     let open = tokio::spawn(mine.ask(Method::GET, "/open", "").send());
-    let key = KeyText::shown(&text).expect("a key").hash().0;
+    let key = KeyText::shown(NOTES, &text).expect("a key").hash().0;
     // Nobody ends the key of somebody else.
     change(&ironstar, &mut first, &format!("give use {number}")).await;
     let refused = bob.post("/keys/end", &[("key", &key)]).await;
@@ -1249,7 +1246,7 @@ async fn a_key_ends_at_its_time_and_after_an_older_copy() {
         &database,
         Some(Account::new(&ironstar.server.issuer, FIRST)),
     );
-    let key = KeyText::shown(&text).expect("a key").hash();
+    let key = KeyText::shown(NOTES, &text).expect("a key").hash();
     for (hours, opens) in [(23, true), (25, false)] {
         let then = Utc::now() + chrono::TimeDelta::hours(hours);
         let guest = people.by_key(&key, then).await.expect("the log");

@@ -16,9 +16,9 @@ use axum::extract::{Extension, Form, FromRef, FromRequestParts, Query, Request, 
 use axum::http::header::{ACCEPT, AUTHORIZATION, CACHE_CONTROL, WWW_AUTHENTICATE};
 use axum::http::request::Parts;
 use axum::http::{Method, StatusCode};
-use axum::middleware::{Next, map_response_with_state};
+use axum::middleware::{Next, from_fn_with_state, map_response_with_state};
 use axum::response::{Html, IntoResponse, Redirect, Response};
-use axum::routing::{get, post};
+use axum::routing::{MethodRouter, get, post};
 use axum_extra::extract::CookieJar;
 use axum_extra::extract::cookie::{Cookie, SameSite};
 use chrono::Utc;
@@ -42,7 +42,7 @@ pub type Look = Box<dyn Fn(Raw<String>) -> Rendered<String> + Send + Sync>;
 
 /// What a program is called, on the pages of its door and in the names of its cookies.
 #[derive(Clone, Copy, Debug)]
-pub struct Name(&'static str);
+pub struct Name(pub(crate) &'static str);
 
 impl Name {
     /// # Panics
@@ -107,6 +107,13 @@ pub struct Door {
 }
 
 impl Door {
+    /// The host of the address, with its port if it names one: for
+    /// [`own_pages_only`](crate::own_pages_only).
+    #[must_use]
+    pub fn host(&self) -> Option<&str> {
+        self.address.split_once("://").map(|(_, host)| host)
+    }
+
     fn back(&self) -> String {
         format!("{}/callback", self.address)
     }
@@ -164,8 +171,7 @@ const ASKED: &str = "asked";
 
 /// Who asks for something. He has the right to use the program.
 ///
-/// A page that asks for one is there for people only: whoever comes by a key is refused. What is
-/// there for keys too asks for an [`Arrival`].
+/// Whoever comes by a key gets no further than to the routes of [`for_keys`].
 #[derive(Clone)]
 pub struct Guest {
     pub person: UserId,
@@ -181,59 +187,6 @@ enum Seen {
     Key(ByKey),
 }
 
-/// Somebody who has come, by a page or by a key. He is no [`Guest`] before it is said what his
-/// command needs.
-#[derive(Clone)]
-pub struct Arrival {
-    guest: Guest,
-    way: Way,
-}
-
-impl Arrival {
-    /// The one person there is when nobody signs in.
-    #[must_use]
-    pub fn local() -> Self {
-        Self {
-            guest: Guest::local(),
-            way: Way::Page { proved: None },
-        }
-    }
-
-    /// How he came.
-    #[must_use]
-    pub fn way(&self) -> &Way {
-        &self.way
-    }
-
-    /// The guest, if he may do what needs this right.
-    ///
-    /// # Errors
-    ///
-    /// When his key does not have it.
-    pub fn with(self, right: &str) -> Result<Guest, StatusCode> {
-        if may(self.guest.person, &self.way, "", Needs::Right(right)) {
-            Ok(self.guest)
-        } else {
-            Err(StatusCode::FORBIDDEN)
-        }
-    }
-
-    /// The guest, for a program whose own rules ask of [`Self::way`] what he may do.
-    #[must_use]
-    pub fn asked_by_the_rules(self) -> Guest {
-        self.guest
-    }
-}
-
-impl<S: Send + Sync> FromRequestParts<S> for Arrival {
-    type Rejection = StatusCode;
-
-    async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, StatusCode> {
-        let arrived = parts.extensions.get::<Self>().cloned();
-        arrived.ok_or(StatusCode::UNAUTHORIZED)
-    }
-}
-
 impl Guest {
     /// The one person there is when nobody signs in.
     #[must_use]
@@ -242,6 +195,15 @@ impl Guest {
             person: UserId::from_uuid(Uuid::nil()),
             rights: vec![Right::Use],
             seen: None,
+        }
+    }
+
+    /// The key by which he came. On a page he has none.
+    #[must_use]
+    pub fn key(&self) -> Option<&ByKey> {
+        match &self.seen {
+            Some((_, Seen::Key(by))) => Some(by),
+            _ => None,
         }
     }
 
@@ -315,13 +277,8 @@ impl<S: Send + Sync> FromRequestParts<S> for Guest {
     type Rejection = StatusCode;
 
     async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, StatusCode> {
-        match Arrival::from_request_parts(parts, &()).await? {
-            Arrival {
-                guest,
-                way: Way::Page { .. },
-            } => Ok(guest),
-            _ => Err(StatusCode::FORBIDDEN),
-        }
+        let guest = parts.extensions.get::<Self>().cloned();
+        guest.ok_or(StatusCode::UNAUTHORIZED)
     }
 }
 
@@ -356,37 +313,52 @@ pub async fn guard(
     request: Request,
     next: Next,
 ) -> Response {
-    guarded(entrance, &jar, request, next, Keys::Refused).await
+    guarded(entrance, &jar, request, next, None).await
 }
 
-/// As [`guard`], for the routes that are there for keys too. Each of their handlers has to ask for
-/// an [`Arrival`]: one that asks for nobody is open to every key.
-pub async fn guard_with_keys(
-    State(entrance): State<Entrance>,
+/// What a key has to have for a route.
+#[derive(Clone, Copy, Debug)]
+pub enum KeyNeeds {
+    /// This right.
+    Right(&'static str),
+    /// It is not known before the command is read. The program's own rules ask [`Guest::key`]
+    /// what he may do.
+    AskedByTheRules,
+}
+
+/// The only way to a route that is there for keys too: no such route is without a word on what a
+/// key needs for it. It guards the route for people as well, so it stands outside of what
+/// [`guard`] is put around.
+pub fn for_keys<S: Clone + Send + Sync + 'static>(
+    entrance: &Entrance,
+    needs: KeyNeeds,
+    route: MethodRouter<S>,
+) -> MethodRouter<S> {
+    let state = (entrance.clone(), needs);
+    route.route_layer(from_fn_with_state(state, guard_for_keys))
+}
+
+async fn guard_for_keys(
+    State((entrance, needs)): State<(Entrance, KeyNeeds)>,
     jar: CookieJar,
     request: Request,
     next: Next,
 ) -> Response {
-    guarded(entrance, &jar, request, next, Keys::LetIn).await
+    guarded(entrance, &jar, request, next, Some(needs)).await
 }
 
-#[derive(Clone, Copy)]
-enum Keys {
-    Refused,
-    LetIn,
-}
-
+/// `keys` says what a key needs. Without it none gets in.
 async fn guarded(
     entrance: Entrance,
     jar: &CookieJar,
     mut request: Request,
     next: Next,
-    keys: Keys,
+    keys: Option<KeyNeeds>,
 ) -> Response {
     let door = match entrance {
         Entrance::SignIn(door) => door,
         Entrance::Local(_) => {
-            request.extensions_mut().insert(Arrival::local());
+            request.extensions_mut().insert(Guest::local());
             return next.run(request).await;
         }
     };
@@ -402,11 +374,11 @@ async fn let_in(
     jar: &CookieJar,
     mut request: Request,
     next: Next,
-    keys: Keys,
+    keys: Option<KeyNeeds>,
 ) -> Result<Response, DoorError> {
     if let Some(shown) = request.headers().get(AUTHORIZATION) {
         let text = shown.to_str().ok().and_then(|s| s.strip_prefix("Bearer "));
-        let text = text.and_then(KeyText::shown);
+        let text = text.and_then(|text| KeyText::shown(door.name, text));
         return by_key(door, text, request, next, keys).await;
     }
     let token = door.token(jar);
@@ -418,8 +390,7 @@ async fn let_in(
                 rights,
                 seen,
             };
-            let way = Way::Page { proved: None };
-            request.extensions_mut().insert(Arrival { guest, way });
+            request.extensions_mut().insert(guest);
             Ok(not_kept(next.run(request).await))
         }
         _ if !wants_a_page(&request) => Ok(StatusCode::UNAUTHORIZED.into_response()),
@@ -458,7 +429,7 @@ async fn by_key(
     text: Option<KeyText>,
     mut request: Request,
     next: Next,
-    keys: Keys,
+    keys: Option<KeyNeeds>,
 ) -> Result<Response, DoorError> {
     let now = Utc::now();
     let arrived = match text {
@@ -469,7 +440,13 @@ async fn by_key(
         let why = [(WWW_AUTHENTICATE, "Bearer")];
         return Ok((StatusCode::UNAUTHORIZED, why).into_response());
     };
-    if matches!(keys, Keys::Refused) {
+    let way = Way::Key(by.clone());
+    let enough = match keys {
+        None => false,
+        Some(KeyNeeds::Right(right)) => may(person, &way, "", Needs::Right(right)),
+        Some(KeyNeeds::AskedByTheRules) => true,
+    };
+    if !enough {
         return Ok(StatusCode::FORBIDDEN.into_response());
     }
     if let Err(e) = door.people.used(&by.key, now).await {
@@ -479,10 +456,9 @@ async fn by_key(
     let guest = Guest {
         person,
         rights: vec![Right::Use],
-        seen: Some((door, Seen::Key(by.clone()))),
+        seen: Some((door, Seen::Key(by))),
     };
-    let way = Way::Key(by);
-    request.extensions_mut().insert(Arrival { guest, way });
+    request.extensions_mut().insert(guest);
     Ok(not_kept(next.run(request).await))
 }
 
@@ -890,11 +866,13 @@ async fn people(
         return Err(DoorError::NoRight);
     }
     let everybody = door.people.everybody().await?;
+    let has_keys = !door.rights.is_empty();
     let name = door.name.0;
     let content = maud! {
         main class="center stack" {
             h1 { "Who may do what" }
             p { "Everybody who has signed in at least once. Each change asks for your passkey." }
+            @if has_keys { p { "Whoever loses the right to use " (name) " loses his keys for good. When he gets it back, he makes new ones." } }
             table {
                 thead { tr { th { "Number" } th { "Use " (name) } th { "Give rights" } } }
                 tbody {

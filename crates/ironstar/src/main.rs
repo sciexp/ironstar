@@ -23,8 +23,7 @@ use axum::http::header;
 use futures::{StreamExt, stream};
 use ironstar::application::runs::Runs;
 use ironstar::commands::{Command, Doing};
-use ironstar::config::{Config, SignIn};
-use ironstar::domain::session::{Account, Trusted};
+use ironstar::config::Config;
 use ironstar::infrastructure::analytics::{Limits, Tables, Worker};
 use ironstar::infrastructure::{AssetManifest, ZenohEventBus, open_embedded_session};
 use ironstar::infrastructure::{MIGRATIONS, Telemetry};
@@ -34,7 +33,7 @@ use ironstar::presentation::layout::look;
 use ironstar::state::AppState;
 use ironstar_database::commands;
 use ironstar_database::{Database, DatabaseError};
-use ironstar_door::{Door, Entrance, Local, Name, People, SignInServer, own_pages_only};
+use ironstar_door::{Entrance, Local, Name, People, SignIn, own_pages_only};
 use std::future::ready;
 use std::sync::Arc;
 use tokio::net::TcpSocket;
@@ -286,7 +285,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
 
     let entrance = entrance(config, &database)?;
     let own_name: Option<Arc<str>> = match &entrance {
-        Entrance::SignIn(door) => door.address.split_once("://").map(|(_, name)| name.into()),
+        Entrance::SignIn(door) => door.host().map(Arc::from),
         Entrance::Local(_) => None,
     };
 
@@ -407,8 +406,8 @@ async fn end_with(
 
 /// Signing in, if the settings say so.
 fn entrance(config: &Config, database: &Database) -> Result<Entrance, StartupError> {
-    let settings =
-        SignIn::from_env(|name| std::env::var(name).ok()).map_err(StartupError::SignIn)?;
+    let settings = SignIn::read("IRONSTAR", |name| std::env::var(name).ok());
+    let settings = settings.map_err(StartupError::SignIn)?;
     let Some(settings) = settings else {
         return Local::at(config.host.into())
             .map(Entrance::Local)
@@ -418,30 +417,11 @@ fn entrance(config: &Config, database: &Database) -> Result<Entrance, StartupErr
                 ))
             });
     };
-    let secret = std::fs::read_to_string(&settings.secret_file)
-        .map_err(|e| StartupError::SignIn(format!("{}: {e}", settings.secret_file.display())))?;
-    if settings.first.is_none() {
-        tracing::warn!(
-            "IRONSTAR_SIGN_IN_FIRST names nobody: only who has a right already comes in"
-        );
-    }
-    let named = settings
-        .first
-        .map(|subject| Account::new(&settings.issuer, subject));
-    let trusted = Trusted {
-        issuer: settings.issuer,
-        client: settings.client,
-    };
-    let server = SignInServer::new(trusted, secret.trim().to_owned())
-        .map_err(|e| StartupError::SignIn(e.to_string()))?;
-    Ok(Entrance::SignIn(Arc::new(Door {
-        people: People::new(database, named),
-        server,
-        address: settings.address.origin().ascii_serialization(),
-        name: Name::new("ironstar"),
-        look: look(AssetManifest::load()),
-        rights: &[],
-    })))
+    let look = look(AssetManifest::load());
+    let door = settings.door(database, Name::new("ironstar"), look, &[]);
+    Ok(Entrance::SignIn(Arc::new(
+        door.map_err(StartupError::SignIn)?,
+    )))
 }
 
 /// Wait for shutdown signal (SIGINT or SIGTERM).

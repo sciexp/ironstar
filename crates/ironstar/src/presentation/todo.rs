@@ -572,7 +572,7 @@ mod tests {
         Router::new()
             .route("/api/todos", get(list_todos))
             .route("/api/todos/{id}", get(get_todo))
-            .layer(axum::Extension(ironstar_door::Arrival::local()))
+            .layer(axum::Extension(Guest::local()))
             .with_state(TodoAppState {
                 repo,
                 event_bus: None,

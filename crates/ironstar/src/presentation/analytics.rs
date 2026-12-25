@@ -522,7 +522,7 @@ mod tests {
             .route("/api/catalog", get(get_catalog))
             .route("/api/queries", get(list_query_history).post(start_query))
             .route("/api/queries/{id}", get(get_query).delete(cancel_query))
-            .layer(axum::Extension(ironstar_door::Arrival::local()))
+            .layer(axum::Extension(Guest::local()))
             .with_state(state)
     }
 

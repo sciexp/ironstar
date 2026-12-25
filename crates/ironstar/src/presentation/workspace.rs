@@ -773,7 +773,7 @@ mod tests {
             .route("/api", post(create_workspace))
             .route("/api/{id}/rename", post(rename_workspace))
             .route("/api/{id}/visibility", post(set_visibility))
-            .layer(axum::Extension(ironstar_door::Arrival::local()))
+            .layer(axum::Extension(Guest::local()))
             .with_state(state)
     }
 
@@ -862,7 +862,7 @@ mod tests {
         Router::new()
             .route("/{id}/catalog", post(set_default_catalog))
             .route("/", post(create_workspace))
-            .layer(axum::Extension(ironstar_door::Arrival::local()))
+            .layer(axum::Extension(Guest::local()))
             .with_state(WorkspaceAppState {
                 workspace_repo: Arc::new(EventRepository::new(database.clone())),
                 dashboard_repo: Arc::new(EventRepository::new(database.clone())),

@@ -182,7 +182,7 @@ def realized : List (Lean.Name × String) :=
     (``View, "ironstar_core::View"),
     (``IsFinal, "ironstar_core::IsFinal"),
     (``Scope, "ironstar_session::Scope"), (``Scope.has, "ironstar_session::Scope::has"), (``KeyCommand, "ironstar_session::KeyCommand"), (``KeyEvent, "ironstar_session::KeyEvent"), (``KeyRefusal, "ironstar_session::KeyRefusal"), (``Key, "ironstar_session::Key"),
-    (``Key.evolve, "ironstar_session::key_decider"), (``Key.decide, "ironstar_session::key_decider"), (``keys, "ironstar_session::key_decider"), (``Way, "ironstar_session::Way"), (``Guest, "ironstar_door::Arrival"), (``Key.guest, "ironstar_session::Key::guest"),
+    (``Key.evolve, "ironstar_session::key_decider"), (``Key.decide, "ironstar_session::key_decider"), (``keys, "ironstar_session::key_decider"), (``Way, "ironstar_session::Way"), (``Guest, "ironstar_door::Guest"), (``Key.guest, "ironstar_session::Key::guest"),
     (``MayEnter, "ironstar_session::MayEnter"), (``Needs, "ironstar_session::Needs"), (``Guest.may, "ironstar_session::may"), (``KeyCommand.needs, "ironstar_session::KeyCommand::needs"), (``Key.takes, "ironstar_event_store::CameBy"), (``Guest.asksEvery, "ironstar_door::Guest::may_stay") ]
 
 def planned : List (Lean.Name × String) :=

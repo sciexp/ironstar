@@ -87,6 +87,7 @@ pub(crate) async fn page(
                         label {
                             input type="checkbox" name=(format!("{MAY}{}", right.name)) value="yes" checked[right.usual];
                             " " (right.says)
+                            @if !right.usual { " " strong { "Only if you tick it." } }
                         }
                     }
                     label {
@@ -99,7 +100,10 @@ pub(crate) async fn page(
                     " One agent uses it, one run at a time"
                 }
                 label { "It ends after so many days (empty: never) " input type="number" name="days" min="1" max="3650" value=(DAYS); }
-                p { "None of this can be changed later; make another key then. Making one asks for your passkey." }
+                p {
+                    "None of this can be changed later; make another key then. If you lose your access here, "
+                    "you lose your keys for good, also when you get it back. Making a key asks for your passkey."
+                }
                 button class="button filled" type="submit" { "Make it" }
             }
         }
@@ -180,7 +184,9 @@ pub(crate) async fn made(
     let way = Way::Page {
         proved: Some(wish.to_owned()),
     };
-    let made = door.people.make_key(person, &way, wish, new, Utc::now());
+    let made = door
+        .people
+        .make_key(door.name, person, &way, wish, new, Utc::now());
     let text: KeyText = made.await?;
     let content = maud! {
         main class="center stack" {

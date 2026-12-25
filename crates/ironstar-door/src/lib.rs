@@ -16,13 +16,15 @@ mod own_pages;
 mod pages;
 mod people;
 mod server;
+mod settings;
 
 pub use key_pages::KeyRight;
 pub use keys::{HisKey, KeyText, NewKey};
 pub use own_pages::own_pages_only;
 pub use pages::{
-    Arrival, Door, DoorError, Entrance, ForGuest, Guest, Local, Look, Mine, Name, NoMore, NotLocal,
-    guard, guard_with_keys, guest_routes, open_routes,
+    Door, DoorError, Entrance, ForGuest, Guest, KeyNeeds, Local, Look, Mine, Name, NoMore,
+    NotLocal, for_keys, guard, guest_routes, open_routes,
 };
 pub use people::{Known, People, PeopleError};
 pub use server::{ServerError, SignInServer};
+pub use settings::SignIn;

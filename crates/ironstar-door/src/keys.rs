@@ -15,24 +15,23 @@ use ironstar_session_store::random_text;
 use serde::de::DeserializeOwned;
 use sha2::{Digest, Sha256};
 
+use crate::pages::Name;
 use crate::people::{People, PeopleError};
 
 /// The text of a key. Whoever has it is its person, so it has no form for printing.
 pub struct KeyText(String);
 
 impl KeyText {
-    const BEGINS: &str = "ironstar_key_";
-
-    /// 256 random bits that nobody can guess.
+    /// It begins with the name of the program, and is made from 256 random bits.
     #[must_use]
-    pub fn new() -> Self {
-        Self(format!("{}{}", Self::BEGINS, sha256(&random_text())))
+    pub fn new(program: Name) -> Self {
+        Self(format!("{}_key_{}", program.0, sha256(&random_text())))
     }
 
     /// Whoever comes shows it. What is no key's text is told apart before the log is asked.
     #[must_use]
-    pub fn shown(text: &str) -> Option<Self> {
-        let rest = text.strip_prefix(Self::BEGINS)?;
+    pub fn shown(program: Name, text: &str) -> Option<Self> {
+        let rest = text.strip_prefix(program.0)?.strip_prefix("_key_")?;
         let is_one = rest.len() == 64 && rest.bytes().all(|b| b.is_ascii_alphanumeric());
         is_one.then(|| Self(text.to_owned()))
     }
@@ -45,12 +44,6 @@ impl KeyText {
     /// For the one page that shows it to him.
     pub(crate) fn once(&self) -> &str {
         &self.0
-    }
-}
-
-impl Default for KeyText {
-    fn default() -> Self {
-        Self::new()
     }
 }
 
@@ -233,13 +226,14 @@ impl People {
     /// When he has not proved it, or the key would be good for nothing.
     pub async fn make_key(
         &self,
+        program: Name,
         person: UserId,
         way: &Way,
         wish: &str,
         new: NewKey,
         now: DateTime<Utc>,
     ) -> Result<KeyText, PeopleError> {
-        let text = KeyText::new();
+        let text = KeyText::new(program);
         let make = KeyCommand::Make {
             key: text.hash(),
             person,
