@@ -7,6 +7,7 @@
 //! function that turns the old one into the new one belongs where they are read.
 
 use crate::error::EventStoreError;
+use chrono::{DateTime, NaiveDateTime, Utc};
 use ironstar_core::{Decider, DeciderType, EventType, IsFinal};
 use ironstar_database::{Database, DatabaseError, Row, Value, Writing, get};
 use opentelemetry::metrics::Counter;
@@ -32,6 +33,18 @@ pub struct StoredEvent<E> {
     pub aggregate_id: String,
     pub event_type: String,
     pub event: E,
+}
+
+/// An event of a stream, with what the log keeps beside it.
+#[derive(Debug, Clone)]
+pub struct Noted<E> {
+    pub event: E,
+    pub id: String,
+    /// When it was written, to the second.
+    pub at: DateTime<Utc>,
+    /// What the program put beside it in [`EventRepository::decide`], as JSON that the database has
+    /// written anew: spaces may differ.
+    pub beside: Option<String>,
 }
 
 /// Why a command wrote nothing.
@@ -228,6 +241,42 @@ where
         Ok(owner_and_events(&rows.await?)?.1)
     }
 
+    /// The person's events of one stream, each with when it was written and what stands beside it.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be read, or a time in it has another form than the database gives it.
+    pub async fn noted(
+        &self,
+        aggregate_type: &str,
+        stream: &str,
+    ) -> Result<Vec<Noted<E>>, EventStoreError> {
+        let sql = "SELECT event_id, payload, metadata ->> 'actor', created_at, metadata -> 'beside'
+             FROM events WHERE aggregate_type = ? AND aggregate_id = ? ORDER BY id";
+        let rows = self.database.rows(sql, [aggregate_type, stream]).await?;
+        let owner = rows.first().map(|row| get::<Option<String>>(row, 2));
+        if owner
+            .transpose()?
+            .is_some_and(|owner| owner.as_deref() != self.person.as_deref())
+        {
+            return Ok(Vec::new());
+        }
+        rows.iter()
+            .map(|row| {
+                let (event, id) = event_and_id(row)?;
+                let at: String = get(row, 3)?;
+                let at = NaiveDateTime::parse_from_str(&at, "%Y-%m-%d %H:%M:%S")
+                    .map_err(|e| EventStoreError::database(e.to_string()))?;
+                Ok(Noted {
+                    event,
+                    id,
+                    at: at.and_utc(),
+                    beside: get(row, 4)?,
+                })
+            })
+            .collect()
+    }
+
     /// The events of some kinds after a place in the log, in order. The kinds are read
     /// together: of two readings the second could see an event that is later than one the
     /// first has missed.
@@ -302,39 +351,60 @@ where
         command: &C,
     ) -> Result<Unsaved<'_, E>, GiveError<W>> {
         let aggregate_type = command.decider_type();
-        let span = tracing::Span::current();
-        span.record("aggregate_type", aggregate_type.as_str());
-
-        let writing = self.database.write().await?;
-        let rows = writing.rows(OF_A_STREAM, [&aggregate_type, stream]).await?;
-        let (owner, before) = owner_and_events::<E>(&rows)?;
-        if owner.is_some_and(|owner| owner.as_deref() != self.person.as_deref()) {
-            return match (decider.decide)(command, &(decider.initial_state)()) {
-                Ok(events) if events.is_empty() => Ok(Unsaved {
-                    writing,
-                    events: Vec::new(),
-                    aggregate_type,
-                }),
-                Ok(_) => Err(GiveError::NotYours),
-                Err(why) => Err(GiveError::Refused(why)),
-            };
-        }
-        let events = {
+        self.decide(&aggregate_type, stream, None, |before| {
             let state = before
                 .iter()
                 .fold((decider.initial_state)(), |state, (event, _)| {
                     (decider.evolve)(&state, event)
                 });
-            (decider.decide)(command, &state).map_err(GiveError::Refused)?
-        };
+            (decider.decide)(command, &state)
+        })
+        .await
+    }
+}
+
+impl<C, E> EventRepository<C, E>
+where
+    E: EventType + IsFinal + Serialize + DeserializeOwned,
+{
+    /// As [`Self::write`], for rules that are no [`Decider`]: `rules` gets all events of the stream
+    /// and says which ones follow, or why none do. `beside` is JSON that is kept with each of them,
+    /// for what the rules do not use. The kind is not checked: a program names its own, and none of
+    /// the door's.
+    ///
+    /// # Errors
+    ///
+    /// When the rules refuse, or the log cannot be written.
+    pub async fn decide<W>(
+        &self,
+        aggregate_type: &str,
+        stream: &str,
+        beside: Option<&str>,
+        rules: impl FnOnce(&[(E, String)]) -> Result<Vec<E>, W>,
+    ) -> Result<Unsaved<'_, E>, GiveError<W>> {
+        let writing = self.database.write().await?;
+        let rows = writing.rows(OF_A_STREAM, [aggregate_type, stream]).await?;
+        let (owner, before) = owner_and_events::<E>(&rows)?;
+        let others = owner.is_some_and(|owner| owner.as_deref() != self.person.as_deref());
+        let events = rules(if others { &[] } else { &before }).map_err(GiveError::Refused)?;
+        if others && !events.is_empty() {
+            return Err(GiveError::NotYours);
+        }
+        let span = tracing::Span::current();
+        span.record("aggregate_type", aggregate_type);
         span.record("event_count", events.len());
+        let to = Stream {
+            aggregate_type,
+            stream,
+            person: self.person.as_deref(),
+            beside,
+        };
         let last = before.into_iter().next_back().map(|(_, id)| id);
-        let person = self.person.as_deref();
-        let events = append(&writing, &aggregate_type, stream, last, person, events).await?;
+        let events = append(&writing, &to, last, events).await?;
         Ok(Unsaved {
             writing,
             events,
-            aggregate_type,
+            aggregate_type: aggregate_type.to_owned(),
         })
     }
 }
@@ -387,7 +457,7 @@ const EVERYBODYS_OF_A_KIND: &str = "
 ";
 
 /// Who has begun a stream, if it has begun; and its events.
-type Stream<E> = (Option<Option<String>>, Vec<(E, String)>);
+type Read<E> = (Option<Option<String>>, Vec<(E, String)>);
 
 const OF_A_STREAM: &str = "
     SELECT event_id, payload, metadata ->> 'actor'
@@ -396,7 +466,7 @@ const OF_A_STREAM: &str = "
     ORDER BY id
 ";
 
-fn owner_and_events<E: DeserializeOwned>(rows: &[Row]) -> Result<Stream<E>, EventStoreError> {
+fn owner_and_events<E: DeserializeOwned>(rows: &[Row]) -> Result<Read<E>, EventStoreError> {
     let owner = rows.first().map(|row| get(row, 2)).transpose()?;
     let events = rows.iter().map(event_and_id).collect::<Result<_, _>>()?;
     Ok((owner, events))
@@ -408,14 +478,20 @@ fn event_and_id<E: DeserializeOwned>(row: &Row) -> Result<(E, String), EventStor
     Ok((serde_json::from_str(&payload)?, get(row, 0)?))
 }
 
+/// Where events are written, and what is the same for all of them.
+struct Stream<'a> {
+    aggregate_type: &'a str,
+    stream: &'a str,
+    person: Option<&'a str>,
+    beside: Option<&'a str>,
+}
+
 /// The kind is that of the command. Were it asked of the event, and the two differed, the next
 /// command would not find what this one has written.
 async fn append<E>(
     writing: &Writing<'_>,
-    aggregate_type: &str,
-    stream: &str,
+    to: &Stream<'_>,
     mut last: Option<String>,
-    person: Option<&str>,
     events: Vec<E>,
 ) -> Result<Vec<(E, String)>, EventStoreError>
 where
@@ -424,15 +500,16 @@ where
     let mut written = Vec::with_capacity(events.len());
     for event in events {
         let event_id = Uuid::new_v4().to_string();
-        let with: [Value; 8] = [
+        let with: [Value; 9] = [
             event_id.as_str().into(),
-            aggregate_type.into(),
-            stream.into(),
+            to.aggregate_type.into(),
+            to.stream.into(),
             last.into(),
             event.event_type().into(),
             serde_json::to_string(&event)?.into(),
             event.is_final().into(),
-            person.into(),
+            to.person.into(),
+            to.beside.into(),
         ];
         writing.change(INSERT, with).await?;
         last = Some(event_id.clone());
@@ -445,7 +522,10 @@ const INSERT: &str = "
     INSERT INTO events (
         event_id, aggregate_type, aggregate_id, previous_id, event_type, payload, final, metadata
     )
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, iif(?8 IS NULL, NULL, json_object('actor', ?8)))
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, CASE
+        WHEN ?9 IS NOT NULL THEN json_object('actor', ?8, 'beside', json(?9))
+        WHEN ?8 IS NOT NULL THEN json_object('actor', ?8)
+    END)
 ";
 
 /// SQL migration for the events table.
@@ -536,6 +616,45 @@ mod tests {
             [(2, "2")]
         );
         assert!(log.fetch_since(&["Other"], 0).await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn what_stands_beside_an_event_is_kept_with_it() {
+        let nobody = in_memory().await;
+        let log = nobody.of(Some("ada".into()));
+        let beside = Some(r#"{"name":"Ada \"L.\""}"#);
+        let seat = |before: &[(Seat, String)]| {
+            if before.is_empty() {
+                Ok(vec![Seat::Taken("ada".into())])
+            } else {
+                Err("taken")
+            }
+        };
+        let begun = Utc::now();
+        let unsaved = log.decide("Seat", "1", beside, seat).await.unwrap();
+        unsaved.save().await.unwrap();
+        // Dropped before it is saved: it never was.
+        drop(log.decide("Seat", "2", beside, seat).await.unwrap());
+
+        let all = log.noted("Seat", "1").await.unwrap();
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0].event, Seat::Taken("ada".into()));
+        assert_eq!(all[0].beside.as_deref(), beside);
+        let ago = Utc::now() - all[0].at;
+        assert!(
+            all[0].at <= Utc::now() && ago.num_seconds() <= (Utc::now() - begun).num_seconds() + 1
+        );
+        assert!(log.noted("Seat", "2").await.unwrap().is_empty());
+
+        // The owner is still known, and nobody else sees it or writes there.
+        assert!(nobody.noted("Seat", "1").await.unwrap().is_empty());
+        let other = log.of(Some("bob".into()));
+        let refused = other.decide("Seat", "1", None, seat).await;
+        assert!(matches!(refused.err(), Some(GiveError::NotYours)));
+        assert!(matches!(
+            log.decide("Seat", "1", None, seat).await.err(),
+            Some(GiveError::Refused("taken"))
+        ));
     }
 
     #[tokio::test]

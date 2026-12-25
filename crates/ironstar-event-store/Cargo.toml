@@ -12,6 +12,7 @@ doctest = false
 ironstar-core = { workspace = true }
 ironstar-database = { workspace = true }
 axum = { workspace = true }
+chrono = { workspace = true }
 futures = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

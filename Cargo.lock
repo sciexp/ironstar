@@ -3256,6 +3256,7 @@ name = "ironstar-event-store"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "chrono",
  "futures",
  "ironstar-core",
  "ironstar-database",
