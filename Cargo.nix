@@ -11175,7 +11175,7 @@ let
           }
           {
             name = "tower-http";
-            packageId = "tower-http";
+            packageId = "tower-http 0.7.1";
             features = [
               "fs"
               "request-id"
@@ -20911,7 +20911,7 @@ let
           }
           {
             name = "tower-http";
-            packageId = "tower-http";
+            packageId = "tower-http 0.6.11";
             usesDefaultFeatures = false;
             target = { target, features }: (!("wasm32" == target."arch" or null));
             features = [ "follow-redirect" ];
@@ -21278,7 +21278,7 @@ let
           }
           {
             name = "tower-http";
-            packageId = "tower-http";
+            packageId = "tower-http 0.6.11";
             usesDefaultFeatures = false;
             target =
               { target, features }:
@@ -26067,7 +26067,7 @@ let
           "util"
         ];
       };
-      "tower-http" = rec {
+      "tower-http 0.6.11" = rec {
         crateName = "tower-http";
         version = "0.6.11";
         edition = "2018";
@@ -26106,33 +26106,6 @@ let
             packageId = "http-body-util";
             optional = true;
           }
-          {
-            name = "http-range-header";
-            packageId = "http-range-header";
-            optional = true;
-          }
-          {
-            name = "httpdate";
-            packageId = "httpdate";
-            optional = true;
-          }
-          {
-            name = "mime";
-            packageId = "mime";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "mime_guess";
-            packageId = "mime_guess";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "percent-encoding";
-            packageId = "percent-encoding";
-            optional = true;
-          }
           "pin-project-lite"
           {
             name = "tokio";
@@ -26155,21 +26128,9 @@ let
           "tower-layer"
           "tower-service"
           {
-            name = "tracing";
-            packageId = "tracing";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
             name = "url";
             packageId = "url";
             optional = true;
-          }
-          {
-            name = "uuid";
-            packageId = "uuid";
-            optional = true;
-            features = [ "v4" ];
           }
         ];
         features = {
@@ -26349,15 +26310,285 @@ let
         };
         resolvedDefaultFeatures = [
           "decompression-gzip"
-          "default"
           "follow-redirect"
+          "futures-core"
+          "futures-util"
+          "tokio-util"
+          "tower"
+        ];
+      };
+      "tower-http 0.7.1" = rec {
+        crateName = "tower-http";
+        version = "0.7.1";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "172v4iw852pzl0v0k0nlklavlsnaw3zmbmx1w2xirmpxlik5m808";
+        authors = [ "Tower Maintainers <team@tower-rs.com>" ];
+        dependencies = [
+          "bitflags"
+          "bytes"
+          {
+            name = "futures-core";
+            packageId = "futures-core";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "futures-util";
+            packageId = "futures-util";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          "http"
+          {
+            name = "http-body";
+            packageId = "http-body";
+            optional = true;
+          }
+          {
+            name = "http-body-util";
+            packageId = "http-body-util";
+            optional = true;
+          }
+          {
+            name = "http-range-header";
+            packageId = "http-range-header";
+            optional = true;
+          }
+          {
+            name = "httpdate";
+            packageId = "httpdate";
+            optional = true;
+          }
+          {
+            name = "mime";
+            packageId = "mime";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "mime_guess";
+            packageId = "mime_guess";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          "percent-encoding"
+          "pin-project-lite"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "tokio-util";
+            packageId = "tokio-util";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "io" ];
+          }
+          {
+            name = "tower";
+            packageId = "tower";
+            optional = true;
+          }
+          "tower-layer"
+          "tower-service"
+          {
+            name = "tracing";
+            packageId = "tracing";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "uuid";
+            packageId = "uuid";
+            optional = true;
+            features = [ "v4" ];
+          }
+        ];
+        features = {
+          "auth" = [
+            "base64"
+            "validate-request"
+          ];
+          "base64" = [ "dep:base64" ];
+          "catch-panic" = [
+            "tracing"
+            "futures-util/std"
+            "dep:http-body"
+            "dep:http-body-util"
+          ];
+          "compression-br" = [
+            "dep:async-compression"
+            "async-compression?/brotli"
+            "futures-core"
+            "dep:http-body"
+            "tokio-util"
+            "dep:tokio"
+          ];
+          "compression-deflate" = [
+            "dep:async-compression"
+            "async-compression?/zlib"
+            "futures-core"
+            "dep:http-body"
+            "tokio-util"
+            "dep:tokio"
+          ];
+          "compression-full" = [
+            "compression-br"
+            "compression-deflate"
+            "compression-gzip"
+            "compression-zstd"
+          ];
+          "compression-gzip" = [
+            "dep:async-compression"
+            "async-compression?/gzip"
+            "futures-core"
+            "dep:http-body"
+            "tokio-util"
+            "dep:tokio"
+          ];
+          "compression-zstd" = [
+            "dep:async-compression"
+            "async-compression?/zstd"
+            "futures-core"
+            "dep:http-body"
+            "tokio-util"
+            "dep:tokio"
+          ];
+          "decompression-br" = [
+            "dep:async-compression"
+            "async-compression?/brotli"
+            "futures-core"
+            "dep:http-body"
+            "dep:http-body-util"
+            "tokio-util"
+            "dep:tokio"
+          ];
+          "decompression-deflate" = [
+            "dep:async-compression"
+            "async-compression?/zlib"
+            "futures-core"
+            "dep:http-body"
+            "dep:http-body-util"
+            "tokio-util"
+            "dep:tokio"
+          ];
+          "decompression-full" = [
+            "decompression-br"
+            "decompression-deflate"
+            "decompression-gzip"
+            "decompression-zstd"
+          ];
+          "decompression-gzip" = [
+            "dep:async-compression"
+            "async-compression?/gzip"
+            "futures-core"
+            "dep:http-body"
+            "dep:http-body-util"
+            "tokio-util"
+            "dep:tokio"
+          ];
+          "decompression-zstd" = [
+            "dep:async-compression"
+            "async-compression?/zstd"
+            "futures-core"
+            "dep:http-body"
+            "dep:http-body-util"
+            "tokio-util"
+            "dep:tokio"
+          ];
+          "default" = [ ];
+          "follow-redirect" = [
+            "futures-util"
+            "dep:http-body"
+            "dep:url"
+            "tower/util"
+          ];
+          "fs" = [
+            "dep:tokio"
+            "tokio?/fs"
+            "tokio?/io-util"
+            "futures-core"
+            "futures-util"
+            "dep:http-body"
+            "dep:http-body-util"
+            "tokio-util/io"
+            "dep:http-range-header"
+            "mime_guess"
+            "mime"
+            "httpdate"
+            "set-status"
+            "futures-util/alloc"
+          ];
+          "full" = [
+            "add-extension"
+            "auth"
+            "catch-panic"
+            "compression-full"
+            "cors"
+            "csrf"
+            "decompression-full"
+            "follow-redirect"
+            "fs"
+            "limit"
+            "map-request-body"
+            "map-response-body"
+            "metrics"
+            "normalize-path"
+            "on-early-drop"
+            "propagate-header"
+            "redirect"
+            "request-id"
+            "sensitive-headers"
+            "set-header"
+            "set-status"
+            "timeout"
+            "trace"
+            "util"
+            "validate-request"
+          ];
+          "futures-core" = [ "dep:futures-core" ];
+          "futures-util" = [ "dep:futures-util" ];
+          "httpdate" = [ "dep:httpdate" ];
+          "limit" = [
+            "dep:http-body"
+            "dep:http-body-util"
+          ];
+          "metrics" = [
+            "dep:http-body"
+            "dep:tokio"
+            "tokio?/time"
+          ];
+          "mime" = [ "dep:mime" ];
+          "mime_guess" = [ "dep:mime_guess" ];
+          "on-early-drop" = [ "dep:http-body" ];
+          "request-id" = [ "uuid" ];
+          "timeout" = [
+            "dep:http-body"
+            "dep:tokio"
+            "tokio?/time"
+          ];
+          "tokio-util" = [ "dep:tokio-util" ];
+          "tower" = [ "dep:tower" ];
+          "trace" = [
+            "dep:http-body"
+            "tracing"
+          ];
+          "tracing" = [ "dep:tracing" ];
+          "util" = [ "tower" ];
+          "uuid" = [ "dep:uuid" ];
+          "validate-request" = [ "mime" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
           "fs"
           "futures-core"
           "futures-util"
           "httpdate"
           "mime"
           "mime_guess"
-          "percent-encoding"
           "request-id"
           "set-status"
           "tokio-util"
