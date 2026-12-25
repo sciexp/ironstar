@@ -11065,55 +11065,11 @@ let
           }
         ];
         hasLib = true;
-        integrationTestNames = [
-          "at_once"
-          "feeds"
-          "layout_integration"
-          "one_program"
-          "runs"
-          "sign_in"
-          "telemetry"
-          "todo_feed"
-        ];
+        integrationTestNames = [ "all" ];
         testTargets = [
           {
-            name = "at_once";
-            path = "tests/at_once.rs";
-            requiredFeatures = [ ];
-          }
-          {
-            name = "feeds";
-            path = "tests/feeds.rs";
-            requiredFeatures = [ ];
-          }
-          {
-            name = "layout_integration";
-            path = "tests/layout_integration.rs";
-            requiredFeatures = [ ];
-          }
-          {
-            name = "one_program";
-            path = "tests/one_program.rs";
-            requiredFeatures = [ ];
-          }
-          {
-            name = "runs";
-            path = "tests/runs.rs";
-            requiredFeatures = [ ];
-          }
-          {
-            name = "sign_in";
-            path = "tests/sign_in.rs";
-            requiredFeatures = [ ];
-          }
-          {
-            name = "telemetry";
-            path = "tests/telemetry.rs";
-            requiredFeatures = [ ];
-          }
-          {
-            name = "todo_feed";
-            path = "tests/todo_feed.rs";
+            name = "all";
+            path = "tests/all/main.rs";
             requiredFeatures = [ ];
           }
         ];
@@ -11129,14 +11085,7 @@ let
           "examples/sign_in_server.rs"
           "src/lib.rs"
           "src/main.rs"
-          "tests/at_once.rs"
-          "tests/feeds.rs"
-          "tests/layout_integration.rs"
-          "tests/one_program.rs"
-          "tests/runs.rs"
-          "tests/sign_in.rs"
-          "tests/telemetry.rs"
-          "tests/todo_feed.rs"
+          "tests/all/main.rs"
         ];
         localCrate = "/crates/ironstar";
         libDoctest = false;

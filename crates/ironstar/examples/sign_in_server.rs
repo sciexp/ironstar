@@ -13,7 +13,7 @@
     clippy::indexing_slicing,
     reason = "it lies only in the tests, and may fail loudly here"
 )]
-#[path = "../tests/support/mod.rs"]
+#[path = "../tests/all/support/mod.rs"]
 mod support;
 
 #[tokio::main]

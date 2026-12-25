@@ -52,7 +52,7 @@ A person makes a key on `/keys`, after his passkey, and gives it to a program. W
 - `own_pages_only` belongs around the whole program. It refuses what a page of another site asks for in the name of whoever looks at it, and any name of the program that is not its own.
 - `Mine<S>`: a state of the program that belongs to the guest who asks.
 
-The smallest program with this door is in the test `another_program_has_the_same_door` of [ironstar](../ironstar/tests/sign_in.rs).
+The smallest program with this door is in the test `another_program_has_the_same_door` of [ironstar](../ironstar/tests/all/sign_in.rs).
 
 ## What stays readable
 

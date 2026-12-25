@@ -2,12 +2,11 @@
 
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
 
-mod support;
-
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::support::{CLIENT, Lie, SECRET, Server};
 use axum::Router;
 use axum::middleware::from_fn_with_state;
 use axum::routing::{get, post};
@@ -33,7 +32,6 @@ use ironstar_workspace::workspace::{Visibility, WorkspaceId};
 use ironstar_workspace::{WorkspaceCommand, WorkspaceEvent, workspace_decider};
 use reqwest::{Method, RequestBuilder, StatusCode};
 use serde_json::{Value, json};
-use support::{CLIENT, Lie, SECRET, Server};
 
 /// The settings name this subject.
 const FIRST: &str = "7f3a";
