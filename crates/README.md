@@ -1,104 +1,44 @@
-# Workspace dependency DAG
+# The crates of ironstar
 
-The ironstar Cargo workspace contains 15 crates organized into four role-based layers.
-Edges in the diagram represent workspace-internal path dependencies only.
-Each crate has its own README with module structure, type documentation, and cross-links to the corresponding [specification](../spec/README.md).
+An arrow means "uses". The names stand without `ironstar-` in front.
 
 ```mermaid
-flowchart TD
-    subgraph Foundation["Foundation"]
-        core["ironstar-core\n(domain traits, error types)"]
-        shared["ironstar-shared-kernel\n(cross-domain value objects)"]
-        run["ironstar-run\n(what must be known about data)"]
-    end
-
-    subgraph Domain["Domain"]
-        todo["ironstar-todo\n(Todo aggregate)"]
-        session["ironstar-session\n(Session aggregate)"]
-        analytics["ironstar-analytics\n(Catalog, QuerySession)"]
-        workspace["ironstar-workspace\n(5 aggregates)"]
-        pelts["ironstar-predator-prey\n(the counted pelts)"]
-    end
-
-    subgraph Infrastructure["Infrastructure"]
-        database["ironstar-database\n(the one file,\nkept by Turso)"]
-        evstore["ironstar-event-store\n(EventRepository)"]
-        evbus["ironstar-event-bus\n(ZenohEventBus)"]
-        ainfra["ironstar-analytics-infra\n(tables in Lance,\nqueries by DataFusion)"]
-        workflow["ironstar-workflow\n(steps that survive,\nby duroxide)"]
-        sstore["ironstar-session-store\n(which browser\nhas which session)"]
-    end
-
-    subgraph Binary["Binary (composition root)"]
-        app["ironstar\n(axum routes, handlers, SSE)"]
-    end
-
-    %% Domain crate dependencies
-    todo --> core
-    session --> core
-    session --> shared
-    analytics --> core
-    workspace --> core
-    workspace --> shared
-    workspace --> analytics
-    pelts --> run
-
-    %% Infrastructure crate dependencies
-    evstore --> core
-    evstore --> database
-    evbus --> core
-    ainfra --> core
-    sstore --> core
-    sstore --> database
-    workflow --> database
-
-    %% Binary crate dependencies
-    app --> core
-    app --> todo
-    app --> session
-    app --> analytics
-    app --> workspace
-    app --> pelts
-    app --> run
-    app --> database
-    app --> evstore
-    app --> evbus
-    app --> ainfra
-    app --> sstore
-    app --> workflow
-
-    %% Layer styling
-    style Foundation fill:#e8f4f8,stroke:#2980b9
-    style Domain fill:#fef9e7,stroke:#f39c12
-    style Infrastructure fill:#f5eef8,stroke:#8e44ad
-    style Binary fill:#eafaf1,stroke:#27ae60
+flowchart LR
+  workspace --> analytics & shared["shared-kernel"]
+  session --> shared
+  predator["predator-prey"] --> run
+  stores["event-store<br/>session-store"] --> database
+  workflow --> database
+  others["todo<br/>event-bus<br/>analytics-infra"] --> core
+  analytics --> core
+  run --> core
 ```
 
-## Crate documentation
+Two things are left out of the drawing, because they would hide the rest:
 
-| Crate | README | Spec counterpart |
-|-------|--------|-----------------|
-| ironstar-core | [README](ironstar-core/README.md) | [spec/](../spec/Ironstar/Decider.lean) |
-| ironstar-shared-kernel | [README](ironstar-shared-kernel/README.md) | [spec/](../spec/Ironstar/Session.lean) |
-| ironstar-todo | [README](ironstar-todo/README.md) | [spec/](../spec/Ironstar/Todo.lean) |
-| ironstar-session | [README](ironstar-session/README.md) | [spec/](../spec/Ironstar/Session.lean) |
-| ironstar-analytics | [README](ironstar-analytics/README.md) | [spec/](../spec/Ironstar/Analytics.lean) |
-| ironstar-workspace | [README](ironstar-workspace/README.md) | [spec/](../spec/Ironstar/Workspace.lean) |
-| ironstar-database | [README](ironstar-database/README.md) | none: the specification says what is kept, not by what |
-| ironstar-workflow | [README](ironstar-workflow/README.md) | [spec/](../spec/Ironstar/Workflow.lean) |
-| ironstar-event-store | [README](ironstar-event-store/README.md) | [spec/](../spec/Ironstar/Log.lean) |
-| ironstar-event-bus | [README](ironstar-event-bus/README.md) | [spec/](../spec/Ironstar/Feed.lean) |
-| ironstar-analytics-infra | [README](ironstar-analytics-infra/README.md) | (no spec counterpart) |
-| ironstar-session-store | [README](ironstar-session-store/README.md) | (no spec counterpart) |
-| ironstar | [README](ironstar/README.md) | (composition root, outside spec scope) |
+- `workspace`, `session`, `event-store` and `session-store` also use `core`.
+- The program, [ironstar](ironstar/README.md), puts all of them together. It uses every crate but `shared-kernel`, which reaches it through the others.
 
-## Notes
+| Crate | What it holds | Specification |
+|-------|---------------|---------------|
+| **What others build on** | | |
+| [core](ironstar-core/README.md) | how a command is decided and a state is built from events; errors | [Decider.lean](../spec/Ironstar/Decider.lean) |
+| [shared-kernel](ironstar-shared-kernel/README.md) | who a user is | [Session.lean](../spec/Ironstar/Session.lean) |
+| [run](ironstar-run/src/lib.rs) | what must be known about data before anyone uses them, and how a run goes from its request to its end | [Data.lean](../spec/Ironstar/Data.lean), [Run.lean](../spec/Ironstar/Run.lean) |
+| **What is decided, without files or network** | | |
+| [todo](ironstar-todo/README.md) | the to-do list | [Todo.lean](../spec/Ironstar/Todo.lean) |
+| [session](ironstar-session/README.md) | signing in, people and rights | [Session.lean](../spec/Ironstar/Session.lean) |
+| [analytics](ironstar-analytics/README.md) | the catalogue in use, and queries | [Analytics.lean](../spec/Ironstar/Analytics.lean) |
+| [workspace](ironstar-workspace/README.md) | workspaces, dashboards, saved queries, settings | [Workspace.lean](../spec/Ironstar/Workspace.lean) |
+| [predator-prey](ironstar-predator-prey/src/lib.rs) | the counted pelts of hares and lynxes | [Pelts.lean](../spec/Ironstar/Pelts.lean) |
+| **What keeps, sends and computes** | | |
+| [database](ironstar-database/README.md) | the one file, kept by Turso | none: the specification says what is kept, not by what |
+| [event-store](ironstar-event-store/README.md) | the log | [Log.lean](../spec/Ironstar/Log.lean) |
+| [session-store](ironstar-session-store/README.md) | which browser has which session | none |
+| [event-bus](ironstar-event-bus/README.md) | telling the open pages, by Zenoh | [Feed.lean](../spec/Ironstar/Feed.lean) |
+| [workflow](ironstar-workflow/README.md) | work that goes on after the program was killed, by duroxide | [Workflow.lean](../spec/Ironstar/Workflow.lean) |
+| [analytics-infra](ironstar-analytics-infra/README.md) | tables in Lance, and queries by DataFusion | none |
 
-The two foundation crates are independent of each other: `ironstar-core` provides domain traits and error types while `ironstar-shared-kernel` provides cross-domain value objects like `UserId` and `OAuthProvider`.
+No crate that keeps, sends or computes uses one of those that decide, and none of those uses one that keeps. Only the program brings the two together.
 
-Among the domain crates, `ironstar-workspace` is unique in depending on another domain crate (`ironstar-analytics`), reflecting the workspace aggregate's need to reference analytics types.
-
-The infrastructure layer maintains clean separation from the domain layer: no infrastructure crate depends on any domain crate.
-No infrastructure crate depends on another one either.
-
-The binary crate `ironstar` is the sole composition root, depending on the library crates to wire domain logic and infrastructure together behind axum routes and SSE endpoints.
+`spec/check.sh` compares these dependencies with a list in the specification, so a new one has to be entered there too.

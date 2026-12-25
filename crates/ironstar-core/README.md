@@ -75,7 +75,7 @@ Downstream newtypes like `DashboardTitle`, `TabTitle`, `TodoText`, and `Workspac
 Spec: [Decider.lean](../../spec/Ironstar/Decider.lean)
 
 Domain crates that depend on ironstar-core:
-- [ironstar-shared-kernel](../ironstar-shared-kernel/README.md) (cross-domain value objects)
+- [ironstar-run](../ironstar-run/src/lib.rs) (what must be known about data, and how a run goes)
 - [ironstar-todo](../ironstar-todo/README.md) (Todo aggregate)
 - [ironstar-session](../ironstar-session/README.md) (Session aggregate)
 - [ironstar-analytics](../ironstar-analytics/README.md) (Catalog, QuerySession aggregates)
