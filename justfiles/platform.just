@@ -23,11 +23,11 @@ tui:
 down:
     nix run .#dev-platform -- down
 
-[doc('Show what holds the ports of ironstar (3000), Prometheus (9090) and Grafana (3001); it stops nothing, since a process may belong to somebody else')]
-ports:
-    -@lsof -nP -iTCP:3000 -iTCP:9090 -iTCP:3001 -sTCP:LISTEN
+[doc('Show what holds the port of ironstar (3000); it stops nothing, since a process may belong to somebody else')]
+port:
+    -@lsof -nP -iTCP:3000 -sTCP:LISTEN
 
-[doc('Delete the event store, the measurements and the test results of this checkout')]
+[doc('Delete the event store and the test results of this checkout')]
 reset:
     rm -rf data test-results playwright-report
     mkdir -p data

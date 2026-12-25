@@ -31,10 +31,6 @@
     in
     {
       process-compose.dev-platform = {
-        imports = [
-          inputs.services-flake.processComposeModules.default
-        ];
-
         settings = {
           log_level = "info";
           log_length = 1000;
@@ -174,68 +170,6 @@
               };
             };
           };
-        };
-
-        # Observability services via services-flake modules
-
-        services.prometheus.prom1 = {
-          enable = true;
-          port = 9090;
-          listenAddress = "127.0.0.1";
-          extraConfig = {
-            scrape_configs = [
-              {
-                job_name = "ironstar";
-                scrape_interval = "10s";
-                static_configs = [
-                  {
-                    targets = [ "127.0.0.1:3000" ];
-                    labels = {
-                      instance = "ironstar-dev";
-                    };
-                  }
-                ];
-                # /metrics will 404 until s5j.5 implements the endpoint;
-                # Prometheus handles this gracefully with scrape errors.
-                metrics_path = "/metrics";
-              }
-              {
-                job_name = "prometheus";
-                static_configs = [
-                  {
-                    targets = [ "127.0.0.1:9090" ];
-                  }
-                ];
-              }
-            ];
-          };
-        };
-
-        services.grafana.graf1 = {
-          enable = true;
-          http_port = 3001;
-          domain = "127.0.0.1";
-          extraConf = {
-            security = {
-              admin_user = "admin";
-              admin_password = "admin";
-            };
-            # Disable login form for frictionless dev access
-            "auth.anonymous" = {
-              enabled = "true";
-              org_role = "Admin";
-            };
-          };
-          datasources = [
-            {
-              name = "Prometheus";
-              type = "prometheus";
-              access = "proxy";
-              url = "http://127.0.0.1:9090";
-              isDefault = true;
-              editable = true;
-            }
-          ];
         };
       };
     };

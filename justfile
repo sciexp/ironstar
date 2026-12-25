@@ -18,7 +18,7 @@ mod spec 'justfiles/spec.just'
 [group('modules')]
 mod e2e 'justfiles/e2e.just'
 
-[doc('The program with Prometheus and Grafana beside it: up, tui, down, ports, reset')]
+[doc('The program and its frontend, built again at each change: up, tui, down, port, reset')]
 [group('modules')]
 mod platform 'justfiles/platform.just'
 

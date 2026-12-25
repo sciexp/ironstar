@@ -211,22 +211,7 @@ Decider decide uses info, evolve uses trace.
 
 ### Viewing traces locally
 
-Run the process-compose stack (f8b integration) to start all services including Prometheus and Grafana:
-
-```bash
-nix run .#dev
-```
-
-This starts:
-- Ironstar HTTP server on port 3000
-- Prometheus scraping `/metrics` every 15 seconds
-- Grafana with pre-configured Prometheus datasource
-
-Access points:
-- Application: http://localhost:3000
-- Metrics endpoint: http://localhost:3000/metrics
-- Prometheus UI: http://localhost:9090 (check scrape targets, query metrics)
-- Grafana dashboards: http://localhost:3001 (admin:admin credentials for dev)
+`just platform up` starts the program and shows its log. Where it sends its measurements and the course of its requests is said by `OTEL_EXPORTER_OTLP_ENDPOINT`; without it nothing is sent.
 
 ### Filtering traces
 

@@ -516,7 +516,6 @@
         "playwright-web-flake": "playwright-web-flake",
         "process-compose-flake": "process-compose-flake",
         "rust-overlay": "rust-overlay",
-        "services-flake": "services-flake",
         "systems": "systems_2",
         "treefmt-nix": "treefmt-nix_2"
       }
@@ -538,21 +537,6 @@
       "original": {
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "type": "github"
-      }
-    },
-    "services-flake": {
-      "locked": {
-        "lastModified": 1777770589,
-        "narHash": "sha256-BtAZ4DVy0Xr2Q4VzlEf0E3Cf9fqrWJU3tM88RH88jlY=",
-        "owner": "juspay",
-        "repo": "services-flake",
-        "rev": "684700114e37d4335459174cf7213552c85c1a58",
-        "type": "github"
-      },
-      "original": {
-        "owner": "juspay",
-        "repo": "services-flake",
         "type": "github"
       }
     },
