@@ -1,6 +1,6 @@
 # Observability architecture
 
-Ironstar uses a layered observability stack combining request correlation, structured tracing, and Prometheus metrics to provide visibility into request flow, domain logic, and event store operations.
+Ironstar uses a layered observability stack combining request correlation, structured tracing, and OpenTelemetry to provide visibility into request flow, domain logic, and event store operations.
 
 ## Request correlation
 
@@ -189,102 +189,9 @@ fn evolve(state: &Option<TodoState>, event: &TodoEvent) -> Option<TodoState> {
 }
 ```
 
-## Prometheus metrics
+## Telemetry
 
-Ironstar exposes metrics in Prometheus text exposition format via the `/metrics` endpoint.
-
-### Architecture
-
-The metrics stack uses the facade pattern from the `metrics` crate:
-- Application code emits metrics via macros (`counter!`, `histogram!`)
-- A Prometheus recorder installed at startup accumulates metrics in memory
-- The `/metrics` handler renders accumulated metrics on demand
-
-The recorder is initialized in `crates/ironstar/src/infrastructure/metrics.rs` via `init_prometheus_recorder()`, which returns a `PrometheusHandle`.
-This handle is stored in `AppState` and extracted by the metrics handler.
-
-### Metric constants
-
-Metric names are defined as constants in `crates/ironstar/src/infrastructure/metrics.rs`:
-
-- `EVENTS_PERSISTED_TOTAL` — counter with labels: aggregate_type
-
-All names follow Prometheus conventions:
-- Counters use `_total` suffix
-- Histograms use `_seconds` or `_bytes` suffix for units
-- Labels use snake_case
-
-### Emitting metrics
-
-Metrics are emitted via the `metrics` crate macros:
-
-```rust
-use metrics::counter;
-
-counter!("events_persisted_total", "aggregate_type" => "Todo").increment(1);
-```
-
-Histograms use `histogram!`:
-
-```rust
-use metrics::histogram;
-use std::time::Instant;
-
-let start = Instant::now();
-// ... operation
-histogram!("query_duration_seconds").record(start.elapsed().as_secs_f64());
-```
-
-### Current metric emission sites
-
-One metric is recorded today: `events_persisted_total`, in `crates/ironstar-event-store/src/event_store.rs`, after a command was saved. Requests and queries are not counted yet.
-
-### Adding a new metric
-
-1. Define the metric constant in `crates/ironstar/src/infrastructure/metrics.rs`
-2. Add a description in `describe_metrics()` function
-3. Emit the metric at appropriate call sites using `counter!` or `histogram!` macros
-
-Example:
-
-```rust
-// In crates/ironstar/src/infrastructure/metrics.rs
-pub const COMMAND_PROCESSED_TOTAL: &str = "command_processed_total";
-
-// In describe_metrics()
-metrics::describe_counter!(
-    COMMAND_PROCESSED_TOTAL,
-    metrics::Unit::Count,
-    "Total number of commands processed"
-);
-
-// At emission site
-counter!("command_processed_total", "command_type" => "CreateTodo").increment(1);
-```
-
-### Testing with PrometheusHandle
-
-Tests that verify metric behavior use `test_prometheus_handle()` to create a non-global recorder instance.
-This prevents test pollution when tests run in parallel:
-
-```rust
-use crate::infrastructure::metrics::test_prometheus_handle;
-
-let handle = test_prometheus_handle();
-// Emit metrics via global macros
-counter!("test_metric").increment(1);
-// Render output
-let output = handle.render();
-```
-
-The test handle captures metrics registered explicitly but does not capture global macro emissions unless the recorder is installed via `init_prometheus_recorder()`.
-
-### Metrics endpoint
-
-The `/metrics` endpoint is defined in `crates/ironstar/src/presentation/metrics.rs`.
-It returns the Prometheus text exposition format with correct `Content-Type: text/plain; version=0.0.4; charset=utf-8` header.
-
-The endpoint handler extracts `MetricsState` (containing `PrometheusHandle`) via axum's `State` extractor using `FromRef<AppState>`.
+ironstar sends the course of its requests and three measurements to an OpenTelemetry collector, when `OTEL_EXPORTER_OTLP_ENDPOINT` names one. What is sent is described in `crates/ironstar/src/infrastructure/telemetry.rs`. There is no page to fetch numbers from.
 
 ## Log level guidelines
 

@@ -8,13 +8,22 @@
 
 use crate::error::EventStoreError;
 use ironstar_core::{Decider, DeciderType, EventType, IsFinal};
+use opentelemetry::metrics::Counter;
+use opentelemetry::{KeyValue, global};
 use serde::{Serialize, de::DeserializeOwned};
 use sqlx::sqlite::{SqlitePool, SqliteRow};
 use sqlx::{Row, SqliteConnection};
 use std::marker::PhantomData;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use tracing::instrument;
 use uuid::Uuid;
+
+static EVENTS: LazyLock<Counter<u64>> = LazyLock::new(|| {
+    global::meter("ironstar")
+        .u64_counter("ironstar.events")
+        .with_description("Events written to the log")
+        .build()
+});
 
 /// An event as it stands in the log.
 #[derive(Debug, Clone)]
@@ -331,8 +340,7 @@ where
 
         if !written.is_empty() {
             let count = u64::try_from(written.len()).unwrap_or(u64::MAX);
-            metrics::counter!("events_persisted_total", "aggregate_type" => aggregate_type)
-                .increment(count);
+            EVENTS.add(count, &[KeyValue::new("ironstar.kind", aggregate_type)]);
         }
         Ok(written)
     }

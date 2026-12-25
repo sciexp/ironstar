@@ -23,6 +23,7 @@ use crate::domain::query_session::{QuerySessionCommand, QuerySessionEvent};
 use crate::infrastructure::analytics::Tables;
 use crate::infrastructure::event_bus::ZenohEventBus;
 use crate::infrastructure::event_store::SqliteEventRepository;
+use crate::infrastructure::telemetry::measure_query;
 use chrono::Utc;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -149,6 +150,7 @@ pub fn spawn_query_execution(
         // Step 2: Run the query
         let start_time = std::time::Instant::now();
         let query_result = tables.count(sql.as_str()).await;
+        measure_query(start_time.elapsed(), query_result.is_ok());
         let duration_ms = u64::try_from(start_time.elapsed().as_millis()).unwrap_or(0);
 
         // Step 3: Issue completion or failure command

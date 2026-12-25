@@ -151,12 +151,14 @@ pub mod sse_stream {
 
 // Original code modules kept as real files
 pub mod assets;
+pub mod copy;
 pub mod error;
-pub mod metrics;
 pub mod sign_in_server;
+pub mod telemetry;
 
 pub use analytics::Tables;
 pub use assets::{AssetManifest, StaticAssets, create_static_router, static_file_handler};
+pub use copy::copy_database;
 pub use error::{InfrastructureError, InfrastructureErrorKind};
 pub use event_bus::workspace::{
     ALL_WORKSPACE_AGGREGATE_TYPES, DASHBOARD_TYPE, SAVED_QUERY_TYPE, USER_PREFERENCES_TYPE,
@@ -175,9 +177,9 @@ pub use key_expr::{
     SINGLE_WILD, aggregate_instance_pattern, aggregate_type_pattern, event_key,
     event_key_without_sequence,
 };
-pub use metrics::{EVENTS_PERSISTED_TOTAL, init_prometheus_recorder, test_prometheus_handle};
 pub use session_store::{
     Kept, SESSIONS_MIGRATION_SQL, SessionStore, SessionStoreError, random_text,
 };
 pub use sign_in_server::{ServerError, SignInServer};
 pub use sse_stream::{follow, notices};
+pub use telemetry::Telemetry;

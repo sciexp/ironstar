@@ -17,9 +17,7 @@ use ironstar::domain::todo::events::TodoEvent;
 use ironstar::domain::todo::values::TodoId;
 use ironstar::infrastructure::event_bus::EventBus;
 use ironstar::infrastructure::event_store::{EVENTS_MIGRATION_SQL, SqliteEventRepository};
-use ironstar::infrastructure::{
-    AssetManifest, ZenohEventBus, open_embedded_session, test_prometheus_handle,
-};
+use ironstar::infrastructure::{AssetManifest, ZenohEventBus, open_embedded_session};
 use ironstar::presentation::{analytics, todo};
 use ironstar::state::AppState;
 use ironstar_analytics::{QueryId, SqlQuery};
@@ -46,12 +44,8 @@ impl Program {
             .expect("its table");
         let session = open_embedded_session().await.expect("a bus");
         let bus = Arc::new(ZenohEventBus::new(Arc::new(session)));
-        let state = AppState::new(
-            pool.clone(),
-            AssetManifest::default(),
-            test_prometheus_handle(),
-        )
-        .with_event_bus(Arc::clone(&bus));
+        let state =
+            AppState::new(pool.clone(), AssetManifest::default()).with_event_bus(Arc::clone(&bus));
         let app = Router::new()
             .nest("/todos", todo::routes())
             .nest("/analytics", analytics::routes())

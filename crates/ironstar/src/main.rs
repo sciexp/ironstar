@@ -8,7 +8,7 @@
 //!
 //! 1. Load configuration from environment variables
 //! 2. Initialize tracing subscriber
-//! 3. Initialize Prometheus metrics recorder
+//! 3. Begin to send telemetry, if a collector is named
 //! 4. Create parent directories and SQLite pool
 //! 5. Run database migrations
 //! 6. Load asset manifest (graceful fallback)
@@ -22,11 +22,9 @@ use axum::extract::FromRef;
 use ironstar::application::People;
 use ironstar::config::{Config, SignIn};
 use ironstar::domain::session::{Account, Trusted};
-use ironstar::infrastructure::SignInServer;
 use ironstar::infrastructure::analytics::{Limits, Tables};
-use ironstar::infrastructure::{
-    AssetManifest, ZenohEventBus, init_prometheus_recorder, open_embedded_session,
-};
+use ironstar::infrastructure::{AssetManifest, ZenohEventBus, open_embedded_session};
+use ironstar::infrastructure::{SignInServer, Telemetry, copy_database};
 use ironstar::presentation::analytics::AnalyticsAppState;
 use ironstar::presentation::middleware::own_pages_only;
 use ironstar::presentation::{Door, app_router};
@@ -60,8 +58,14 @@ pub enum StartupError {
     #[error("Signing in: {0}")]
     SignIn(String),
 
-    #[error("Failed to install metrics recorder: {0}")]
-    MetricsRecorder(#[from] metrics_exporter_prometheus::BuildError),
+    #[error("There is no command {0:?}, only pelts and copy")]
+    Command(std::ffi::OsString),
+
+    #[error("Telemetry: {0}")]
+    Telemetry(#[from] opentelemetry_otlp::ExporterBuildError),
+
+    #[error("The copy was not made: {0}")]
+    Copy(String),
 }
 
 async fn make_pelts(config: &Config) -> Result<(), StartupError> {
@@ -83,20 +87,45 @@ async fn make_pelts(config: &Config) -> Result<(), StartupError> {
     Ok(())
 }
 
+/// Copies the database while the program may be running. The copy is one moment of it.
+async fn copy_log(config: &Config) -> Result<(), StartupError> {
+    let mut words = std::env::args_os().skip(2);
+    let (Some(place), None) = (words.next(), words.next()) else {
+        return Err(StartupError::Copy("ironstar copy <new file>".into()));
+    };
+    copy_database(&config.database_url, place.as_ref())
+        .await
+        .map_err(|e| StartupError::Copy(e.to_string()))?;
+    tracing::info!(place = %place.to_string_lossy(), "Copied");
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> Result<(), StartupError> {
     // 1. Load configuration
     let config = Config::from_env();
 
-    // 2. Initialize tracing
+    // 2. Initialize tracing and telemetry
+    let telemetry = Telemetry::start()?;
     tracing_subscriber::registry()
         .with(
             tracing_subscriber::EnvFilter::try_from_default_env()
                 .unwrap_or_else(|_| "ironstar=debug,tower_http=debug".into()),
         )
         .with(tracing_subscriber::fmt::layer())
+        .with(telemetry.as_ref().map(Telemetry::layer))
         .init();
 
+    let ended = run(&config).await;
+    if let Some(telemetry) = telemetry {
+        // It waits for its own threads.
+        let _ = tokio::task::spawn_blocking(move || telemetry.stop()).await;
+    }
+    ended
+}
+
+/// The program, or the command that it was started with.
+async fn run(config: &Config) -> Result<(), StartupError> {
     for gone in [
         "IRONSTAR_ENABLE_ANALYTICS",
         "IRONSTAR_ANALYTICS_PATH",
@@ -107,11 +136,12 @@ async fn main() -> Result<(), StartupError> {
         }
     }
 
-    if std::env::args_os()
-        .nth(1)
-        .is_some_and(|command| command == "pelts")
-    {
-        return make_pelts(&config).await;
+    if let Some(command) = std::env::args_os().nth(1) {
+        return match command.to_str() {
+            Some("pelts") => make_pelts(config).await,
+            Some("copy") => copy_log(config).await,
+            _ => Err(StartupError::Command(command)),
+        };
     }
 
     tracing::info!(
@@ -122,10 +152,6 @@ async fn main() -> Result<(), StartupError> {
         shutdown_timeout_secs = config.shutdown_timeout.as_secs(),
         "Starting ironstar"
     );
-
-    // 3. Initialize Prometheus metrics recorder
-    let prometheus_handle = init_prometheus_recorder()?;
-    tracing::info!("Prometheus metrics recorder initialized");
 
     // 4. Create parent directories if needed
     if let Some(dir) = config.database_dir()
@@ -193,7 +219,7 @@ async fn main() -> Result<(), StartupError> {
     };
 
     // 9. Construct AppState
-    let mut app_state = AppState::new(db_pool.clone(), assets, prometheus_handle);
+    let mut app_state = AppState::new(db_pool.clone(), assets);
     if let Some(bus) = event_bus {
         app_state = app_state.with_event_bus(bus);
     }
@@ -201,7 +227,7 @@ async fn main() -> Result<(), StartupError> {
         app_state = app_state.with_tables(tables);
     }
 
-    let door = door(&config, &db_pool)?;
+    let door = door(config, &db_pool)?;
     let own_name: Option<Arc<str>> = door
         .as_ref()
         .and_then(|door| door.address.split_once("://"))

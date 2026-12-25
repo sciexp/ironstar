@@ -13,7 +13,7 @@ use ironstar::application::People;
 use ironstar::domain::session::{Account, Trusted};
 use ironstar::infrastructure::{
     AssetManifest, EVENTS_MIGRATION_SQL, SESSIONS_MIGRATION_SQL, SignInServer, ZenohEventBus,
-    open_embedded_session, test_prometheus_handle,
+    open_embedded_session,
 };
 use ironstar::presentation::middleware::own_pages_only;
 use ironstar::presentation::{Door, app_router};
@@ -61,13 +61,9 @@ async fn ironstar() -> Ironstar {
         address: address.clone(),
     };
     let bus = open_embedded_session().await.expect("a bus");
-    let state = AppState::new(
-        pool.clone(),
-        AssetManifest::default(),
-        test_prometheus_handle(),
-    )
-    .with_event_bus(Arc::new(ZenohEventBus::new(Arc::new(bus))))
-    .with_door(Arc::new(door));
+    let state = AppState::new(pool.clone(), AssetManifest::default())
+        .with_event_bus(Arc::new(ZenohEventBus::new(Arc::new(bus))))
+        .with_door(Arc::new(door));
     let app = app_router(state).layer(axum::middleware::from_fn_with_state(
         None::<Arc<str>>,
         own_pages_only,

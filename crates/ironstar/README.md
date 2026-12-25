@@ -72,7 +72,9 @@ src/
     mod.rs             re-exports from infrastructure crates
     assets.rs          AssetManifest, static file router (rust-embed)
     error.rs           InfrastructureError, InfrastructureErrorKind
-    metrics.rs         Prometheus recorder and the names of the metrics
+    telemetry.rs       what the program tells a collector of itself
+    sign_in_server.rs  talking to the sign-in server
+    copy.rs            a copy of the database, while the program runs
 
   presentation/
     mod.rs             app_router composition, middleware stack
@@ -90,7 +92,6 @@ src/
     door.rs            signing in and out, and who may come in
     layout.rs          Page layout template
     health.rs          /health/ready, /health/live endpoints
-    metrics.rs         /metrics Prometheus exposition endpoint
     middleware.rs      UUID v7 request ID generation
     hotreload.rs       Hot reload SSE endpoint (debug builds only)
     error.rs           AppError → HTTP response mapping
@@ -102,7 +103,7 @@ The `main.rs` entry point follows a deterministic initialization.
 
 1. Load `Config` from environment variables
 2. Initialize tracing subscriber with `RUST_LOG` filter
-3. Initialize Prometheus metrics recorder
+3. Begin to send telemetry, if a collector is named
 4. Create SQLite database directory if needed
 5. Create SQLite connection pool
 6. Run database migrations
@@ -129,6 +130,13 @@ People sign in at an OpenID Connect server; ironstar itself knows no passwords a
 - **When the server changes its keys,** signing in can fail for up to a minute.
 
 To try it on your own machine, `cargo run --example sign_in_server` stands in for the server. It prints the settings.
+
+## Looking after it
+
+- **Backup:** `ironstar copy <new file>` copies the database while the program is running, and reads the copy through. It reads the same `IRONSTAR_DATABASE_URL`. The database is all that has to be kept: the tables can be made again from their source files. To put a copy back, stop the program, put the file in the place of the database, and start it.
+- **Is it well:** `/health` says so, with the version and what is switched off; 503 means that the log cannot be read. `/health/ready` and `/health/live` answer with the status alone.
+- **Telemetry:** `OTEL_EXPORTER_OTLP_ENDPOINT` names a collector on the same machine, `http://127.0.0.1:4318` for example. Without it nothing is sent. No text that somebody has written and no query is among what is sent.
+- **Stopping:** SIGTERM. Open requests have `IRONSTAR_SHUTDOWN_TIMEOUT_SECS`, 30 if it is not set.
 
 All settings are listed in [src/config.rs](src/config.rs).
 

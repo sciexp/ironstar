@@ -164,7 +164,11 @@ let
     # The directories whose `.cargo/config.toml` is read with
     # `dotCargoConfig = true`, innermost first: the workspace root and its
     # parents, as far as they are in the same source.
-    dotCargoConfigDirs = [ ./. ];
+    dotCargoConfigDirs = [
+      ./.
+      ../.
+      ../..
+    ];
 
     # Build and dependency information for crates (`internal.crates`).
     # Many of the fields are passed one-to-one to buildRustCrate.
@@ -1516,7 +1520,6 @@ let
           "alloc"
           "aws-lc-sys"
           "default"
-          "prebuilt-nasm"
           "ring-io"
           "ring-sig-verify"
         ];
@@ -1549,7 +1552,6 @@ let
             "all-bindings"
           ];
         };
-        resolvedDefaultFeatures = [ "prebuilt-nasm" ];
       };
       "axum" = rec {
         crateName = "axum";
@@ -8695,7 +8697,6 @@ let
           "webpki-tokio" = [ "webpki-roots" ];
         };
         resolvedDefaultFeatures = [
-          "aws-lc-rs"
           "http1"
           "http2"
           "native-tokio"
@@ -8847,7 +8848,6 @@ let
           "http1"
           "http2"
           "server"
-          "server-auto"
           "service"
           "tokio"
         ];
@@ -10131,12 +10131,39 @@ let
             usesDefaultFeatures = false;
             features = [ "aws_lc_rs" ];
           }
-          "metrics"
-          "metrics-exporter-prometheus"
           "mime_guess"
           {
+            name = "opentelemetry";
+            packageId = "opentelemetry";
+            usesDefaultFeatures = false;
+            features = [
+              "trace"
+              "metrics"
+            ];
+          }
+          {
+            name = "opentelemetry-otlp";
+            packageId = "opentelemetry-otlp";
+            usesDefaultFeatures = false;
+            features = [
+              "trace"
+              "metrics"
+              "http-proto"
+              "reqwest-blocking-client"
+            ];
+          }
+          {
+            name = "opentelemetry_sdk";
+            packageId = "opentelemetry_sdk";
+            usesDefaultFeatures = false;
+            features = [
+              "trace"
+              "metrics"
+            ];
+          }
+          {
             name = "reqwest";
-            packageId = "reqwest";
+            packageId = "reqwest 0.12.28";
             usesDefaultFeatures = false;
             features = [
               "charset"
@@ -10192,6 +10219,11 @@ let
             ];
           }
           "tracing"
+          {
+            name = "tracing-opentelemetry";
+            packageId = "tracing-opentelemetry";
+            usesDefaultFeatures = false;
+          }
           {
             name = "tracing-subscriber";
             packageId = "tracing-subscriber";
@@ -10619,7 +10651,15 @@ let
           }
           "futures"
           "ironstar-core"
-          "metrics"
+          {
+            name = "opentelemetry";
+            packageId = "opentelemetry";
+            usesDefaultFeatures = false;
+            features = [
+              "trace"
+              "metrics"
+            ];
+          }
           {
             name = "serde";
             packageId = "serde";
@@ -13006,7 +13046,7 @@ let
         dependencies = [
           {
             name = "reqwest";
-            packageId = "reqwest";
+            packageId = "reqwest 0.12.28";
             usesDefaultFeatures = false;
             features = [
               "json"
@@ -14328,340 +14368,6 @@ let
           "alloc"
           "default"
           "std"
-        ];
-      };
-      "metrics" = rec {
-        crateName = "metrics";
-        version = "0.24.3";
-        edition = "2018";
-        readme = "README.md";
-        sha256 = "1s3p28qdd4x058jxkvm3a34p5ng32n1751dmc6lwyw9ppbli4lsx";
-        authors = [ "Toby Lawrence <toby@nuclearfurnace.com>" ];
-        dependencies = [
-          {
-            name = "ahash";
-            packageId = "ahash";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "portable-atomic";
-            packageId = "portable-atomic";
-            usesDefaultFeatures = false;
-            target = { target, features }: ("32" == target."pointer_width" or null);
-            features = [ "fallback" ];
-          }
-        ];
-
-      };
-      "metrics-exporter-prometheus" = rec {
-        crateName = "metrics-exporter-prometheus";
-        version = "0.18.1";
-        edition = "2018";
-        readme = "README.md";
-        sha256 = "1nmwkpwm6hzg90dvb0v5fkc7rf0m21cmij3fab2psk608fanb29m";
-        hasBuildScript = true;
-        authors = [ "Toby Lawrence <toby@nuclearfurnace.com>" ];
-        dependencies = [
-          {
-            name = "base64";
-            packageId = "base64 0.22.1";
-            usesDefaultFeatures = false;
-            features = [ "std" ];
-          }
-          {
-            name = "http-body-util";
-            packageId = "http-body-util";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "hyper";
-            packageId = "hyper";
-            optional = true;
-            usesDefaultFeatures = false;
-            features = [
-              "server"
-              "client"
-            ];
-          }
-          {
-            name = "hyper-rustls";
-            packageId = "hyper-rustls";
-            optional = true;
-            usesDefaultFeatures = false;
-            features = [
-              "http1"
-              "rustls-native-certs"
-            ];
-          }
-          {
-            name = "hyper-util";
-            packageId = "hyper-util";
-            optional = true;
-            usesDefaultFeatures = false;
-            features = [
-              "tokio"
-              "service"
-              "client"
-              "client-legacy"
-              "http1"
-            ];
-          }
-          {
-            name = "indexmap";
-            packageId = "indexmap 2.15.0";
-            usesDefaultFeatures = false;
-            features = [ "std" ];
-          }
-          {
-            name = "ipnet";
-            packageId = "ipnet";
-            optional = true;
-            usesDefaultFeatures = false;
-            features = [ "std" ];
-          }
-          "metrics"
-          {
-            name = "metrics-util";
-            packageId = "metrics-util";
-            usesDefaultFeatures = false;
-            features = [
-              "recency"
-              "registry"
-              "storage"
-            ];
-          }
-          {
-            name = "quanta";
-            packageId = "quanta";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "rustls";
-            packageId = "rustls";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "thiserror";
-            packageId = "thiserror";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "tokio";
-            packageId = "tokio";
-            optional = true;
-            usesDefaultFeatures = false;
-            features = [
-              "rt"
-              "net"
-              "time"
-              "rt-multi-thread"
-            ];
-          }
-          {
-            name = "tracing";
-            packageId = "tracing";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-        ];
-        features = {
-          "_hyper-client" = [
-            "http-body-util"
-            "hyper/client"
-            "hyper-util/client"
-            "hyper-util/http1"
-            "hyper-util/client-legacy"
-            "hyper-rustls"
-          ];
-          "_hyper-server" = [
-            "http-body-util"
-            "hyper/server"
-            "hyper-util/server-auto"
-          ];
-          "_push-gateway-common" = [
-            "async-runtime"
-            "rustls"
-            "tracing"
-            "_hyper-client"
-          ];
-          "async-runtime" = [
-            "tokio"
-            "hyper-util/tokio"
-          ];
-          "default" = [
-            "http-listener"
-            "push-gateway"
-          ];
-          "http-body-util" = [ "dep:http-body-util" ];
-          "http-listener" = [
-            "async-runtime"
-            "ipnet"
-            "tracing"
-            "_hyper-server"
-          ];
-          "hyper" = [ "dep:hyper" ];
-          "hyper-rustls" = [ "dep:hyper-rustls" ];
-          "hyper-util" = [ "dep:hyper-util" ];
-          "ipnet" = [ "dep:ipnet" ];
-          "mime" = [ "dep:mime" ];
-          "prost" = [ "dep:prost" ];
-          "prost-build" = [ "dep:prost-build" ];
-          "prost-types" = [ "dep:prost-types" ];
-          "protobuf" = [
-            "mime"
-            "prost"
-            "prost-types"
-            "prost-build"
-          ];
-          "push-gateway" = [
-            "_push-gateway-common"
-            "hyper-rustls/aws-lc-rs"
-          ];
-          "push-gateway-no-tls-provider" = [ "_push-gateway-common" ];
-          "rustls" = [ "dep:rustls" ];
-          "tokio" = [ "dep:tokio" ];
-          "tracing" = [ "dep:tracing" ];
-          "uds-listener" = [ "http-listener" ];
-        };
-        resolvedDefaultFeatures = [
-          "_hyper-client"
-          "_hyper-server"
-          "_push-gateway-common"
-          "async-runtime"
-          "default"
-          "http-body-util"
-          "http-listener"
-          "hyper"
-          "hyper-rustls"
-          "hyper-util"
-          "ipnet"
-          "push-gateway"
-          "rustls"
-          "tokio"
-          "tracing"
-        ];
-      };
-      "metrics-util" = rec {
-        crateName = "metrics-util";
-        version = "0.20.1";
-        edition = "2018";
-        readme = "README.md";
-        sha256 = "1r3b15gn6fg9v8wxcfjk2ilwi2qrf3sikg0xvkcnszm2zrji7yyd";
-        authors = [ "Toby Lawrence <toby@nuclearfurnace.com>" ];
-        dependencies = [
-          {
-            name = "crossbeam-epoch";
-            packageId = "crossbeam-epoch";
-            optional = true;
-            usesDefaultFeatures = false;
-            features = [
-              "alloc"
-              "std"
-            ];
-          }
-          {
-            name = "crossbeam-utils";
-            packageId = "crossbeam-utils";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "hashbrown";
-            packageId = "hashbrown 0.16.1";
-            optional = true;
-            usesDefaultFeatures = false;
-            features = [
-              "default-hasher"
-              "raw-entry"
-            ];
-          }
-          "metrics"
-          {
-            name = "quanta";
-            packageId = "quanta";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "rand";
-            packageId = "rand 0.9.2";
-            optional = true;
-            usesDefaultFeatures = false;
-            features = [ "thread_rng" ];
-          }
-          {
-            name = "rand_xoshiro";
-            packageId = "rand_xoshiro 0.7.0";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "sketches-ddsketch";
-            packageId = "sketches-ddsketch";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-        ];
-        features = {
-          "ahash" = [ "dep:ahash" ];
-          "aho-corasick" = [ "dep:aho-corasick" ];
-          "crossbeam-epoch" = [ "dep:crossbeam-epoch" ];
-          "crossbeam-utils" = [ "dep:crossbeam-utils" ];
-          "debugging" = [
-            "indexmap"
-            "ordered-float"
-            "registry"
-          ];
-          "default" = [
-            "debugging"
-            "layers"
-            "recency"
-            "registry"
-            "storage"
-          ];
-          "hashbrown" = [ "dep:hashbrown" ];
-          "indexmap" = [ "dep:indexmap" ];
-          "layer-filter" = [ "aho-corasick" ];
-          "layer-router" = [ "radix_trie" ];
-          "layers" = [
-            "layer-filter"
-            "layer-router"
-          ];
-          "ordered-float" = [ "dep:ordered-float" ];
-          "quanta" = [ "dep:quanta" ];
-          "radix_trie" = [ "dep:radix_trie" ];
-          "rand" = [ "dep:rand" ];
-          "rand_xoshiro" = [ "dep:rand_xoshiro" ];
-          "recency" = [
-            "registry"
-            "quanta"
-          ];
-          "registry" = [
-            "hashbrown"
-            "storage"
-          ];
-          "sketches-ddsketch" = [ "dep:sketches-ddsketch" ];
-          "storage" = [
-            "crossbeam-epoch"
-            "crossbeam-utils"
-            "rand"
-            "rand_xoshiro"
-            "sketches-ddsketch"
-          ];
-        };
-        resolvedDefaultFeatures = [
-          "crossbeam-epoch"
-          "crossbeam-utils"
-          "hashbrown"
-          "quanta"
-          "rand"
-          "rand_xoshiro"
-          "recency"
-          "registry"
-          "sketches-ddsketch"
-          "storage"
         ];
       };
       "mime" = rec {
@@ -16132,6 +15838,544 @@ let
         authors = [ "Alex Crichton <alex@alexcrichton.com>" ];
 
       };
+      "opentelemetry" = rec {
+        crateName = "opentelemetry";
+        version = "0.33.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1vnrd8d4khv82xqb80yy4sixmx78c5dhhz2c3saa8xf8r5m1l7wc";
+        dependencies = [
+          {
+            name = "futures-core";
+            packageId = "futures-core";
+            optional = true;
+          }
+          {
+            name = "futures-sink";
+            packageId = "futures-sink";
+            optional = true;
+          }
+          {
+            name = "js-sys";
+            packageId = "js-sys";
+            target =
+              { target, features }:
+              (("wasm32" == target."arch" or null) && (!("wasi" == target."os" or null)));
+          }
+          {
+            name = "pin-project-lite";
+            packageId = "pin-project-lite";
+            optional = true;
+          }
+          {
+            name = "thiserror";
+            packageId = "thiserror";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "default" = [
+            "trace"
+            "metrics"
+            "logs"
+            "internal-logs"
+            "futures"
+          ];
+          "experimental_metrics_bound_instruments" = [ "metrics" ];
+          "futures" = [
+            "futures-core"
+            "futures-sink"
+            "pin-project-lite"
+          ];
+          "futures-core" = [ "dep:futures-core" ];
+          "futures-sink" = [ "dep:futures-sink" ];
+          "internal-logs" = [ "tracing" ];
+          "pin-project-lite" = [ "dep:pin-project-lite" ];
+          "testing" = [ "trace" ];
+          "thiserror" = [ "dep:thiserror" ];
+          "trace" = [
+            "futures"
+            "thiserror"
+          ];
+          "tracing" = [ "dep:tracing" ];
+        };
+        resolvedDefaultFeatures = [
+          "futures"
+          "futures-core"
+          "futures-sink"
+          "metrics"
+          "pin-project-lite"
+          "thiserror"
+          "trace"
+        ];
+      };
+      "opentelemetry-http" = rec {
+        crateName = "opentelemetry-http";
+        version = "0.33.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "04g8nzsqm0p38k37jh3icjw1rilvyz5v5dd7magph178isylj8ih";
+        dependencies = [
+          "async-trait"
+          "bytes"
+          {
+            name = "http";
+            packageId = "http";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "opentelemetry";
+            packageId = "opentelemetry";
+            usesDefaultFeatures = false;
+            features = [ "trace" ];
+          }
+          {
+            name = "reqwest";
+            packageId = "reqwest 0.13.5";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "default" = [ "internal-logs" ];
+          "hyper" = [
+            "dep:http-body-util"
+            "dep:hyper"
+            "dep:hyper-util"
+            "dep:tokio"
+          ];
+          "internal-logs" = [ "opentelemetry/internal-logs" ];
+          "reqwest" = [ "dep:reqwest" ];
+          "reqwest-blocking" = [
+            "dep:reqwest"
+            "reqwest/blocking"
+          ];
+          "reqwest-rustls" = [
+            "dep:reqwest"
+            "reqwest/rustls"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "reqwest"
+          "reqwest-blocking"
+        ];
+      };
+      "opentelemetry-otlp" = rec {
+        crateName = "opentelemetry-otlp";
+        version = "0.33.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "06ifiklf5x6qj12r2ivx372vbf1pk6ck3j1ixwl72dhyhhjaymh7";
+        dependencies = [
+          {
+            name = "http";
+            packageId = "http";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "httpdate";
+            packageId = "httpdate";
+            optional = true;
+          }
+          {
+            name = "opentelemetry";
+            packageId = "opentelemetry";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "opentelemetry-http";
+            packageId = "opentelemetry-http";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "opentelemetry-proto";
+            packageId = "opentelemetry-proto";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "opentelemetry_sdk";
+            packageId = "opentelemetry_sdk";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "prost";
+            packageId = "prost";
+            optional = true;
+          }
+          {
+            name = "reqwest";
+            packageId = "reqwest 0.13.5";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "thiserror";
+            packageId = "thiserror";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "default" = [
+            "http-proto"
+            "reqwest-blocking-client"
+            "trace"
+            "metrics"
+            "logs"
+            "internal-logs"
+          ];
+          "flate2" = [ "dep:flate2" ];
+          "grpc-tonic" = [
+            "tonic"
+            "tonic-types"
+            "prost"
+            "http"
+            "tokio"
+            "opentelemetry-proto/gen-tonic"
+          ];
+          "gzip-http" = [ "flate2" ];
+          "gzip-tonic" = [ "tonic/gzip" ];
+          "http" = [ "dep:http" ];
+          "http-json" = [
+            "serde_json"
+            "prost"
+            "opentelemetry-http"
+            "opentelemetry-proto/gen-tonic-messages"
+            "opentelemetry-proto/with-serde"
+            "http"
+            "httpdate"
+            "trace"
+            "metrics"
+          ];
+          "http-proto" = [
+            "prost"
+            "opentelemetry-http"
+            "opentelemetry-proto/gen-tonic-messages"
+            "http"
+            "httpdate"
+            "trace"
+            "metrics"
+          ];
+          "httpdate" = [ "dep:httpdate" ];
+          "hyper-client" = [
+            "opentelemetry-http/hyper"
+            "tokio"
+          ];
+          "integration-testing" = [
+            "tonic"
+            "prost"
+            "tokio/full"
+            "trace"
+            "logs"
+          ];
+          "internal-logs" = [
+            "opentelemetry_sdk/internal-logs"
+            "opentelemetry/internal-logs"
+          ];
+          "logs" = [
+            "opentelemetry/logs"
+            "opentelemetry_sdk/logs"
+            "opentelemetry-proto/logs"
+          ];
+          "metrics" = [
+            "opentelemetry/metrics"
+            "opentelemetry_sdk/metrics"
+            "opentelemetry-proto/metrics"
+          ];
+          "opentelemetry-http" = [ "dep:opentelemetry-http" ];
+          "prost" = [ "dep:prost" ];
+          "reqwest" = [ "dep:reqwest" ];
+          "reqwest-blocking-client" = [
+            "reqwest/blocking"
+            "opentelemetry-http/reqwest-blocking"
+          ];
+          "reqwest-client" = [
+            "reqwest"
+            "opentelemetry-http/reqwest"
+            "tokio"
+          ];
+          "reqwest-rustls" = [
+            "reqwest"
+            "opentelemetry-http/reqwest-rustls"
+          ];
+          "serde_json" = [ "dep:serde_json" ];
+          "tls-aws-lc" = [ "tonic/tls-aws-lc" ];
+          "tls-provider-agnostic" = [ "tonic/_tls-any" ];
+          "tls-ring" = [ "tonic/tls-ring" ];
+          "tls-roots" = [ "tonic/tls-native-roots" ];
+          "tls-webpki-roots" = [ "tonic/tls-webpki-roots" ];
+          "tokio" = [ "dep:tokio" ];
+          "tonic" = [ "dep:tonic" ];
+          "tonic-types" = [ "dep:tonic-types" ];
+          "trace" = [
+            "opentelemetry/trace"
+            "opentelemetry_sdk/trace"
+            "opentelemetry-proto/trace"
+          ];
+          "zstd" = [ "dep:zstd" ];
+          "zstd-http" = [ "zstd" ];
+          "zstd-tonic" = [ "tonic/zstd" ];
+        };
+        resolvedDefaultFeatures = [
+          "http"
+          "http-proto"
+          "httpdate"
+          "metrics"
+          "opentelemetry-http"
+          "prost"
+          "reqwest"
+          "reqwest-blocking-client"
+          "trace"
+        ];
+      };
+      "opentelemetry-proto" = rec {
+        crateName = "opentelemetry-proto";
+        version = "0.33.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1bmgs4j2apyq097j2qwm1i688r15gghlp845rldk969jvkfzaxnm";
+        libDoctest = false;
+        dependencies = [
+          {
+            name = "opentelemetry";
+            packageId = "opentelemetry";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "opentelemetry_sdk";
+            packageId = "opentelemetry_sdk";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "prost";
+            packageId = "prost";
+            optional = true;
+          }
+        ];
+        features = {
+          "base64" = [ "dep:base64" ];
+          "const-hex" = [ "dep:const-hex" ];
+          "default" = [ "full" ];
+          "full" = [
+            "gen-tonic"
+            "trace"
+            "logs"
+            "metrics"
+            "zpages"
+            "with-serde"
+            "internal-logs"
+          ];
+          "gen-tonic" = [
+            "gen-tonic-messages"
+            "tonic"
+            "tonic-prost"
+            "tonic/channel"
+          ];
+          "gen-tonic-messages" = [ "prost" ];
+          "internal-logs" = [ "opentelemetry/internal-logs" ];
+          "logs" = [
+            "opentelemetry/logs"
+            "opentelemetry_sdk/logs"
+          ];
+          "metrics" = [
+            "opentelemetry/metrics"
+            "opentelemetry_sdk/metrics"
+          ];
+          "prost" = [ "dep:prost" ];
+          "schemars" = [ "dep:schemars" ];
+          "serde" = [ "dep:serde" ];
+          "testing" = [ "opentelemetry/testing" ];
+          "tonic" = [ "dep:tonic" ];
+          "tonic-prost" = [ "dep:tonic-prost" ];
+          "trace" = [
+            "opentelemetry/trace"
+            "opentelemetry_sdk/trace"
+          ];
+          "with-schemars" = [ "schemars" ];
+          "with-serde" = [
+            "serde"
+            "const-hex"
+            "base64"
+          ];
+          "zpages" = [ "trace" ];
+        };
+        resolvedDefaultFeatures = [
+          "gen-tonic-messages"
+          "metrics"
+          "prost"
+          "trace"
+        ];
+      };
+      "opentelemetry_sdk" = rec {
+        crateName = "opentelemetry_sdk";
+        version = "0.33.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "0qb0hq325pxarxjkrr1vmpa3zvx0787gs1kh4281jkcpn8nr2aip";
+        dependencies = [
+          {
+            name = "futures-channel";
+            packageId = "futures-channel";
+            optional = true;
+          }
+          {
+            name = "futures-executor";
+            packageId = "futures-executor";
+            optional = true;
+          }
+          {
+            name = "futures-util";
+            packageId = "futures-util";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [
+              "std"
+              "sink"
+              "async-await-macro"
+            ];
+          }
+          {
+            name = "opentelemetry";
+            packageId = "opentelemetry";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "percent-encoding";
+            packageId = "percent-encoding";
+            optional = true;
+          }
+          {
+            name = "portable-atomic";
+            packageId = "portable-atomic";
+            usesDefaultFeatures = false;
+            target = { target, features }: (!(builtins.elem "64" (target."has_atomic" or [ ])));
+            features = [ "fallback" ];
+          }
+          {
+            name = "rand";
+            packageId = "rand 0.9.2";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [
+              "std"
+              "std_rng"
+              "small_rng"
+              "os_rng"
+              "thread_rng"
+            ];
+          }
+          {
+            name = "thiserror";
+            packageId = "thiserror";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "default" = [
+            "trace"
+            "metrics"
+            "logs"
+            "internal-logs"
+          ];
+          "experimental_async_runtime" = [
+            "dep:futures-channel"
+            "dep:futures-executor"
+            "dep:futures-util"
+            "dep:thiserror"
+          ];
+          "experimental_logs_batch_log_processor_with_async_runtime" = [
+            "logs"
+            "experimental_async_runtime"
+          ];
+          "experimental_metrics_bound_instruments" = [
+            "metrics"
+            "opentelemetry/experimental_metrics_bound_instruments"
+          ];
+          "experimental_metrics_custom_reader" = [ "metrics" ];
+          "experimental_metrics_disable_name_validation" = [ "metrics" ];
+          "experimental_metrics_periodicreader_with_async_runtime" = [
+            "metrics"
+            "experimental_async_runtime"
+          ];
+          "experimental_trace_batch_span_processor_with_async_runtime" = [
+            "tokio/sync"
+            "trace"
+            "experimental_async_runtime"
+          ];
+          "http" = [ "dep:http" ];
+          "internal-logs" = [ "opentelemetry/internal-logs" ];
+          "jaeger_remote_sampler" = [
+            "trace"
+            "opentelemetry-http"
+            "http"
+            "serde"
+            "serde_json"
+            "url"
+            "experimental_async_runtime"
+          ];
+          "logs" = [
+            "opentelemetry/logs"
+            "dep:futures-channel"
+            "dep:futures-executor"
+            "dep:futures-util"
+          ];
+          "metrics" = [
+            "opentelemetry/metrics"
+            "dep:futures-channel"
+            "dep:futures-executor"
+            "dep:futures-util"
+            "dep:thiserror"
+          ];
+          "opentelemetry-http" = [ "dep:opentelemetry-http" ];
+          "percent-encoding" = [ "dep:percent-encoding" ];
+          "rand" = [ "dep:rand" ];
+          "rt-tokio" = [
+            "tokio/rt"
+            "tokio/time"
+            "tokio-stream"
+            "experimental_async_runtime"
+          ];
+          "rt-tokio-current-thread" = [
+            "tokio/rt"
+            "tokio/time"
+            "tokio-stream"
+            "experimental_async_runtime"
+          ];
+          "serde" = [ "dep:serde" ];
+          "serde_json" = [ "dep:serde_json" ];
+          "spec_unstable_metrics_views" = [ "metrics" ];
+          "testing" = [
+            "opentelemetry/testing"
+            "trace"
+            "metrics"
+            "logs"
+            "tokio/sync"
+          ];
+          "tokio" = [ "dep:tokio" ];
+          "tokio-stream" = [ "dep:tokio-stream" ];
+          "trace" = [
+            "opentelemetry/trace"
+            "rand"
+            "percent-encoding"
+            "dep:futures-channel"
+            "dep:futures-executor"
+            "dep:futures-util"
+            "dep:thiserror"
+          ];
+          "url" = [ "dep:url" ];
+        };
+        resolvedDefaultFeatures = [
+          "metrics"
+          "percent-encoding"
+          "rand"
+          "trace"
+        ];
+      };
       "option-ext" = rec {
         crateName = "option-ext";
         version = "0.2.0";
@@ -16429,10 +16673,7 @@ let
           "better_io"
           "dtype_dispatch"
           "half"
-          {
-            name = "rand_xoshiro";
-            packageId = "rand_xoshiro 0.6.0";
-          }
+          "rand_xoshiro"
         ];
         features = {
           "bench" = [ "dep:divan" ];
@@ -17437,64 +17678,6 @@ let
           "std"
         ];
       };
-      "quanta" = rec {
-        crateName = "quanta";
-        version = "0.12.6";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "1iq6iz61rf76vmj7bvjhvsfcz6509qpbs6chr2yrf3bgfnfmmazk";
-        authors = [ "Toby Lawrence <toby@nuclearfurnace.com>" ];
-        dependencies = [
-          "crossbeam-utils"
-          {
-            name = "libc";
-            packageId = "libc";
-            target =
-              { target, features }:
-              (!(("windows" == target."os" or null) || ("wasm32" == target."arch" or null)));
-          }
-          "once_cell"
-          {
-            name = "raw-cpuid";
-            packageId = "raw-cpuid";
-            target = { target, features }: ("x86" == target."arch" or null);
-          }
-          {
-            name = "raw-cpuid";
-            packageId = "raw-cpuid";
-            target = { target, features }: ("x86_64" == target."arch" or null);
-          }
-          {
-            name = "wasi";
-            packageId = "wasi";
-            target =
-              { target, features }:
-              (("wasm32" == target."arch" or null) && ("wasi" == target."os" or null));
-          }
-          {
-            name = "web-sys";
-            packageId = "web-sys";
-            target =
-              { target, features }:
-              (("wasm32" == target."arch" or null) && ("unknown" == target."os" or null));
-            features = [
-              "Window"
-              "Performance"
-            ];
-          }
-          {
-            name = "winapi";
-            packageId = "winapi";
-            target = { target, features }: ("windows" == target."os" or null);
-            features = [ "profileapi" ];
-          }
-        ];
-        features = {
-          "default" = [ "flaky_tests" ];
-          "prost" = [ "prost-types" ];
-          "prost-types" = [ "dep:prost-types" ];
-        };
-      };
       "quick_cache" = rec {
         crateName = "quick_cache";
         version = "0.6.24";
@@ -18255,7 +18438,7 @@ let
           "std"
         ];
       };
-      "rand_xoshiro 0.6.0" = rec {
+      "rand_xoshiro" = rec {
         crateName = "rand_xoshiro";
         version = "0.6.0";
         edition = "2018";
@@ -18273,23 +18456,6 @@ let
           "serde1" = [ "serde" ];
         };
       };
-      "rand_xoshiro 0.7.0" = rec {
-        crateName = "rand_xoshiro";
-        version = "0.7.0";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "0h9dv9mn703zb2z5dys7vc4rzy3az8xg99fc5m8zbnh0axkg80zp";
-        authors = [ "The Rand Project Developers" ];
-        dependencies = [
-          {
-            name = "rand_core";
-            packageId = "rand_core 0.9.5";
-          }
-        ];
-        features = {
-          "serde" = [ "dep:serde" ];
-        };
-      };
       "rangemap" = rec {
         crateName = "rangemap";
         version = "1.10.0";
@@ -18305,39 +18471,6 @@ let
             "serde"
             "ordered-float?/serde"
           ];
-        };
-      };
-      "raw-cpuid" = rec {
-        crateName = "raw-cpuid";
-        version = "11.6.0";
-        edition = "2018";
-        readme = "README.md";
-        crateBin = [ ];
-        sha256 = "11j1lmrjqqnc43bxkrz0xai1g9piw3z9aap53qsj8cnpb7fd1329";
-        authors = [ "Gerd Zellweger <mail@gerdzellweger.com>" ];
-        dependencies = [
-          "bitflags"
-        ];
-        features = {
-          "clap" = [ "dep:clap" ];
-          "cli" = [
-            "display"
-            "clap"
-          ];
-          "display" = [
-            "std"
-            "termimad"
-            "serde_json"
-            "serialize"
-          ];
-          "serde" = [ "dep:serde" ];
-          "serde_derive" = [ "dep:serde_derive" ];
-          "serde_json" = [ "dep:serde_json" ];
-          "serialize" = [
-            "serde"
-            "serde_derive"
-          ];
-          "termimad" = [ "dep:termimad" ];
         };
       };
       "rawpointer" = rec {
@@ -18853,7 +18986,7 @@ let
           "unicode-segment"
         ];
       };
-      "reqwest" = rec {
+      "reqwest 0.12.28" = rec {
         crateName = "reqwest";
         version = "0.12.28";
         edition = "2021";
@@ -19236,6 +19369,386 @@ let
           "rustls-tls-native-roots-no-provider"
           "stream"
         ];
+      };
+      "reqwest 0.13.5" = rec {
+        crateName = "reqwest";
+        version = "0.13.5";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "0ac0n0g7xaffc6q3dhn9rixr4h1f0h7533l1smrxv1n1bjkwz88n";
+        authors = [ "Sean McArthur <sean@seanmonstar.com>" ];
+        dependencies = [
+          {
+            name = "base64";
+            packageId = "base64 0.23.1";
+          }
+          "bytes"
+          {
+            name = "futures-channel";
+            packageId = "futures-channel";
+            optional = true;
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+          }
+          {
+            name = "futures-core";
+            packageId = "futures-core";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "futures-util";
+            packageId = "futures-util";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          "http"
+          {
+            name = "http-body";
+            packageId = "http-body";
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+          }
+          {
+            name = "http-body-util";
+            packageId = "http-body-util";
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+          }
+          {
+            name = "hyper";
+            packageId = "hyper";
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+            features = [
+              "http1"
+              "client"
+            ];
+          }
+          {
+            name = "hyper-util";
+            packageId = "hyper-util";
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+            features = [
+              "http1"
+              "client"
+              "client-legacy"
+              "client-proxy"
+              "tokio"
+            ];
+          }
+          {
+            name = "js-sys";
+            packageId = "js-sys";
+            target =
+              { target, features }:
+              (
+                ("wasm32" == target."arch" or null)
+                && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+              );
+          }
+          {
+            name = "log";
+            packageId = "log";
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+          }
+          {
+            name = "percent-encoding";
+            packageId = "percent-encoding";
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+          }
+          {
+            name = "pin-project-lite";
+            packageId = "pin-project-lite";
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+          }
+          {
+            name = "sync_wrapper";
+            packageId = "sync_wrapper";
+            features = [ "futures" ];
+          }
+          {
+            name = "tokio";
+            packageId = "tokio";
+            usesDefaultFeatures = false;
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+            features = [
+              "net"
+              "time"
+            ];
+          }
+          {
+            name = "tower";
+            packageId = "tower";
+            usesDefaultFeatures = false;
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+            features = [
+              "retry"
+              "timeout"
+              "util"
+            ];
+          }
+          {
+            name = "tower-http";
+            packageId = "tower-http";
+            usesDefaultFeatures = false;
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+            features = [ "follow-redirect" ];
+          }
+          {
+            name = "tower-service";
+            packageId = "tower-service";
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+          }
+          "url"
+          {
+            name = "wasm-bindgen";
+            packageId = "wasm-bindgen";
+            target =
+              { target, features }:
+              (
+                ("wasm32" == target."arch" or null)
+                && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+              );
+          }
+          {
+            name = "wasm-bindgen-futures";
+            packageId = "wasm-bindgen-futures";
+            target =
+              { target, features }:
+              (
+                ("wasm32" == target."arch" or null)
+                && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+              );
+          }
+          {
+            name = "web-sys";
+            packageId = "web-sys";
+            target =
+              { target, features }:
+              (
+                ("wasm32" == target."arch" or null)
+                && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+              );
+            features = [
+              "AbortController"
+              "AbortSignal"
+              "Headers"
+              "Request"
+              "RequestInit"
+              "RequestMode"
+              "Response"
+              "Window"
+              "FormData"
+              "Blob"
+              "BlobPropertyBag"
+              "ServiceWorkerGlobalScope"
+              "RequestCredentials"
+              "File"
+              "ReadableStream"
+              "ReferrerPolicy"
+              "RequestCache"
+            ];
+          }
+        ];
+        features = {
+          "__native-tls" = [
+            "dep:hyper-tls"
+            "dep:native-tls-crate"
+            "__tls"
+            "dep:tokio-native-tls"
+          ];
+          "__native-tls-alpn" = [
+            "native-tls-crate?/alpn"
+            "hyper-tls?/alpn"
+          ];
+          "__rustls" = [
+            "dep:hyper-rustls"
+            "dep:tokio-rustls"
+            "dep:rustls"
+            "__tls"
+          ];
+          "__rustls-aws-lc-rs" = [
+            "hyper-rustls?/aws-lc-rs"
+            "tokio-rustls?/aws-lc-rs"
+            "rustls?/aws-lc-rs"
+            "quinn?/rustls-aws-lc-rs"
+          ];
+          "__tls" = [
+            "dep:rustls-pki-types"
+            "tokio/io-util"
+          ];
+          "blocking" = [
+            "dep:futures-channel"
+            "futures-channel?/sink"
+            "dep:futures-util"
+            "futures-util?/io"
+            "futures-util?/sink"
+            "tokio/sync"
+          ];
+          "brotli" = [ "tower-http/decompression-br" ];
+          "charset" = [
+            "dep:encoding_rs"
+            "dep:mime"
+          ];
+          "cookies" = [
+            "dep:cookie_crate"
+            "dep:cookie_store"
+          ];
+          "default" = [
+            "default-tls"
+            "charset"
+            "http2"
+            "system-proxy"
+          ];
+          "default-tls" = [ "rustls" ];
+          "deflate" = [ "tower-http/decompression-deflate" ];
+          "form" = [
+            "dep:serde"
+            "dep:serde_urlencoded"
+          ];
+          "gzip" = [ "tower-http/decompression-gzip" ];
+          "hickory-dns" = [
+            "dep:hickory-resolver"
+            "dep:once_cell"
+          ];
+          "http2" = [
+            "dep:h2"
+            "hyper/http2"
+            "hyper-util/http2"
+            "hyper-rustls?/http2"
+          ];
+          "http3" = [
+            "rustls"
+            "dep:h3"
+            "dep:h3-quinn"
+            "dep:quinn"
+            "tokio/macros"
+          ];
+          "json" = [
+            "dep:serde"
+            "dep:serde_json"
+          ];
+          "multipart" = [
+            "dep:mime_guess"
+            "dep:futures-util"
+          ];
+          "native-tls" = [
+            "__native-tls"
+            "__native-tls-alpn"
+          ];
+          "native-tls-no-alpn" = [ "__native-tls" ];
+          "native-tls-vendored" = [
+            "__native-tls"
+            "native-tls-crate?/vendored"
+            "__native-tls-alpn"
+          ];
+          "native-tls-vendored-no-alpn" = [
+            "__native-tls"
+            "native-tls-crate?/vendored"
+          ];
+          "query" = [
+            "dep:serde"
+            "dep:serde_urlencoded"
+          ];
+          "rustls" = [
+            "__rustls-aws-lc-rs"
+            "dep:rustls-platform-verifier"
+            "__rustls"
+          ];
+          "rustls-no-provider" = [
+            "dep:rustls-platform-verifier"
+            "__rustls"
+          ];
+          "stream" = [
+            "tokio/fs"
+            "dep:futures-util"
+            "dep:tokio-util"
+            "dep:wasm-streams"
+          ];
+          "system-proxy" = [ "hyper-util/client-proxy-system" ];
+          "zstd" = [ "tower-http/decompression-zstd" ];
+        };
+        resolvedDefaultFeatures = [ "blocking" ];
       };
       "ring" = rec {
         crateName = "ring";
@@ -20101,12 +20614,6 @@ let
         hasBuildScript = true;
         dependencies = [
           {
-            name = "aws-lc-rs";
-            packageId = "aws-lc-rs";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
             name = "log";
             packageId = "log";
             optional = true;
@@ -20191,8 +20698,6 @@ let
           "zlib" = [ "dep:zlib-rs" ];
         };
         resolvedDefaultFeatures = [
-          "aws-lc-rs"
-          "aws_lc_rs"
           "log"
           "logging"
           "ring"
@@ -20298,12 +20803,6 @@ let
         libName = "webpki";
         dependencies = [
           {
-            name = "aws-lc-rs";
-            packageId = "aws-lc-rs";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
             name = "ring";
             packageId = "ring";
             optional = true;
@@ -20347,7 +20846,6 @@ let
         };
         resolvedDefaultFeatures = [
           "alloc"
-          "aws-lc-rs"
           "default"
           "ring"
           "std"
@@ -21604,21 +22102,6 @@ let
           "default"
           "std"
         ];
-      };
-      "sketches-ddsketch" = rec {
-        crateName = "sketches-ddsketch";
-        version = "0.3.0";
-        edition = "2018";
-        readme = "README.md";
-        sha256 = "02j17srcrssfmlaly61s95bzkg76c9ax49dvajn450f2lrsagsf1";
-        authors = [ "Mike Heffner <mikeh@fesnel.com>" ];
-        features = {
-          "serde" = [ "dep:serde" ];
-          "use_serde" = [
-            "serde"
-            "serde/derive"
-          ];
-        };
       };
       "slab" = rec {
         crateName = "slab";
@@ -25269,6 +25752,64 @@ let
           "std"
         ];
       };
+      "tracing-opentelemetry" = rec {
+        crateName = "tracing-opentelemetry";
+        version = "0.34.0";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1zp8wg0yhj6nhv2vc0a182sf6iq8clmgyxxn70vg80mrl414i40a";
+        dependencies = [
+          {
+            name = "js-sys";
+            packageId = "js-sys";
+            target =
+              { target, features }:
+              (("wasm32" == target."arch" or null) && (!("wasi" == target."os" or null)));
+          }
+          {
+            name = "opentelemetry";
+            packageId = "opentelemetry";
+            usesDefaultFeatures = false;
+            features = [ "trace" ];
+          }
+          {
+            name = "tracing";
+            packageId = "tracing";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          "tracing-core"
+          {
+            name = "tracing-subscriber";
+            packageId = "tracing-subscriber";
+            usesDefaultFeatures = false;
+            features = [
+              "registry"
+              "std"
+            ];
+          }
+          {
+            name = "web-time";
+            packageId = "web-time";
+            target =
+              { target, features }:
+              (("wasm32" == target."arch" or null) && (!("wasi" == target."os" or null)));
+          }
+        ];
+        features = {
+          "default" = [
+            "tracing-log"
+            "metrics"
+          ];
+          "lazy_static" = [ "dep:lazy_static" ];
+          "metrics" = [
+            "opentelemetry/metrics"
+            "smallvec"
+          ];
+          "smallvec" = [ "dep:smallvec" ];
+          "tracing-log" = [ "dep:tracing-log" ];
+        };
+      };
       "tracing-serde" = rec {
         crateName = "tracing-serde";
         version = "0.2.0";
@@ -28251,7 +28792,6 @@ let
           "FormData"
           "Headers"
           "MessageEvent"
-          "Performance"
           "QueuingStrategy"
           "ReadableByteStreamController"
           "ReadableStream"
@@ -28264,6 +28804,7 @@ let
           "ReadableStreamReaderMode"
           "ReadableStreamType"
           "ReadableWritablePair"
+          "ReferrerPolicy"
           "Request"
           "RequestCache"
           "RequestCredentials"
@@ -28405,7 +28946,6 @@ let
         resolvedDefaultFeatures = [
           "iphlpapi"
           "memoryapi"
-          "profileapi"
           "winerror"
           "winsock2"
           "ws2ipdef"

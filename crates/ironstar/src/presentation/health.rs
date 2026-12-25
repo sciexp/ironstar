@@ -60,6 +60,10 @@ use crate::state::AppState;
 pub struct HealthState {
     /// SQLite connection pool for database health checks.
     pub db_pool: SqlitePool,
+    /// Whether open pages learn of what is new.
+    pub live_pages: bool,
+    /// Whether there are tables for queries and charts.
+    pub tables: bool,
 }
 
 /// Combined health status response.
@@ -69,6 +73,7 @@ pub struct HealthState {
 pub struct HealthResponse {
     /// Overall health status.
     pub status: HealthStatus,
+    pub version: &'static str,
     /// Individual component check results.
     pub checks: HealthChecks,
 }
@@ -90,6 +95,10 @@ pub enum HealthStatus {
 pub struct HealthChecks {
     /// Database connection status.
     pub database: CheckStatus,
+    /// Without it the pages show what is new only when they are loaded again.
+    pub live_pages: CheckStatus,
+    /// Without it there are no queries and no charts. Not having any is a setting.
+    pub tables: CheckStatus,
 }
 
 /// Individual check status.
@@ -98,8 +107,8 @@ pub struct HealthChecks {
 pub enum CheckStatus {
     /// Component is healthy and responsive.
     Ok,
-    /// Component is degraded but functional.
-    Degraded,
+    /// Not there.
+    Off,
     /// Component has failed.
     Failed,
 }
@@ -127,8 +136,11 @@ impl HealthResponse {
 /// ```json
 /// {
 ///   "status": "healthy",
+///   "version": "0.1.0",
 ///   "checks": {
-///     "database": "ok"
+///     "database": "ok",
+///     "live_pages": "ok",
+///     "tables": "off"
 ///   }
 /// }
 /// ```
@@ -136,18 +148,24 @@ impl HealthResponse {
 pub async fn health(State(state): State<HealthState>) -> impl IntoResponse {
     let database_status = check_database(&state.db_pool).await;
 
-    let overall_status = if database_status == CheckStatus::Ok {
-        HealthStatus::Healthy
-    } else if database_status == CheckStatus::Degraded {
-        HealthStatus::Degraded
-    } else {
-        HealthStatus::Unhealthy
+    let part = |there| {
+        if there {
+            CheckStatus::Ok
+        } else {
+            CheckStatus::Off
+        }
     };
-
     let response = HealthResponse {
-        status: overall_status,
+        status: match database_status {
+            CheckStatus::Ok if state.live_pages => HealthStatus::Healthy,
+            CheckStatus::Ok => HealthStatus::Degraded,
+            _ => HealthStatus::Unhealthy,
+        },
+        version: env!("CARGO_PKG_VERSION"),
         checks: HealthChecks {
             database: database_status,
+            live_pages: part(state.live_pages),
+            tables: part(state.tables),
         },
     };
 
@@ -173,7 +191,7 @@ pub async fn health(State(state): State<HealthState>) -> impl IntoResponse {
 pub async fn ready(State(state): State<HealthState>) -> impl IntoResponse {
     let database_status = check_database(&state.db_pool).await;
 
-    if database_status == CheckStatus::Ok || database_status == CheckStatus::Degraded {
+    if database_status == CheckStatus::Ok {
         (StatusCode::OK, "ready")
     } else {
         (StatusCode::SERVICE_UNAVAILABLE, "not ready")
@@ -201,7 +219,7 @@ pub async fn live() -> impl IntoResponse {
 /// Uses `SELECT 1` as a fast ping query that validates the connection pool
 /// can acquire a connection and execute queries.
 async fn check_database(pool: &SqlitePool) -> CheckStatus {
-    match sqlx::query_scalar::<_, i32>("SELECT 1")
+    match sqlx::query_scalar::<_, i32>("SELECT count(*) FROM (SELECT 1 FROM events LIMIT 1)")
         .fetch_one(pool)
         .await
     {
@@ -257,136 +275,54 @@ pub fn health_router(state: HealthState) -> Router {
 }
 
 #[cfg(test)]
-#[allow(clippy::expect_used)]
+#[expect(clippy::expect_used, reason = "tests")]
 mod tests {
     use super::*;
+    use crate::infrastructure::EVENTS_MIGRATION_SQL;
     use axum::body::Body;
     use axum::http::Request;
     use sqlx::sqlite::SqlitePoolOptions;
     use tower::ServiceExt;
 
-    async fn create_test_pool() -> SqlitePool {
-        SqlitePoolOptions::new()
+    async fn ask(log: bool, live_pages: bool, uri: &str) -> (StatusCode, String) {
+        let db_pool = SqlitePoolOptions::new()
             .max_connections(1)
             .connect("sqlite::memory:")
             .await
-            .expect("Failed to create test pool")
-    }
-
-    fn create_router(pool: SqlitePool) -> Router {
-        health_router(HealthState { db_pool: pool })
-    }
-
-    #[tokio::test]
-    async fn health_returns_healthy_status() {
-        let pool = create_test_pool().await;
-        let app = create_router(pool);
-
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/health")
-                    .body(Body::empty())
-                    .expect("request body"),
-            )
+            .expect("a database");
+        if log {
+            sqlx::raw_sql(EVENTS_MIGRATION_SQL)
+                .execute(&db_pool)
+                .await
+                .expect("its table");
+        }
+        let app = health_router(HealthState {
+            db_pool,
+            live_pages,
+            tables: false,
+        });
+        let request = Request::get(uri).body(Body::empty()).expect("a request");
+        let answer = app.oneshot(request).await.expect("an answer");
+        let status = answer.status();
+        let body = axum::body::to_bytes(answer.into_body(), usize::MAX)
             .await
-            .expect("request should succeed");
-
-        assert_eq!(response.status(), StatusCode::OK);
-
-        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
-            .await
-            .expect("body read");
-        let json: serde_json::Value = serde_json::from_slice(&body).expect("json parse");
-
-        assert_eq!(json["status"], "healthy");
-        assert_eq!(json["checks"]["database"], "ok");
+            .expect("a body");
+        (status, String::from_utf8_lossy(&body).into_owned())
     }
 
     #[tokio::test]
-    async fn ready_returns_ok() {
-        let pool = create_test_pool().await;
-        let app = create_router(pool);
-
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/health/ready")
-                    .body(Body::empty())
-                    .expect("request body"),
-            )
-            .await
-            .expect("request should succeed");
-
-        assert_eq!(response.status(), StatusCode::OK);
-
-        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
-            .await
-            .expect("body read");
-        assert_eq!(&body[..], b"ready");
-    }
-
-    #[tokio::test]
-    async fn live_returns_ok() {
-        let pool = create_test_pool().await;
-        let app = create_router(pool);
-
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/health/live")
-                    .body(Body::empty())
-                    .expect("request body"),
-            )
-            .await
-            .expect("request should succeed");
-
-        assert_eq!(response.status(), StatusCode::OK);
-
-        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
-            .await
-            .expect("body read");
-        assert_eq!(&body[..], b"alive");
-    }
-
-    #[tokio::test]
-    async fn health_response_serialization() {
-        let response = HealthResponse {
-            status: HealthStatus::Healthy,
-            checks: HealthChecks {
-                database: CheckStatus::Ok,
-            },
-        };
-
-        let json = serde_json::to_string(&response).expect("serialize");
-        assert!(json.contains("\"status\":\"healthy\""));
-        assert!(json.contains("\"database\":\"ok\""));
-    }
-
-    #[tokio::test]
-    async fn health_response_is_ready() {
-        let healthy = HealthResponse {
-            status: HealthStatus::Healthy,
-            checks: HealthChecks {
-                database: CheckStatus::Ok,
-            },
-        };
-        assert!(healthy.is_ready());
-
-        let degraded = HealthResponse {
-            status: HealthStatus::Degraded,
-            checks: HealthChecks {
-                database: CheckStatus::Degraded,
-            },
-        };
-        assert!(degraded.is_ready());
-
-        let unhealthy = HealthResponse {
-            status: HealthStatus::Unhealthy,
-            checks: HealthChecks {
-                database: CheckStatus::Failed,
-            },
-        };
-        assert!(!unhealthy.is_ready());
+    async fn it_is_well_when_the_log_can_be_read() {
+        for (log, live, status, word) in [
+            (true, true, StatusCode::OK, "healthy"),
+            (true, false, StatusCode::OK, "degraded"),
+            (false, true, StatusCode::SERVICE_UNAVAILABLE, "unhealthy"),
+        ] {
+            let (answered, said) = ask(log, live, "/health").await;
+            let said: serde_json::Value = serde_json::from_str(&said).expect("json");
+            assert_eq!((answered, &said["status"]), (status, &word.into()));
+            assert_eq!(said["checks"]["tables"], "off");
+            assert_eq!(ask(log, live, "/health/ready").await.0, status);
+            assert_eq!(ask(log, live, "/health/live").await.0, StatusCode::OK);
+        }
     }
 }

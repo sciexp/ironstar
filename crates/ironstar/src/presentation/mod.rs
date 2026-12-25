@@ -118,7 +118,6 @@ pub mod health;
 #[cfg(debug_assertions)]
 pub mod hotreload;
 pub mod layout;
-pub mod metrics;
 pub mod middleware;
 pub mod todo;
 pub mod todo_templates;
@@ -140,15 +139,15 @@ pub use extractors::DatastarRequest;
 pub use health::{
     HealthChecks, HealthResponse, HealthState, HealthStatus, health_router, routes as health_routes,
 };
-pub use metrics::{MetricsState, metrics_handler};
 pub use middleware::MakeRequestUuidV7;
 pub use todo::{TodoAppState, TodoListResponse, get_todo, list_todos};
 pub use todo_templates::{todo_app, todo_footer, todo_item, todo_list, todo_page};
 
 use crate::infrastructure::create_static_router;
+use crate::infrastructure::telemetry::measure;
 use crate::state::AppState;
 use axum::Router;
-use axum::middleware::from_fn_with_state;
+use axum::middleware::{from_fn, from_fn_with_state};
 use axum::routing::get;
 use std::sync::Arc;
 use tower_http::request_id::{PropagateRequestIdLayer, SetRequestIdLayer};
@@ -171,6 +170,7 @@ use tower_http::trace::TraceLayer;
 /// 1. `SetRequestIdLayer` — generates UUID v7 request ID (or preserves existing)
 /// 2. `TraceLayer` — creates a tracing span per request with method, URI, and request_id
 /// 3. `PropagateRequestIdLayer` — copies request ID to response header
+/// 4. `measure` — how long it took, for the collector
 pub fn app_router(state: AppState) -> Router {
     let x_request_id = http::HeaderName::from_static("x-request-id");
 
@@ -181,9 +181,7 @@ pub fn app_router(state: AppState) -> Router {
         .nest("/analytics", analytics::routes())
         .nest("/charts", chart::routes())
         .nest("/workspace", workspace::routes());
-    let mut open = Router::new()
-        .merge(health::routes())
-        .merge(metrics::routes());
+    let mut open = Router::new().merge(health::routes());
     if let Some(door) = &state.door {
         guests = guests.merge(door::guest_routes(Arc::clone(door)));
         open = open.merge(door::open_routes(Arc::clone(door)));
@@ -205,6 +203,7 @@ pub fn app_router(state: AppState) -> Router {
     }
 
     router
+        .layer(from_fn(measure))
         .layer(PropagateRequestIdLayer::new(x_request_id.clone()))
         .layer(TraceLayer::new_for_http().make_span_with(
             |request: &http::Request<axum::body::Body>| {

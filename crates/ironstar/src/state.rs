@@ -40,11 +40,9 @@ use crate::infrastructure::{AssetManifest, SqliteEventRepository, Tables, ZenohE
 use crate::presentation::analytics::AnalyticsAppState;
 use crate::presentation::door::Door;
 use crate::presentation::health::HealthState;
-use crate::presentation::metrics::MetricsState;
 use crate::presentation::todo::TodoAppState;
 use crate::presentation::workspace::WorkspaceAppState;
 use axum::extract::FromRef;
-use metrics_exporter_prometheus::PrometheusHandle;
 use sqlx::sqlite::SqlitePool;
 use std::sync::Arc;
 
@@ -74,11 +72,6 @@ pub struct AppState {
 
     /// The query that is being worked on.
     pub running_query: RunningQuery,
-
-    /// Prometheus metrics handle for rendering exposition format.
-    ///
-    /// Used by the `/metrics` endpoint to render accumulated metrics on demand.
-    pub prometheus_handle: PrometheusHandle,
 
     /// Shared Todo event repository.
     ///
@@ -114,11 +107,7 @@ impl AppState {
     /// Optional capabilities (event_bus, door, tables) can be set
     /// using the builder-style methods.
     #[must_use]
-    pub fn new(
-        db_pool: SqlitePool,
-        assets: AssetManifest,
-        prometheus_handle: PrometheusHandle,
-    ) -> Self {
+    pub fn new(db_pool: SqlitePool, assets: AssetManifest) -> Self {
         let todo_repo = Arc::new(SqliteEventRepository::new(db_pool.clone()));
         let catalog_repo = Arc::new(SqliteEventRepository::new(db_pool.clone()));
         let query_session_repo = Arc::new(SqliteEventRepository::new(db_pool.clone()));
@@ -135,7 +124,6 @@ impl AppState {
             door: None,
             tables: None,
             running_query: RunningQuery::default(),
-            prometheus_handle,
             todo_repo,
             catalog_repo,
             query_session_repo,
@@ -217,14 +205,8 @@ impl FromRef<AppState> for HealthState {
     fn from_ref(app_state: &AppState) -> Self {
         Self {
             db_pool: app_state.db_pool.clone(),
-        }
-    }
-}
-
-impl FromRef<AppState> for MetricsState {
-    fn from_ref(app_state: &AppState) -> Self {
-        Self {
-            prometheus_handle: app_state.prometheus_handle.clone(),
+            live_pages: app_state.event_bus.is_some(),
+            tables: app_state.tables.is_some(),
         }
     }
 }
@@ -257,7 +239,6 @@ impl FromRef<AppState> for Option<Tables> {
 #[allow(clippy::expect_used)]
 mod tests {
     use super::*;
-    use crate::infrastructure::metrics::test_prometheus_handle;
     use sqlx::sqlite::SqlitePoolOptions;
 
     async fn create_test_pool() -> SqlitePool {
@@ -272,9 +253,8 @@ mod tests {
     async fn app_state_creation() {
         let pool = create_test_pool().await;
         let assets = AssetManifest::default();
-        let handle = test_prometheus_handle();
 
-        let state = AppState::new(pool, assets, handle);
+        let state = AppState::new(pool, assets);
 
         assert!(!state.has_event_bus());
         assert!(state.door.is_none());
@@ -285,8 +265,7 @@ mod tests {
     async fn from_ref_todo_app_state() {
         let pool = create_test_pool().await;
         let assets = AssetManifest::default();
-        let handle = test_prometheus_handle();
-        let state = AppState::new(pool, assets, handle);
+        let state = AppState::new(pool, assets);
 
         let todo_state: TodoAppState = TodoAppState::from_ref(&state);
 
@@ -298,23 +277,9 @@ mod tests {
     async fn from_ref_health_state() {
         let pool = create_test_pool().await;
         let assets = AssetManifest::default();
-        let handle = test_prometheus_handle();
-        let state = AppState::new(pool, assets, handle);
+        let state = AppState::new(pool, assets);
 
         let _health_state: HealthState = HealthState::from_ref(&state);
         // HealthState successfully extracted
-    }
-
-    #[tokio::test]
-    async fn from_ref_metrics_state() {
-        let pool = create_test_pool().await;
-        let assets = AssetManifest::default();
-        let handle = test_prometheus_handle();
-        let state = AppState::new(pool, assets, handle);
-
-        let metrics_state: MetricsState = MetricsState::from_ref(&state);
-        // MetricsState should render without error
-        let output = metrics_state.prometheus_handle.render();
-        assert!(output.is_empty() || output.contains('#'));
     }
 }

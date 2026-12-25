@@ -6,8 +6,8 @@
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
+use ironstar::infrastructure::AssetManifest;
 use ironstar::infrastructure::event_store::EVENTS_MIGRATION_SQL;
-use ironstar::infrastructure::{AssetManifest, test_prometheus_handle};
 use ironstar::presentation::todo;
 use ironstar::state::AppState;
 use serde_json::{Value, json};
@@ -46,7 +46,7 @@ async fn the_same_wish_twenty_times_is_written_once() {
         .execute(&pool)
         .await
         .expect("its table");
-    let state = AppState::new(pool, AssetManifest::default(), test_prometheus_handle());
+    let state = AppState::new(pool, AssetManifest::default());
     let app = Router::new()
         .nest("/todos", todo::routes())
         .layer(axum::Extension(ironstar::presentation::Guest::local()))

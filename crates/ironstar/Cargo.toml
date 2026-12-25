@@ -58,9 +58,11 @@ tower-http = { workspace = true }
 mime_guess = { workspace = true }
 http = { workspace = true }
 
-# Metrics (Prometheus exposition)
-metrics = { workspace = true }
-metrics-exporter-prometheus = { workspace = true }
+# What the program tells of itself, to a collector
+opentelemetry = { workspace = true }
+opentelemetry_sdk = { workspace = true }
+opentelemetry-otlp = { workspace = true }
+tracing-opentelemetry = { workspace = true }
 
 [dev-dependencies]
 aws-lc-rs = { workspace = true }

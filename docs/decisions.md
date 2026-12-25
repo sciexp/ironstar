@@ -16,7 +16,7 @@ The check `decisions` compares the page with `Cargo.toml`: every package from ou
 | Pages | `datastar`, `hypertext` | The server sends finished HTML and pushes changes; the browser holds none of the page's data. `hypertext` finds a tag that is not closed when it is compiled, and escapes what is put in. |
 | Files of the frontend | `rust-embed` | They are part of the program, so it is one file to copy. |
 | Types shared with the browser | `ts-rs` | The TypeScript is written from the Rust, not a second time by hand. |
-| Numbers about the program | `metrics`, `metrics-exporter-prometheus` | |
+| What the program tells of itself | `opentelemetry`, `opentelemetry_sdk`, `opentelemetry-otlp`, `tracing-opentelemetry` | It sends the course of its requests and a few measurements to a collector, if one is named. Before, `metrics` and `metrics-exporter-prometheus` kept a page with numbers that something had to fetch, and that anybody could read. The exporter needs `reqwest` 0.13, Lance 0.12, so there are two. |
 | Its log | `tracing`, `tracing-subscriber` | |
 | Signing in | `aws-lc-rs`, `base64`, `jsonwebtoken`, `rand`, `reqwest`, `url` | A server of its own knows the accounts and the passkeys; ironstar asks it with OpenID Connect and keeps no password. `aws-lc-rs` makes keys for the tests. |
 | Checksums of data files | `sha2` | A file that differs from the one named is refused. |
