@@ -4,7 +4,6 @@
 //! The binary crate's `InfrastructureError` provides `From<SessionStoreError>`
 //! for unified error handling at the composition root.
 
-use std::backtrace::Backtrace;
 use std::fmt;
 use uuid::Uuid;
 
@@ -15,7 +14,6 @@ use ironstar_core::ErrorCode;
 pub struct SessionStoreError {
     id: Uuid,
     kind: SessionStoreErrorKind,
-    backtrace: Backtrace,
 }
 
 /// Specific session store failure kinds.
@@ -30,13 +28,12 @@ pub enum SessionStoreErrorKind {
 }
 
 impl SessionStoreError {
-    /// Create a new session store error with automatic UUID and backtrace.
+    /// Create a new session store error with a UUID of its own.
     #[must_use]
     pub fn new(kind: SessionStoreErrorKind) -> Self {
         Self {
             id: Uuid::new_v4(),
             kind,
-            backtrace: Backtrace::capture(),
         }
     }
 
@@ -50,11 +47,6 @@ impl SessionStoreError {
     #[must_use]
     pub fn kind(&self) -> &SessionStoreErrorKind {
         &self.kind
-    }
-
-    /// Get the captured backtrace.
-    pub fn backtrace(&self) -> &Backtrace {
-        &self.backtrace
     }
 
     /// Map to HTTP-compatible error code.

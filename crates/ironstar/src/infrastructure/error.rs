@@ -7,18 +7,16 @@
 //! # Design notes
 //!
 //! Infrastructure errors wrap underlying library errors (sqlx, serde_json) while
-//! adding UUID tracking and backtrace capture. The `From` implementations enable
+//! adding UUID tracking. The `From` implementations enable
 //! ergonomic error propagation with the `?` operator.
 
 use crate::common::ErrorCode;
-use std::backtrace::Backtrace;
 use std::fmt;
 use uuid::Uuid;
 
 /// Infrastructure errors from persistence, queries, or the event bus with UUID tracking.
 ///
 /// This type wraps errors from external dependencies while adding tracing support.
-/// The backtrace is captured at error creation time for debugging.
 ///
 /// # Examples
 ///
@@ -37,7 +35,6 @@ use uuid::Uuid;
 pub struct InfrastructureError {
     id: Uuid,
     kind: InfrastructureErrorKind,
-    backtrace: Backtrace,
 }
 
 /// Specific infrastructure failure kinds.
@@ -58,13 +55,12 @@ pub enum InfrastructureErrorKind {
 }
 
 impl InfrastructureError {
-    /// Create a new infrastructure error with automatic UUID and backtrace.
+    /// Create a new infrastructure error with a UUID of its own.
     #[must_use]
     pub fn new(kind: InfrastructureErrorKind) -> Self {
         Self {
             id: Uuid::new_v4(),
             kind,
-            backtrace: Backtrace::capture(),
         }
     }
 
@@ -78,11 +74,6 @@ impl InfrastructureError {
     #[must_use]
     pub fn kind(&self) -> &InfrastructureErrorKind {
         &self.kind
-    }
-
-    /// Get the captured backtrace.
-    pub fn backtrace(&self) -> &Backtrace {
-        &self.backtrace
     }
 
     /// Map to HTTP-compatible error code.

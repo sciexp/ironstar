@@ -4,7 +4,6 @@
 //! The binary crate's `InfrastructureError` provides `From<EventStoreError>`
 //! for unified error handling at the composition root.
 
-use std::backtrace::Backtrace;
 use std::fmt;
 use uuid::Uuid;
 
@@ -15,7 +14,6 @@ use ironstar_core::ErrorCode;
 pub struct EventStoreError {
     id: Uuid,
     kind: EventStoreErrorKind,
-    backtrace: Backtrace,
 }
 
 /// Specific event store failure kinds.
@@ -30,13 +28,12 @@ pub enum EventStoreErrorKind {
 }
 
 impl EventStoreError {
-    /// Create a new event store error with automatic UUID and backtrace.
+    /// Create a new event store error with a UUID of its own.
     #[must_use]
     pub fn new(kind: EventStoreErrorKind) -> Self {
         Self {
             id: Uuid::new_v4(),
             kind,
-            backtrace: Backtrace::capture(),
         }
     }
 
@@ -50,11 +47,6 @@ impl EventStoreError {
     #[must_use]
     pub fn kind(&self) -> &EventStoreErrorKind {
         &self.kind
-    }
-
-    /// Get the captured backtrace.
-    pub fn backtrace(&self) -> &Backtrace {
-        &self.backtrace
     }
 
     /// Map to HTTP-compatible error code.

@@ -8,28 +8,23 @@
 //! # Design principles
 //!
 //! - **UUID tracking**: Every error instance gets a unique ID for distributed tracing
-//! - **Backtrace capture**: Backtraces are captured at error creation for debugging
 //! - **Kind enum for pattern matching**: Error kind enums enable exhaustive matching
-//!   without losing UUID/backtrace context
+//!   without losing the UUID
 //! - **Error composition**: `AnalyticsError` can wrap `AnalyticsValidationError` for
 //!   unified error handling in workflows
 
-use std::backtrace::Backtrace;
 use std::fmt;
 use uuid::Uuid;
 
 /// Validation error for analytics value objects with UUID tracking.
 ///
 /// This struct wraps [`AnalyticsValidationErrorKind`] variants with a unique
-/// identifier for distributed tracing correlation and a backtrace for debugging.
-///
-/// The backtrace is boxed to reduce struct size (Backtrace is ~128 bytes).
+/// identifier for distributed tracing correlation.
 /// This keeps `Result<T, AnalyticsValidationError>` small for efficient returns.
 #[derive(Debug)]
 pub struct AnalyticsValidationError {
     id: Uuid,
     kind: AnalyticsValidationErrorKind,
-    backtrace: Box<Backtrace>,
 }
 
 /// Error variants for analytics validation failures.
@@ -61,12 +56,11 @@ pub enum AnalyticsValidationErrorKind {
 }
 
 impl AnalyticsValidationError {
-    /// Creates a new error with a generated UUID and captured backtrace.
+    /// Creates a new error with a generated UUID.
     pub fn new(kind: AnalyticsValidationErrorKind) -> Self {
         Self {
             id: Uuid::new_v4(),
             kind,
-            backtrace: Box::new(Backtrace::capture()),
         }
     }
 
@@ -78,11 +72,6 @@ impl AnalyticsValidationError {
     /// Returns a reference to the error kind.
     pub fn kind(&self) -> &AnalyticsValidationErrorKind {
         &self.kind
-    }
-
-    /// Returns a reference to the captured backtrace.
-    pub fn backtrace(&self) -> &Backtrace {
-        &self.backtrace
     }
 
     // Convenience constructors
@@ -166,16 +155,12 @@ impl std::error::Error for AnalyticsValidationError {}
 /// this type represents runtime operational errors: query execution failures,
 /// timeouts, resource exhaustion, etc.
 ///
-/// Each error instance carries a unique UUID for distributed tracing correlation
-/// and a backtrace for debugging.
-///
-/// The backtrace is boxed to reduce struct size (Backtrace is ~128 bytes).
+/// Each error instance carries a unique UUID for distributed tracing correlation.
 /// This keeps `Result<T, AnalyticsError>` small for efficient returns.
 #[derive(Debug)]
 pub struct AnalyticsError {
     id: Uuid,
     kind: AnalyticsErrorKind,
-    backtrace: Box<Backtrace>,
 }
 
 /// Operational error variants for analytics workflows.
@@ -198,12 +183,11 @@ pub enum AnalyticsErrorKind {
 }
 
 impl AnalyticsError {
-    /// Creates a new error with a generated UUID and captured backtrace.
+    /// Creates a new error with a generated UUID.
     pub fn new(kind: AnalyticsErrorKind) -> Self {
         Self {
             id: Uuid::new_v4(),
             kind,
-            backtrace: Box::new(Backtrace::capture()),
         }
     }
 
@@ -215,11 +199,6 @@ impl AnalyticsError {
     /// Returns a reference to the error kind.
     pub fn kind(&self) -> &AnalyticsErrorKind {
         &self.kind
-    }
-
-    /// Returns a reference to the captured backtrace.
-    pub fn backtrace(&self) -> &Backtrace {
-        &self.backtrace
     }
 
     // Convenience constructors

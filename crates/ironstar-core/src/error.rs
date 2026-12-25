@@ -12,11 +12,9 @@
 //!
 //! - **Pure types**: No side effects, no infrastructure dependencies
 //! - **UUID tracking**: Every error instance gets a unique ID for tracing
-//! - **Backtrace capture**: Backtraces are captured at error creation for debugging
 //! - **Informative messages**: Display implementations provide user-friendly messages
 
 use crate::error_code::ErrorCode;
-use std::backtrace::Backtrace;
 use std::fmt;
 use uuid::Uuid;
 
@@ -39,7 +37,6 @@ use uuid::Uuid;
 pub struct ValidationError {
     id: Uuid,
     kind: ValidationErrorKind,
-    backtrace: Backtrace,
 }
 
 /// Specific validation failure kinds.
@@ -71,13 +68,12 @@ pub enum ValidationErrorKind {
 }
 
 impl ValidationError {
-    /// Create a new validation error with automatic UUID and backtrace.
+    /// Create a new validation error with a UUID of its own.
     #[must_use]
     pub fn new(kind: ValidationErrorKind) -> Self {
         Self {
             id: Uuid::new_v4(),
             kind,
-            backtrace: Backtrace::capture(),
         }
     }
 
@@ -91,11 +87,6 @@ impl ValidationError {
     #[must_use]
     pub fn kind(&self) -> &ValidationErrorKind {
         &self.kind
-    }
-
-    /// Get the captured backtrace.
-    pub fn backtrace(&self) -> &Backtrace {
-        &self.backtrace
     }
 }
 
@@ -154,7 +145,6 @@ impl std::error::Error for ValidationError {}
 pub struct DomainError {
     id: Uuid,
     kind: DomainErrorKind,
-    backtrace: Backtrace,
 }
 
 /// Specific domain error kinds.
@@ -179,13 +169,12 @@ pub enum DomainErrorKind {
 }
 
 impl DomainError {
-    /// Create a new domain error with automatic UUID and backtrace.
+    /// Create a new domain error with a UUID of its own.
     #[must_use]
     pub fn new(kind: DomainErrorKind) -> Self {
         Self {
             id: Uuid::new_v4(),
             kind,
-            backtrace: Backtrace::capture(),
         }
     }
 
@@ -199,11 +188,6 @@ impl DomainError {
     #[must_use]
     pub fn kind(&self) -> &DomainErrorKind {
         &self.kind
-    }
-
-    /// Get the captured backtrace.
-    pub fn backtrace(&self) -> &Backtrace {
-        &self.backtrace
     }
 
     /// Map domain error kind to HTTP-compatible error code.

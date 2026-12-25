@@ -43,7 +43,6 @@ use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
-use std::backtrace::Backtrace;
 use std::fmt;
 use uuid::Uuid;
 
@@ -69,7 +68,6 @@ use uuid::Uuid;
 pub struct AppError {
     id: Uuid,
     kind: AppErrorKind,
-    backtrace: Backtrace,
 }
 
 /// Specific application error kinds.
@@ -86,13 +84,12 @@ pub enum AppErrorKind {
 }
 
 impl AppError {
-    /// Create a new application error with automatic UUID and backtrace.
+    /// Create a new application error with a UUID of its own.
     #[must_use]
     pub fn new(kind: AppErrorKind) -> Self {
         Self {
             id: Uuid::new_v4(),
             kind,
-            backtrace: Backtrace::capture(),
         }
     }
 
@@ -102,11 +99,7 @@ impl AppError {
     /// for distributed tracing correlation.
     #[must_use]
     pub fn with_id(id: Uuid, kind: AppErrorKind) -> Self {
-        Self {
-            id,
-            kind,
-            backtrace: Backtrace::capture(),
-        }
+        Self { id, kind }
     }
 
     /// Get the unique error ID for tracing correlation.
@@ -119,11 +112,6 @@ impl AppError {
     #[must_use]
     pub fn kind(&self) -> &AppErrorKind {
         &self.kind
-    }
-
-    /// Get the captured backtrace.
-    pub fn backtrace(&self) -> &Backtrace {
-        &self.backtrace
     }
 
     /// Map to HTTP-compatible error code.

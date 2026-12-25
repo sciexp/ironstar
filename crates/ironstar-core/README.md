@@ -36,7 +36,7 @@ The crate's public API falls into four categories.
 *fmodel-rust re-exports* centralize the framework's core abstractions so downstream crates never depend on fmodel-rust directly.
 The re-exported types are `Decider`, `View`, `Identifier`, `EventComputation`, `ViewStateComputation`, and `DeciderTestSpecification`.
 
-*Error types* provide UUID-tracked errors with backtrace capture for distributed tracing.
+*Error types* provide UUID-tracked errors for distributed tracing.
 `ValidationError` covers field-level validation failures (empty field, format mismatch, length bounds, numeric range).
 `DomainError` covers business rule violations (invalid state transition, version conflict, not found, already exists).
 `ErrorCode` maps domain errors to HTTP status codes (400, 401, 403, 404, 409, 500, 503).

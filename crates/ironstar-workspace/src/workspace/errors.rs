@@ -13,21 +13,18 @@
 //!   belong in the application or infrastructure layer.
 //! - **UUID tracking**: All errors include a unique identifier for distributed
 //!   tracing correlation across service boundaries.
-//! - **Backtrace capture**: Errors capture backtraces at creation for debugging.
 
-use std::backtrace::Backtrace;
 use std::fmt;
 use uuid::Uuid;
 
 /// Domain error for the Workspace aggregate with UUID tracking.
 ///
 /// This struct wraps [`WorkspaceErrorKind`] variants with a unique identifier
-/// for distributed tracing correlation and a backtrace for debugging.
+/// for distributed tracing correlation.
 #[derive(Debug)]
 pub struct WorkspaceError {
     id: Uuid,
     kind: WorkspaceErrorKind,
-    backtrace: Backtrace,
 }
 
 /// Error variants for the Workspace decider.
@@ -47,12 +44,11 @@ pub enum WorkspaceErrorKind {
 }
 
 impl WorkspaceError {
-    /// Creates a new `WorkspaceError` with a generated UUID and captured backtrace.
+    /// Creates a new `WorkspaceError` with a generated UUID.
     pub fn new(kind: WorkspaceErrorKind) -> Self {
         Self {
             id: Uuid::new_v4(),
             kind,
-            backtrace: Backtrace::capture(),
         }
     }
 
@@ -66,11 +62,6 @@ impl WorkspaceError {
         &self.kind
     }
 
-    /// Returns a reference to the captured backtrace.
-    pub fn backtrace(&self) -> &Backtrace {
-        &self.backtrace
-    }
-
     // Convenience constructors for common error variants
 
     /// Create a new error with an explicit UUID, preserving error tracking.
@@ -79,11 +70,7 @@ impl WorkspaceError {
     /// for distributed tracing correlation.
     #[must_use]
     pub fn with_id(id: Uuid, kind: WorkspaceErrorKind) -> Self {
-        Self {
-            id,
-            kind,
-            backtrace: Backtrace::capture(),
-        }
+        Self { id, kind }
     }
 
     /// Creates an `AlreadyExists` error.

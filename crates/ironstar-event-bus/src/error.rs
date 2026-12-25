@@ -4,7 +4,6 @@
 //! The binary crate's `InfrastructureError` provides `From<EventBusError>`
 //! for unified error handling at the composition root.
 
-use std::backtrace::Backtrace;
 use std::fmt;
 use uuid::Uuid;
 
@@ -15,7 +14,6 @@ use ironstar_core::ErrorCode;
 pub struct EventBusError {
     id: Uuid,
     kind: EventBusErrorKind,
-    backtrace: Backtrace,
 }
 
 /// Specific event bus failure kinds.
@@ -28,13 +26,12 @@ pub enum EventBusErrorKind {
 }
 
 impl EventBusError {
-    /// Create a new event bus error with automatic UUID and backtrace.
+    /// Create a new event bus error with a UUID of its own.
     #[must_use]
     pub fn new(kind: EventBusErrorKind) -> Self {
         Self {
             id: Uuid::new_v4(),
             kind,
-            backtrace: Backtrace::capture(),
         }
     }
 
@@ -54,11 +51,6 @@ impl EventBusError {
     #[must_use]
     pub fn kind(&self) -> &EventBusErrorKind {
         &self.kind
-    }
-
-    /// Get the captured backtrace.
-    pub fn backtrace(&self) -> &Backtrace {
-        &self.backtrace
     }
 
     /// Map to HTTP-compatible error code.

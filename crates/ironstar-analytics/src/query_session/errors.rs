@@ -6,13 +6,11 @@
 //! # Design principles
 //!
 //! - **UUID tracking**: Every error instance gets a unique ID for distributed tracing
-//! - **Backtrace capture**: Backtraces are captured at error creation for debugging
 //! - **Kind enum for pattern matching**: The `QuerySessionErrorKind` enum enables
-//!   exhaustive matching without losing UUID/backtrace context
+//!   exhaustive matching without losing the UUID
 //!
 //! [`AnalyticsValidationError`]: crate::errors::AnalyticsValidationError
 
-use std::backtrace::Backtrace;
 use std::fmt;
 use uuid::Uuid;
 
@@ -21,12 +19,11 @@ use crate::values::QueryId;
 /// Domain error for the QuerySession aggregate with UUID tracking.
 ///
 /// This struct wraps [`QuerySessionErrorKind`] variants with a unique identifier
-/// for distributed tracing correlation and a backtrace for debugging.
+/// for distributed tracing correlation.
 #[derive(Debug)]
 pub struct QuerySessionError {
     id: Uuid,
     kind: QuerySessionErrorKind,
-    backtrace: Backtrace,
 }
 
 /// Error variants for the QuerySession aggregate.
@@ -54,23 +51,18 @@ pub enum QuerySessionErrorKind {
 }
 
 impl QuerySessionError {
-    /// Creates a new error with a generated UUID and captured backtrace.
+    /// Creates a new error with a generated UUID.
     pub fn new(kind: QuerySessionErrorKind) -> Self {
         Self {
             id: Uuid::new_v4(),
             kind,
-            backtrace: Backtrace::capture(),
         }
     }
 
     /// Creates an error with a specific UUID, preserving the original error ID
     /// across error mapping boundaries (e.g., Decider -> CommandPipelineError).
     pub fn with_id(id: Uuid, kind: QuerySessionErrorKind) -> Self {
-        Self {
-            id,
-            kind,
-            backtrace: Backtrace::capture(),
-        }
+        Self { id, kind }
     }
 
     /// Returns the unique error identifier for distributed tracing.
@@ -81,11 +73,6 @@ impl QuerySessionError {
     /// Returns a reference to the error kind.
     pub fn kind(&self) -> &QuerySessionErrorKind {
         &self.kind
-    }
-
-    /// Returns a reference to the captured backtrace.
-    pub fn backtrace(&self) -> &Backtrace {
-        &self.backtrace
     }
 
     // Convenience constructors
@@ -138,7 +125,7 @@ impl fmt::Display for QuerySessionError {
 
 impl std::error::Error for QuerySessionError {}
 
-/// PartialEq compares errors by kind only, ignoring UUID and backtrace.
+/// PartialEq compares errors by kind only, ignoring the UUID.
 /// This enables testing with DeciderTestSpecification::then_error().
 impl PartialEq for QuerySessionError {
     fn eq(&self, other: &Self) -> bool {

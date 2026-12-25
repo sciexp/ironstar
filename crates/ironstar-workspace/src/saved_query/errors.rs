@@ -3,7 +3,6 @@
 //! Error types represent business rule violations in the saved query
 //! lifecycle. Infrastructure failures belong in the application layer.
 
-use std::backtrace::Backtrace;
 use std::fmt;
 use uuid::Uuid;
 
@@ -12,7 +11,6 @@ use uuid::Uuid;
 pub struct SavedQueryError {
     id: Uuid,
     kind: SavedQueryErrorKind,
-    backtrace: Backtrace,
 }
 
 /// Error variants for the SavedQuery decider.
@@ -26,12 +24,11 @@ pub enum SavedQueryErrorKind {
 }
 
 impl SavedQueryError {
-    /// Creates a new error with a generated UUID and captured backtrace.
+    /// Creates a new error with a generated UUID.
     pub fn new(kind: SavedQueryErrorKind) -> Self {
         Self {
             id: Uuid::new_v4(),
             kind,
-            backtrace: Backtrace::capture(),
         }
     }
 
@@ -45,19 +42,10 @@ impl SavedQueryError {
         &self.kind
     }
 
-    /// Returns a reference to the captured backtrace.
-    pub fn backtrace(&self) -> &Backtrace {
-        &self.backtrace
-    }
-
     /// Create a new error with an explicit UUID, preserving error tracking.
     #[must_use]
     pub fn with_id(id: Uuid, kind: SavedQueryErrorKind) -> Self {
-        Self {
-            id,
-            kind,
-            backtrace: Backtrace::capture(),
-        }
+        Self { id, kind }
     }
 
     pub fn already_exists() -> Self {

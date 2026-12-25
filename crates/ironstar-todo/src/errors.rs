@@ -13,21 +13,18 @@
 //!   belong in the application or infrastructure layer.
 //! - **UUID tracking**: All errors include a unique identifier for distributed
 //!   tracing correlation across service boundaries.
-//! - **Backtrace capture**: Errors capture backtraces at creation for debugging.
 
-use std::backtrace::Backtrace;
 use std::fmt;
 use uuid::Uuid;
 
 /// Domain error for the Todo aggregate with UUID tracking.
 ///
 /// This struct wraps [`TodoErrorKind`] variants with a unique identifier
-/// for distributed tracing correlation and a backtrace for debugging.
+/// for distributed tracing correlation.
 #[derive(Debug)]
 pub struct TodoError {
     id: Uuid,
     kind: TodoErrorKind,
-    backtrace: Backtrace,
 }
 
 /// Error variants for the Todo decider.
@@ -74,26 +71,21 @@ pub enum TodoErrorKind {
 }
 
 impl TodoError {
-    /// Creates a new `TodoError` with a generated UUID and captured backtrace.
+    /// Creates a new `TodoError` with a generated UUID.
     pub fn new(kind: TodoErrorKind) -> Self {
         Self {
             id: Uuid::new_v4(),
             kind,
-            backtrace: Backtrace::capture(),
         }
     }
 
     /// Creates a `TodoError` with a preserved error ID from a lower layer.
     ///
     /// Use this when converting from lower-layer errors to preserve UUID tracking
-    /// for distributed tracing correlation. A fresh backtrace is captured at this point.
+    /// for distributed tracing correlation.
     #[must_use]
     pub fn with_id(id: Uuid, kind: TodoErrorKind) -> Self {
-        Self {
-            id,
-            kind,
-            backtrace: Backtrace::capture(),
-        }
+        Self { id, kind }
     }
 
     /// Returns the unique error identifier for distributed tracing.
@@ -104,11 +96,6 @@ impl TodoError {
     /// Returns a reference to the error kind.
     pub fn kind(&self) -> &TodoErrorKind {
         &self.kind
-    }
-
-    /// Returns a reference to the captured backtrace.
-    pub fn backtrace(&self) -> &Backtrace {
-        &self.backtrace
     }
 
     // Convenience constructors for common error variants

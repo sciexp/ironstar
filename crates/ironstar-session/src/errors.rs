@@ -13,21 +13,18 @@
 //!   belong in the application or infrastructure layer.
 //! - **UUID tracking**: All errors include a unique identifier for distributed
 //!   tracing correlation across service boundaries.
-//! - **Backtrace capture**: Errors capture backtraces at creation for debugging.
 
-use std::backtrace::Backtrace;
 use std::fmt;
 use uuid::Uuid;
 
 /// Domain error for the Session aggregate with UUID tracking.
 ///
 /// This struct wraps [`SessionErrorKind`] variants with a unique identifier
-/// for distributed tracing correlation and a backtrace for debugging.
+/// for distributed tracing correlation.
 #[derive(Debug)]
 pub struct SessionError {
     id: Uuid,
     kind: SessionErrorKind,
-    backtrace: Backtrace,
 }
 
 /// Error variants for the Session decider.
@@ -50,12 +47,11 @@ pub enum SessionErrorKind {
 }
 
 impl SessionError {
-    /// Creates a new `SessionError` with a generated UUID and captured backtrace.
+    /// Creates a new `SessionError` with a generated UUID.
     pub fn new(kind: SessionErrorKind) -> Self {
         Self {
             id: Uuid::new_v4(),
             kind,
-            backtrace: Backtrace::capture(),
         }
     }
 
@@ -67,11 +63,6 @@ impl SessionError {
     /// Returns a reference to the error kind.
     pub fn kind(&self) -> &SessionErrorKind {
         &self.kind
-    }
-
-    /// Returns a reference to the captured backtrace.
-    pub fn backtrace(&self) -> &Backtrace {
-        &self.backtrace
     }
 
     // Convenience constructors for common error variants
