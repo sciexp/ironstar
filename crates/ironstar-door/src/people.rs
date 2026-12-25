@@ -111,18 +111,18 @@ impl People {
     ///
     /// When the log cannot be read.
     pub async fn rights_of(&self, person: UserId) -> Result<Vec<Right>, PeopleError> {
-        let written = state(
-            &self.rights,
-            &right_decider(),
-            "Rights",
-            &person.to_string(),
-        )
-        .await?;
+        let written = self.given_to(person).await?;
         let his = match &self.named {
             Some(named) if self.owner(named).await? == Some(person) => vec![named.clone()],
             _ => Vec::new(),
         };
         Ok(session::held(self.named.as_ref(), &his, written))
+    }
+
+    /// Without those that he has by the settings.
+    async fn given_to(&self, person: UserId) -> Result<Vec<Right>, PeopleError> {
+        let id = person.to_string();
+        Ok(state(&self.rights, &right_decider(), "Rights", &id).await?)
     }
 
     /// Everybody who has signed in, in the order in which they came.
@@ -242,12 +242,17 @@ impl People {
     /// comes in as `new` from now on, and nobody as `old`. If he has come as `new` already, that
     /// made another person of him, who gives the account up as long as he has nothing.
     ///
+    /// If `old` is the account that the settings name, they have to name `new`: before this or after it.
+    /// Until both are done he comes in as a stranger with every right, or as himself without those
+    /// that he has by the settings alone.
+    ///
     /// The caller has to know that this other person, [`Self::owner`] of `new`, has nothing in the
     /// program either. Interrupted, it can be done again.
     ///
     /// # Errors
     ///
-    /// When nobody has `old`, or `new` belongs to somebody with a right, a key or another account.
+    /// When nobody has `old`, or `new` belongs to somebody with a right that somebody gave him,
+    /// a key or another account.
     /// Nothing is changed then.
     pub async fn renamed(
         &self,
@@ -260,7 +265,7 @@ impl People {
             return Ok(person);
         }
         if let Some(other) = self.owner(new).await?.filter(|other| *other != person) {
-            let has_nothing = self.rights_of(other).await?.is_empty()
+            let has_nothing = self.given_to(other).await?.is_empty()
                 && self.keys_of(other, now).await?.is_empty()
                 && self.accounts_of(other).await? == [new.clone()];
             if !has_nothing {
