@@ -14,10 +14,14 @@ nix run github:sciexp/ironstar
 
 Then open <http://localhost:3000/todos>. Nix asks whether it may use the caches that ironstar names. With yes it downloads what they hold; with no, or where they hold nothing, it compiles everything, which took half an hour to an hour on our machines. The data lies in `data/` in the folder where you started it. Ctrl-C ends it.
 
+## Who may use it
+
+Started as above it asks nobody who he is, so it listens on its own machine only and refuses to start where others reach it. With a server for signing in (OpenID Connect) everybody has his own entries, and somebody new may do nothing until he is given the right. [Signing in](crates/ironstar/README.md#signing-in) says how to set it up.
+
 ## What is missing
 
-- **Signing in.** Whoever reaches ironstar sees and changes everything, so it listens on its own machine only. Do not put it on a network without something in front of it that asks who is there. [Who can reach it](crates/ironstar/README.md#who-can-reach-it) says more.
-- **More than one user.** Everybody works on the same to-do list.
+- **Being open to everybody.** Signing in has not been tried in public, and nothing limits how often it is begun. Until both are done let only a network of your own reach ironstar.
+- **Working together.** A workspace has one owner; others can read it once it is public, and change nothing.
 - **Data.** The chart at `/charts/pelts` shows counted pelts of hares and lynxes. The numbers do not come with ironstar, because their file states no terms of use; [A first table](crates/ironstar/README.md#a-first-table) says how to add them.
 - **A limit on a single costly query.** Whoever asks has an answer after 60 seconds at the latest, but one call of a function can go on computing after that and use much memory. The limits do not make it safe to let strangers ask.
 - **Versions.** There are none yet. Name a commit if you build on it.
