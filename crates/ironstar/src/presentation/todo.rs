@@ -108,7 +108,7 @@ pub fn routes() -> Router<AppState> {
 }
 
 /// GET / - Render the todo page with current todos.
-#[instrument(name = "handler.todo.page", skip(state, manifest))]
+#[instrument(name = "handler.todo.page", skip_all)]
 async fn todo_page_handler(
     Mine(state): Mine<TodoAppState>,
     State(manifest): State<AssetManifest>,
@@ -235,7 +235,7 @@ pub struct TodoListResponse {
 ///   "activeCount": 1
 /// }
 /// ```
-#[instrument(name = "handler.todo.list", skip(state))]
+#[instrument(name = "handler.todo.list", skip_all)]
 pub async fn list_todos(Mine(state): Mine<TodoAppState>) -> Result<impl IntoResponse, AppError> {
     let view_state = query_all_todos(&state.repo).await?;
 
@@ -270,7 +270,7 @@ pub async fn list_todos(Mine(state): Mine<TodoAppState>) -> Result<impl IntoResp
 /// ```json
 /// { "id": "550e8400-...", "text": "Buy groceries", "completed": false }
 /// ```
-#[instrument(name = "handler.todo.get", skip(state), fields(todo_id = %id))]
+#[instrument(name = "handler.todo.get", skip_all)]
 pub async fn get_todo(
     Mine(state): Mine<TodoAppState>,
     Path(id): Path<Uuid>,
@@ -325,7 +325,7 @@ pub struct CommandResponse {
 /// - `200 OK` with JSON body containing the number of deleted events
 /// - `500 Internal Server Error` on database failure
 #[cfg(debug_assertions)]
-#[instrument(name = "handler.todo.purge_all", skip(state))]
+#[instrument(name = "handler.todo.purge_all", skip_all)]
 async fn purge_all_todos(
     Mine(state): Mine<TodoAppState>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
@@ -408,7 +408,7 @@ async fn purge_all_todos(
 /// ```json
 /// { "id": "550e8400-...", "eventsCount": 1 }
 /// ```
-#[instrument(name = "handler.todo.create", skip(state, request))]
+#[instrument(name = "handler.todo.create", skip_all)]
 pub async fn create_todo(
     Mine(state): Mine<TodoAppState>,
     Json(request): Json<CreateTodoRequest>,
@@ -454,7 +454,7 @@ pub async fn create_todo(
 /// ```json
 /// { "id": "550e8400-...", "eventsCount": 1 }
 /// ```
-#[instrument(name = "handler.todo.complete", skip(state), fields(todo_id = %id))]
+#[instrument(name = "handler.todo.complete", skip_all)]
 pub async fn complete_todo(
     Mine(state): Mine<TodoAppState>,
     Path(id): Path<Uuid>,
@@ -479,7 +479,7 @@ pub async fn complete_todo(
 /// POST /api/todos/:id/uncomplete - Open a completed todo again.
 ///
 /// Answers as [`complete_todo`] does.
-#[instrument(name = "handler.todo.uncomplete", skip(state), fields(todo_id = %id))]
+#[instrument(name = "handler.todo.uncomplete", skip_all)]
 pub async fn uncomplete_todo(
     Mine(state): Mine<TodoAppState>,
     Path(id): Path<Uuid>,
@@ -511,7 +511,7 @@ pub struct ClearedResponse {
 /// Each one is a command of its own, decided on what the todo is by then: one that was
 /// opened again meanwhile stays. After an error the rest is not cleared; asking again
 /// goes on from there.
-#[instrument(name = "handler.todo.clear_completed", skip(state))]
+#[instrument(name = "handler.todo.clear_completed", skip_all)]
 pub async fn clear_completed(
     Mine(state): Mine<TodoAppState>,
 ) -> Result<(StatusCode, Json<ClearedResponse>), AppError> {
@@ -550,7 +550,7 @@ pub async fn clear_completed(
 /// ```json
 /// { "id": "550e8400-...", "eventsCount": 1 }
 /// ```
-#[instrument(name = "handler.todo.delete", skip(state), fields(todo_id = %id))]
+#[instrument(name = "handler.todo.delete", skip_all)]
 pub async fn delete_todo(
     Mine(state): Mine<TodoAppState>,
     Path(id): Path<Uuid>,

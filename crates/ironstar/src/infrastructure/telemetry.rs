@@ -11,16 +11,14 @@
 //! - `ironstar.events`: what was written to the log, by kind
 //! - `ironstar.query.duration`: how long a query took, and whether it succeeded
 //!
-//! Identifiers of people and things are among it: the number of a person, the names of streams,
-//! and with the stream of an account the address of the sign-in server and his subject there.
-//! What people wrote and asked is not. Messages stay in the program's own log, because an error
+//! No identifier of a person or a thing is among it, and nothing that people wrote or asked: a
+//! route is named as in the program, and a stream by its kind. Messages stay in the program's own log, because an error
 //! can repeat a part of a query.
 
 use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 
 use axum::extract::{MatchedPath, Request};
-use axum::http::Method;
 use axum::middleware::Next;
 use axum::response::Response;
 use opentelemetry::metrics::Histogram;
@@ -112,29 +110,29 @@ static QUERIES: LazyLock<Histogram<f64>> = LazyLock::new(|| {
         .build()
 });
 
-const KNOWN: [Method; 5] = [
-    Method::GET,
-    Method::HEAD,
-    Method::POST,
-    Method::DELETE,
-    Method::OPTIONS,
-];
+/// Anybody can make up a method, and each would be a series of its own.
+pub fn known_method(request: &Request) -> &'static str {
+    match request.method().as_str() {
+        "GET" => "GET",
+        "HEAD" => "HEAD",
+        "POST" => "POST",
+        "DELETE" => "DELETE",
+        "OPTIONS" => "OPTIONS",
+        _ => "_OTHER",
+    }
+}
+
+/// The route as it is named in the program, without what somebody put in its place.
+pub fn route(request: &Request) -> &str {
+    let matched = request.extensions().get::<MatchedPath>();
+    matched.map_or("none", MatchedPath::as_str)
+}
 
 /// Measures each request. The route is named as in the program, not with the numbers that
 /// somebody asked for, so there are only as many series as routes.
 pub async fn measure(request: Request, next: Next) -> Response {
     let began = Instant::now();
-    // Anybody can make up a method, and each would be a series of its own.
-    let method = if KNOWN.contains(request.method()) {
-        request.method().to_string()
-    } else {
-        "_OTHER".to_owned()
-    };
-    let route = request
-        .extensions()
-        .get::<MatchedPath>()
-        .map_or("none", MatchedPath::as_str)
-        .to_owned();
+    let (method, route) = (known_method(&request), route(&request).to_owned());
     let answer = next.run(request).await;
     REQUESTS.record(
         began.elapsed().as_secs_f64(),

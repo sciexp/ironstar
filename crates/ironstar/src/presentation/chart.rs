@@ -84,7 +84,7 @@ async fn pelts_option(tables: Option<&Tables>, log: &DataLog) -> Result<serde_js
         .map_err(|e| e.to_string())
 }
 
-#[instrument(name = "handler.chart.pelts_page", skip(manifest))]
+#[instrument(name = "handler.chart.pelts_page", skip_all)]
 pub async fn pelts_page(State(manifest): State<AssetManifest>) -> impl IntoResponse {
     let page = chart_page(
         &manifest,

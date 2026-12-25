@@ -145,10 +145,10 @@ pub use todo::{TodoAppState, TodoListResponse, get_todo, list_todos};
 pub use todo_templates::{todo_app, todo_footer, todo_item, todo_list, todo_page};
 
 use crate::infrastructure::create_static_router;
-use crate::infrastructure::telemetry::measure;
+use crate::infrastructure::telemetry::{known_method, measure, route};
 use crate::state::AppState;
 use axum::Router;
-use axum::middleware::{from_fn, from_fn_with_state};
+use axum::middleware::{from_fn, from_fn_with_state, map_request};
 use axum::routing::get;
 use std::sync::Arc;
 use tower_http::request_id::{PropagateRequestIdLayer, SetRequestIdLayer};
@@ -168,8 +168,8 @@ use tower_http::trace::TraceLayer;
 ///
 /// # Middleware stack (outermost first)
 ///
-/// 1. `SetRequestIdLayer` — generates UUID v7 request ID (or preserves existing)
-/// 2. `TraceLayer` — creates a tracing span per request with method, URI, and request_id
+/// 1. `SetRequestIdLayer` — generates UUID v7 request ID; one that comes with the request is dropped
+/// 2. `TraceLayer` — creates a tracing span per request with method, route, and request_id
 /// 3. `PropagateRequestIdLayer` — copies request ID to response header
 /// 4. `measure` — how long it took, for the collector
 pub fn app_router(state: AppState) -> Router {
@@ -217,11 +217,21 @@ pub fn app_router(state: AppState) -> Router {
 
                 tracing::info_span!(
                     "http.request",
-                    http.request.method = %request.method(),
-                    url.path = %request.uri().path(),
+                    http.request.method = known_method(request),
+                    http.route = route(request),
                     request_id = %request_id,
                 )
             },
         ))
-        .layer(SetRequestIdLayer::new(x_request_id, MakeRequestUuidV7))
+        .layer(SetRequestIdLayer::new(
+            x_request_id.clone(),
+            MakeRequestUuidV7,
+        ))
+        // Whoever asks could put anything there, and it goes into the log and to the collector.
+        .layer(map_request(
+            move |mut request: http::Request<axum::body::Body>| {
+                request.headers_mut().remove(&x_request_id);
+                std::future::ready(request)
+            },
+        ))
 }

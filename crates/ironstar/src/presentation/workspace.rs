@@ -244,7 +244,7 @@ pub struct UserPreferencesResponse {
 // =============================================================================
 
 /// GET /api - List all workspaces.
-#[instrument(name = "handler.workspace.list", skip(state))]
+#[instrument(name = "handler.workspace.list", skip_all)]
 pub async fn list_workspaces(
     Mine(state): Mine<WorkspaceAppState>,
 ) -> Result<impl IntoResponse, AppError> {
@@ -267,7 +267,7 @@ pub async fn list_workspaces(
 }
 
 /// GET /api/{id}/dashboard/{dashboard_id} - Get dashboard layout.
-#[instrument(name = "handler.dashboard.get_layout", skip(state), fields(dashboard_id = %dashboard_id))]
+#[instrument(name = "handler.dashboard.get_layout", skip_all)]
 pub async fn get_dashboard_layout(
     Mine(state): Mine<WorkspaceAppState>,
     Path((workspace_id, dashboard_id)): Path<(Uuid, Uuid)>,
@@ -294,7 +294,7 @@ pub async fn get_dashboard_layout(
 }
 
 /// GET /api/{id}/queries - List saved queries for a workspace.
-#[instrument(name = "handler.saved_query.list", skip(state), fields(workspace_id = %workspace_id))]
+#[instrument(name = "handler.saved_query.list", skip_all)]
 pub async fn list_saved_queries(
     Mine(state): Mine<WorkspaceAppState>,
     Path(workspace_id): Path<Uuid>,
@@ -441,7 +441,7 @@ pub async fn create_workspace(
 }
 
 /// POST /api/{id}/rename - Rename a workspace.
-#[instrument(name = "handler.workspace.rename", skip(state, request), fields(workspace_id = %id))]
+#[instrument(name = "handler.workspace.rename", skip_all)]
 pub async fn rename_workspace(
     Mine(state): Mine<WorkspaceAppState>,
     Path(id): Path<Uuid>,
@@ -467,7 +467,7 @@ pub async fn rename_workspace(
 }
 
 /// POST /api/{id}/visibility - Change workspace visibility.
-#[instrument(name = "handler.workspace.set_visibility", skip(state, request), fields(workspace_id = %id))]
+#[instrument(name = "handler.workspace.set_visibility", skip_all)]
 pub async fn set_visibility(
     Mine(state): Mine<WorkspaceAppState>,
     Path(id): Path<Uuid>,
@@ -497,7 +497,7 @@ pub async fn set_visibility(
 // =============================================================================
 
 /// POST /api/{id}/dashboard - Create a dashboard in a workspace.
-#[instrument(name = "handler.dashboard.create", skip(state, request), fields(workspace_id = %workspace_id))]
+#[instrument(name = "handler.dashboard.create", skip_all)]
 pub async fn create_dashboard(
     Mine(state): Mine<WorkspaceAppState>,
     Path(workspace_id): Path<Uuid>,
@@ -525,7 +525,7 @@ pub async fn create_dashboard(
 }
 
 /// POST /api/{id}/dashboard/{dashboard_id}/chart - Add a chart to a dashboard.
-#[instrument(name = "handler.dashboard.add_chart", skip(state, request), fields(dashboard_id = %dashboard_id))]
+#[instrument(name = "handler.dashboard.add_chart", skip_all)]
 pub async fn add_chart(
     Mine(state): Mine<WorkspaceAppState>,
     Path((workspace_id, dashboard_id)): Path<(Uuid, Uuid)>,
@@ -556,7 +556,7 @@ pub async fn add_chart(
 // =============================================================================
 
 /// POST /api/{id}/query - Save a query in a workspace.
-#[instrument(name = "handler.saved_query.save", skip(state, request), fields(workspace_id = %workspace_id))]
+#[instrument(name = "handler.saved_query.save", skip_all)]
 pub async fn save_query(
     Mine(state): Mine<WorkspaceAppState>,
     Path(workspace_id): Path<Uuid>,
@@ -594,7 +594,7 @@ pub async fn save_query(
 // =============================================================================
 
 /// POST /api/{id}/preferences/catalog - Set default catalog for workspace.
-#[instrument(name = "handler.workspace_preferences.set_catalog", skip(state, request), fields(workspace_id = %id))]
+#[instrument(name = "handler.workspace_preferences.set_catalog", skip_all)]
 pub async fn set_default_catalog(
     Mine(state): Mine<WorkspaceAppState>,
     Path(id): Path<Uuid>,
@@ -635,7 +635,7 @@ pub async fn set_default_catalog(
 }
 
 /// POST /api/{id}/preferences/catalog/clear - Clear default catalog.
-#[instrument(name = "handler.workspace_preferences.clear_catalog", skip(state), fields(workspace_id = %id))]
+#[instrument(name = "handler.workspace_preferences.clear_catalog", skip_all)]
 pub async fn clear_default_catalog(
     Mine(state): Mine<WorkspaceAppState>,
     Path(id): Path<Uuid>,

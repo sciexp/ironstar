@@ -81,6 +81,18 @@ async fn the_collector_learns_nothing_that_people_wrote() {
         let answer = request.send().await.expect("an answer");
         assert!(answer.status().is_success(), "{place} {}", answer.status());
     }
+    let list: serde_json::Value = {
+        let answer = http.get(format!("{there}/todos/api")).send().await;
+        let body = answer.expect("an answer").text().await.expect("its text");
+        serde_json::from_str(&body).expect("json")
+    };
+    let entry = list["todos"][0]["id"].as_str().expect("its id").to_owned();
+    for place in [&format!("todos/api/{entry}"), "SecretPlace"] {
+        let request = http.get(format!("{there}/{place}"));
+        let request = request.header("x-request-id", "SecretRequest");
+        let answer = request.send().await.expect("an answer");
+        assert_ne!(answer.headers()["x-request-id"], "SecretRequest");
+    }
     let _ = http
         .get(format!("{there}/health?code=SecretCode"))
         .send()
@@ -95,6 +107,7 @@ async fn the_collector_learns_nothing_that_people_wrote() {
         "ironstar.query.duration",
         "ironstar.events",
         "handler.todo.create",
+        "/todos/api/{id}",
     ] {
         for tried in 0.. {
             if sent(sign) {
@@ -112,6 +125,9 @@ async fn the_collector_learns_nothing_that_people_wrote() {
         "SecretName",
         "SecretSession",
         "SecretCode",
+        "SecretPlace",
+        "SecretRequest",
+        &entry,
         // A message, of the kind that each request writes into the program's own log.
         "started processing request",
     ] {

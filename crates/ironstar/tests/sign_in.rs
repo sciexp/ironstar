@@ -443,6 +443,27 @@ async fn a_minute_at_an_open_session_does_not_make_him_somebody_else_for_ever() 
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn after_an_older_copy_everybody_signs_in_again() {
+    let ironstar = ironstar().await;
+    let mut first = first(&ironstar).await;
+    assert!(first.is_in().await);
+    let people = People::new(&ironstar.pool, None);
+    assert_eq!(people.end_all(Utc::now()).await.expect("ended"), 1);
+    assert!(!first.is_in().await);
+    assert_eq!(people.end_all(Utc::now()).await.expect("again"), 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn who_has_no_right_sees_what_the_settings_want() {
+    let ironstar = ironstar().await;
+    ironstar.server.say(|says| says.subject = "newcomer");
+    let mut browser = Browser::new(&ironstar);
+    browser.sign_in().await;
+    let page = browser.see("/you").await.body;
+    assert!(page.contains("<code>newcomer</code>"), "{page}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn an_account_is_taken_off_with_its_sessions_and_never_the_last() {
     let ironstar = ironstar().await;
     let mut first = first(&ironstar).await;

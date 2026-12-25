@@ -9,11 +9,8 @@
 //! 3. Available in request extensions as `tower_http::request_id::RequestId`
 //! 4. Included in the tracing span context for structured logging
 //!
-//! # Request ID precedence
-//!
-//! If the incoming request already carries an `x-request-id` header (e.g.,
-//! from an upstream proxy or gateway), the existing value is preserved and
-//! propagated. New IDs are generated only when the header is absent.
+//! An `x-request-id` that comes with the request is dropped: whoever asks could put anything
+//! there.
 //!
 //! # UUID v7
 //!

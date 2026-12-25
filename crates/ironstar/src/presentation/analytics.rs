@@ -181,7 +181,7 @@ async fn events_since(
 // =============================================================================
 
 /// GET /api/catalog - Query current catalog state.
-#[instrument(name = "handler.catalog.get", skip(state))]
+#[instrument(name = "handler.catalog.get", skip_all)]
 pub async fn get_catalog(
     Mine(state): Mine<AnalyticsAppState>,
 ) -> Result<Json<CatalogStateResponse>, AppError> {
@@ -232,7 +232,7 @@ pub struct AnalyticsCommandResponse {
 }
 
 /// POST /api/catalog/select - Select a DuckLake catalog.
-#[instrument(name = "handler.catalog.select", skip(state, request))]
+#[instrument(name = "handler.catalog.select", skip_all)]
 pub async fn select_catalog(
     Mine(state): Mine<AnalyticsAppState>,
     Json(request): Json<SelectCatalogRequest>,
@@ -262,7 +262,7 @@ pub struct RefreshCatalogRequest {
 }
 
 /// POST /api/catalog/refresh - Refresh catalog metadata.
-#[instrument(name = "handler.catalog.refresh", skip(state, request))]
+#[instrument(name = "handler.catalog.refresh", skip_all)]
 pub async fn refresh_catalog(
     Mine(state): Mine<AnalyticsAppState>,
     Json(request): Json<RefreshCatalogRequest>,
@@ -351,7 +351,7 @@ impl From<&QueryHistoryEntry> for QueryHistoryEntryResponse {
 }
 
 /// GET /api/queries - List query history.
-#[instrument(name = "handler.query_session.list", skip(state))]
+#[instrument(name = "handler.query_session.list", skip_all)]
 pub async fn list_query_history(
     Mine(state): Mine<AnalyticsAppState>,
 ) -> Result<Json<QueryHistoryResponse>, AppError> {
@@ -369,7 +369,7 @@ pub async fn list_query_history(
 }
 
 /// GET /api/queries/{id} - Get specific query from history.
-#[instrument(name = "handler.query_session.get", skip(state), fields(query_id = %id))]
+#[instrument(name = "handler.query_session.get", skip_all)]
 pub async fn get_query(
     Mine(state): Mine<AnalyticsAppState>,
     Path(id): Path<Uuid>,
@@ -398,7 +398,7 @@ pub struct StartQueryRequest {
 }
 
 /// POST /api/queries - Start a new analytics query.
-#[instrument(name = "handler.query_session.start", skip(state, request))]
+#[instrument(name = "handler.query_session.start", skip_all)]
 pub async fn start_query(
     Mine(state): Mine<AnalyticsAppState>,
     Json(request): Json<StartQueryRequest>,
@@ -461,7 +461,7 @@ pub struct CancelQueryRequest {
 }
 
 /// DELETE /api/queries/{id} - Cancel a running query.
-#[instrument(name = "handler.query_session.cancel", skip(state, body), fields(query_id = %id))]
+#[instrument(name = "handler.query_session.cancel", skip_all)]
 pub async fn cancel_query(
     Mine(state): Mine<AnalyticsAppState>,
     Path(id): Path<Uuid>,

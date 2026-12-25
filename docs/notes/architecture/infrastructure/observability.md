@@ -10,8 +10,8 @@ Every HTTP request receives a UUID v7 identifier that flows through the entire r
 
 Request correlation is implemented via tower-http layers configured in `crates/ironstar/src/presentation/mod.rs:166-201`:
 
-1. `SetRequestIdLayer` — generates UUID v7 request ID or preserves existing `x-request-id` header
-2. `TraceLayer` — creates tracing span per request with method, URI, and request_id
+1. `SetRequestIdLayer` — generates UUID v7 request ID; an `x-request-id` that comes with the request is dropped
+2. `TraceLayer` — creates tracing span per request with method, route, and request_id
 3. `PropagateRequestIdLayer` — copies request ID to response header
 
 The middleware uses `MakeRequestUuidV7` (defined in `crates/ironstar/src/presentation/middleware.rs`) to generate time-ordered identifiers instead of random UUIDs.
@@ -19,13 +19,11 @@ UUID v7 provides natural chronological sorting in log analysis tools due to its 
 
 ### Request ID flow
 
-When a request arrives without an `x-request-id` header:
+When a request arrives:
 1. `SetRequestIdLayer` calls `MakeRequestUuidV7::make_request_id()` to generate a new UUID v7
 2. The request ID is stored in request extensions as `tower_http::request_id::RequestId`
 3. `TraceLayer` extracts the ID from headers and records it in the `http.request` span
 4. `PropagateRequestIdLayer` copies the ID to the response `x-request-id` header
-
-When a request arrives with an existing `x-request-id` header (from upstream proxy or gateway), the existing value is preserved and propagated.
 
 ### Accessing request IDs in logs
 

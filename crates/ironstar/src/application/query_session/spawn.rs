@@ -189,18 +189,14 @@ pub fn spawn_query_execution(
                 if let Err(cmd_err) = give(&event_repository, bus_ref, fail_cmd).await {
                     tracing::error!(
                         query_id = %query_id,
-                        original_error = %e,
                         command_error = %cmd_err,
                         "Failed to issue FailQuery command after query execution failure"
                     );
                     return;
                 }
 
-                tracing::warn!(
-                    query_id = %query_id,
-                    error = %e,
-                    "Query execution failed"
-                );
+                // Its error can repeat a part of the query. Whoever asked sees it on his page.
+                tracing::warn!(query_id = %query_id, "Query execution failed");
             }
         }
     })

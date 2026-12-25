@@ -145,7 +145,7 @@ where
     /// paired with its event_id (version).
     #[instrument(
         name = "event_store.fetch_all_by_type",
-        skip(self),
+        skip_all,
         fields(aggregate_type = %aggregate_type, event_count),
     )]
     pub async fn fetch_all_events_by_type(
@@ -171,10 +171,9 @@ where
     /// paired with its event_id (version).
     #[instrument(
         name = "event_store.fetch_by_aggregate",
-        skip(self),
+        skip_all,
         fields(
             aggregate_type = %aggregate_type,
-            aggregate_id = %aggregate_id,
             event_count,
         ),
     )]
@@ -242,7 +241,7 @@ where
     /// The events of some kinds after a place in the log, in order. The kinds are read
     /// together: of two readings the second could see an event that is later than one the
     /// first has missed.
-    #[instrument(name = "event_store.fetch_since", skip(self), fields(event_count))]
+    #[instrument(name = "event_store.fetch_since", skip_all, fields(event_count))]
     pub async fn fetch_since(
         &self,
         aggregate_types: &[&str],
@@ -293,7 +292,7 @@ where
     #[instrument(
         name = "event_store.give",
         skip_all,
-        fields(aggregate_type, stream, event_count)
+        fields(aggregate_type, event_count)
     )]
     pub async fn give<S, W>(
         &self,
@@ -304,7 +303,6 @@ where
         let aggregate_type = command.decider_type();
         let span = tracing::Span::current();
         span.record("aggregate_type", aggregate_type.as_str());
-        span.record("stream", stream);
 
         // Take the write lock first. A transaction that reads and then wants to write is
         // refused at once, without waiting, when another one holds it.

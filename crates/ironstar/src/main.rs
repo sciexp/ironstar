@@ -19,6 +19,8 @@
 //! 11. Start server with graceful shutdown
 
 use axum::extract::FromRef;
+use axum::http::header;
+use futures::{StreamExt, stream};
 use ironstar::application::People;
 use ironstar::config::{Config, SignIn};
 use ironstar::domain::session::{Account, Trusted};
@@ -30,6 +32,7 @@ use ironstar::presentation::middleware::own_pages_only;
 use ironstar::presentation::{Door, app_router};
 use ironstar::state::AppState;
 use sqlx::sqlite::SqlitePoolOptions;
+use std::future::ready;
 use std::sync::Arc;
 use tokio::net::TcpSocket;
 use tokio::signal;
@@ -58,7 +61,7 @@ pub enum StartupError {
     #[error("Signing in: {0}")]
     SignIn(String),
 
-    #[error("There is no command {0:?}, only pelts and copy")]
+    #[error("There is no command {0:?}, only pelts, copy and end-sessions")]
     Command(std::ffi::OsString),
 
     #[error("Telemetry: {0}")]
@@ -122,6 +125,18 @@ async fn copy_log(config: &Config) -> Result<(), StartupError> {
     Ok(())
 }
 
+/// After an older copy of the database was put back, somebody who has signed out since then
+/// would be signed in again.
+async fn end_sessions(config: &Config) -> Result<(), StartupError> {
+    let people = People::new(&open_database(config).await?, None);
+    let ended = people
+        .end_all(chrono::Utc::now())
+        .await
+        .map_err(|e| StartupError::SignIn(e.to_string()))?;
+    tracing::info!(ended, "Ended all sessions");
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> Result<(), StartupError> {
     // 1. Load configuration
@@ -162,6 +177,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
         return match command.to_str() {
             Some("pelts") => make_pelts(config).await,
             Some("copy") => copy_log(config).await,
+            Some("end-sessions") => end_sessions(config).await,
             _ => Err(StartupError::Command(command)),
         };
     }
@@ -285,9 +301,14 @@ async fn serve_until(
     limit: std::time::Duration,
 ) -> std::io::Result<()> {
     let (stopping, stopped) = tokio::sync::oneshot::channel();
+    let (end, ending) = tokio::sync::watch::channel(false);
+    let app = app.layer(axum::middleware::map_response(move |answer| {
+        end_with(answer, ending.clone())
+    }));
     let server = axum::serve(listener, app).with_graceful_shutdown(async move {
         stop.await;
         tracing::info!(limit_secs = limit.as_secs(), "Waiting for open requests");
+        let _ = end.send(true);
         let _ = stopping.send(());
     });
     tokio::select! {
@@ -303,6 +324,30 @@ async fn serve_until(
             Ok(())
         }
     }
+}
+
+/// Breaks the stream of an open page when the program stops. The page asks again until the
+/// program is back; after an orderly end it would not.
+async fn end_with(
+    answer: axum::response::Response,
+    mut ending: tokio::sync::watch::Receiver<bool>,
+) -> axum::response::Response {
+    let kind = answer.headers().get(header::CONTENT_TYPE);
+    if !kind.is_some_and(|kind| kind.as_bytes().starts_with(b"text/event-stream")) {
+        return answer;
+    }
+    answer.map(|body| {
+        // Its own end is an orderly one.
+        let own = body.into_data_stream().map(Some);
+        let own = own.chain(stream::once(ready(None)));
+        let stop = stream::once(async move {
+            // The sender is gone only when the program has ended.
+            let _ = ending.wait_for(|end| *end).await;
+            Some(Err(axum::Error::new("the program stops")))
+        });
+        let both = stream::select(own, stop).take_while(|part| ready(part.is_some()));
+        axum::body::Body::from_stream(both.filter_map(ready))
+    })
 }
 
 /// Signing in, if the settings say so.
@@ -413,12 +458,39 @@ mod tests {
     #[tokio::test]
     async fn an_open_page_does_not_keep_the_program_running() {
         let page = axum::routing::get(|| async {
-            axum::body::Body::from_stream(futures::stream::pending::<
+            axum::body::Body::from_stream(stream::pending::<
                 Result<axum::body::Bytes, std::convert::Infallible>,
             >())
         });
         let (ended, _) = stop_during(page, Duration::from_millis(300)).await;
         assert!(ended);
+    }
+
+    #[tokio::test]
+    async fn the_stream_of_a_page_breaks_at_once() {
+        let page = axum::routing::get(|| async {
+            let nothing =
+                stream::pending::<Result<axum::response::sse::Event, std::convert::Infallible>>();
+            axum::response::Sse::new(nothing)
+        });
+        let began = std::time::Instant::now();
+        let (ended, got) = stop_during(page, Duration::from_secs(20)).await;
+        assert!(ended && began.elapsed() < Duration::from_secs(5));
+        // An orderly end of the stream is a chunk of length 0.
+        assert!(got.contains("text/event-stream") && !got.ends_with("0\r\n\r\n"));
+    }
+
+    #[tokio::test]
+    async fn a_short_stream_has_an_orderly_end() {
+        let page = axum::routing::get(|| async {
+            let one = axum::response::sse::Event::default().data("one");
+            axum::response::Sse::new(stream::iter([Ok::<_, std::convert::Infallible>(one)]))
+        });
+        let (ended, got) = stop_during(page, Duration::from_secs(20)).await;
+        assert!(
+            ended && got.ends_with("data: one\n\n\r\n0\r\n\r\n"),
+            "{got}"
+        );
     }
 
     #[tokio::test]

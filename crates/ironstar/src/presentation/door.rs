@@ -234,9 +234,14 @@ pub async fn guard(
             page.extend(url::form_urlencoded::byte_serialize(back.as_bytes()));
             Ok(Redirect::to(&page).into_response())
         }
-        Entry::NoRight(person) => {
-            Ok((StatusCode::FORBIDDEN, page(&assets, no_right(person))).into_response())
-        }
+        Entry::NoRight(person) => Ok((
+            StatusCode::FORBIDDEN,
+            page(
+                &assets,
+                no_right(person, &door.people.accounts_of(person).await?),
+            ),
+        )
+            .into_response()),
     }
 }
 
@@ -539,7 +544,8 @@ async fn you(
         return Ok(Redirect::to("/sign-in?back=/you").into_response());
     };
     if rights.is_empty() {
-        return Ok(page(&assets, no_right(person)));
+        let accounts = door.people.accounts_of(person).await?;
+        return Ok(page(&assets, no_right(person, &accounts)));
     }
     let accounts = door.people.accounts_of(person).await?;
     let content = maud! {
@@ -586,12 +592,17 @@ fn sign_out_button() -> impl Renderable {
     }
 }
 
-fn no_right(person: UserId) -> impl Renderable {
+fn no_right(person: UserId, accounts: &[Account]) -> impl Renderable {
     maud! {
         main class="center stack" {
             h1 { "You are signed in" }
             p { "Nobody has given you the right to use ironstar yet." }
             p { "Whoever gives it needs your number: " code { (person.to_string()) } }
+            p {
+                "Your account at the sign-in server is "
+                @for account in accounts { code { (&account.subject) } " " }
+                ". Whoever looks after this program can name it in the settings, as the first one who gives rights."
+            }
             (sign_out_button())
         }
     }

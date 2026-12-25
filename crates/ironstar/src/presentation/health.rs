@@ -144,7 +144,7 @@ impl HealthResponse {
 ///   }
 /// }
 /// ```
-#[instrument(name = "handler.health.status", skip(state))]
+#[instrument(name = "handler.health.status", skip_all)]
 pub async fn health(State(state): State<HealthState>) -> impl IntoResponse {
     let database_status = check_database(&state.db_pool).await;
 
@@ -187,7 +187,7 @@ pub async fn health(State(state): State<HealthState>) -> impl IntoResponse {
 ///
 /// - `200 OK` with plain text "ready" when ready
 /// - `503 Service Unavailable` with plain text "not ready" when not ready
-#[instrument(name = "handler.health.ready", skip(state))]
+#[instrument(name = "handler.health.ready", skip_all)]
 pub async fn ready(State(state): State<HealthState>) -> impl IntoResponse {
     let database_status = check_database(&state.db_pool).await;
 

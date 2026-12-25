@@ -358,6 +358,19 @@ impl People {
         state(&self.sessions, &session_decider(), "Session", id).await
     }
 
+    /// Ends every session, and says how many there were.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be written.
+    pub async fn end_all(&self, now: DateTime<Utc>) -> Result<usize, PeopleError> {
+        let all = self.kept.all().await?;
+        for kept in &all {
+            self.end(&kept.session, now).await?;
+        }
+        Ok(all.len())
+    }
+
     async fn end(&self, id: &str, now: DateTime<Utc>) -> Result<(), PeopleError> {
         if let Some(session_id) = self.session(id).await?.session_id() {
             self.give_session(&SessionCommand::Invalidate {
