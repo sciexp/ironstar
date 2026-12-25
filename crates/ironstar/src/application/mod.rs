@@ -73,6 +73,7 @@
 //! - Async primitives in domain types (domain must remain sync)
 
 pub mod catalog;
+pub mod data;
 pub mod error;
 pub mod give;
 pub mod people;

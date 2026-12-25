@@ -33,6 +33,7 @@ use tracing::{instrument, warn};
 use uuid::Uuid;
 
 use crate::application::catalog::query_catalog_state;
+use crate::application::data::{DataLog, readable};
 use crate::application::give;
 use crate::application::query_session::{
     self, RunningQuery, query_query_history, query_session_state,
@@ -63,6 +64,8 @@ pub struct AnalyticsAppState {
     pub event_bus: Option<Arc<ZenohEventBus>>,
     /// Runs the queries.
     pub tables: Option<Tables>,
+    /// Says which of them may be read.
+    pub data_log: DataLog,
     /// The query that is being worked on.
     pub running_query: RunningQuery,
 }
@@ -404,6 +407,10 @@ pub async fn start_query(
         return Err(InfrastructureError::analytics("there is no folder with tables").into());
     };
 
+    let tables = readable(&tables, &state.data_log)
+        .await
+        .map_err(|e| InfrastructureError::analytics(e.to_string()))?;
+
     let query_id = QueryId::new();
     let sql = SqlQuery::new(&request.sql)?;
     let dataset_ref = request
@@ -510,7 +517,8 @@ mod tests {
     fn create_analytics_state(pool: sqlx::SqlitePool) -> AnalyticsAppState {
         AnalyticsAppState {
             catalog_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
-            query_session_repo: Arc::new(SqliteEventRepository::new(pool)),
+            query_session_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
+            data_log: DataLog::new(pool),
             event_bus: None,
             tables: None,
             running_query: RunningQuery::default(),

@@ -79,11 +79,26 @@ impl Default for Limits {
     }
 }
 
+/// What queries may read, see [`Tables::only`].
+#[derive(Clone, Debug)]
+pub struct Readable {
+    tables: Tables,
+    versions: Arc<HashMap<String, u64>>,
+}
+
 /// An answer: the names of its columns, and its rows.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rows {
     pub columns: Vec<String>,
     pub rows: Vec<Vec<serde_json::Value>>,
+}
+
+/// A table that is there, with what is said about it and about each of its columns.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Found {
+    pub version: u64,
+    pub about: HashMap<String, String>,
+    pub columns: Vec<(String, HashMap<String, String>)>,
 }
 
 /// A column of a table that is made, with what is to be said about it, such as its unit.
@@ -159,7 +174,35 @@ impl Tables {
         names(self.folder.as_ref()).await.map_err(refused)
     }
 
-    /// Makes a table with what is to be said about it. Whole numbers are never missing.
+    /// A table as it is now, or nothing when there is none of this name.
+    ///
+    /// # Errors
+    ///
+    /// When it cannot be read.
+    pub async fn find(&self, name: &str) -> Result<Option<Found>, AnalyticsInfraError> {
+        if !self.names().await?.iter().any(|there| there == name) {
+            return Ok(None);
+        }
+        let table = Dataset::open(&self.place(name))
+            .await
+            .map_err(|e| AnalyticsInfraError::analytics(e.to_string()))?;
+        let schema = Schema::from(table.schema());
+        let columns = schema.fields().iter();
+        Ok(Some(Found {
+            version: table.version().version,
+            columns: columns
+                .map(|c| (c.name().clone(), c.metadata().clone()))
+                .collect(),
+            about: schema.metadata,
+        }))
+    }
+
+    fn place(&self, name: &str) -> String {
+        let table = self.path.join(format!("{name}.lance"));
+        table.display().to_string()
+    }
+
+    /// Makes a table with what is to be said about it, and answers with its version. Whole numbers are never missing.
     ///
     /// # Errors
     ///
@@ -170,7 +213,7 @@ impl Tables {
         name: &str,
         about: HashMap<String, String>,
         columns: Vec<NewColumn>,
-    ) -> Result<(), AnalyticsInfraError> {
+    ) -> Result<u64, AnalyticsInfraError> {
         let plain = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "_-".contains(c);
         if name.is_empty() || !name.chars().all(plain) {
             return Err(AnalyticsInfraError::analytics(format!(
@@ -202,62 +245,22 @@ impl Tables {
             mode: WriteMode::Create,
             ..Default::default()
         };
-        let to = self
-            .path
-            .join(format!("{name}.lance"))
-            .display()
-            .to_string();
-        Dataset::write(RecordBatchIterator::new([Ok(rows)], schema), &to, Some(how))
+        let rows = RecordBatchIterator::new([Ok(rows)], schema);
+        let table = Dataset::write(rows, &self.place(name), Some(how))
             .await
             .map_err(|e| AnalyticsInfraError::analytics(e.to_string()))?;
-        Ok(())
+        Ok(table.version().version)
     }
 
-    /// How many rows a query answers with.
-    ///
-    /// Dropping the future stops the work, at the next place where it pauses.
-    ///
-    /// # Errors
-    ///
-    /// When it is not a query that only reads, fails, or meets the limit of time or memory.
-    pub async fn count(&self, sql: &str) -> Result<usize, AnalyticsInfraError> {
-        let (tables, sql) = (self.clone(), sql.to_owned());
-        self.within_time(async move {
-            tables
-                .ask(&sql)
-                .await?
-                .try_fold(0, |sum, batch| async move { Ok(sum + batch.num_rows()) })
-                .await
-        })
-        .await
-    }
-
-    /// What a query answers.
-    ///
-    /// # Errors
-    ///
-    /// As [`Self::count`], and when there are more rows than the limit.
-    pub async fn rows(&self, sql: &str) -> Result<Rows, AnalyticsInfraError> {
-        let (tables, sql) = (self.clone(), sql.to_owned());
-        self.within_time(async move {
-            let mut stream = tables.ask(&sql).await?;
-            let schema = stream.schema();
-            let mut answer = Rows {
-                columns: schema.fields().iter().map(|f| f.name().clone()).collect(),
-                rows: Vec::new(),
-            };
-            while let Some(batch) = stream.try_next().await? {
-                if answer.rows.len() + batch.num_rows() > tables.limits.rows {
-                    return Err(DataFusionError::ResourcesExhausted(format!(
-                        "the answer has more than {} rows",
-                        tables.limits.rows
-                    )));
-                }
-                add(&mut answer.rows, &batch)?;
-            }
-            Ok(answer)
-        })
-        .await
+    /// These tables in these versions, for queries. No other table and no other version can be
+    /// read, whatever lies in the folder. Whoever calls this answers for where the versions
+    /// come from; in ironstar that is `application::data::readable` alone, which asks the log.
+    #[must_use]
+    pub fn only(&self, versions: HashMap<String, u64>) -> Readable {
+        Readable {
+            tables: self.clone(),
+            versions: Arc::new(versions),
+        }
     }
 
     /// Whoever asks has an ending after the limit in any case. The work itself pauses between
@@ -283,18 +286,69 @@ impl Tables {
             ))),
         }
     }
+}
+
+impl Readable {
+    /// How many rows a query answers with.
+    ///
+    /// Dropping the future stops the work, at the next place where it pauses.
+    ///
+    /// # Errors
+    ///
+    /// When it is not a query that only reads, fails, or meets the limit of time or memory.
+    pub async fn count(&self, sql: &str) -> Result<usize, AnalyticsInfraError> {
+        let (readable, sql) = (self.clone(), sql.to_owned());
+        self.tables
+            .within_time(async move {
+                readable
+                    .ask(&sql)
+                    .await?
+                    .try_fold(0, |sum, batch| async move { Ok(sum + batch.num_rows()) })
+                    .await
+            })
+            .await
+    }
+
+    /// What a query answers.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::count`], and when there are more rows than the limit.
+    pub async fn rows(&self, sql: &str) -> Result<Rows, AnalyticsInfraError> {
+        let (readable, sql) = (self.clone(), sql.to_owned());
+        self.tables
+            .within_time(async move {
+                let mut stream = readable.ask(&sql).await?;
+                let schema = stream.schema();
+                let mut answer = Rows {
+                    columns: schema.fields().iter().map(|f| f.name().clone()).collect(),
+                    rows: Vec::new(),
+                };
+                while let Some(batch) = stream.try_next().await? {
+                    if answer.rows.len() + batch.num_rows() > readable.tables.limits.rows {
+                        return Err(DataFusionError::ResourcesExhausted(format!(
+                            "the answer has more than {} rows",
+                            readable.tables.limits.rows
+                        )));
+                    }
+                    add(&mut answer.rows, &batch)?;
+                }
+                Ok(answer)
+            })
+            .await
+    }
 
     async fn ask(&self, sql: &str) -> Result<SendableRecordBatchStream, DataFusionError> {
-        let tables = Arc::new(FolderTables {
-            names: names(self.folder.as_ref()).await?,
-            folder: Arc::clone(&self.folder),
+        let tables = Arc::new(NamedTables {
+            versions: Arc::clone(&self.versions),
+            folder: Arc::clone(&self.tables.folder),
         });
         let catalog = MemoryCatalogProvider::new();
         catalog.register_schema(SCHEMA, tables)?;
         let config = SessionConfig::new()
             .with_default_catalog_and_schema("ironstar", SCHEMA)
             .with_create_default_catalog_and_schema(false);
-        let session = SessionContext::new_with_config_rt(config, Arc::clone(&self.runtime));
+        let session = SessionContext::new_with_config_rt(config, Arc::clone(&self.tables.runtime));
         session.register_catalog("ironstar", Arc::new(catalog));
         // Without these options COPY writes a file anywhere, CREATE EXTERNAL TABLE reads one
         // from anywhere, and SET lifts the limits.
@@ -326,8 +380,7 @@ async fn names(folder: &dyn LanceNamespace) -> Result<Vec<String>, DataFusionErr
     Ok(folder.list_tables(all).await.map_err(outside)?.tables)
 }
 
-/// The tables of the folder, for one query. Each is opened when it is asked for, in its
-/// latest version.
+/// The tables that a query may read. Each is opened when it is asked for, in its version.
 ///
 /// `lance-namespace-datafusion` offers the same and keeps the opened tables. Its version
 /// 15.0.0 waits for ever when a kept table has got a new version, because it changes its list
@@ -335,28 +388,29 @@ async fn names(folder: &dyn LanceNamespace) -> Result<Vec<String>, DataFusionErr
 /// <https://github.com/lance-format/lance/blob/main/rust/lance-namespace-datafusion/src/schema.rs>;
 /// with a release that has it, this can go.
 #[derive(Debug)]
-struct FolderTables {
+struct NamedTables {
     folder: Arc<dyn LanceNamespace>,
-    names: Vec<String>,
+    versions: Arc<HashMap<String, u64>>,
 }
 
 #[async_trait::async_trait]
-impl SchemaProvider for FolderTables {
+impl SchemaProvider for NamedTables {
     fn table_names(&self) -> Vec<String> {
-        self.names.clone()
+        self.versions.keys().cloned().collect()
     }
 
     fn table_exist(&self, name: &str) -> bool {
-        self.names.iter().any(|n| n == name)
+        self.versions.contains_key(name)
     }
 
     async fn table(&self, name: &str) -> Result<Option<Arc<dyn TableProvider>>, DataFusionError> {
-        if !self.table_exist(name) {
+        let Some(version) = self.versions.get(name) else {
             return Ok(None);
-        }
+        };
         let table = DatasetBuilder::from_namespace(Arc::clone(&self.folder), vec![name.to_owned()])
             .await
             .map_err(outside)?
+            .with_version(*version)
             .load()
             .await
             .map_err(outside)?;
@@ -414,6 +468,26 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    /// For these tests everything may be read as it is now.
+    impl Tables {
+        async fn as_it_is(&self) -> Readable {
+            let mut versions = HashMap::new();
+            for name in self.names().await.unwrap() {
+                let version = self.find(&name).await.unwrap().unwrap().version;
+                versions.insert(name, version);
+            }
+            self.only(versions)
+        }
+
+        async fn count(&self, sql: &str) -> Result<usize, AnalyticsInfraError> {
+            self.as_it_is().await.count(sql).await
+        }
+
+        async fn rows(&self, sql: &str) -> Result<Rows, AnalyticsInfraError> {
+            self.as_it_is().await.rows(sql).await
+        }
+    }
 
     struct Folder(PathBuf);
 
@@ -517,6 +591,27 @@ mod tests {
         let mut hares = Dataset::open(&to).await.unwrap();
         hares.delete("year = 1900").await.unwrap();
         assert_eq!(tables.count("select * from hares").await.unwrap(), 0);
+    }
+
+    #[tokio::test]
+    async fn only_what_is_named_can_be_read_and_in_that_version() {
+        let folder = Folder::new("only");
+        folder.write("hares", &[1900]).await;
+        folder.write("lynxes", &[1900]).await;
+        let tables = folder.open(Limits::default()).await;
+        let first = tables.only(HashMap::from([("hares".to_owned(), 1)]));
+        let to = folder.0.join("sets/hares.lance").display().to_string();
+        let mut hares = Dataset::open(&to).await.unwrap();
+        hares.delete("year = 1900").await.unwrap();
+
+        assert_eq!(first.count("select * from hares").await.unwrap(), 1);
+        let second = tables.only(HashMap::from([("hares".to_owned(), 2)]));
+        assert_eq!(second.count("select * from hares").await.unwrap(), 0);
+        assert!(first.count("select * from lynxes").await.is_err());
+        let third = tables.only(HashMap::from([("hares".to_owned(), 3)]));
+        assert!(third.count("select * from hares").await.is_err());
+        let none = tables.only(HashMap::new());
+        assert!(none.count("select * from hares").await.is_err());
     }
 
     #[tokio::test]

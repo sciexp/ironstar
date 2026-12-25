@@ -141,7 +141,7 @@ pub mod key_expr {
 
 pub mod analytics {
     //! Tables and queries, from the `ironstar-analytics-infra` crate.
-    pub use ironstar_analytics_infra::{Limits, NewColumn, Rows, Tables, Values};
+    pub use ironstar_analytics_infra::{Limits, NewColumn, Readable, Rows, Tables, Values};
 }
 
 pub mod sse_stream {

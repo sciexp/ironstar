@@ -8,7 +8,7 @@ Both libraries, and Arrow beneath them, are used in this crate only: what goes i
 - `Tables::create` makes a table with what is to be said about it and about each column, and refuses a name that is there.
 - `Tables::count` and `Tables::rows` run a query.
 
-A query reads the tables of this folder and nothing else on the machine: naming a file, writing, and settings are refused.
+A query reads those tables of this folder that its caller names, each in the version that he names, and nothing else on the machine: naming a file, writing, and settings are refused.
 It writes nothing to disk, and `rows` answers with at most 10,000 rows.
 Queries run on four threads of their own with a large stack, because DataFusion walks through long expressions by recursion and would otherwise end the program.
 
@@ -18,7 +18,7 @@ Queries run on four threads of their own with a large stack, because DataFusion 
 - **Memory:** sorting, grouping and joining take at most 1 GiB for all queries together.
 - **One call of a function on one value keeps neither.** It does not pause, and its memory is not counted: `select length(repeat('x', 1500000000))` took 6 GB, and `replace` on a text of 800 MB went on computing after it was cancelled. Only a process of its own, which can be ended, would hold such a call. That is open.
 
-A table looks up its newest version for every query.
-The connector between the folder and DataFusion is therefore our own (`FolderTables`): the one that Lance 15 brings stands still for ever once a table it has kept gets a new version.
+A table is opened in its version for every query.
+The connector between the folder and DataFusion is therefore our own (`NamedTables`): the one that Lance 15 brings stands still for ever once a table it has kept gets a new version.
 
 See the [crate DAG](../README.md) for how this crate fits into the workspace, and [the domain](../ironstar-analytics/README.md) for what a query session is.

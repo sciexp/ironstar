@@ -2,11 +2,12 @@
 //! which `spec/check.sh` compares with what the Lean prints.
 
 use ironstar_predator_prey::{
-    PeltShape, PeltYear, Pelts, Why, read_named, read_spaced, years_21, years_21_file, years_91,
-    years_91_file,
+    PeltShape, PeltYear, Pelts, Why, YEARS_21, pelt_layout, read_named, read_spaced, years_21,
+    years_21_file, years_91, years_91_file,
 };
 use ironstar_run::{
-    Cell, DataSet, Description, Download, Lacking, Layout, Refused, SourceFile, accept,
+    Allow, Cell, DataRef, DataSet, DataSetId, Description, Download, Lacking, Layout, MayBeUsed,
+    Refused, SourceFile, accept, allow_decider, usable,
 };
 use serde::Deserialize;
 
@@ -25,6 +26,24 @@ enum Case {
         layout: Layout,
         answer: String,
     },
+    Allowed {
+        given: Vec<(String, u64)>,
+        file: SourceFile,
+        text: String,
+        answer: String,
+    },
+    Log {
+        written: Vec<(String, String)>,
+        answer: String,
+    },
+}
+
+fn named(usable: Vec<(DataRef, MayBeUsed)>) -> String {
+    usable
+        .iter()
+        .map(|(name, _)| format!("{} {}", name.data.0, name.version))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 fn cell(cell: &Pelts) -> String {
@@ -50,6 +69,42 @@ fn answer(came: Result<DataSet<PeltYear>, Refused<u32>>) -> String {
 
 fn ours(case: Case) -> (String, String) {
     match case {
+        Case::Allowed {
+            given,
+            file,
+            text,
+            answer,
+        } => {
+            let shape = PeltShape {
+                first: 1901,
+                last: 1903,
+                marks: &[],
+                read: read_named,
+            };
+            let arrived = [Download::new(text)];
+            let (decider, mut log) = (allow_decider(), Vec::new());
+            for (owner, table) in given {
+                let Ok(set) = accept(&shape, owner, vec![file.clone()], &arrived) else {
+                    continue;
+                };
+                let allow = Allow::new(DataSetId(YEARS_21.to_owned()), &set, table);
+                let Ok(events) = (decider.decide)(&allow, &log.last().cloned());
+                log.extend(events);
+            }
+            (named(usable(log)), answer)
+        }
+        Case::Log { written, answer } => {
+            let log = written.into_iter().map(|(data, owner)| MayBeUsed {
+                data: DataSetId(data),
+                description: Description {
+                    owner,
+                    files: vec![years_21_file()],
+                    layout: pelt_layout(),
+                },
+                table: 1,
+            });
+            (named(usable(log)), answer)
+        }
         Case::Whole {
             owner,
             files,

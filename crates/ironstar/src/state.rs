@@ -25,6 +25,7 @@
 //! }
 //! ```
 
+use crate::application::data::DataLog;
 use crate::application::query_session::RunningQuery;
 use crate::domain::dashboard::{DashboardCommand, DashboardEvent};
 use crate::domain::saved_query::{SavedQueryCommand, SavedQueryEvent};
@@ -183,6 +184,7 @@ impl FromRef<AppState> for AnalyticsAppState {
             query_session_repo: Arc::clone(&app_state.query_session_repo),
             event_bus: app_state.event_bus.clone(),
             tables: app_state.tables.clone(),
+            data_log: DataLog::new(app_state.db_pool.clone()),
             running_query: app_state.running_query.clone(),
         }
     }

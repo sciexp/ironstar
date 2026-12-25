@@ -82,6 +82,7 @@ src/
     todo_templates.rs  hypertext templates for Todo UI
     analytics.rs       Analytics HTTP handlers
     chart.rs           The page with the pelts and the values for it
+    data.rs            The page with the data that may be used
     chart_templates.rs ECharts template rendering
     chart_transformer.rs  QueryResult → ChartConfig transformation
     bar_chart_transformer.rs  bar chart specialization
@@ -147,6 +148,10 @@ The chart at `/charts/pelts` shows how many pelts of hares and lynxes were trade
 ```sh
 IRONSTAR_DATA_DIR=<folder> ironstar pelts <file> <whom to ask about the data>
 ```
+
+The command also writes into the log, `IRONSTAR_DATABASE_URL`, that the data may be used: where they come from, under which licence, what each column means and whom to ask. `/data` lists that, and whoever may use ironstar sees there whom to ask. Queries and the chart read only what the log lets be used, in the version of the table that it names; a table put into the folder by hand stays unread. The command can run beside the server. The same command once more changes nothing.
+
+**After an update to this version** `ironstar pelts` has to be given once more, or the chart stays empty: the table is there, but not in the log. The command finds it and only writes into the log.
 
 Where the file is found, and the one with the years 1845 to 1935, stands in [ironstar-predator-prey](../ironstar-predator-prey/src/lib.rs); any other file is refused.
 

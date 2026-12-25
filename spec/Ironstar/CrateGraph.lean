@@ -91,7 +91,7 @@ def today : List (String × List String) :=
           "session-store", "todo", "workspace"]),
     ("analytics", ["core"]), ("analytics-infra", ["core"]),
     ("event-bus", ["core"]), ("event-store", ["core"]),
-    ("predator-prey", ["run"]), ("run", []),
+    ("predator-prey", ["run"]), ("run", ["core"]),
     ("session", ["core", "shared-kernel"]), ("session-store", ["core"]), ("todo", ["core"]),
     ("workspace", ["analytics", "core", "shared-kernel"]) ]
 

@@ -3,7 +3,7 @@
 use crate::application::error::CommandPipelineError;
 use crate::application::give::give;
 use crate::domain::query_session::{QuerySessionCommand, QuerySessionEvent, query_session_decider};
-use crate::infrastructure::analytics::Tables;
+use crate::infrastructure::analytics::Readable;
 use crate::infrastructure::event_bus::ZenohEventBus;
 use crate::infrastructure::event_store::SqliteEventRepository;
 use std::sync::Arc;
@@ -27,7 +27,7 @@ use super::spawn::{QueryExecutionParams, RunningQuery, spawn_query_execution};
 pub async fn start_query(
     event_repository: Arc<SqliteEventRepository<QuerySessionCommand, QuerySessionEvent>>,
     event_bus: Option<Arc<ZenohEventBus>>,
-    tables: Tables,
+    tables: Readable,
     running_query: &RunningQuery,
     command: QuerySessionCommand,
 ) -> Result<Vec<(QuerySessionEvent, String)>, CommandPipelineError> {

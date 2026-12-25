@@ -327,7 +327,7 @@ impl IntoResponse for DoorError {
     }
 }
 
-fn page(assets: &AssetManifest, content: impl Renderable) -> Response {
+pub(super) fn page(assets: &AssetManifest, content: impl Renderable) -> Response {
     let html = base_layout(assets, content).render().into_inner();
     ([(CACHE_CONTROL, "no-store")], Html(html)).into_response()
 }
@@ -361,6 +361,7 @@ pub async fn start_page(
             ul class="stack" {
                 li { a href="/todos" { "To-do list" } }
                 li { a href="/charts/pelts" { "Hares and lynxes" } }
+                li { a href="/data" { "Data" } }
                 @if door.is_some() {
                     li { a href="/you" { "You" } }
                 }

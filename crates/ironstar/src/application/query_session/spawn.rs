@@ -20,7 +20,7 @@
 use crate::application::give;
 use crate::domain::analytics::{QueryId, SqlQuery};
 use crate::domain::query_session::{QuerySessionCommand, QuerySessionEvent};
-use crate::infrastructure::analytics::Tables;
+use crate::infrastructure::analytics::Readable;
 use crate::infrastructure::event_bus::ZenohEventBus;
 use crate::infrastructure::event_store::SqliteEventRepository;
 use crate::infrastructure::telemetry::measure_query;
@@ -122,7 +122,7 @@ impl RunningQuery {
 pub fn spawn_query_execution(
     event_repository: Arc<SqliteEventRepository<QuerySessionCommand, QuerySessionEvent>>,
     event_bus: Option<Arc<ZenohEventBus>>,
-    tables: Tables,
+    tables: Readable,
     params: QueryExecutionParams,
 ) -> JoinHandle<()> {
     tokio::spawn(async move {

@@ -165,7 +165,9 @@ def inForce : List (Lean.Name × String) :=
 
 /-- Names that today's Rust has already. That says nothing about what they do. -/
 def realized : List (Lean.Name × String) :=
-  [ (``SessionCommand, "ironstar_session::SessionCommand"), (``SessionRefusal, "ironstar_session::SessionErrorKind"),
+  [ (``DataSetId, "ironstar_run::DataSetId"), (``DataRef, "ironstar_run::DataRef"), (``MayBeUsed, "ironstar_run::MayBeUsed"),
+    (``Allow, "ironstar_run::Allow"), (``Allow.decider, "ironstar_run::allow_decider"), (``Log.usable, "ironstar_run::usable"),
+    (``SessionCommand, "ironstar_session::SessionCommand"), (``SessionRefusal, "ironstar_session::SessionErrorKind"),
     (``Decider, "ironstar_core::Decider"),
     (``View, "ironstar_core::View"),
     (``IsFinal, "ironstar_core::IsFinal") ]
@@ -179,10 +181,6 @@ def planned : List (Lean.Name × String) :=
     (``Area, "ironstar_core::Area"), (``Answer, "ironstar_core::Answer"), (``Area.give, "ironstar_core::Area::give"), (``change, "ironstar_core::change"), (``Area.all, "ironstar_core::Area::all"), (``todos, "ironstar_todo::todos"), (``leftToDo, "ironstar_todo::left_to_do"), (``Actor, "ironstar_core::Actor"), (``CommandId.actor, "ironstar_core::CommandId::actor"),
     (``RunCommand.giver, "ironstar_run::RunCommand::giver"),
     (``Project, "ironstar_analysis::Project"), (``Paper, "ironstar_analysis::Paper"), (``FromProject, "ironstar_analysis::FromProject"), (``How, "ironstar_analysis::How"), (``PaperLink, "ironstar_analysis::PaperLink"), (``LookedUp, "ironstar_analysis::LookedUp"), (``PaperEntry, "ironstar_analysis::PaperEntry"), (``KnownPapers, "ironstar_analysis::KnownPapers"), (``LookedUp.links, "ironstar_analysis::LookedUp::links"), (``lastAnswers, "ironstar_analysis::last_answers"), (``papersOf, "ironstar_analysis::papers_of"),
-    (``DataSetId, "ironstar_run::DataSetId"),
-    (``DataRef, "ironstar_run::DataRef"),
-    (``MayBeUsed, "ironstar_run::MayBeUsed"),
-    (``Allow, "ironstar_run::Allow"),
     (``UsesData, "ironstar_run::UsesData"),
     (``Broken, "ironstar_run::Broken"),
     (``plain, "ironstar_run::plain"),
@@ -215,8 +213,6 @@ def planned : List (Lean.Name × String) :=
     (``Drawn, "ironstar_run::Drawn"),
     (``TableStore, "ironstar_run::TableStore"), (``DataStore, "ironstar_run::DataStore"),
     (``DataSetId.stream, "ironstar_run::DataSetId::stream"),
-    (``Allow.decider, "ironstar_run::allow_decider"),
-    (``Log.usable, "ironstar_event_store::EventStore::usable"),
     (``Plan.forAnalysis, "ironstar_run::Plan::for_analysis"),
     (``Kept.find, "ironstar_analytics_infra::Tables::find"),
     (``Kept.keep, "ironstar_analytics_infra::Tables::keep"),

@@ -77,14 +77,36 @@ async fn make_pelts(config: &Config) -> Result<(), StartupError> {
             "IRONSTAR_DATA_DIR=<folder> ironstar pelts <file> <whom to ask about the data>".into(),
         ));
     };
+    let log = ironstar_event_store::SqliteEventRepository::new(open_database(config).await?);
     let tables = Tables::open(folder, Limits::default())
         .await
         .map_err(|e| StartupError::Pelts(e.to_string()))?;
-    let name = ironstar::pelts::keep(&tables, file.as_ref(), &whom.to_string_lossy())
+    let name = ironstar::pelts::keep(&tables, &log, file.as_ref(), &whom.to_string_lossy())
         .await
         .map_err(StartupError::Pelts)?;
-    tracing::info!(name, "Table made");
+    tracing::info!(name, "May be used");
     Ok(())
+}
+
+/// Opens the database, makes it if there is none, and brings its tables up to date.
+async fn open_database(config: &Config) -> Result<sqlx::SqlitePool, StartupError> {
+    if let Some(dir) = config.database_dir()
+        && !dir.exists()
+    {
+        tracing::info!(path = %dir.display(), "Creating database directory");
+        std::fs::create_dir_all(&dir)?;
+    }
+
+    tracing::debug!(url = %config.database_url, "Connecting to database");
+    let db_pool = SqlitePoolOptions::new()
+        .max_connections(5)
+        .connect(&config.database_url)
+        .await?;
+
+    tracing::info!("Running database migrations");
+    sqlx::migrate!("./migrations").run(&db_pool).await?;
+    tracing::info!("Database migrations complete");
+    Ok(db_pool)
 }
 
 /// Copies the database while the program may be running. The copy is one moment of it.
@@ -153,24 +175,8 @@ async fn run(config: &Config) -> Result<(), StartupError> {
         "Starting ironstar"
     );
 
-    // 4. Create parent directories if needed
-    if let Some(dir) = config.database_dir()
-        && !dir.exists()
-    {
-        tracing::info!(path = %dir.display(), "Creating database directory");
-        std::fs::create_dir_all(&dir)?;
-    }
-
-    tracing::debug!(url = %config.database_url, "Connecting to database");
-    let db_pool = SqlitePoolOptions::new()
-        .max_connections(5)
-        .connect(&config.database_url)
-        .await?;
-
-    // 5. Run migrations
-    tracing::info!("Running database migrations");
-    sqlx::migrate!("./migrations").run(&db_pool).await?;
-    tracing::info!("Database migrations complete");
+    // 4. and 5. Open the database
+    let db_pool = open_database(config).await?;
 
     // 6. Load asset manifest (graceful fallback)
     let assets = AssetManifest::load();

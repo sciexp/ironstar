@@ -110,6 +110,7 @@ pub mod chart;
 pub mod chart_templates;
 pub mod chart_transformer;
 pub mod components;
+pub mod data;
 pub mod datastar_bridge;
 pub mod door;
 pub mod error;
@@ -180,6 +181,7 @@ pub fn app_router(state: AppState) -> Router {
         .nest("/todos", todo::routes())
         .nest("/analytics", analytics::routes())
         .nest("/charts", chart::routes())
+        .nest("/data", data::routes())
         .nest("/workspace", workspace::routes());
     let mut open = Router::new().merge(health::routes());
     if let Some(door) = &state.door {

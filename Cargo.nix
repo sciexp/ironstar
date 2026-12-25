@@ -10812,6 +10812,7 @@ let
         localCrate = "/crates/ironstar-run";
         libDoctest = false;
         dependencies = [
+          "ironstar-core"
           {
             name = "serde";
             packageId = "serde";

@@ -105,6 +105,32 @@ def good : String := "# a remark\nYear, Lynx, Hare\n1901, 6.1, 47.2\n1902, 9.8, 
 def spaced : String := "1901 47.2 6.1 \n\n1902 70.2  9.8\r\n1903 77.4 35.2"
 def of (text : String) : SourceFile := { years21File with checksum := Sha256.digest text }
 
+def nat (n : Nat) : Json := toJson n
+
+/-- One set is let be used again and again, by one or another who answers for it, with one or
+another table. The answer: what may be used in the end, or why a set was refused. -/
+def showAllowed (allowed : List (String × Nat)) : String := Id.run do
+  let shape := Pelts.shape 1901 1903 (readNamed [])
+  let mut log : Log MayBeUsed := ⟨⟨"first"⟩, []⟩
+  for (owner, table) in allowed do
+    if let .ok set := shape.accept Sha256.digest owner [of good] [good] then
+      if let .ok events := (Allow.decider shape).decide ⟨set, table⟩ ((log.events.map (·.event)).getLast?) then
+        for event in events do
+          let n := log.events.length + 1
+          log := { log with events := log.events ++ [⟨n, years21Id.stream, n, .given ⟨"ada"⟩ s!"{n}", ⟨0⟩, event⟩] }
+  return (Json.mkObj [("given", Json.arr (allowed.map fun (o, t) => Json.arr #[o, nat t]).toArray),
+    ("file", fileJson (of good)), ("text", good),
+    ("answer", listed (log.usable.map fun d => s!"{d.data.value} {d.version}"))]).compress
+
+/-- A log as it could have been written by anybody: which of two sets, and who answers. -/
+def showLog (written : List (String × String)) : String :=
+  let entry : (Nat × String × String) → Recorded MayBeUsed := fun (i, id, owner) =>
+    ⟨i + 1, (DataSetId.mk id).stream, ((written.take (i + 1)).filter (·.1 = id)).length, .given ⟨"ada"⟩ s!"{i}", ⟨0⟩,
+      ⟨⟨owner, [years21File], Pelts.layout⟩, 1⟩⟩
+  let log : Log MayBeUsed := ⟨⟨"first"⟩, (written.zipIdx.map fun ((id, owner), i) => entry (i, id, owner))⟩
+  (Json.mkObj [("written", toJson (written.map fun (id, owner) => [id, owner])),
+    ("answer", listed (log.usable.map fun d => s!"{d.data.value} {d.version}"))]).compress
+
 /-- Every list of so many things. -/
 def lists {A : Type} (all : List A) : Nat → List (List A)
   | 0 => [[]]
@@ -465,6 +491,9 @@ def main (args : List String) : IO UInt32 := do
       IO.println out
       unless out.startsWith "accepted" do bad := true
     return if bad then 1 else 0
+  for n in [1, 2, 3] do
+    for allowed in lists [("ada", 1), ("bob", 1), ("ada", 2), ("", 1)] n do IO.println (showAllowed allowed)
+    for written in lists [("a", "ada"), ("a", ""), ("b", "bob")] n do IO.println (showLog written)
   -- every combination of facts, for one file and for two
   let file := of good
   let files : List SourceFile :=
