@@ -1941,6 +1941,7 @@ let
           "alloc"
           "aws-lc-sys"
           "default"
+          "prebuilt-nasm"
           "ring-io"
           "ring-sig-verify"
         ];
@@ -1978,6 +1979,7 @@ let
             "all-bindings"
           ];
         };
+        resolvedDefaultFeatures = [ "prebuilt-nasm" ];
       };
       "axum" = rec {
         crateName = "axum";
@@ -3329,6 +3331,79 @@ let
           "cc"
         ];
 
+      };
+      "combine" = rec {
+        crateName = "combine";
+        version = "4.6.10";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "08nwz1brql5mshb4mmf9jkjdz3wclf0wx58m7nw2bid0lrdw4xa9";
+        authors = [ "Markus Westerlind <marwes91@gmail.com>" ];
+        dependencies = [
+          {
+            name = "bytes";
+            packageId = "bytes";
+            optional = true;
+          }
+          {
+            name = "memchr";
+            packageId = "memchr";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "bytes" = [ "dep:bytes" ];
+          "bytes_05" = [ "dep:bytes_05" ];
+          "default" = [ "std" ];
+          "futures-03" = [
+            "pin-project"
+            "std"
+            "futures-core-03"
+            "futures-io-03"
+            "pin-project-lite"
+          ];
+          "futures-core-03" = [ "dep:futures-core-03" ];
+          "futures-io-03" = [ "dep:futures-io-03" ];
+          "pin-project" = [ "pin-project-lite" ];
+          "pin-project-lite" = [ "dep:pin-project-lite" ];
+          "regex" = [ "dep:regex" ];
+          "std" = [
+            "memchr/std"
+            "bytes"
+            "alloc"
+          ];
+          "tokio" = [
+            "tokio-dep"
+            "tokio-util/io"
+            "futures-core-03"
+            "pin-project-lite"
+          ];
+          "tokio-02" = [
+            "pin-project"
+            "std"
+            "tokio-02-dep"
+            "futures-core-03"
+            "pin-project-lite"
+            "bytes_05"
+          ];
+          "tokio-02-dep" = [ "dep:tokio-02-dep" ];
+          "tokio-03" = [
+            "pin-project"
+            "std"
+            "tokio-03-dep"
+            "futures-core-03"
+            "pin-project-lite"
+          ];
+          "tokio-03-dep" = [ "dep:tokio-03-dep" ];
+          "tokio-dep" = [ "dep:tokio-dep" ];
+          "tokio-util" = [ "dep:tokio-util" ];
+        };
+        resolvedDefaultFeatures = [
+          "alloc"
+          "bytes"
+          "default"
+          "std"
+        ];
       };
       "comfy-table" = rec {
         crateName = "comfy-table";
@@ -9405,6 +9480,7 @@ let
           "webpki-tokio" = [ "webpki-roots" ];
         };
         resolvedDefaultFeatures = [
+          "aws-lc-rs"
           "http1"
           "http2"
           "native-tokio"
@@ -11137,12 +11213,13 @@ let
           }
           {
             name = "reqwest";
-            packageId = "reqwest 0.12.28";
+            packageId = "reqwest 0.13.5";
             usesDefaultFeatures = false;
             features = [
               "charset"
+              "form"
               "http2"
-              "rustls-tls-native-roots"
+              "rustls"
             ];
           }
           {
@@ -11218,6 +11295,18 @@ let
         ];
         devDependencies = [
           "aws-lc-rs"
+          {
+            name = "reqwest";
+            packageId = "reqwest 0.13.5";
+            usesDefaultFeatures = false;
+            features = [
+              "charset"
+              "form"
+              "http2"
+              "rustls"
+              "json"
+            ];
+          }
           {
             name = "tokio";
             packageId = "tokio";
@@ -12908,6 +12997,96 @@ let
           {
             name = "jiff-tzdb";
             packageId = "jiff-tzdb 1.0.0";
+          }
+        ];
+
+      };
+      "jni" = rec {
+        crateName = "jni";
+        version = "0.22.4";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "161lza8gz071h22pgyqyx4n91ixd691z2dbb1pq2g97k5i49mzay";
+        hasBuildScript = true;
+        authors = [ "jni team" ];
+        dependencies = [
+          "cfg-if"
+          "combine"
+          "jni-macros"
+          "jni-sys"
+          "log"
+          "simd_cesu8"
+          "thiserror"
+          {
+            name = "windows-link";
+            packageId = "windows-link 0.2.1";
+            target = { target, features }: (target."windows" or false);
+          }
+        ];
+        buildDependencies = [
+          "walkdir"
+        ];
+        features = {
+          "default" = [ ];
+          "invocation" = [
+            "dep:java-locator"
+            "dep:libloading"
+          ];
+        };
+      };
+      "jni-macros" = rec {
+        crateName = "jni-macros";
+        version = "0.22.4";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "18v02mcn5c7mb2yw6r930xg6ynsn7hwkxv8z2kdhn3qprjn0j0d0";
+        procMacro = true;
+        hasBuildScript = true;
+        libDoctest = false;
+        dependencies = [
+          "proc-macro2"
+          "quote"
+          "simd_cesu8"
+          {
+            name = "syn";
+            packageId = "syn 2.0.119";
+            features = [ "full" ];
+          }
+        ];
+        buildDependencies = [
+          "rustc_version"
+        ];
+
+      };
+      "jni-sys" = rec {
+        crateName = "jni-sys";
+        version = "0.4.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1wlahx6f2zhczdjqyn8mk7kshb8x5vsd927sn3lvw41rrf47ldy6";
+        authors = [
+          "Steven Fackler <sfackler@gmail.com>"
+          "Robert Bragg <robert@sixbynine.org>"
+        ];
+        dependencies = [
+          "jni-sys-macros"
+        ];
+
+      };
+      "jni-sys-macros" = rec {
+        crateName = "jni-sys-macros";
+        version = "0.4.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "0r32gbabrak15a7p487765b5wc0jcna2yv88mk6m1zjqyi1bkh1q";
+        procMacro = true;
+        authors = [ "Robert Bragg <robert@sixbynine.org>" ];
+        dependencies = [
+          "quote"
+          {
+            name = "syn";
+            packageId = "syn 2.0.119";
+            features = [ "full" ];
           }
         ];
 
@@ -19517,9 +19696,11 @@ let
           "smol" = [ "dep:smol" ];
         };
         resolvedDefaultFeatures = [
+          "aws-lc-rs"
           "ring"
           "runtime-tokio"
           "rustls"
+          "rustls-aws-lc-rs"
           "rustls-ring"
         ];
       };
@@ -19529,6 +19710,12 @@ let
         edition = "2021";
         sha256 = "1gpg5d36v8wrm1hjrrz8jfcyflcnv8lva2sxl4wh8kzyap50qx8f";
         dependencies = [
+          {
+            name = "aws-lc-rs";
+            packageId = "aws-lc-rs";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
           "bytes"
           {
             name = "getrandom";
@@ -19643,7 +19830,9 @@ let
           ];
         };
         resolvedDefaultFeatures = [
+          "aws-lc-rs"
           "ring"
+          "rustls-aws-lc-rs"
           "rustls-ring"
         ];
       };
@@ -21098,6 +21287,19 @@ let
           }
           "bytes"
           {
+            name = "encoding_rs";
+            packageId = "encoding_rs";
+            optional = true;
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+          }
+          {
             name = "futures-channel";
             packageId = "futures-channel";
             optional = true;
@@ -21120,6 +21322,19 @@ let
             packageId = "futures-util";
             optional = true;
             usesDefaultFeatures = false;
+          }
+          {
+            name = "h2";
+            packageId = "h2";
+            optional = true;
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
           }
           "http"
           {
@@ -21160,6 +21375,24 @@ let
             features = [
               "http1"
               "client"
+            ];
+          }
+          {
+            name = "hyper-rustls";
+            packageId = "hyper-rustls";
+            optional = true;
+            usesDefaultFeatures = false;
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+            features = [
+              "http1"
+              "tls12"
             ];
           }
           {
@@ -21204,6 +21437,19 @@ let
               );
           }
           {
+            name = "mime";
+            packageId = "mime";
+            optional = true;
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+          }
+          {
             name = "percent-encoding";
             packageId = "percent-encoding";
             target =
@@ -21228,6 +21474,81 @@ let
               );
           }
           {
+            name = "quinn";
+            packageId = "quinn";
+            optional = true;
+            usesDefaultFeatures = false;
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+            features = [ "runtime-tokio" ];
+          }
+          {
+            name = "rustls";
+            packageId = "rustls";
+            optional = true;
+            usesDefaultFeatures = false;
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+            features = [
+              "std"
+              "tls12"
+            ];
+          }
+          {
+            name = "rustls-pki-types";
+            packageId = "rustls-pki-types";
+            optional = true;
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+            features = [ "std" ];
+          }
+          {
+            name = "rustls-platform-verifier";
+            packageId = "rustls-platform-verifier";
+            optional = true;
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            optional = true;
+          }
+          {
+            name = "serde_json";
+            packageId = "serde_json";
+            optional = true;
+          }
+          {
+            name = "serde_urlencoded";
+            packageId = "serde_urlencoded";
+            optional = true;
+          }
+          {
             name = "sync_wrapper";
             packageId = "sync_wrapper";
             features = [ "futures" ];
@@ -21248,6 +21569,21 @@ let
               "net"
               "time"
             ];
+          }
+          {
+            name = "tokio-rustls";
+            packageId = "tokio-rustls";
+            optional = true;
+            usesDefaultFeatures = false;
+            target =
+              { target, features }:
+              (
+                !(
+                  ("wasm32" == target."arch" or null)
+                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
+                )
+              );
+            features = [ "tls12" ];
           }
           {
             name = "tower";
@@ -21462,7 +21798,17 @@ let
           "system-proxy" = [ "hyper-util/client-proxy-system" ];
           "zstd" = [ "tower-http/decompression-zstd" ];
         };
-        resolvedDefaultFeatures = [ "blocking" ];
+        resolvedDefaultFeatures = [
+          "__rustls"
+          "__rustls-aws-lc-rs"
+          "__tls"
+          "blocking"
+          "charset"
+          "form"
+          "http2"
+          "json"
+          "rustls"
+        ];
       };
       "ring" = rec {
         crateName = "ring";
@@ -22545,6 +22891,12 @@ let
         hasBuildScript = true;
         dependencies = [
           {
+            name = "aws-lc-rs";
+            packageId = "aws-lc-rs";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
             name = "log";
             packageId = "log";
             optional = true;
@@ -22629,6 +22981,8 @@ let
           "zlib" = [ "dep:zlib-rs" ];
         };
         resolvedDefaultFeatures = [
+          "aws-lc-rs"
+          "aws_lc_rs"
           "log"
           "logging"
           "ring"
@@ -22725,6 +23079,146 @@ let
           "web-time"
         ];
       };
+      "rustls-platform-verifier" = rec {
+        crateName = "rustls-platform-verifier";
+        version = "0.7.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "164gb7kn9a8c0yrpqv879wf20z611qcfi4xjzf5qpcg2j5j5hrqi";
+        dependencies = [
+          {
+            name = "core-foundation";
+            packageId = "core-foundation";
+            target = { target, features }: (("apple" == target."vendor" or null));
+          }
+          {
+            name = "core-foundation-sys";
+            packageId = "core-foundation-sys";
+            target = { target, features }: (("apple" == target."vendor" or null));
+          }
+          {
+            name = "jni";
+            packageId = "jni";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "jni";
+            packageId = "jni";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("android" == target."os" or null);
+          }
+          "log"
+          {
+            name = "once_cell";
+            packageId = "once_cell";
+            optional = true;
+          }
+          {
+            name = "once_cell";
+            packageId = "once_cell";
+            target = { target, features }: ("android" == target."os" or null);
+          }
+          {
+            name = "rustls";
+            packageId = "rustls";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "rustls-native-certs";
+            packageId = "rustls-native-certs";
+            target =
+              { target, features }:
+              (
+                (target."unix" or false)
+                && (!("android" == target."os" or null))
+                && (!("apple" == target."vendor" or null))
+                && (!("wasm32" == target."arch" or null))
+              );
+          }
+          {
+            name = "rustls-platform-verifier-android";
+            packageId = "rustls-platform-verifier-android";
+            target = { target, features }: ("android" == target."os" or null);
+          }
+          {
+            name = "rustls-webpki";
+            packageId = "rustls-webpki";
+            rename = "webpki";
+            usesDefaultFeatures = false;
+            target =
+              { target, features }:
+              (
+                (target."unix" or false)
+                && (!("android" == target."os" or null))
+                && (!("apple" == target."vendor" or null))
+                && (!("wasm32" == target."arch" or null))
+              );
+          }
+          {
+            name = "rustls-webpki";
+            packageId = "rustls-webpki";
+            rename = "webpki";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("wasm32" == target."arch" or null);
+          }
+          {
+            name = "rustls-webpki";
+            packageId = "rustls-webpki";
+            rename = "webpki";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("android" == target."os" or null);
+          }
+          {
+            name = "security-framework";
+            packageId = "security-framework";
+            target = { target, features }: (("apple" == target."vendor" or null));
+          }
+          {
+            name = "security-framework-sys";
+            packageId = "security-framework-sys";
+            target = { target, features }: (("apple" == target."vendor" or null));
+          }
+          {
+            name = "webpki-root-certs";
+            packageId = "webpki-root-certs";
+            target = { target, features }: ("wasm32" == target."arch" or null);
+          }
+          {
+            name = "windows-sys";
+            packageId = "windows-sys 0.52.0";
+            usesDefaultFeatures = false;
+            target = { target, features }: (target."windows" or false);
+            features = [
+              "Win32_Foundation"
+              "Win32_Security_Cryptography"
+            ];
+          }
+        ];
+        features = {
+          "android_logger" = [ "dep:android_logger" ];
+          "base64" = [ "dep:base64" ];
+          "cert-logging" = [ "base64" ];
+          "docsrs" = [
+            "jni"
+            "once_cell"
+          ];
+          "ffi-testing" = [
+            "android_logger"
+            "rustls/aws-lc-rs"
+          ];
+          "jni" = [ "dep:jni" ];
+          "once_cell" = [ "dep:once_cell" ];
+        };
+      };
+      "rustls-platform-verifier-android" = rec {
+        crateName = "rustls-platform-verifier-android";
+        version = "0.2.0";
+        edition = "2021";
+        sha256 = "0pqsbv8656sr3h9jmq0q9848g03irccncywplmc29zs0pk08kipf";
+
+      };
       "rustls-webpki" = rec {
         crateName = "rustls-webpki";
         version = "0.103.17";
@@ -22733,6 +23227,12 @@ let
         sha256 = "1m9zhn7hxx8xkn16833cd6634z6l045rf72sr8zq453wi057d873";
         libName = "webpki";
         dependencies = [
+          {
+            name = "aws-lc-rs";
+            packageId = "aws-lc-rs";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
           {
             name = "ring";
             packageId = "ring";
@@ -22774,6 +23274,7 @@ let
         };
         resolvedDefaultFeatures = [
           "alloc"
+          "aws-lc-rs"
           "default"
           "ring"
           "std"
@@ -23094,6 +23595,10 @@ let
         features = {
           "default" = [ "OSX_10_13" ];
         };
+        resolvedDefaultFeatures = [
+          "OSX_10_13"
+          "default"
+        ];
       };
       "semver" = rec {
         crateName = "semver";
@@ -24004,6 +24509,29 @@ let
             "const-generics"
           ];
         };
+      };
+      "simd_cesu8" = rec {
+        crateName = "simd_cesu8";
+        version = "1.2.1";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "0wrqd06ikm48nf5f3yfamng18brz5k2asz650qp8ljfydj0immji";
+        authors = [ "Sean C. Roach <me@seancroach.dev>" ];
+        dependencies = [
+          {
+            name = "simdutf8";
+            packageId = "simdutf8";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "default" = [ "std" ];
+          "std" = [ "simdutf8/std" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "std"
+        ];
       };
       "simdutf8" = rec {
         crateName = "simdutf8";
@@ -25607,6 +26135,8 @@ let
           "zlib" = [ "rustls/zlib" ];
         };
         resolvedDefaultFeatures = [
+          "aws-lc-rs"
+          "aws_lc_rs"
           "ring"
           "tls12"
         ];
@@ -30379,6 +30909,22 @@ let
           "serde" = [ "dep:serde" ];
         };
       };
+      "webpki-root-certs" = rec {
+        crateName = "webpki-root-certs";
+        version = "1.0.12";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "11d5s7zs8rkfppris96pvl71izw2b95vjah9nmai30pvxgf9hc99";
+        dependencies = [
+          {
+            name = "rustls-pki-types";
+            packageId = "rustls-pki-types";
+            rename = "pki-types";
+            usesDefaultFeatures = false;
+          }
+        ];
+
+      };
       "webpki-roots" = rec {
         crateName = "webpki-roots";
         version = "1.0.12";
@@ -31218,6 +31764,8 @@ let
           "Win32_Foundation"
           "Win32_Networking"
           "Win32_Networking_WinSock"
+          "Win32_Security"
+          "Win32_Security_Cryptography"
           "Win32_System"
           "Win32_System_IO"
           "Win32_System_Threading"

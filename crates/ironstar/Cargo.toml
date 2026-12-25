@@ -66,6 +66,7 @@ opentelemetry-otlp = { workspace = true }
 tracing-opentelemetry = { workspace = true }
 
 [dev-dependencies]
+reqwest = { workspace = true, features = ["json"] }
 aws-lc-rs = { workspace = true }
 tokio = { workspace = true }
 tower = { workspace = true }

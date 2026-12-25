@@ -76,10 +76,11 @@ serde_json = { version = "1.0" }
 sha2 = { version = "0.11" }
 
 # Signing in: asking the server, and checking what it has signed
-reqwest = { version = "0.12", default-features = false, features = [
+reqwest = { version = "0.13", default-features = false, features = [
   "charset",
+  "form",
   "http2",
-  "rustls-tls-native-roots",
+  "rustls",
 ] }
 jsonwebtoken = { version = "11.1", default-features = false, features = [
   "aws_lc_rs",

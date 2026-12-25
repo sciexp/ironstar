@@ -212,6 +212,9 @@
             ironstar = {
               src = ironstarSrcInjected;
               workspaceMember = "crates/ironstar";
+              # The tests' HTTP clients check certificates with the system's
+              # verifier, and the sandbox on Linux has no system.
+              test.run."*".inputs = [ pkgs.cacert ];
             };
           };
         };
