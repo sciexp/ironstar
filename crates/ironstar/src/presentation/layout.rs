@@ -60,7 +60,7 @@ pub fn base_layout(manifest: &AssetManifest, content: impl Renderable) -> impl R
             }
             body {
                 @if cfg!(debug_assertions) {
-                    div "data-init"="@get('/reload', {retryMaxCount: 1000, retryInterval:20, retryMaxWaitMs:200})" {}
+                    div "data-init"="@get('/reload', {retryMaxCount: 1000, retryInterval:20, retryMaxWait:200})" {}
                 }
                 nav class="cluster" { a href="/" { "ironstar" } }
                 (notice())

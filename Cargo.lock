@@ -1980,12 +1980,11 @@ dependencies = [
 
 [[package]]
 name = "datastar"
-version = "0.3.1"
+version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0805c542838bb4c0769e26e1cdf70ff913e43e146b7e7563241fe95f32606643"
+checksum = "c4878c47442f15ba303632f9a241606e67f4deec016c69c8539e271d8eee3c12"
 dependencies = [
  "axum",
- "chrono",
  "serde",
  "serde_json",
 ]

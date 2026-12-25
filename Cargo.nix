@@ -6536,10 +6536,10 @@ let
       };
       "datastar" = rec {
         crateName = "datastar";
-        version = "0.3.1";
+        version = "0.4.3";
         edition = "2024";
         readme = "README.md";
-        sha256 = "0hv6c0r5zs8z4iipazkb2hzf84zr1zvwvq96krvc1d4bhd1ca188";
+        sha256 = "04iwxs71s9wyag46jv01xkgg8rvfc10s5y9j6qqbl59g8i3qr1y4";
         authors = [
           "Johnathan Stevers <jmstevers@gmail.com>"
           "Glen Henri J. De Cauwsemaecker <glen@plabayo.tech>"
@@ -6552,15 +6552,8 @@ let
             usesDefaultFeatures = false;
             features = [
               "query"
-              "tokio"
               "json"
             ];
-          }
-          {
-            name = "chrono";
-            packageId = "chrono";
-            usesDefaultFeatures = false;
-            features = [ "clock" ];
           }
           {
             name = "serde";
@@ -6578,13 +6571,29 @@ let
           }
         ];
         features = {
+          "actix-web" = [
+            "dep:actix-sse"
+            "dep:actix-web"
+            "dep:serde"
+            "dep:serde_json"
+          ];
           "axum" = [
             "dep:axum"
             "dep:serde"
             "dep:serde_json"
           ];
-          "rocket" = [ "dep:rocket" ];
+          "rocket" = [
+            "dep:rocket"
+            "rocket/json"
+          ];
           "tracing" = [ "dep:tracing" ];
+          "warp" = [
+            "dep:warp"
+            "dep:serde"
+            "dep:serde_json"
+            "dep:serde_urlencoded"
+            "dep:bytes"
+          ];
         };
         resolvedDefaultFeatures = [ "axum" ];
       };

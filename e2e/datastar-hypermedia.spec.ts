@@ -43,6 +43,30 @@ test.describe("Datastar hypermedia interactions", () => {
 		expect(hasEventSource).toBe(true);
 	});
 
+	test("two elements that ask for the same feed are both answered", async ({
+		page,
+	}) => {
+		const given_up: string[] = [];
+		page.on("requestfailed", (request) => given_up.push(request.url()));
+
+		const second = page.waitForResponse((resp) =>
+			resp.url().includes("/todos/api/feed"),
+		);
+		await page.evaluate(() => {
+			const other = document.createElement("div");
+			const init = document
+				.querySelector("#todo-app")
+				?.getAttribute("data-init");
+			other.setAttribute("data-init", init ?? "");
+			document.body.append(other);
+		});
+		expect((await second).status()).toBe(200);
+
+		// Datastar gives up a request when the same one is sent again, unless
+		// the page forbids it. It does so before it sends the second.
+		expect(given_up).toEqual([]);
+	});
+
 	test("add todo via data-on-submit command", async ({ page }) => {
 		const input = page.locator("#todo-app form input");
 		const submitButton = page.locator('#todo-app form button[type="submit"]');

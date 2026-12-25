@@ -7,9 +7,6 @@ import 'common.just'
 list:
     @just --list bun
 
-datastar_version := "v1.0.0-RC.7"
-datastar_bundles := "https://cdn.jsdelivr.net/gh/starfederation/datastar@" + datastar_version + "/bundles"
-
 [doc('Install the packages of the workspace')]
 install:
     bun install
@@ -30,7 +27,6 @@ playwright-check:
 playwright-pin:
     ./scripts/playwright-version.sh pin
 
-[doc('Download Datastar, in the version named in this file, to web-components/vendor')]
-datastar:
-    curl -fsS --create-dirs -o web-components/vendor/datastar.js {{ datastar_bundles }}/datastar.js
-    curl -fsS --create-dirs -o web-components/vendor/datastar.js.map {{ datastar_bundles }}/datastar.js.map
+[doc('Write the vendored file of Datastar, in the pinned release or in another: `just bun datastar latest`')]
+datastar release='':
+    nix run .#datastar -- fetch {{ release }}

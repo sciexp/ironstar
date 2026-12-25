@@ -1,0 +1,11 @@
+{
+  "version": "1.0.5",
+  "hash": "sha256-c4DgNEt/k32ArXDt7aHChXgXMVfuR0i+GFCZFJHZEf0=",
+  "copies": [
+    "web-components/vendor/datastar.js"
+  ],
+  "licence": "THIRD-PARTY.md",
+  "pages": [
+    "crates/ironstar/src/**/*.rs"
+  ]
+}

@@ -3,9 +3,8 @@
 // This creates datastar.js as its own entry in the manifest,
 // allowing proper cache invalidation independent of other bundles.
 //
-// Vendored from official jsDelivr CDN distribution.
-// Update via: just bun datastar
-// Version tracked in justfile variable: datastar-version
+// The file is vendored. datastar.json pins its release, and
+// `just bun datastar` writes it.
 //
 // Includes full engine with all plugins (GET, POST, Bind, On, Show, etc.)
 // and auto-initialization via load() and apply().

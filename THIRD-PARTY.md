@@ -5,7 +5,7 @@ These files come from other projects, in whole or in part, and keep the licence 
 
 | Files | From | Licence |
 |---|---|---|
-| `web-components/vendor/datastar.js` and its map | [Datastar](https://github.com/starfederation/datastar) 1.0.0-RC.7, unchanged | MIT |
+| `web-components/vendor/datastar.js` | [Datastar](https://github.com/starfederation/datastar), the release in `datastar.json`, without the last line, which names a source map | MIT |
 | `web-components/styles/components/*.css` | [Open Props UI](https://github.com/felix-bohlin/ui) | MIT |
 | `web-components/components/ds-echarts.ts`, in part | a fork of [Northstar](https://github.com/zangster300/northstar) | MIT |
 | `packages/docs/src/grammars/just.tmLanguage.json` | [vscode-just](https://github.com/nefrob/vscode-just) | MIT |

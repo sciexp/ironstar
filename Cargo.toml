@@ -32,7 +32,7 @@ tokio = { version = "1.48", features = ["full", "test-util"] }
 hypertext = { version = "0.12" }
 
 # Datastar SSE integration
-datastar = { version = "0.3.1", features = ["axum"] }
+datastar = { version = "0.4", features = ["axum"] }
 
 # Database and persistence
 duroxide = { version = "=0.2.1", default-features = false }
