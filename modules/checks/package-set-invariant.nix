@@ -20,8 +20,6 @@
 #   - ironstar-docs-deps: build intermediate, exercised via ironstar-docs
 #   - playwright-browsers-nixpkgs: shared e2e dependency, exercised
 #       via ironstar-docs-e2e, ironstar-e2e
-#   - per-crate *-test: redundant with workspace-test
-#   - per-crate *-clippy: redundant with workspace-clippy
 #
 # Failure mode: the diff shows package names present in `actual` but
 # absent from `expected` (i.e., packages that lack a corresponding check).
@@ -45,14 +43,10 @@
         "ironstar-docs-deps"
         "playwright-browsers-nixpkgs"
       ];
-      isPerCrateSuffix =
-        name: (builtins.match ".*-test$" name != null) || (builtins.match ".*-clippy$" name != null);
       packages = self.packages.${system};
       checks = self.checks.${system};
       relevantPackageNames = lib.naturalSort (
-        builtins.filter (name: !(builtins.elem name excluded) && !(isPerCrateSuffix name)) (
-          builtins.attrNames packages
-        )
+        builtins.filter (name: !(builtins.elem name excluded)) (builtins.attrNames packages)
       );
       packagesWithChecks = builtins.filter (name: builtins.hasAttr name checks) relevantPackageNames;
     in

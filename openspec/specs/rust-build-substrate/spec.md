@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The durable requirements governing how the Rust workspace is built under nix: a committed `Cargo.nix` kept in lockstep with `Cargo.lock`, no import-from-derivation, the pinned toolchain threaded into per-crate builds, non-empty embedded-asset assertions, the per-member test checks and workspace clippy gate at 933-passed/5-ignored parity, and the per-dependency-crate cache-granularity property.
+The durable requirements governing how the Rust workspace is built under nix: a committed `Cargo.nix` kept in lockstep with `Cargo.lock`, no import-from-derivation, the pinned toolchain threaded into per-crate builds, non-empty embedded-asset assertions, the checks of each member, and the per-dependency-crate cache-granularity property.
 
 ## Requirements
 
@@ -79,38 +79,21 @@ The migration files referenced from `crates/ironstar/src/...` MUST be present in
 - **WHEN** the `ironstar` crate is compiled under crate2nix
 - **THEN** the `include_str!("../../migrations/...")` and `include_str!("../../../migrations/...")` reads resolve to `crates/ironstar/migrations` and compile successfully
 
-### Requirement: per-member test checks and workspace clippy gate preserve test parity
+### Requirement: every member has its own checks
 
-The build SHALL gate test correctness through per-member test checks on the per-crate build graph and SHALL gate lint correctness through a single workspace clippy gate.
-Each of the 11 workspace members MUST have a test check derived from `(cargoNix.workspaceMembers.<name>.build.override { runTests = true; testPreRun = "export HOME=/tmp"; }).passthru.test`, reusing that member's existing `buildRustCrate` build rather than compiling from source.
-The aggregate check name `workspace-test` MUST be preserved as a zero-build-cost `linkFarm` over the 11 per-member outputs, so the devshell `inputsFrom` and the buildbot/Mergify umbrella names are untouched.
-The clippy gate MUST run `cargo clippy --profile dev --locked --all-targets -- --deny warnings` against offline `importCargoLock`-vendored dependencies, with no network and no IFD.
-The behavioral envelope MUST be exact parity with the prior cargo-workspace test gate: the per-member sum reconstructs 933 passed / 5 ignored over 938 defined tests, with the 5 network `#[ignore]` tests skipped by default (no `--run-ignored`).
+Each workspace member SHALL have the checks `<member>-tests`, `<member>-clippy` and `<member>-clippyTests`, made by crate2nix from the builds of that member.
+A check MUST fail when a test program ends with an error or clippy says anything, and MUST need no network.
+There is no check that bundles those of all members, since `nix flake check` runs each.
 
-#### Scenario: per-member test checks reconstruct the parity envelope
+#### Scenario: a new member is checked without a line of ours
 
-- **WHEN** the 11 per-member `*-test` checks run and their per-member passed/ignored counts are summed
-- **THEN** the sum is 933 passed and 5 ignored over 938 defined tests, exact parity with the prior cargo-workspace test gate, and each per-member check fails by construction on any non-zero test-binary exit
+- **WHEN** a member is added to `Cargo.toml` and `Cargo.nix` is regenerated
+- **THEN** its three checks are among those of the flake
 
-#### Scenario: network ignore tests are skipped by default
+#### Scenario: a lint cannot fall silent
 
-- **WHEN** the per-member test checks run without `--run-ignored`
-- **THEN** exactly the 5 network `#[ignore]` tests are skipped (2 in `ironstar-analytics-infra`, 3 in the `ironstar` binary member), matching the prior gate's no-`--run-ignored` behavior
-
-#### Scenario: workspace clippy gate denies warnings offline
-
-- **WHEN** the `workspace-clippy` check runs
-- **THEN** it executes `cargo clippy --profile dev --locked --all-targets -- --deny warnings` over the `importCargoLock`-vendored dependency set with no network access, and passes with no warnings
-
-#### Scenario: check surface enumerates the named member test checks at count 26
-
-- **WHEN** `nix eval .#checks.<system> --apply builtins.attrNames` is evaluated after the migration
-- **THEN** the 11 per-member checks `ironstar-core-test` ... `ironstar-test` and the aggregate `workspace-test` are present, and the total check count is 26 (15 prior + 11 per-member)
-
-#### Scenario: per-crate test and clippy packages are removed
-
-- **WHEN** `nix eval .#packages.<system> --apply builtins.attrNames` is evaluated after the migration
-- **THEN** the 20 ad-hoc per-crate `*-test`/`*-clippy` package attributes are absent
+- **WHEN** clippy lets a planted fault pass
+- **THEN** the check `lints-refuse` fails
 
 ### Requirement: per-dependency-crate cache granularity
 

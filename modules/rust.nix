@@ -290,17 +290,6 @@
         '';
       };
 
-      ofEachMember =
-        name: suffixes:
-        pkgs.linkFarm "ironstar-${name}" (
-          lib.concatMap (
-            member:
-            map (suffix: {
-              name = "${member}-${suffix}";
-              path = dev.checks."${member}-${suffix}";
-            }) suffixes
-          ) memberNames
-        );
     in
     {
       options.ironstar.rustToolchain = lib.mkOption {
@@ -325,12 +314,6 @@
         checks = {
           inherit (self'.packages) ironstar ironstar-docs;
           "dev-platform" = self'.packages.dev-platform;
-
-          workspace-clippy = ofEachMember "workspace-clippy" [
-            "clippy"
-            "clippyTests"
-          ];
-          workspace-test = ofEachMember "workspace-test" [ "tests" ];
 
           # Passes only while the lint checks refuse the faulty crate: a wrong
           # setting can silence clippy without a sign.
