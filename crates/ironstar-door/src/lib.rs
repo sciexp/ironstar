@@ -28,3 +28,11 @@ pub use pages::{
 pub use people::{Known, People, PeopleError};
 pub use server::{ServerError, SignInServer};
 pub use settings::SignIn;
+
+pub use ironstar_session::{Account, Scope, UserId, Way};
+
+/// The tables of the door, for signing in and for keys, in this order. The log has its own.
+pub const TABLES: [&str; 2] = [
+    ironstar_session_store::SESSIONS_MIGRATION_SQL,
+    ironstar_session_store::KEYS_MIGRATION_SQL,
+];

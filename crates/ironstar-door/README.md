@@ -38,7 +38,7 @@ A person makes a key on `/keys`, after his passkey, and gives it to a program. W
 - `guard` refuses every key, also where the handler asks for nobody. A route that is for keys too is made with `for_keys`, which takes with it what a key needs: a right of the program, or that the program's own rules ask `Guest::key`. There is no other way to such a route.
 - A proxy in front of the program that adds a header `Authorization` of its own makes every request one by a key, and each gets 401.
 - `Guest::actor` tells the log for whom it writes. By a key, the key is read again in the step that writes, so nothing is written by it after its end.
-- The database needs `KEYS_MIGRATION_SQL` too, for when a key was last used.
+- The database needs the second of the `TABLES` too, for when a key was last used.
 - An open page has to ask `Guest::may_stay` or `Guest::still`, at least every 30 seconds.
 
 - Ending a key stops what comes, and not what has begun: a run or a query that it has asked for goes on as its person's.

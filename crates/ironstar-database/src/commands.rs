@@ -147,6 +147,12 @@ where
     stream.write_all(&serde_json::to_vec(&done)?).await
 }
 
+/// Whether a program answers beside this name. It can be one whose database has been moved away
+/// under it: then it still has the old file open.
+pub async fn is_answered(database: &Path) -> bool {
+    UnixStream::connect(socket_of(database)).await.is_ok()
+}
+
 /// Asks the server that has this database open, or answers nothing when there is none.
 ///
 /// # Errors
