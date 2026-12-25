@@ -36,6 +36,7 @@ Browsers send the cookies of a host to every port of it. Programs that share a h
 - `guard` stands before the program's own pages. Each of them then learns the `Guest`: who asks. Without signing in the guest is the one local person.
 - `open_routes`: `/sign-in`, `/callback`, `/sign-out`, and `/you`, which everybody reaches.
 - `guest_routes`: `/people`, where rights are given. They belong behind `guard`.
+- `own_pages_only` belongs around the whole program. It refuses what a page of another site asks for in the name of whoever looks at it, and any name of the program that is not its own.
 - `Mine<S>`: a state of the program that belongs to the guest who asks.
 
 The smallest program with this door is in the test `another_program_has_the_same_door` of [ironstar](../ironstar/tests/sign_in.rs).

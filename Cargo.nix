@@ -11753,6 +11753,9 @@ let
             ];
           }
         ];
+        devDependencies = [
+          "tower"
+        ];
 
       };
       "ironstar-event-bus" = rec {
@@ -11880,6 +11883,11 @@ let
               "default"
               "macros"
             ];
+          }
+          {
+            name = "chrono";
+            packageId = "chrono";
+            features = [ "serde" ];
           }
           "futures"
           "ironstar-core"

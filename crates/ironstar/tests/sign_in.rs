@@ -20,11 +20,10 @@ use ironstar::infrastructure::{
 };
 use ironstar::presentation::app_router;
 use ironstar::presentation::layout::look;
-use ironstar::presentation::middleware::own_pages_only;
 use ironstar::state::AppState;
 use ironstar_core::Identifier;
 use ironstar_database::Database;
-use ironstar_door::{Door, Entrance, Guest, Local, Name, People, SignInServer};
+use ironstar_door::{Door, Entrance, Guest, Local, Name, People, SignInServer, own_pages_only};
 use ironstar_event_store::EventRepository;
 use ironstar_session::UserId;
 use ironstar_workspace::workspace::{Visibility, WorkspaceId};
