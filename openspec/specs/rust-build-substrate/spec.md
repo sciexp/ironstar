@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The durable requirements governing how the Rust workspace is built under nix: a committed `Cargo.nix` kept in lockstep with `Cargo.lock`, no import-from-derivation, the pinned toolchain threaded into per-crate builds, non-empty embedded-asset assertions, the per-member test checks and workspace clippy gate at 933-passed/5-ignored parity, a committed deterministic non-gating build-graph snapshot record with on-demand regeneration instrumentation, and the per-dependency-crate cache-granularity property.
+The durable requirements governing how the Rust workspace is built under nix: a committed `Cargo.nix` kept in lockstep with `Cargo.lock`, no import-from-derivation, the pinned toolchain threaded into per-crate builds, non-empty embedded-asset assertions, the per-member test checks and workspace clippy gate at 933-passed/5-ignored parity, and the per-dependency-crate cache-granularity property.
 
 ## Requirements
 
@@ -111,22 +111,6 @@ The behavioral envelope MUST be exact parity with the prior cargo-workspace test
 
 - **WHEN** `nix eval .#packages.<system> --apply builtins.attrNames` is evaluated after the migration
 - **THEN** the 20 ad-hoc per-crate `*-test`/`*-clippy` package attributes are absent
-
-### Requirement: build-graph snapshot is a committed, deterministic, non-gating record
-
-The build substrate SHALL commit a build-graph snapshot as a deterministic, non-gating observability record rather than a CI gate.
-A committed `modules/apps/build-graph-snapshot/snapshot.json` MUST record the hash-free, sorted, timestamp-free build-graph projection over the canonical Rust-core roots, regenerated on demand via the `build-graph-snapshot` flake app whenever the graph changes.
-The snapshot is reviewed on a human cadence, not enforced by a check derivation; workspace-member presence remains hard-gated by the per-member `*-test` checks, so the build graph cannot silently lose a member without a check failing.
-
-#### Scenario: snapshot regeneration is deterministic
-
-- **WHEN** the `build-graph-snapshot` flake app is run twice over an unchanged substrate
-- **THEN** it produces byte-identical sorted, hash-free JSON equal to the committed `modules/apps/build-graph-snapshot/snapshot.json`
-
-#### Scenario: no build-graph check gates the surface
-
-- **WHEN** `nix eval .#checks.x86_64-linux --apply builtins.attrNames` is evaluated
-- **THEN** `build-graph-invariants` is absent and the total check count is 26
 
 ### Requirement: per-dependency-crate cache granularity
 

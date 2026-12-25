@@ -35,14 +35,6 @@ cargo-nix:
 bun-nix:
     {{ nix_cmd }} run .#regenerate-bun-nix
 
-[doc('Regenerate the snapshot of the build graph; it needs `nix derivation show` over everything, so it runs outside the sandbox')]
-graph-snapshot:
-    {{ nix_cmd }} run .#build-graph-snapshot
-
-[doc('Write the build graph as a DuckDB file and as pictures to logs/build-graph')]
-graph-report:
-    {{ nix_cmd }} run .#build-graph-report
-
 [doc('List what the flake gives (checks, packages, apps, …) and what it takes')]
 io:
     ./scripts/nix-io.sh

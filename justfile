@@ -2,7 +2,7 @@
 
 import 'justfiles/common.just'
 
-[doc('Check, format and lock with Nix: check, check-fast, fmt, cargo-nix, bun-nix, graph-snapshot, graph-report')]
+[doc('Check, format and lock with Nix: check, check-fast, fmt, cargo-nix, bun-nix')]
 [group('modules')]
 mod nix 'justfiles/nix.just'
 
