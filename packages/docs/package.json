@@ -15,7 +15,6 @@
 		"start": "astro dev",
 		"build": "astro build",
 		"preview": "astro build && wrangler dev",
-		"preview:ci": "astro preview --host 127.0.0.1 --port 4321",
 		"deploy": "astro build && wrangler deploy",
 		"linkcheck": "CHECK_LINKS=true astro build",
 		"cf-typegen": "wrangler types",
@@ -32,28 +31,28 @@
 		"test-release": "semantic-release --dry-run --no-ci"
 	},
 	"dependencies": {
-		"@astrojs/cloudflare": "13.5.0",
-		"@astrojs/starlight": "0.39.1",
-		"astro": "6.3.1"
+		"@astrojs/cloudflare": "14.4.11",
+		"@astrojs/starlight": "0.43.4",
+		"astro": "7.5.3"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.4.14",
+		"@biomejs/biome": "^2.6.12",
 		"@playwright/test": "1.59.1",
-		"@semantic-release/changelog": "^6.0.3",
-		"@semantic-release/git": "^10.0.1",
-		"@semantic-release/github": "^12.0.6",
-		"@types/node": "^25.6.2",
-		"@vitest/coverage-v8": "^4.1.5",
-		"conventional-changelog-conventionalcommits": "^9.3.1",
+		"@semantic-release/changelog": "^8.0.0",
+		"@semantic-release/git": "^12.0.0",
+		"@semantic-release/github": "^13.0.2",
+		"@types/node": "^26.6.12",
+		"@vitest/coverage-v8": "^5.1.2",
+		"conventional-changelog-conventionalcommits": "^10.4.3",
 		"playwright": "1.59.1",
-		"semantic-release": "^25.0.3",
+		"semantic-release": "^26.0.3",
 		"semantic-release-major-tag": "^0.3.2",
 		"semantic-release-monorepo": "^8.0.2",
-		"sharp": "^0.34.5",
-		"starlight-links-validator": "^0.24.0",
-		"svgo": "^4.0.1",
-		"vitest": "^4.1.5",
-		"wrangler": "^4.90.0"
+		"sharp": "^0.35.6",
+		"starlight-links-validator": "^0.27.2",
+		"svgo": "^4.1.0",
+		"vitest": "^5.1.2",
+		"wrangler": "^4.177.0"
 	},
 	"release": {
 		"extends": "semantic-release-monorepo",

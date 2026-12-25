@@ -4,6 +4,7 @@
   nodejs-slim,
   stdenv,
   jq,
+  cacert,
   autoPatchelfHook,
   playwright-browsers-nixpkgs,
   ...
@@ -77,10 +78,10 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   # Ship the @astrojs/cloudflare adapter output verbatim. The deploy-authoritative
-  # config is dist/server/wrangler.json emitted by the adapter; the source
+  # config is dist/client/wrangler.json emitted by the adapter; the source
   # wrangler.jsonc is preserved alongside for reference (its main field is a
   # module specifier resolved at build time, not a deploy artefact path).
-  # apps.deploy-sites consumes $out and points wrangler at $out/dist/server/wrangler.json.
+  # apps.deploy-sites consumes $out and points wrangler at $out/dist/client/wrangler.json.
   installPhase = ''
     runHook preInstall
     mkdir -p $out
@@ -93,8 +94,8 @@ stdenv.mkDerivation (finalAttrs: {
     # it is handed — but stripping the build-time /nix/var/nix/builds/... strings
     # makes the derivation output bit-identical across rebuilds.
     jq '.configPath = "./wrangler.jsonc" | .userConfigPath = "./wrangler.jsonc"' \
-      $out/dist/server/wrangler.json > $out/dist/server/wrangler.json.tmp
-    mv $out/dist/server/wrangler.json.tmp $out/dist/server/wrangler.json
+      $out/dist/client/wrangler.json > $out/dist/client/wrangler.json.tmp
+    mv $out/dist/client/wrangler.json.tmp $out/dist/client/wrangler.json
     runHook postInstall
   '';
 
@@ -105,6 +106,7 @@ stdenv.mkDerivation (finalAttrs: {
 
     nativeBuildInputs = [
       bun2nix.hook
+      nodejs-slim
     ];
 
     bunDeps = finalAttrs.bunDeps;
@@ -115,7 +117,8 @@ stdenv.mkDerivation (finalAttrs: {
     buildPhase = ''
       runHook preBuild
       cd packages/docs
-      bun run test:unit
+      # Not by bun, on which Cloudflare's plugin fails.
+      node ./node_modules/.bin/vitest run
       cd ../..
       runHook postBuild
     '';
@@ -134,8 +137,10 @@ stdenv.mkDerivation (finalAttrs: {
     version = finalAttrs.version;
     inherit (finalAttrs) src;
 
+    # Cloudflare's workerd does not start where there are no root certificates.
     nativeBuildInputs = [
       bun2nix.hook
+      cacert
       nodejs-slim
     ]
     ++ lib.optionals stdenv.isLinux [ autoPatchelfHook ];
@@ -163,8 +168,8 @@ stdenv.mkDerivation (finalAttrs: {
       ${patchBundledWorkerd}
       # Provide pre-built CF Worker bundle for the CI webServer (astro preview →
       # miniflare/workerd). finalPackage has a nested layout ({dist/client/,
-      # dist/server/, .wrangler/, wrangler.jsonc}); astro preview reads
-      # .wrangler/deploy/config.json to locate dist/server/wrangler.json via
+      # .wrangler/, wrangler.jsonc}); astro preview reads
+      # .wrangler/deploy/config.json to locate dist/client/wrangler.json via
       # @cloudflare/vite-plugin's getWorkerConfigs().
       mkdir -p packages/docs
       cp -r ${finalAttrs.finalPackage}/dist packages/docs/dist
@@ -175,7 +180,7 @@ stdenv.mkDerivation (finalAttrs: {
       # Run Playwright via node — bun's child_process.fork() IPC
       # is incompatible with Playwright's worker model.
       # CI=true: chromium-only projects, playwright manages webServer lifecycle via
-      # playwright.config webServer command (bun run preview:ci → astro preview).
+      # playwright.config webServer command (astro preview).
       ${nodejs-slim}/bin/node ./node_modules/@playwright/test/cli.js test
       cd ../..
       runHook postBuild

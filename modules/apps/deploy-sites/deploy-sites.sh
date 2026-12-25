@@ -7,7 +7,7 @@
 #
 # Required (config, injected by deploy-sites.nix):
 #   IRONSTAR_DOCS_PAYLOAD              ironstar-docs derivation outPath
-#                                      ($out/{*.html, _astro/, _worker.js/, wrangler.json}).
+#                                      (the site and wrangler.json, in $out/dist/client).
 #   IRONSTAR_DOCS_NODE_MODULES         ironstar-docs-deps node_modules tree.
 #
 # Required (secret, caller-provided):
@@ -113,11 +113,11 @@ case "$pkg_name" in
     node_modules_path="$IRONSTAR_DOCS_NODE_MODULES"
     preview_host_segment="ironstar-docs"
     production_url="https://docs.ironstar.scientistexperience.net"
-    # @astrojs/cloudflare v13 emits the deploy-authoritative wrangler config
-    # at dist/server/wrangler.json; the source wrangler.jsonc at the payload
+    # For a static site @astrojs/cloudflare emits the deploy-authoritative wrangler config
+    # at dist/client/wrangler.json; the source wrangler.jsonc at the payload
     # root is preserved for reference but is not the file wrangler reads.
     # See pkgs/by-name/ironstar-docs/package.nix install phase.
-    wrangler_config_relpath="dist/server/wrangler.json"
+    wrangler_config_relpath="dist/client/wrangler.json"
     ;;
   *)
     echo "error: unknown pkgName '$pkg_name'; expected ironstar-docs" >&2
@@ -174,7 +174,7 @@ chmod -R u+w "$tmpdir"
 # The payload derivations emit the deploy-authoritative wrangler config at
 # a per-package relative path (see pkgs/by-name/ironstar-docs/package.nix
 # install phase):
-#   - ironstar-docs:         dist/server/wrangler.json (@astrojs/cloudflare v13)
+#   - ironstar-docs:         dist/client/wrangler.json (@astrojs/cloudflare, for a static site)
 # All paths inside that config are relative so they resolve correctly
 # against the materialised tmpdir copy when wrangler is invoked with
 # --config pointing at the file.
