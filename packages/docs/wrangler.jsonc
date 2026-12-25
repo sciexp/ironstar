@@ -22,7 +22,7 @@
   "preview_urls": true,
   "routes": [
     {
-      "pattern": "ironstar.scientistexperience.net",
+      "pattern": "docs.ironstar.scientistexperience.net",
       "custom_domain": true,
     },
   ],

@@ -30,7 +30,7 @@ just          # the areas; `just rust` lists the recipes of one
 just rust serve
 ```
 
-`just nix check-fast` runs every check. The crates are described in [crates/](crates/README.md), and the [guides](https://ironstar.scientistexperience.net) cover the tools around them; parts of the guides are older than the program.
+`just nix check-fast` runs every check. The crates are described in [crates/](crates/README.md), and the [guides](https://docs.ironstar.scientistexperience.net) cover the tools around them; parts of the guides are older than the program.
 
 This repository is published from another one, in which ironstar is developed.
 

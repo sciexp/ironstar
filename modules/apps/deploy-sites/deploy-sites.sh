@@ -112,7 +112,7 @@ case "$pkg_name" in
     payload="$IRONSTAR_DOCS_PAYLOAD"
     node_modules_path="$IRONSTAR_DOCS_NODE_MODULES"
     preview_host_segment="ironstar-docs"
-    production_url="https://ironstar.scientistexperience.net"
+    production_url="https://docs.ironstar.scientistexperience.net"
     # @astrojs/cloudflare v13 emits the deploy-authoritative wrangler config
     # at dist/server/wrangler.json; the source wrangler.jsonc at the payload
     # root is preserved for reference but is not the file wrangler reads.
@@ -495,6 +495,10 @@ case "$mode" in
         echo "        not persist it; inspect the raw deployments list for surrounding entries" >&2
         exit 1
       fi
+
+      # Promoting a version leaves the addresses as they are; this sets them to
+      # those in the configuration.
+      node "$WRANGLER" --config "$WRANGLER_CONFIG" triggers deploy
 
       echo ""
       echo "successfully promoted version ${existing_version} to production"
