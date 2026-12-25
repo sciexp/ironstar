@@ -27,6 +27,9 @@ pub struct KeyRight {
 /// What a wish for a key begins with, while he is at the sign-in server.
 pub(crate) const KEY: &str = "key ";
 
+/// Stands before the name of a right in the form, so that no right is taken for another field.
+const MAY: &str = "may:";
+
 /// How long a new key lasts unless he says otherwise, in days.
 const DAYS: i64 = 90;
 
@@ -82,12 +85,12 @@ pub(crate) async fn page(
                     legend { "What it may do" }
                     @for right in known {
                         label {
-                            input type="checkbox" name=(right.name) value="yes" checked[right.usual];
+                            input type="checkbox" name=(format!("{MAY}{}", right.name)) value="yes" checked[right.usual];
                             " " (right.says)
                         }
                     }
                     label {
-                        input type="checkbox" name="*" value="yes";
+                        input type="checkbox" name="may:*" value="yes";
                         " Everything that you may, also what is added later. It makes no keys and gives no rights."
                     }
                 }
@@ -111,6 +114,7 @@ fn one(known: &[KeyRight], his: &HisKey) -> impl Renderable {
     maud! {
         section class="stack" {
             h2 { (&is.name) " " code { (short(&his.key)) } }
+            @if !his.opens { p { strong { "It does not open now." } } }
             p { "May: " (rights(known, &is.scope)) "." }
             @if is.alone { p { "One run uses it at a time." } }
             p { "Ends: " (ends) ". Last used: " (used) "." }
@@ -125,10 +129,13 @@ fn one(known: &[KeyRight], his: &HisKey) -> impl Renderable {
 /// What he has filled in. A right that the program does not have is not taken over.
 fn new_key(door: &Door, form: &BTreeMap<String, String>, now: DateTime<Utc>) -> Option<NewKey> {
     let is_set = |name: &str| form.contains_key(name);
-    let scope = if is_set("*") {
+    let scope = if is_set("may:*") {
         Scope::All
     } else {
-        let chosen = door.rights.iter().filter(|right| is_set(right.name));
+        let chosen = door
+            .rights
+            .iter()
+            .filter(|right| is_set(&format!("{MAY}{}", right.name)));
         Scope::Only(chosen.map(|right| right.name.to_owned()).collect())
     };
     let days = form.get("days").map_or("", |days| days.trim());

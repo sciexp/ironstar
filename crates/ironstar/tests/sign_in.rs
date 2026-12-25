@@ -842,6 +842,12 @@ async fn notes(ironstar: &Ironstar) -> (String, Database) {
                 says: "write notes",
                 usual: false,
             },
+            // As a field of the form is called.
+            KeyRight {
+                name: "days",
+                says: "count the days",
+                usual: false,
+            },
         ],
     }));
     let log = Notes::new(database.clone());
@@ -893,13 +899,21 @@ async fn notes(ironstar: &Ironstar) -> (String, Database) {
     // For people only.
     let own = async move |guest: Guest| guest.name().expect("a person").to_string();
     let behind = Router::new()
-        .route("/", get(see).post(add))
-        .route("/open", get(open))
         .route("/own", get(own))
+        .route("/nobody", get(async || "whoever forgets to ask who it is"))
         .route("/go", get(async move || go.notify_one()))
         .merge(ironstar_door::guest_routes(&entrance))
         .route_layer(from_fn_with_state(entrance.clone(), ironstar_door::guard));
-    let app = ironstar_door::open_routes(&entrance).merge(behind);
+    let for_keys = Router::new()
+        .route("/", get(see).post(add))
+        .route("/open", get(open))
+        .route_layer(from_fn_with_state(
+            entrance.clone(),
+            ironstar_door::guard_with_keys,
+        ));
+    let app = ironstar_door::open_routes(&entrance)
+        .merge(behind)
+        .merge(for_keys);
     tokio::spawn(async move { axum::serve(listener, app).await });
     (address, database)
 }
@@ -1018,13 +1032,13 @@ async fn a_key_does_what_stands_on_its_list_and_is_its_person() {
     let number = browser.number().await;
     let text = make_key(
         &mut browser,
-        &[("name", "painter"), ("read", "yes"), ("days", "90")],
+        &[("name", "painter"), ("may:read", "yes"), ("days", "90")],
     )
     .await;
     let reader = Agent::new(&browser.address, &text);
     let text = make_key(
         &mut browser,
-        &[("name", "writer"), ("*", "yes"), ("days", "")],
+        &[("name", "writer"), ("may:*", "yes"), ("days", "")],
     )
     .await;
     let writer = Agent::new(&browser.address, &text);
@@ -1052,6 +1066,7 @@ async fn a_key_does_what_stands_on_its_list_and_is_its_person() {
     for agent in [&reader, &writer] {
         for (method, place) in [
             (Method::GET, "/own"),
+            (Method::GET, "/nobody"),
             (Method::GET, "/keys"),
             (Method::POST, "/keys"),
             (Method::POST, "/keys/end"),
@@ -1092,23 +1107,27 @@ async fn a_key_does_what_stands_on_its_list_and_is_its_person() {
     );
     let page = browser.see("/keys").await.body;
     assert!(page.contains("painter") && page.contains(&by[..8]) && !page.contains(&text));
+    assert!(
+        page.contains("May: read the notes."),
+        "nothing else: {page}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_key_is_made_only_after_he_has_proved_that_it_is_he() {
     let ironstar = ironstar().await;
     let (mut browser, _) = at_notes(&ironstar).await;
-    let form = [("name", "painter"), ("read", "yes"), ("days", "")];
+    let form = [("name", "painter"), ("may:read", "yes"), ("days", "")];
     ironstar.server.say(|says| says.passkey = false);
     let back = browser.by_way_of_server("/keys", &form).await;
     assert_eq!(browser.see(&back).await.status, StatusCode::FORBIDDEN);
     assert!(browser.see("/keys").await.body.contains("You have none"));
     for unclear in [
-        vec![("name", " "), ("read", "yes"), ("days", "")],
+        vec![("name", " "), ("may:read", "yes"), ("days", "")],
         vec![("name", "painter"), ("days", "")],
-        vec![("name", "painter"), ("unknown", "yes"), ("days", "")],
-        vec![("name", "painter"), ("read", "yes"), ("days", "0")],
-        vec![("name", "painter"), ("read", "yes"), ("days", "soon")],
+        vec![("name", "painter"), ("may:unknown", "yes"), ("days", "")],
+        vec![("name", "painter"), ("may:read", "yes"), ("days", "0")],
+        vec![("name", "painter"), ("may:read", "yes"), ("days", "soon")],
     ] {
         let answer = browser.post("/keys", &unclear).await;
         assert_eq!(answer.status, StatusCode::BAD_REQUEST, "{unclear:?}");
@@ -1124,7 +1143,7 @@ async fn bob_with_a_key(ironstar: &Ironstar, first: &mut Browser) -> (Browser, S
     let number = bob.number().await;
     change(ironstar, first, &format!("give use {number}")).await;
     ironstar.server.say(|says| says.subject = "bob");
-    let text = make_key(&mut bob, &[("name", "his"), ("*", "yes"), ("days", "")]).await;
+    let text = make_key(&mut bob, &[("name", "his"), ("may:*", "yes"), ("days", "")]).await;
     let agent = Agent::new(&bob.address, &text);
     assert_eq!(agent.reads().await, StatusCode::OK);
     (bob, number, agent)
@@ -1149,9 +1168,16 @@ async fn whoever_loses_his_access_loses_his_keys_for_good() {
     // All of this happens within a second or two: only the order in the log can tell.
     change(&ironstar, &mut first, &format!("give use {number}")).await;
     assert_eq!(old.reads().await, StatusCode::UNAUTHORIZED);
+    // He sees that it opens nothing, and can end it.
+    assert!(bob.see("/keys").await.body.contains("does not open now"));
+    bob.post("/keys/end", &[]).await;
     assert!(bob.see("/keys").await.body.contains("You have none"));
     ironstar.server.say(|says| says.subject = "bob");
-    let text = make_key(&mut bob, &[("name", "new"), ("read", "yes"), ("days", "")]).await;
+    let text = make_key(
+        &mut bob,
+        &[("name", "new"), ("may:read", "yes"), ("days", "")],
+    )
+    .await;
     assert_eq!(
         Agent::new(&bob.address, &text).reads().await,
         StatusCode::OK
@@ -1186,7 +1212,11 @@ async fn what_was_under_way_is_not_written_after_the_end() {
     assert_eq!(sent.await.expect("sent"), StatusCode::UNAUTHORIZED);
 
     // And the key is ended between the two.
-    let text = make_key(&mut first, &[("name", "mine"), ("*", "yes"), ("days", "")]).await;
+    let text = make_key(
+        &mut first,
+        &[("name", "mine"), ("may:*", "yes"), ("days", "")],
+    )
+    .await;
     let mine = Agent::new(&first.address, &text);
     let sent = slow(&mine);
     under_way().await;
@@ -1211,7 +1241,7 @@ async fn a_key_ends_at_its_time_and_after_an_older_copy() {
     let (mut first, database) = at_notes(&ironstar).await;
     let text = make_key(
         &mut first,
-        &[("name", "mine"), ("read", "yes"), ("days", "1")],
+        &[("name", "mine"), ("may:read", "yes"), ("days", "1")],
     )
     .await;
     let mine = Agent::new(&first.address, &text);

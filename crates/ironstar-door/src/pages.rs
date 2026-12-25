@@ -348,12 +348,40 @@ where
 }
 
 /// Lets in who may use the program. A browser that wants to see a page is shown where to sign in;
-/// whatever a page asks for by itself gets 401 or 403.
+/// whatever a page asks for by itself gets 401 or 403. Whoever comes by a key is refused, also
+/// where the handler asks for nobody.
 pub async fn guard(
     State(entrance): State<Entrance>,
     jar: CookieJar,
+    request: Request,
+    next: Next,
+) -> Response {
+    guarded(entrance, &jar, request, next, Keys::Refused).await
+}
+
+/// As [`guard`], for the routes that are there for keys too. Each of their handlers has to ask for
+/// an [`Arrival`]: one that asks for nobody is open to every key.
+pub async fn guard_with_keys(
+    State(entrance): State<Entrance>,
+    jar: CookieJar,
+    request: Request,
+    next: Next,
+) -> Response {
+    guarded(entrance, &jar, request, next, Keys::LetIn).await
+}
+
+#[derive(Clone, Copy)]
+enum Keys {
+    Refused,
+    LetIn,
+}
+
+async fn guarded(
+    entrance: Entrance,
+    jar: &CookieJar,
     mut request: Request,
     next: Next,
+    keys: Keys,
 ) -> Response {
     let door = match entrance {
         Entrance::SignIn(door) => door,
@@ -362,7 +390,7 @@ pub async fn guard(
             return next.run(request).await;
         }
     };
-    let answer = let_in(Arc::clone(&door), &jar, request, next).await;
+    let answer = let_in(Arc::clone(&door), jar, request, next, keys).await;
     match answer {
         Ok(answer) => answer,
         Err(why) => refusal(State(door), why.into_response()).await,
@@ -374,11 +402,12 @@ async fn let_in(
     jar: &CookieJar,
     mut request: Request,
     next: Next,
+    keys: Keys,
 ) -> Result<Response, DoorError> {
     if let Some(shown) = request.headers().get(AUTHORIZATION) {
         let text = shown.to_str().ok().and_then(|s| s.strip_prefix("Bearer "));
         let text = text.and_then(KeyText::shown);
-        return by_key(door, text, request, next).await;
+        return by_key(door, text, request, next, keys).await;
     }
     let token = door.token(jar);
     match door.people.entry(token.as_deref(), Utc::now()).await? {
@@ -429,6 +458,7 @@ async fn by_key(
     text: Option<KeyText>,
     mut request: Request,
     next: Next,
+    keys: Keys,
 ) -> Result<Response, DoorError> {
     let now = Utc::now();
     let arrived = match text {
@@ -439,6 +469,9 @@ async fn by_key(
         let why = [(WWW_AUTHENTICATE, "Bearer")];
         return Ok((StatusCode::UNAUTHORIZED, why).into_response());
     };
+    if matches!(keys, Keys::Refused) {
+        return Ok(StatusCode::FORBIDDEN.into_response());
+    }
     if let Err(e) = door.people.used(&by.key, now).await {
         tracing::warn!(error = %e, "Could not note that a key was used");
     }

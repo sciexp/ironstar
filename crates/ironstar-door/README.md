@@ -35,10 +35,13 @@ Browsers send the cookies of a host to every port of it. Programs that share a h
 
 A person makes a key on `/keys`, after his passkey, and gives it to a program. Whoever shows it, in the header `Authorization: Bearer …`, is that person, as far as the key goes. What a key can be allowed is the program's to say: `rights` of the `Door`, each with a name that stays in the log for good. Without any the program has no keys. The rules are in [Keys.lean](../../spec/Ironstar/Keys.lean).
 
-- A handler that asks for a `Guest` is for people only, and refuses every key. One that is for keys too asks for an `Arrival`, and gets the guest only by saying which right is needed.
+- `guard` refuses every key, also where the handler asks for nobody. The routes that are for keys too stand behind `guard_with_keys`, and each of their handlers has to ask for an `Arrival`, which gives the guest only for a named right. One that asks for nobody there is open to every key.
 - `Guest::actor` tells the log for whom it writes. By a key, the key is read again in the step that writes, so nothing is written by it after its end.
 - The database needs `KEYS_MIGRATION_SQL` too, for when a key was last used.
 - An open page has to ask `Guest::may_stay` or `Guest::still`, at least every 30 seconds.
+
+- Ending a key stops what comes, and not what has begun: a run or a query that it has asked for goes on as its person's.
+- Whoever loses the right to use the program loses his keys for good. The account in the settings always has that right. If the settings name another one, the keys of the first let nobody in, and do again if he is named again; the page shows them all the while, and he can end them.
 
 ## What it gets
 

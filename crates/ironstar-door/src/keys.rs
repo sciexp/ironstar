@@ -73,12 +73,14 @@ pub struct NewKey {
     pub ends: Option<DateTime<Utc>>,
 }
 
-/// A key that has not ended, as its person sees it.
+/// A key that nobody has ended, as its person sees it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HisKey {
     pub key: KeyHash,
     pub is: NewKey,
     pub used: Option<DateTime<Utc>>,
+    /// Whether it lets anybody in now. Its time can be over, or he has lost his access since.
+    pub opens: bool,
 }
 
 /// Where the log is read: by itself, or within the step that writes.
@@ -316,7 +318,7 @@ impl People {
         Ok(open)
     }
 
-    /// The keys by which somebody can come in as this person.
+    /// The keys of this person that nobody has ended, also those that let nobody in now.
     ///
     /// # Errors
     ///
@@ -328,9 +330,15 @@ impl People {
     ) -> Result<Vec<HisKey>, PeopleError> {
         let mut his = Vec::new();
         for (owner, key, is) in self.open_keys().await? {
-            if owner == person && self.by_key(&key, now).await?.is_some() {
+            if owner == person {
                 let used = self.used_at(&key).await?;
-                his.push(HisKey { key, is, used });
+                let opens = self.by_key(&key, now).await?.is_some();
+                his.push(HisKey {
+                    key,
+                    is,
+                    used,
+                    opens,
+                });
             }
         }
         Ok(his)
