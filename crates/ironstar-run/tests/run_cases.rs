@@ -1,7 +1,7 @@
 //! The Rust gives the same answers as the Lean on every case in `run-cases.jsonl`, which
 //! `spec/check.sh` compares with what the Lean prints.
 
-#![expect(clippy::unwrap_used, reason = "tests")]
+#![allow(clippy::unwrap_used)]
 
 use ironstar_run::{
     Analysis, Attempted, Carried, DataRef, DataSetId, Outcome, Plan, Run, RunCommand, RunEvent,

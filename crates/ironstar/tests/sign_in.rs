@@ -1,6 +1,6 @@
 //! Signing in, with a sign-in server that is made up, over real connections.
 
-#![expect(clippy::expect_used, clippy::indexing_slicing, reason = "tests")]
+#![allow(clippy::expect_used, clippy::indexing_slicing)]
 
 mod support;
 

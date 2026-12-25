@@ -33,7 +33,7 @@
       ...
     }:
     let
-      rustToolchainVersion = "1.95.0";
+      rustToolchainVersion = (lib.importTOML ../rust-toolchain.toml).toolchain.channel;
 
       # Rust toolchain via rust-overlay (replaces rust-flake config.rust-project.toolchain)
       rustToolchainFor =
