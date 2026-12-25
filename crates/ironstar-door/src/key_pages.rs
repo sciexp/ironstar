@@ -106,7 +106,7 @@ pub(crate) async fn page(
                     }
                     label {
                         input type="checkbox" name="may:*" value="yes" "data-on:change"=(ALL);
-                        " Everything that you may: all of the above" (also) ", and what is added later. It makes no keys and gives no rights."
+                        " Everything that you may: all of the above" (also) ", and what is added later. It makes no keys and gives no rights. Whoever is root on the machine where this key lies can use it too."
                     }
                 }
                 label {
