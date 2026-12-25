@@ -11,7 +11,7 @@ use crate::values::UserId;
 
 /// What a key may do.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum Scope {
     /// Every right of the program, also one that it gets later.
     All,
@@ -53,7 +53,8 @@ pub enum KeyCommand {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "type")]
+// An older program that dropped a field could let a key do more than it may.
+#[serde(tag = "type", deny_unknown_fields)]
 pub enum KeyEvent {
     Made {
         key: KeyHash,

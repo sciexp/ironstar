@@ -23,7 +23,7 @@ pub enum LinkCommand {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "type")]
+#[serde(tag = "type", deny_unknown_fields)]
 pub enum LinkEvent {
     Linked { account: Account, person: UserId },
     Unlinked { account: Account },
@@ -123,7 +123,7 @@ pub enum RightCommand {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "type")]
+#[serde(tag = "type", deny_unknown_fields)]
 pub enum RightEvent {
     Given {
         person: UserId,

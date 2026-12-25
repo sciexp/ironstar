@@ -150,7 +150,8 @@ async fn analytics_feed_handler(
     .await
 }
 
-/// An event of any of these kinds, passed on as it was written.
+/// An event of any of these kinds, passed on as it was written. Its form is theirs: whoever
+/// raises that of one of these kinds raises it here.
 #[derive(Clone, serde::Deserialize)]
 struct AsWritten(serde_json::Value);
 

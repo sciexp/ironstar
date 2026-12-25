@@ -195,3 +195,17 @@ fn answers_as_the_lean() {
     }
     assert!(compared > 1000, "only {compared} cases");
 }
+
+/// An older program that dropped a field could let a key do more than it may.
+#[test]
+fn a_field_that_is_not_known_is_not_dropped() {
+    let made = |more: &str| {
+        let event = format!(
+            r#"{{"type":"Made","key":"h","person":"{}","name":"painter","scope":{{"only":["read"]}},"alone":false,"ends":null{more}}}"#,
+            ada()
+        );
+        serde_json::from_str::<KeyEvent>(&event)
+    };
+    made("").unwrap();
+    made(r#","until":"tonight""#).unwrap_err();
+}
