@@ -71,6 +71,8 @@ in
         targets() { if [ -e "$1" ]; then grep -E '^[A-Za-z0-9_.-]+(:|::)([^:=]|$)' "$1" | sed 's/:.*//' | grep -v '^\.'; fi; }
       '';
       # Each judge first has to find what is planted in its fixture.
+      # The files under fixture/_tree are read as text; the underscore keeps the
+      # Nix ones among them from being imported.
       check =
         name: script:
         pkgs.runCommand name { nativeBuildInputs = [ pkgs.just ]; } ''
@@ -85,31 +87,31 @@ in
     in
     {
       checks.justfile-entry-points = check "justfile-entry-points" ''
-        fixture=${./_entry-points/fixture}
+        fixture=${./entry-points/fixture}
         just --justfile $fixture/justfile --dump --dump-format json > fixture.json
-        ${python} ${./_entry-points/judge.py} --dump fixture.json \
+        ${python} ${./entry-points/judge.py} --dump fixture.json \
           --exceptions $fixture/exceptions.json --source-root $fixture > planted.txt
         judged planted.txt $fixture/expected.txt "a planted fault is not found as expected"
         just --justfile ${source}/justfile --dump --dump-format json > tree.json
-        ${python} ${./_entry-points/judge.py} --dump tree.json --exceptions ${
+        ${python} ${./entry-points/judge.py} --dump tree.json --exceptions ${
           json "exceptions" (
             lib.listToAttrs (map (entry: lib.nameValuePair entry.recipe entry.bodySha256) cfg.exceptions)
           )
         } --source-root ${source} > findings.txt
-        ${python} ${./_entry-points/only-modules.py} ${source}/justfile >> findings.txt
+        ${python} ${./entry-points/only-modules.py} ${source}/justfile >> findings.txt
         judged findings.txt /dev/null "the lines with + have to go"
       '';
       checks.justfile-references = check "justfile-references" ''
-        fixture=${./_references/fixture}
+        fixture=${./references/fixture}
         targets $fixture/Makefile > planted-targets.txt
         just --justfile $fixture/justfile --dump --dump-format json > fixture.json
-        ${python} ${./_references/judge.py} --dump fixture.json --root $fixture/_tree --scan . \
+        ${python} ${./references/judge.py} --dump fixture.json --root $fixture/_tree --scan . \
           --allowances $fixture/allowances.json --exceptions $fixture/exceptions.json \
           --make-targets planted-targets.txt > planted.txt
         judged planted.txt $fixture/expected.txt "a planted fault is not found as expected"
         targets ${source}/Makefile > targets.txt
         just --justfile ${source}/justfile --dump --dump-format json > tree.json
-        ${python} ${./_references/judge.py} --dump tree.json --root ${source} \
+        ${python} ${./references/judge.py} --dump tree.json --root ${source} \
           --scan justfile justfiles ${lib.escapeShellArgs cfg.scan} --allowances ${
             json "allowances" (map (entry: { inherit (entry) file name; }) cfg.allowances)
           } --exceptions ${json "none" [ ]} --make-targets targets.txt > findings.txt
