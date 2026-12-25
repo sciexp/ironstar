@@ -12133,7 +12133,6 @@ let
             packageId = "serde";
             features = [ "derive" ];
           }
-          "serde_json"
           "thiserror"
           "tracing"
           {
@@ -12370,7 +12369,6 @@ let
             packageId = "serde";
             features = [ "derive" ];
           }
-          "serde_json"
           "tracing"
           {
             name = "ts-rs";
