@@ -72,6 +72,18 @@ pub enum Entrance {
     Local(Local),
 }
 
+impl Entrance {
+    /// Whether some key could have this right. A door without rights gives out no keys at all.
+    pub(crate) fn may_give(&self, right: &str) -> bool {
+        match self {
+            Self::SignIn(door) => {
+                door.rights.is_empty() || door.rights.iter().any(|known| known.name == right)
+            }
+            Self::Local(_) => true,
+        }
+    }
+}
+
 /// The program listens on its own machine only.
 #[derive(Clone, Copy, Debug)]
 pub struct Local(());
@@ -317,7 +329,7 @@ pub(crate) async fn guard(
     request: Request,
     next: Next,
 ) -> Response {
-    guarded(entrance, &jar, request, next, None).await
+    guarded(entrance, &jar, request, next, KeyNeeds::PeopleOnly).await
 }
 
 /// What a key has to have for a route.
@@ -328,6 +340,8 @@ pub enum KeyNeeds {
     /// It is not known before the command is read. The program's own rules ask [`Guest::key`]
     /// what he may do.
     AskedByTheRules,
+    /// No key gets in, whatever it has: this belongs to a page, or is for his own hand.
+    PeopleOnly,
 }
 
 /// Lets in people, and keys that have what is needed.
@@ -346,16 +360,15 @@ async fn guard_for_keys(
     request: Request,
     next: Next,
 ) -> Response {
-    guarded(entrance, &jar, request, next, Some(needs)).await
+    guarded(entrance, &jar, request, next, needs).await
 }
 
-/// `keys` says what a key needs. Without it none gets in.
 async fn guarded(
     entrance: Entrance,
     jar: &CookieJar,
     mut request: Request,
     next: Next,
-    keys: Option<KeyNeeds>,
+    keys: KeyNeeds,
 ) -> Response {
     let door = match entrance {
         Entrance::SignIn(door) => door,
@@ -376,7 +389,7 @@ async fn let_in(
     jar: &CookieJar,
     mut request: Request,
     next: Next,
-    keys: Option<KeyNeeds>,
+    keys: KeyNeeds,
 ) -> Result<Response, DoorError> {
     if let Some(shown) = request.headers().get(AUTHORIZATION) {
         let text = shown.to_str().ok().and_then(|s| s.strip_prefix("Bearer "));
@@ -431,7 +444,7 @@ async fn by_key(
     text: Option<KeyText>,
     mut request: Request,
     next: Next,
-    keys: Option<KeyNeeds>,
+    keys: KeyNeeds,
 ) -> Result<Response, DoorError> {
     let now = Utc::now();
     let arrived = match text {
@@ -444,9 +457,9 @@ async fn by_key(
     };
     let way = Way::Key(by.clone());
     let enough = match keys {
-        None => false,
-        Some(KeyNeeds::Right(right)) => may(person, &way, "", Needs::Right(right)),
-        Some(KeyNeeds::AskedByTheRules) => true,
+        KeyNeeds::PeopleOnly => false,
+        KeyNeeds::Right(right) => may(person, &way, "", Needs::Right(right)),
+        KeyNeeds::AskedByTheRules => true,
     };
     if !enough {
         return Ok(StatusCode::FORBIDDEN.into_response());

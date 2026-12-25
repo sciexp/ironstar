@@ -1,11 +1,12 @@
 //! All that a program answers behind its door, in one list.
 
+use std::collections::HashSet;
+
 use axum::Router;
 use axum::handler::Handler;
-use axum::middleware::from_fn_with_state;
 use axum::routing::{MethodFilter, MethodRouter, get, on};
 
-use crate::pages::{Entrance, KeyNeeds, for_keys, guard};
+use crate::pages::{Entrance, KeyNeeds, for_keys};
 
 /// How a command is sent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,9 +38,6 @@ pub struct Command {
 }
 
 enum Kind {
-    /// For people only.
-    Page,
-    /// For keys too, that have this.
     Read(KeyNeeds),
     Command(Command),
 }
@@ -71,7 +69,7 @@ impl<S: Clone + Send + Sync + 'static> List<S> {
     /// Something to look at, for people. No key gets it.
     #[must_use]
     pub fn page<H: Handler<T, S>, T: 'static>(self, path: &str, handler: H) -> Self {
-        self.with(path, get(handler), Kind::Page)
+        self.with(path, get(handler), Kind::Read(KeyNeeds::PeopleOnly))
     }
 
     /// Something that a program can read too, by a key that has what is needed.
@@ -124,21 +122,32 @@ impl<S: Clone + Send + Sync + 'static> List<S> {
     pub fn commands(&self) -> impl Iterator<Item = &Command> {
         self.0.iter().filter_map(|entry| match &entry.kind {
             Kind::Command(command) => Some(command),
-            Kind::Page | Kind::Read(_) => None,
+            Kind::Read(_) => None,
         })
     }
 
     /// The routes, each behind the entrance.
+    ///
+    /// # Panics
+    ///
+    /// When a name stands twice, or when a key needs a right that this door does not give out: no
+    /// key would ever get in there, and nobody would see why. Both show when the program starts.
     pub fn router(self, entrance: &Entrance) -> Router<S> {
+        let mut names = HashSet::new();
+        for command in self.commands() {
+            let name = command.name;
+            assert!(names.insert(name), "two commands are called \"{name}\"");
+        }
         let mut router = Router::new();
         for Entry { path, route, kind } in self.0 {
-            let route = match kind {
-                Kind::Page => route.route_layer(from_fn_with_state(entrance.clone(), guard)),
-                Kind::Read(needs) | Kind::Command(Command { needs, .. }) => {
-                    for_keys(entrance, needs, route)
-                }
-            };
-            router = router.route(&path, route);
+            let (Kind::Read(needs) | Kind::Command(Command { needs, .. })) = kind;
+            if let KeyNeeds::Right(right) = needs {
+                assert!(
+                    entrance.may_give(right),
+                    "{path} needs the right \"{right}\", which this door does not know"
+                );
+            }
+            router = router.route(&path, for_keys(entrance, needs, route));
         }
         router
     }

@@ -801,7 +801,7 @@ type Notes = EventRepository<(), Note>;
 
 /// Another program with the same door: one page and one command. A note that begins with "slow"
 /// is written after somebody has opened `/go`.
-async fn notes(ironstar: &Ironstar) -> (String, Database) {
+async fn notes(ironstar: &Ironstar) -> (String, Database, Entrance) {
     let database = Database::in_memory().await.expect("a database");
     database
         .bring_up_to_date(&[
@@ -922,7 +922,24 @@ async fn notes(ironstar: &Ironstar) -> (String, Database) {
         .merge(ironstar_door::guest_routes(&entrance))
         .merge(list.router(&entrance));
     tokio::spawn(async move { axum::serve(listener, app).await });
-    (address, database)
+    (address, database, entrance)
+}
+
+/// Both are faults of a program, and show when it starts.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_list_that_cannot_be_right_starts_no_program() {
+    let entrance = notes(&ironstar().await).await.2;
+    let starts = |list: List<()>| {
+        let entrance = entrance.clone();
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| list.router(&entrance))).is_ok()
+    };
+    let add = |list: List<()>, name, path, right| {
+        list.command(name, Verb::Post, path, KeyNeeds::Right(right), async || ())
+    };
+    let one = || add(List::default(), "add", "/", "write");
+    assert!(starts(add(one(), "remove", "/remove", "write")));
+    assert!(!starts(add(one(), "add", "/again", "write")));
+    assert!(!starts(add(one(), "remove", "/remove", "wirte")));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1026,7 +1043,7 @@ async fn at_notes(ironstar: &Ironstar) -> (Browser, Database) {
         says.ago = 0;
     });
     let mut browser = Browser::new(ironstar);
-    let (address, database) = notes(ironstar).await;
+    let (address, database, _) = notes(ironstar).await;
     browser.address = address;
     browser.sign_in().await;
     (browser, database)
