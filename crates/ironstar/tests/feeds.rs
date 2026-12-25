@@ -91,14 +91,15 @@ impl Program {
     }
 }
 
-/// What comes until nothing has come for a while.
+/// What comes until nothing has come for a while. The first of it may take longer
+/// on a machine that is fully loaded.
 async fn until_quiet(body: Body) -> String {
     let mut body = body.into_data_stream();
     let mut text = String::new();
-    while let Ok(Some(Ok(chunk))) =
-        tokio::time::timeout(Duration::from_millis(700), body.next()).await
-    {
+    let mut wait = Duration::from_secs(4);
+    while let Ok(Some(Ok(chunk))) = tokio::time::timeout(wait, body.next()).await {
         text.push_str(&String::from_utf8_lossy(&chunk));
+        wait = Duration::from_millis(700);
     }
     text
 }

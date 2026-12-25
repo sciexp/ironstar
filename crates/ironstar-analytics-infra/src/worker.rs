@@ -186,9 +186,20 @@ mod tests {
         let _ = std::fs::remove_file(&mark);
         let text = format!("echo $$ > {}; exec sleep 60", mark.display());
         let script = Script::new("ends", &text);
-        let waited = tokio::time::timeout(Duration::from_secs(1), script.work(1)).await;
-        assert!(waited.is_err());
-        let process = std::fs::read_to_string(&mark).unwrap();
+        let started = async {
+            for _ in 0..3000 {
+                match std::fs::read_to_string(&mark) {
+                    Ok(process) if process.ends_with('\n') => return process,
+                    _ => tokio::time::sleep(Duration::from_millis(10)).await,
+                }
+            }
+            String::new()
+        };
+        let process = tokio::select! {
+            _ = script.work(1) => String::new(),
+            process = started => process,
+        };
+        assert!(!process.is_empty(), "it did not begin, or ended by itself");
         let _ = std::fs::remove_file(&mark);
         let mut there = true;
         for _ in 0..50 {

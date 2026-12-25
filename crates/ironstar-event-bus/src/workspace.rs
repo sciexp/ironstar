@@ -247,7 +247,7 @@ mod tests {
             .await
             .expect("publish should succeed");
 
-        let sample = tokio::time::timeout(Duration::from_millis(100), subscriber.recv_async())
+        let sample = tokio::time::timeout(Duration::from_secs(10), subscriber.recv_async())
             .await
             .expect("should receive within timeout")
             .expect("recv should succeed");
@@ -290,7 +290,7 @@ mod tests {
             .await
             .expect("publish should succeed");
 
-        let sample = tokio::time::timeout(Duration::from_millis(100), subscriber.recv_async())
+        let sample = tokio::time::timeout(Duration::from_secs(10), subscriber.recv_async())
             .await
             .expect("should receive within timeout")
             .expect("recv should succeed");

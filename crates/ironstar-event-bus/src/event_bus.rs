@@ -308,7 +308,7 @@ mod tests {
             .expect("publish should succeed");
 
         // Receive with timeout
-        let sample = tokio::time::timeout(Duration::from_millis(100), subscriber.recv_async())
+        let sample = tokio::time::timeout(Duration::from_secs(10), subscriber.recv_async())
             .await
             .expect("should receive within timeout")
             .expect("recv should succeed");

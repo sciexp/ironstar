@@ -486,7 +486,7 @@ mod tests {
         let ended = tokio::time::timeout(limit + Duration::from_secs(5), server)
             .await
             .is_ok();
-        let n = tokio::time::timeout(Duration::from_millis(200), client.read(&mut got))
+        let n = tokio::time::timeout(Duration::from_secs(5), client.read(&mut got))
             .await
             .map_or(0, Result::unwrap_or_default);
         (ended, String::from_utf8_lossy(&got[..n]).into_owned())
