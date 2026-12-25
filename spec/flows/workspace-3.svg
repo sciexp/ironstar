@@ -1,73 +1,74 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 932 402" font-family="Helvetica, Arial, sans-serif" font-size="13">
-<rect width="932" height="402" fill="#0d1117"/>
-<text x="16" y="30" font-size="17" font-weight="bold" fill="#e6edf3">A query is saved, changed, and deleted</text>
-<line x1="0" y1="56" x2="932" y2="56" stroke="#30363d"/>
-<text x="16" y="102" fill="#8b949e">a person</text>
-<rect x="142" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="214" y="85" text-anchor="middle" fill="#e6edf3">saves</text>
-<text x="214" y="103" text-anchor="middle" fill="#e6edf3">"All years"</text>
-<text x="214" y="121" text-anchor="middle" fill="#e6edf3">(q)</text>
-<rect x="298" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="370" y="94" text-anchor="middle" fill="#e6edf3">changes the query</text>
-<text x="370" y="112" text-anchor="middle" fill="#e6edf3">(q)</text>
-<rect x="454" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="526" y="85" text-anchor="middle" fill="#e6edf3">renames it</text>
-<text x="526" y="103" text-anchor="middle" fill="#e6edf3">"All years"</text>
-<text x="526" y="121" text-anchor="middle" fill="#e6edf3">(q)</text>
-<rect x="610" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="682" y="94" text-anchor="middle" fill="#e6edf3">deletes it</text>
-<text x="682" y="112" text-anchor="middle" fill="#e6edf3">(q)</text>
-<rect x="766" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="838" y="85" text-anchor="middle" fill="#e6edf3">renames it</text>
-<text x="838" y="103" text-anchor="middle" fill="#e6edf3">"Years"</text>
-<text x="838" y="121" text-anchor="middle" fill="#e6edf3">(q)</text>
-<line x1="0" y1="140" x2="932" y2="140" stroke="#30363d"/>
-<text x="16" y="186" fill="#8b949e">written in the log</text>
-<line x1="214" y1="132" x2="214" y2="148" stroke="#8b949e"/>
-<rect x="142" y="148" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
-<text x="214" y="187" text-anchor="middle" fill="#e6edf3">saved: All years</text>
-<line x1="370" y1="132" x2="370" y2="148" stroke="#8b949e"/>
-<rect x="298" y="148" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
-<text x="370" y="187" text-anchor="middle" fill="#e6edf3">query updated</text>
-<line x1="682" y1="132" x2="682" y2="148" stroke="#8b949e"/>
-<rect x="610" y="148" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
-<text x="682" y="187" text-anchor="middle" fill="#e6edf3">deleted</text>
-<line x1="0" y1="224" x2="932" y2="224" stroke="#30363d"/>
-<text x="16" y="270" fill="#8b949e">the answer</text>
-<line x1="214" y1="216" x2="214" y2="232" stroke="#8b949e"/>
-<rect x="142" y="232" width="144" height="68" rx="5" fill="#1c2430" stroke="#8b949e"/>
-<text x="214" y="271" text-anchor="middle" fill="#e6edf3">done</text>
-<line x1="370" y1="216" x2="370" y2="232" stroke="#8b949e"/>
-<rect x="298" y="232" width="144" height="68" rx="5" fill="#1c2430" stroke="#8b949e"/>
-<text x="370" y="271" text-anchor="middle" fill="#e6edf3">done</text>
-<line x1="526" y1="132" x2="526" y2="232" stroke="#8b949e"/>
-<rect x="454" y="232" width="144" height="68" rx="5" fill="#1c2430" stroke="#8b949e"/>
-<text x="526" y="271" text-anchor="middle" fill="#e6edf3">nothing to do</text>
-<line x1="682" y1="216" x2="682" y2="232" stroke="#8b949e"/>
-<rect x="610" y="232" width="144" height="68" rx="5" fill="#1c2430" stroke="#8b949e"/>
-<text x="682" y="271" text-anchor="middle" fill="#e6edf3">done</text>
-<line x1="838" y1="132" x2="838" y2="232" stroke="#8b949e"/>
-<rect x="766" y="232" width="144" height="68" rx="5" fill="#1c2430" stroke="#8b949e"/>
-<text x="838" y="262" text-anchor="middle" fill="#e6edf3">refused:</text>
-<text x="838" y="280" text-anchor="middle" fill="#e6edf3">not there</text>
-<line x1="0" y1="308" x2="932" y2="308" stroke="#30363d"/>
-<text x="16" y="354" fill="#8b949e">the page shows</text>
-<line x1="214" y1="300" x2="214" y2="316" stroke="#8b949e"/>
-<rect x="142" y="316" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="214" y="346" text-anchor="middle" fill="#e6edf3">All years</text>
-<text x="214" y="364" text-anchor="middle" fill="#e6edf3">select * from pelts</text>
-<line x1="370" y1="300" x2="370" y2="316" stroke="#8b949e"/>
-<rect x="298" y="316" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="370" y="346" text-anchor="middle" fill="#e6edf3">All years</text>
-<text x="370" y="364" text-anchor="middle" fill="#e6edf3">select year from pelt</text>
-<line x1="526" y1="300" x2="526" y2="316" stroke="#8b949e"/>
-<rect x="454" y="316" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="526" y="346" text-anchor="middle" fill="#e6edf3">All years</text>
-<text x="526" y="364" text-anchor="middle" fill="#e6edf3">select year from pelt</text>
-<line x1="682" y1="300" x2="682" y2="316" stroke="#8b949e"/>
-<rect x="610" y="316" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="682" y="355" text-anchor="middle" fill="#e6edf3">no saved query</text>
-<line x1="838" y1="300" x2="838" y2="316" stroke="#8b949e"/>
-<rect x="766" y="316" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="838" y="355" text-anchor="middle" fill="#e6edf3">no saved query</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 972 402" font-family="Helvetica, Arial, sans-serif" font-size="13">
+<style>.ground,.box{fill:#fdfdfc}text{fill:#1c2027}.who{fill:#565c66}.rule{stroke:#d9dadc}.box,.way{stroke:#565c66}.kept{stroke:#1c2027;stroke-width:1.8}@media (prefers-color-scheme:dark){.ground,.box{fill:#12161c}text{fill:#d9dde3}.who{fill:#9aa3af}.rule{stroke:#303844}.box,.way{stroke:#9aa3af}.kept{stroke:#d9dde3;stroke-width:1.8}}</style>
+<rect class="ground" width="972" height="402"/>
+<text x="16" y="30" font-size="17" font-weight="bold">A query is saved, changed, and deleted</text>
+<line class="rule" x1="0" y1="56" x2="972" y2="56"/>
+<text class="who" x="16" y="102">a person</text>
+<rect class="box" x="142" y="64" width="152" height="68" rx="5"/>
+<text x="218" y="85" text-anchor="middle">saves</text>
+<text x="218" y="103" text-anchor="middle">"All years"</text>
+<text x="218" y="121" text-anchor="middle">(q)</text>
+<rect class="box" x="306" y="64" width="152" height="68" rx="5"/>
+<text x="382" y="94" text-anchor="middle">changes the query</text>
+<text x="382" y="112" text-anchor="middle">(q)</text>
+<rect class="box" x="470" y="64" width="152" height="68" rx="5"/>
+<text x="546" y="85" text-anchor="middle">renames it</text>
+<text x="546" y="103" text-anchor="middle">"All years"</text>
+<text x="546" y="121" text-anchor="middle">(q)</text>
+<rect class="box" x="634" y="64" width="152" height="68" rx="5"/>
+<text x="710" y="94" text-anchor="middle">deletes it</text>
+<text x="710" y="112" text-anchor="middle">(q)</text>
+<rect class="box" x="798" y="64" width="152" height="68" rx="5"/>
+<text x="874" y="85" text-anchor="middle">renames it</text>
+<text x="874" y="103" text-anchor="middle">"Years"</text>
+<text x="874" y="121" text-anchor="middle">(q)</text>
+<line class="rule" x1="0" y1="140" x2="972" y2="140"/>
+<text class="who" x="16" y="186">written in the log</text>
+<line class="way" x1="218" y1="132" x2="218" y2="148"/>
+<rect class="box kept" x="142" y="148" width="152" height="68" rx="5"/>
+<text x="218" y="187" text-anchor="middle">saved: All years</text>
+<line class="way" x1="382" y1="132" x2="382" y2="148"/>
+<rect class="box kept" x="306" y="148" width="152" height="68" rx="5"/>
+<text x="382" y="187" text-anchor="middle">query updated</text>
+<line class="way" x1="710" y1="132" x2="710" y2="148"/>
+<rect class="box kept" x="634" y="148" width="152" height="68" rx="5"/>
+<text x="710" y="187" text-anchor="middle">deleted</text>
+<line class="rule" x1="0" y1="224" x2="972" y2="224"/>
+<text class="who" x="16" y="270">the answer</text>
+<line class="way" x1="218" y1="216" x2="218" y2="232"/>
+<rect class="box" x="142" y="232" width="152" height="68" rx="5"/>
+<text x="218" y="271" text-anchor="middle">done</text>
+<line class="way" x1="382" y1="216" x2="382" y2="232"/>
+<rect class="box" x="306" y="232" width="152" height="68" rx="5"/>
+<text x="382" y="271" text-anchor="middle">done</text>
+<line class="way" x1="546" y1="132" x2="546" y2="232"/>
+<rect class="box" x="470" y="232" width="152" height="68" rx="5"/>
+<text x="546" y="271" text-anchor="middle">nothing to do</text>
+<line class="way" x1="710" y1="216" x2="710" y2="232"/>
+<rect class="box" x="634" y="232" width="152" height="68" rx="5"/>
+<text x="710" y="271" text-anchor="middle">done</text>
+<line class="way" x1="874" y1="132" x2="874" y2="232"/>
+<rect class="box" x="798" y="232" width="152" height="68" rx="5"/>
+<text x="874" y="262" text-anchor="middle">refused:</text>
+<text x="874" y="280" text-anchor="middle">not there</text>
+<line class="rule" x1="0" y1="308" x2="972" y2="308"/>
+<text class="who" x="16" y="354">the page shows</text>
+<line class="way" x1="218" y1="300" x2="218" y2="316"/>
+<rect class="box" x="142" y="316" width="152" height="68" rx="5"/>
+<text x="218" y="346" text-anchor="middle">All years</text>
+<text x="218" y="364" text-anchor="middle">select * from pelts</text>
+<line class="way" x1="382" y1="300" x2="382" y2="316"/>
+<rect class="box" x="306" y="316" width="152" height="68" rx="5"/>
+<text x="382" y="346" text-anchor="middle">All years</text>
+<text x="382" y="364" text-anchor="middle">select year from pelt</text>
+<line class="way" x1="546" y1="300" x2="546" y2="316"/>
+<rect class="box" x="470" y="316" width="152" height="68" rx="5"/>
+<text x="546" y="346" text-anchor="middle">All years</text>
+<text x="546" y="364" text-anchor="middle">select year from pelt</text>
+<line class="way" x1="710" y1="300" x2="710" y2="316"/>
+<rect class="box" x="634" y="316" width="152" height="68" rx="5"/>
+<text x="710" y="355" text-anchor="middle">no saved query</text>
+<line class="way" x1="874" y1="300" x2="874" y2="316"/>
+<rect class="box" x="798" y="316" width="152" height="68" rx="5"/>
+<text x="874" y="355" text-anchor="middle">no saved query</text>
 </svg>

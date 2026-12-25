@@ -51,49 +51,92 @@ structure Lane where
   name : String
   /-- The words of each column. -/
   words : List (List String)
-  fill : String
-  stroke : String
+  /-- What the log keeps has a strong outline. -/
+  kept : Bool := false
+  /-- Each line is an entry of its own, so the narrow form does not join them. -/
+  listed : Bool := false
 
-def green := ("#17281f", "#3fbf77")
-def blue := ("#1c2430", "#6ea3f7")
-def grey := ("#1c2430", "#8b949e")
-def yellow := ("#2b2412", "#e0b040")
+/-- The same picture twice: steps beside each other, and for a phone below each other. -/
+structure Picture where
+  wide : String
+  narrow : String
 
-def lane (name : String) (colour : String × String) (words : List (List String)) : Lane := ⟨name, words, colour.1, colour.2⟩
+/-- Broken between words, so that no line is longer than `most` if its words allow it. -/
+def wrapped (most : Nat) (s : String) : List String :=
+  (s.splitOn " ").foldl (init := []) fun (lines : List String) (word : String) => match lines.getLast? with
+    | some line => if line.length + 1 + word.length ≤ most then lines.dropLast ++ [line ++ " " ++ word] else lines ++ [word]
+    | none => [word]
+
+/-- A picture in a page is a document of its own and sees nothing of the page's style, so the
+colours stand here, for a light and for a dark page. -/
+def style : String :=
+  let colours (ground text muted rule : String) :=
+    s!".ground,.box\{fill:{ground}}text\{fill:{text}}.who\{fill:{muted}}.rule\{stroke:{rule}}.box,.way\{stroke:{muted}}.kept\{stroke:{text};stroke-width:1.8}"
+  "<style>" ++ colours "#fdfdfc" "#1c2027" "#565c66" "#d9dadc" ++
+    "@media (prefers-color-scheme:dark){" ++ colours "#12161c" "#d9dde3" "#9aa3af" "#303844" ++ "}</style>\n"
+
+def svg (width height : Nat) (inside : String) : String :=
+  s!"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {height}\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\">\n" ++
+    style ++ s!"<rect class=\"ground\" width=\"{width}\" height=\"{height}\"/>\n" ++ inside ++ "</svg>\n"
+
+def rule (width y : Nat) : String := s!"<line class=\"rule\" x1=\"0\" y1=\"{y}\" x2=\"{width}\" y2=\"{y}\"/>\n"
+
+def box (l : Lane) (x y w h : Nat) (lines : List String) : String :=
+  let first := y + h / 2 + 5 - 9 * (lines.length - 1)
+  s!"<rect class=\"box{if l.kept then " kept" else ""}\" x=\"{x}\" y=\"{y}\" width=\"{w}\" height=\"{h}\" rx=\"5\"/>\n" ++
+    String.join (lines.zipIdx.map fun (t, k) => s!"<text x=\"{x + w / 2}\" y=\"{first + 18 * k}\" text-anchor=\"middle\">{esc t}</text>\n")
 
 /-- The lines of the tallest box decide the height of a lane. -/
-def draw (name : String) (lanes : List Lane) : String := Id.run do
-  let columns := (lanes.map (·.words.length)).foldl max 0
-  let (w, left, top) := (156, 140, 56)
-  let height (l : Lane) := 30 + 18 * max 3 ((l.words.map (·.length)).foldl max 0)
+def drawWide (name : String) (lanes : List Lane) (columns : Nat) : String := Id.run do
+  let (w, left, top) := (164, 140, 56)
+  let lanes : List Lane := lanes.map fun l => { l with words := l.words.map fun (ls : List String) => ls.flatMap (wrapped 21) }
   let width := left + w * columns + 12
-  let total := top + (lanes.map height).sum + 10
-  let mut out := s!"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {total}\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\">\n<rect width=\"{width}\" height=\"{total}\" fill=\"#0d1117\"/>\n<text x=\"16\" y=\"30\" font-size=\"17\" font-weight=\"bold\" fill=\"#e6edf3\">{esc name}</text>\n"
+  let mut out := s!"<text x=\"16\" y=\"30\" font-size=\"17\" font-weight=\"bold\">{esc name}</text>\n"
   let mut last : List (Option Nat) := List.replicate columns none
   let mut y0 := top
   for l in lanes do
-    let h := height l
-    out := out ++ s!"<line x1=\"0\" y1=\"{y0}\" x2=\"{width}\" y2=\"{y0}\" stroke=\"#30363d\"/>\n<text x=\"16\" y=\"{y0 + h / 2 + 4}\" fill=\"#8b949e\">{l.name}</text>\n"
+    let h := 14 + 18 * max 3 ((l.words.map (·.length)).foldl max 0)
+    out := out ++ rule width y0 ++ s!"<text class=\"who\" x=\"16\" y=\"{y0 + 8 + h / 2 + 4}\">{esc l.name}</text>\n"
     for (ls, c) in l.words.zipIdx do
       if ls.isEmpty then continue
-      let (x, y) := (left + c * w, y0 + 8)
-      let middle := x + w / 2 - 4
+      let (x, y) := (left + c * w + 2, y0 + 8)
+      let middle := x + (w - 12) / 2
       if let some (some from_) := last[c]? then
-        out := out ++ s!"<line x1=\"{middle}\" y1=\"{from_}\" x2=\"{middle}\" y2=\"{y}\" stroke=\"#8b949e\"/>\n"
-      last := last.set c (some (y + h - 16))
-      out := out ++ s!"<rect x=\"{x + 2}\" y=\"{y}\" width=\"{w - 12}\" height=\"{h - 16}\" rx=\"5\" fill=\"{l.fill}\" stroke=\"{l.stroke}\"/>\n"
-      let first := y + (h - 16) / 2 + 5 - 9 * (ls.length - 1)
-      for (t, k) in ls.zipIdx do
-        out := out ++ s!"<text x=\"{middle}\" y=\"{first + 18 * k}\" text-anchor=\"middle\" fill=\"#e6edf3\">{esc t}</text>\n"
-    y0 := y0 + h
-  return out ++ "</svg>\n"
+        out := out ++ s!"<line class=\"way\" x1=\"{middle}\" y1=\"{from_}\" x2=\"{middle}\" y2=\"{y}\"/>\n"
+      last := last.set c (some (y + h))
+      out := out ++ box l x y (w - 12) h ls
+    y0 := y0 + h + 16
+  return svg width (y0 + 10) out
 
-def drawRun (f : F) : String :=
+def drawNarrow (name : String) (lanes : List Lane) (columns : Nat) : String := Id.run do
+  let (width, left) := (370, 124)
+  let title := wrapped 38 name
+  let mut out := String.join (title.zipIdx.map fun (t, k) => s!"<text x=\"8\" y=\"{26 + 20 * k}\" font-size=\"15\" font-weight=\"bold\">{esc t}</text>\n")
+  let mut y := 20 + 20 * title.length
+  for c in List.range columns do
+    out := out ++ rule width y
+    y := y + 10
+    for l in lanes do
+      let ls := l.words[c]?.getD []
+      if ls.isEmpty then continue
+      let lines := if l.listed then ls.flatMap (wrapped 34) else wrapped 34 (" ".intercalate ls)
+      let h := 10 + 18 * lines.length
+      out := out ++ s!"<text class=\"who\" x=\"8\" y=\"{y + h / 2 + 4}\">{esc l.name}</text>\n" ++ box l left y (width - left - 8) h lines
+      y := y + h + 6
+    y := y + 4
+  return svg width y out
+
+def draw (name : String) (lanes : List Lane) : Picture :=
+  let columns := (lanes.map (·.words.length)).foldl max 0
+  ⟨drawWide name lanes columns, drawNarrow name lanes columns⟩
+
+def drawRun (f : F) : Picture :=
   let played := play f
-  draw f.name [lane "a person" green (played.map person),
-    lane "the workflow" blue (played.zipIdx.map fun (p, i) => workflow (played.take i) p),
-    lane "the worker" grey (played.map worker), lane "written in the log" yellow (played.map log),
-    lane "the page shows" green (played.map pageShows)]
+  draw f.name [{ name := "a person", words := played.map person },
+    { name := "the workflow", words := played.zipIdx.map fun (p, i) => workflow (played.take i) p },
+    { name := "the worker", words := played.map worker },
+    { name := "written in the log", words := played.map log, kept := true, listed := true },
+    { name := "the page shows", words := played.map pageShows, listed := true }]
 
 /-- The words for one area. -/
 structure Words (Command State Event Refusal : Type) where
@@ -103,17 +146,17 @@ structure Words (Command State Event Refusal : Type) where
   page : List (String × State) → List String
 
 def drawArea {Command State Event Refusal : Type} [IsFinal Event] (area : Area Command State Event Refusal)
-    (say : Words Command State Event Refusal) (course : Course Command) : String :=
+    (say : Words Command State Event Refusal) (course : Course Command) : Picture :=
   let done := area.play course
   let by_ (who : Actor) := done.map fun d => if d.deed.id.actor = who then say.command d.deed.command ++ [s!"({d.deed.stream})"] else []
   let program := by_ .program
-  draw course.name ([lane "a person" green (by_ .person)] ++
-    (if program.all (·.isEmpty) then [] else [lane "the program" blue program]) ++
-    [lane "written in the log" yellow (done.map fun d => match d.answer with | .wrote es => es.map say.event | _ => []),
-     lane "the answer" grey (done.map fun d => match d.answer with
+  draw course.name ([{ name := "a person", words := by_ .person }] ++
+    (if program.all (·.isEmpty) then [] else [{ name := "the program", words := program }]) ++
+    [{ name := "written in the log", kept := true, listed := true, words := done.map fun d => match d.answer with | .wrote es => es.map say.event | _ => [] },
+     { name := "the answer", words := done.map fun d => match d.answer with
       | .wrote _ => ["done"] | .nothingToDo => ["nothing to do"] | .known => ["was done", "before"]
-      | .refused r => ["refused:", say.refusal r] | .notYours => ["refused:", "not his to ask"] | .notSaved => ["not saved"]),
-     lane "the page shows" green (done.map fun d => say.page d.page)])
+      | .refused r => ["refused:", say.refusal r] | .notYours => ["refused:", "not his to ask"] | .notSaved => ["not saved"] },
+     { name := "the page shows", listed := true, words := done.map fun d => say.page d.page }])
 
 def todoWords : Words TodoCommand Todo TodoEvent TodoRefusal where
   command
@@ -242,8 +285,10 @@ def queryWords : Words QueryCommand QuerySession QueryEvent QueryRefusal where
 
 def main (args : List String) : IO Unit := do
   let folder := args.headD "."
-  let write (area : String) (pictures : List String) : IO Unit := do
-    for (p, i) in pictures.zipIdx do IO.FS.writeFile s!"{folder}/{area}-{i + 1}.svg" p
+  let write (area : String) (pictures : List Picture) : IO Unit := do
+    for (p, i) in pictures.zipIdx do
+      IO.FS.writeFile s!"{folder}/{area}-{i + 1}.svg" p.wide
+      IO.FS.writeFile s!"{folder}/{area}-{i + 1}.narrow.svg" p.narrow
   write "run" (all.map drawRun)
   write "todo" (TriedTodo.courses.map (drawArea todos todoWords))
   write "workspace" [drawArea workspaces workspaceWords TriedWorkspace.newName, drawArea dashboards dashboardWords TriedWorkspace.tabs,

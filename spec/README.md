@@ -17,9 +17,12 @@ Each bounded context is classified per DDD strategic design.
 
 A flow is a short story that the specification plays. Its picture has a column for each step and a row for each who acts, for the log, and for what the page then shows. This one shows what is refused, and what is answered without writing an event:
 
-![Six steps with one entry of a to-do list. An entry without text is refused, and so is a second one with the same identifier. Saying "not done" of an open entry changes nothing. After it is deleted, saying "done" is refused, because it is not there.](flows/todo-2.svg)
+<picture>
+  <source media="(max-width: 600px)" srcset="flows/todo-2.narrow.svg">
+  <img src="flows/todo-2.svg" alt="Six steps with one entry of a to-do list. An entry without text is refused, and so is a second one with the same identifier. Saying &quot;not done&quot; of an open entry changes nothing. After it is deleted, saying &quot;done&quot; is refused, because it is not there.">
+</picture>
 
-`.lake/build/bin/flows flows` draws them all, and `check.sh` fails when one of them is not what the Lean plays.
+`.lake/build/bin/flows flows` draws them all, and `check.sh` fails when one of them is not what the Lean plays. Each is drawn twice; the one whose name ends in `.narrow.svg` has the steps below each other, for a phone. Look at a new picture once in both forms: no check sees a word that is too long for its box.
 
 - **To-do list:** [one is done, the other is deleted](flows/todo-1.svg), [refused, or nothing to do](flows/todo-2.svg), [a text is changed](flows/todo-3.svg), [what is done is cleared](flows/todo-4.svg)
 - **Sign-in:** [in and out](flows/session-1.svg), [the time is over](flows/session-2.svg), [two devices](flows/session-3.svg)

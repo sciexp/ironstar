@@ -15,7 +15,10 @@ See the [specification](../../spec/Ironstar/Workspace.lean) in Lean and the [cra
 
 A workspace, from its beginning until others can see it:
 
-![A person creates the private workspace "Lynx" and renames it to "Lynx and hare". An empty name is refused. She makes it public, and making it public again changes nothing.](../../spec/flows/workspace-1.svg)
+<picture>
+  <source media="(max-width: 600px)" srcset="../../spec/flows/workspace-1.narrow.svg">
+  <img src="../../spec/flows/workspace-1.svg" alt="A person creates the private workspace &quot;Lynx&quot; and renames it to &quot;Lynx and hare&quot;. An empty name is refused. She makes it public, and making it public again changes nothing.">
+</picture>
 
 ## Specification
 

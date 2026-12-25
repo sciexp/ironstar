@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 824" font-family="Helvetica, Arial, sans-serif" font-size="13">
+<style>.ground,.box{fill:#fdfdfc}text{fill:#1c2027}.who{fill:#565c66}.rule{stroke:#d9dadc}.box,.way{stroke:#565c66}.kept{stroke:#1c2027;stroke-width:1.8}@media (prefers-color-scheme:dark){.ground,.box{fill:#12161c}text{fill:#d9dde3}.who{fill:#9aa3af}.rule{stroke:#303844}.box,.way{stroke:#9aa3af}.kept{stroke:#d9dde3;stroke-width:1.8}}</style>
+<rect class="ground" width="370" height="824"/>
+<text x="8" y="26" font-size="15" font-weight="bold">What is refused, and what needs</text>
+<text x="8" y="46" font-size="15" font-weight="bold">nothing</text>
+<line class="rule" x1="0" y1="60" x2="370" y2="60"/>
+<text class="who" x="8" y="88">a person</text>
+<rect class="box" x="124" y="70" width="238" height="28" rx="5"/>
+<text x="243" y="89" text-anchor="middle">creates "" (a)</text>
+<text class="who" x="8" y="122">the answer</text>
+<rect class="box" x="124" y="104" width="238" height="28" rx="5"/>
+<text x="243" y="123" text-anchor="middle">refused: no text</text>
+<text class="who" x="8" y="156">the page shows</text>
+<rect class="box" x="124" y="138" width="238" height="28" rx="5"/>
+<text x="243" y="157" text-anchor="middle">an empty list</text>
+<line class="rule" x1="0" y1="176" x2="370" y2="176"/>
+<text class="who" x="8" y="204">a person</text>
+<rect class="box" x="124" y="186" width="238" height="28" rx="5"/>
+<text x="243" y="205" text-anchor="middle">creates "Buy milk" (a)</text>
+<text class="who" x="8" y="238">written in the log</text>
+<rect class="box kept" x="124" y="220" width="238" height="28" rx="5"/>
+<text x="243" y="239" text-anchor="middle">created: Buy milk</text>
+<text class="who" x="8" y="272">the answer</text>
+<rect class="box" x="124" y="254" width="238" height="28" rx="5"/>
+<text x="243" y="273" text-anchor="middle">done</text>
+<text class="who" x="8" y="306">the page shows</text>
+<rect class="box" x="124" y="288" width="238" height="28" rx="5"/>
+<text x="243" y="307" text-anchor="middle">☐ Buy milk</text>
+<line class="rule" x1="0" y1="326" x2="370" y2="326"/>
+<text class="who" x="8" y="354">a person</text>
+<rect class="box" x="124" y="336" width="238" height="28" rx="5"/>
+<text x="243" y="355" text-anchor="middle">creates "Buy bread" (a)</text>
+<text class="who" x="8" y="388">the answer</text>
+<rect class="box" x="124" y="370" width="238" height="28" rx="5"/>
+<text x="243" y="389" text-anchor="middle">refused: it exists</text>
+<text class="who" x="8" y="422">the page shows</text>
+<rect class="box" x="124" y="404" width="238" height="28" rx="5"/>
+<text x="243" y="423" text-anchor="middle">☐ Buy milk</text>
+<line class="rule" x1="0" y1="442" x2="370" y2="442"/>
+<text class="who" x="8" y="470">a person</text>
+<rect class="box" x="124" y="452" width="238" height="28" rx="5"/>
+<text x="243" y="471" text-anchor="middle">it is not done (a)</text>
+<text class="who" x="8" y="504">the answer</text>
+<rect class="box" x="124" y="486" width="238" height="28" rx="5"/>
+<text x="243" y="505" text-anchor="middle">nothing to do</text>
+<text class="who" x="8" y="538">the page shows</text>
+<rect class="box" x="124" y="520" width="238" height="28" rx="5"/>
+<text x="243" y="539" text-anchor="middle">☐ Buy milk</text>
+<line class="rule" x1="0" y1="558" x2="370" y2="558"/>
+<text class="who" x="8" y="586">a person</text>
+<rect class="box" x="124" y="568" width="238" height="28" rx="5"/>
+<text x="243" y="587" text-anchor="middle">deletes it (a)</text>
+<text class="who" x="8" y="620">written in the log</text>
+<rect class="box kept" x="124" y="602" width="238" height="28" rx="5"/>
+<text x="243" y="621" text-anchor="middle">deleted</text>
+<text class="who" x="8" y="654">the answer</text>
+<rect class="box" x="124" y="636" width="238" height="28" rx="5"/>
+<text x="243" y="655" text-anchor="middle">done</text>
+<text class="who" x="8" y="688">the page shows</text>
+<rect class="box" x="124" y="670" width="238" height="28" rx="5"/>
+<text x="243" y="689" text-anchor="middle">an empty list</text>
+<line class="rule" x1="0" y1="708" x2="370" y2="708"/>
+<text class="who" x="8" y="736">a person</text>
+<rect class="box" x="124" y="718" width="238" height="28" rx="5"/>
+<text x="243" y="737" text-anchor="middle">it is done (a)</text>
+<text class="who" x="8" y="770">the answer</text>
+<rect class="box" x="124" y="752" width="238" height="28" rx="5"/>
+<text x="243" y="771" text-anchor="middle">refused: it is not there</text>
+<text class="who" x="8" y="804">the page shows</text>
+<rect class="box" x="124" y="786" width="238" height="28" rx="5"/>
+<text x="243" y="805" text-anchor="middle">an empty list</text>
+</svg>

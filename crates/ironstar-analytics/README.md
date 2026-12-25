@@ -14,7 +14,10 @@ See the [crate dependency DAG](../README.md) for how this crate fits into the wo
 
 Of the queries of a session one is under way at a time:
 
-![A person asks a first query, and the program takes it up. A second one, asked meanwhile, is refused because one is under way. When the first is answered with 21 rows, the second can be asked, and is taken up.](../../spec/flows/analytics-2.svg)
+<picture>
+  <source media="(max-width: 600px)" srcset="../../spec/flows/analytics-2.narrow.svg">
+  <img src="../../spec/flows/analytics-2.svg" alt="A person asks a first query, and the program takes it up. A second one, asked meanwhile, is refused because one is under way. When the first is answered with 21 rows, the second can be asked, and is taken up.">
+</picture>
 
 ## Specification
 

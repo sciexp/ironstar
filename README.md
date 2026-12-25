@@ -4,7 +4,10 @@ A web application in Rust for looking at scientific data. Every change is kept a
 
 It is at its beginning. Today it shows a to-do list, which tries the way from a command to an event to the page, and a chart of a table.
 
-![Four steps of a to-do list, in columns. A person creates "Buy milk" and "Walk the dog", says that the first is done, and deletes the second. Below each step stand the event written in the log, the answer, and what the page then shows.](spec/flows/todo-1.svg)
+<picture>
+  <source media="(max-width: 600px)" srcset="spec/flows/todo-1.narrow.svg">
+  <img src="spec/flows/todo-1.svg" alt="Four steps of a to-do list. A person creates &quot;Buy milk&quot; and &quot;Walk the dog&quot;, says that the first is done, and deletes the second. Below each step stand the event written in the log, the answer, and what the page then shows.">
+</picture>
 
 This picture is not drawn by hand: the specification plays the steps and draws them, and a check compares the picture with it. There are more [in the specification](spec/README.md#flows).
 

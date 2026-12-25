@@ -125,7 +125,10 @@ Where the file is found, and the one with the years 1845 to 1935, stands in [iro
 
 A run is a computation that goes on when its page is closed. At `/runs` somebody asks for one on data that may be used, sees how far it is, and can ask it to stop. A run is in the log, and belongs to whoever asked for it.
 
-![An analysis in five steps. A person allows the use of the data and asks for a prediction: the page shows that it waits. The workflow starts the run, a worker gives the rows, and the workflow ends the run: the page shows the result, with the version of the data.](../../spec/flows/run-1.svg)
+<picture>
+  <source media="(max-width: 600px)" srcset="../../spec/flows/run-1.narrow.svg">
+  <img src="../../spec/flows/run-1.svg" alt="An analysis in five steps. A person allows the use of the data and asks for a prediction: the page shows that it waits. The workflow starts the run, a worker gives the rows, and the workflow ends the run: the page shows the result, with the version of the data.">
+</picture>
 
 - **After a kill** ironstar takes up every run whose workflow is saved and has not ended. The step that was broken off begins again; what was finished is not done twice ([a kill after the table was kept](../../spec/flows/run-5.svg)). So a run has one result.
 - **Stopping** counts before the next attempt. The one that is running is not broken off.

@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 1406" font-family="Helvetica, Arial, sans-serif" font-size="13">
+<style>.ground,.box{fill:#fdfdfc}text{fill:#1c2027}.who{fill:#565c66}.rule{stroke:#d9dadc}.box,.way{stroke:#565c66}.kept{stroke:#1c2027;stroke-width:1.8}@media (prefers-color-scheme:dark){.ground,.box{fill:#12161c}text{fill:#d9dde3}.who{fill:#9aa3af}.rule{stroke:#303844}.box,.way{stroke:#9aa3af}.kept{stroke:#d9dde3;stroke-width:1.8}}</style>
+<rect class="ground" width="370" height="1406"/>
+<text x="8" y="26" font-size="15" font-weight="bold">What is done is cleared, and one is</text>
+<text x="8" y="46" font-size="15" font-weight="bold">opened again before its turn</text>
+<line class="rule" x1="0" y1="60" x2="370" y2="60"/>
+<text class="who" x="8" y="88">a person</text>
+<rect class="box" x="124" y="70" width="238" height="28" rx="5"/>
+<text x="243" y="89" text-anchor="middle">creates "Buy milk" (a)</text>
+<text class="who" x="8" y="122">written in the log</text>
+<rect class="box kept" x="124" y="104" width="238" height="28" rx="5"/>
+<text x="243" y="123" text-anchor="middle">created: Buy milk</text>
+<text class="who" x="8" y="156">the answer</text>
+<rect class="box" x="124" y="138" width="238" height="28" rx="5"/>
+<text x="243" y="157" text-anchor="middle">done</text>
+<text class="who" x="8" y="190">the page shows</text>
+<rect class="box" x="124" y="172" width="238" height="28" rx="5"/>
+<text x="243" y="191" text-anchor="middle">☐ Buy milk</text>
+<line class="rule" x1="0" y1="210" x2="370" y2="210"/>
+<text class="who" x="8" y="238">a person</text>
+<rect class="box" x="124" y="220" width="238" height="28" rx="5"/>
+<text x="243" y="239" text-anchor="middle">creates "Walk the dog" (b)</text>
+<text class="who" x="8" y="272">written in the log</text>
+<rect class="box kept" x="124" y="254" width="238" height="28" rx="5"/>
+<text x="243" y="273" text-anchor="middle">created: Walk the dog</text>
+<text class="who" x="8" y="306">the answer</text>
+<rect class="box" x="124" y="288" width="238" height="28" rx="5"/>
+<text x="243" y="307" text-anchor="middle">done</text>
+<text class="who" x="8" y="349">the page shows</text>
+<rect class="box" x="124" y="322" width="238" height="46" rx="5"/>
+<text x="243" y="341" text-anchor="middle">☐ Buy milk</text>
+<text x="243" y="359" text-anchor="middle">☐ Walk the dog</text>
+<line class="rule" x1="0" y1="378" x2="370" y2="378"/>
+<text class="who" x="8" y="406">a person</text>
+<rect class="box" x="124" y="388" width="238" height="28" rx="5"/>
+<text x="243" y="407" text-anchor="middle">creates "Water the plants" (c)</text>
+<text class="who" x="8" y="440">written in the log</text>
+<rect class="box kept" x="124" y="422" width="238" height="28" rx="5"/>
+<text x="243" y="441" text-anchor="middle">created: Water the plants</text>
+<text class="who" x="8" y="474">the answer</text>
+<rect class="box" x="124" y="456" width="238" height="28" rx="5"/>
+<text x="243" y="475" text-anchor="middle">done</text>
+<text class="who" x="8" y="526">the page shows</text>
+<rect class="box" x="124" y="490" width="238" height="64" rx="5"/>
+<text x="243" y="509" text-anchor="middle">☐ Buy milk</text>
+<text x="243" y="527" text-anchor="middle">☐ Walk the dog</text>
+<text x="243" y="545" text-anchor="middle">☐ Water the plants</text>
+<line class="rule" x1="0" y1="564" x2="370" y2="564"/>
+<text class="who" x="8" y="592">a person</text>
+<rect class="box" x="124" y="574" width="238" height="28" rx="5"/>
+<text x="243" y="593" text-anchor="middle">it is done (a)</text>
+<text class="who" x="8" y="626">written in the log</text>
+<rect class="box kept" x="124" y="608" width="238" height="28" rx="5"/>
+<text x="243" y="627" text-anchor="middle">completed</text>
+<text class="who" x="8" y="660">the answer</text>
+<rect class="box" x="124" y="642" width="238" height="28" rx="5"/>
+<text x="243" y="661" text-anchor="middle">done</text>
+<text class="who" x="8" y="712">the page shows</text>
+<rect class="box" x="124" y="676" width="238" height="64" rx="5"/>
+<text x="243" y="695" text-anchor="middle">☑ Buy milk</text>
+<text x="243" y="713" text-anchor="middle">☐ Walk the dog</text>
+<text x="243" y="731" text-anchor="middle">☐ Water the plants</text>
+<line class="rule" x1="0" y1="750" x2="370" y2="750"/>
+<text class="who" x="8" y="778">a person</text>
+<rect class="box" x="124" y="760" width="238" height="28" rx="5"/>
+<text x="243" y="779" text-anchor="middle">it is done (b)</text>
+<text class="who" x="8" y="812">written in the log</text>
+<rect class="box kept" x="124" y="794" width="238" height="28" rx="5"/>
+<text x="243" y="813" text-anchor="middle">completed</text>
+<text class="who" x="8" y="846">the answer</text>
+<rect class="box" x="124" y="828" width="238" height="28" rx="5"/>
+<text x="243" y="847" text-anchor="middle">done</text>
+<text class="who" x="8" y="898">the page shows</text>
+<rect class="box" x="124" y="862" width="238" height="64" rx="5"/>
+<text x="243" y="881" text-anchor="middle">☑ Buy milk</text>
+<text x="243" y="899" text-anchor="middle">☑ Walk the dog</text>
+<text x="243" y="917" text-anchor="middle">☐ Water the plants</text>
+<line class="rule" x1="0" y1="936" x2="370" y2="936"/>
+<text class="who" x="8" y="964">a person</text>
+<rect class="box" x="124" y="946" width="238" height="28" rx="5"/>
+<text x="243" y="965" text-anchor="middle">clears it, if done (a)</text>
+<text class="who" x="8" y="998">written in the log</text>
+<rect class="box kept" x="124" y="980" width="238" height="28" rx="5"/>
+<text x="243" y="999" text-anchor="middle">deleted</text>
+<text class="who" x="8" y="1032">the answer</text>
+<rect class="box" x="124" y="1014" width="238" height="28" rx="5"/>
+<text x="243" y="1033" text-anchor="middle">done</text>
+<text class="who" x="8" y="1075">the page shows</text>
+<rect class="box" x="124" y="1048" width="238" height="46" rx="5"/>
+<text x="243" y="1067" text-anchor="middle">☑ Walk the dog</text>
+<text x="243" y="1085" text-anchor="middle">☐ Water the plants</text>
+<line class="rule" x1="0" y1="1104" x2="370" y2="1104"/>
+<text class="who" x="8" y="1132">a person</text>
+<rect class="box" x="124" y="1114" width="238" height="28" rx="5"/>
+<text x="243" y="1133" text-anchor="middle">it is not done (b)</text>
+<text class="who" x="8" y="1166">written in the log</text>
+<rect class="box kept" x="124" y="1148" width="238" height="28" rx="5"/>
+<text x="243" y="1167" text-anchor="middle">uncompleted</text>
+<text class="who" x="8" y="1200">the answer</text>
+<rect class="box" x="124" y="1182" width="238" height="28" rx="5"/>
+<text x="243" y="1201" text-anchor="middle">done</text>
+<text class="who" x="8" y="1243">the page shows</text>
+<rect class="box" x="124" y="1216" width="238" height="46" rx="5"/>
+<text x="243" y="1235" text-anchor="middle">☐ Walk the dog</text>
+<text x="243" y="1253" text-anchor="middle">☐ Water the plants</text>
+<line class="rule" x1="0" y1="1272" x2="370" y2="1272"/>
+<text class="who" x="8" y="1300">a person</text>
+<rect class="box" x="124" y="1282" width="238" height="28" rx="5"/>
+<text x="243" y="1301" text-anchor="middle">clears it, if done (b)</text>
+<text class="who" x="8" y="1334">the answer</text>
+<rect class="box" x="124" y="1316" width="238" height="28" rx="5"/>
+<text x="243" y="1335" text-anchor="middle">nothing to do</text>
+<text class="who" x="8" y="1377">the page shows</text>
+<rect class="box" x="124" y="1350" width="238" height="46" rx="5"/>
+<text x="243" y="1369" text-anchor="middle">☐ Walk the dog</text>
+<text x="243" y="1387" text-anchor="middle">☐ Water the plants</text>
+</svg>

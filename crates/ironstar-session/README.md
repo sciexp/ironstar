@@ -14,7 +14,10 @@ Commands, events, state, decider, errors and values stand in a file each. Beside
 
 Every device has a session of its own:
 
-![The server says of two devices that it is ada, and each has a session with its own end. She signs out of the first: it is signed out, and the second goes on.](../../spec/flows/session-3.svg)
+<picture>
+  <source media="(max-width: 600px)" srcset="../../spec/flows/session-3.narrow.svg">
+  <img src="../../spec/flows/session-3.svg" alt="The server says of two devices that it is ada, and each has a session with its own end. She signs out of the first: it is signed out, and the second goes on.">
+</picture>
 
 `lib.rs` re-exports the primary public types (`SessionCommand`, `SessionEvent`, `SessionState`, `SessionStatus`, `SessionDecider`, `session_decider`, `SessionError`, `SessionErrorKind`, `SessionId`, `UserId`, `Account`) for ergonomic imports.
 

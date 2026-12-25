@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 864" font-family="Helvetica, Arial, sans-serif" font-size="13">
+<style>.ground,.box{fill:#fdfdfc}text{fill:#1c2027}.who{fill:#565c66}.rule{stroke:#d9dadc}.box,.way{stroke:#565c66}.kept{stroke:#1c2027;stroke-width:1.8}@media (prefers-color-scheme:dark){.ground,.box{fill:#12161c}text{fill:#d9dde3}.who{fill:#9aa3af}.rule{stroke:#303844}.box,.way{stroke:#9aa3af}.kept{stroke:#d9dde3;stroke-width:1.8}}</style>
+<rect class="ground" width="370" height="864"/>
+<text x="8" y="26" font-size="15" font-weight="bold">The usual catalogue of a workspace</text>
+<line class="rule" x1="0" y1="40" x2="370" y2="40"/>
+<text class="who" x="8" y="68">the program</text>
+<rect class="box" x="124" y="50" width="238" height="28" rx="5"/>
+<text x="243" y="69" text-anchor="middle">sets them up (w)</text>
+<text class="who" x="8" y="102">written in the log</text>
+<rect class="box kept" x="124" y="84" width="238" height="28" rx="5"/>
+<text x="243" y="103" text-anchor="middle">initialized</text>
+<text class="who" x="8" y="136">the answer</text>
+<rect class="box" x="124" y="118" width="238" height="28" rx="5"/>
+<text x="243" y="137" text-anchor="middle">done</text>
+<text class="who" x="8" y="179">the page shows</text>
+<rect class="box" x="124" y="152" width="238" height="46" rx="5"/>
+<text x="243" y="171" text-anchor="middle">no catalogue</text>
+<text x="243" y="189" text-anchor="middle">{}</text>
+<line class="rule" x1="0" y1="208" x2="370" y2="208"/>
+<text class="who" x="8" y="245">a person</text>
+<rect class="box" x="124" y="218" width="238" height="46" rx="5"/>
+<text x="243" y="237" text-anchor="middle">usual catalogue: ducklake:pelts</text>
+<text x="243" y="255" text-anchor="middle">(w)</text>
+<text class="who" x="8" y="288">written in the log</text>
+<rect class="box kept" x="124" y="270" width="238" height="28" rx="5"/>
+<text x="243" y="289" text-anchor="middle">default catalog set</text>
+<text class="who" x="8" y="322">the answer</text>
+<rect class="box" x="124" y="304" width="238" height="28" rx="5"/>
+<text x="243" y="323" text-anchor="middle">done</text>
+<text class="who" x="8" y="365">the page shows</text>
+<rect class="box" x="124" y="338" width="238" height="46" rx="5"/>
+<text x="243" y="357" text-anchor="middle">ducklake:pelts</text>
+<text x="243" y="375" text-anchor="middle">{}</text>
+<line class="rule" x1="0" y1="394" x2="370" y2="394"/>
+<text class="who" x="8" y="422">a person</text>
+<rect class="box" x="124" y="404" width="238" height="28" rx="5"/>
+<text x="243" y="423" text-anchor="middle">changes the usual layout (w)</text>
+<text class="who" x="8" y="456">written in the log</text>
+<rect class="box kept" x="124" y="438" width="238" height="28" rx="5"/>
+<text x="243" y="457" text-anchor="middle">layout updated</text>
+<text class="who" x="8" y="490">the answer</text>
+<rect class="box" x="124" y="472" width="238" height="28" rx="5"/>
+<text x="243" y="491" text-anchor="middle">done</text>
+<text class="who" x="8" y="533">the page shows</text>
+<rect class="box" x="124" y="506" width="238" height="46" rx="5"/>
+<text x="243" y="525" text-anchor="middle">ducklake:pelts</text>
+<text x="243" y="543" text-anchor="middle">{"columns":2}</text>
+<line class="rule" x1="0" y1="562" x2="370" y2="562"/>
+<text class="who" x="8" y="590">a person</text>
+<rect class="box" x="124" y="572" width="238" height="28" rx="5"/>
+<text x="243" y="591" text-anchor="middle">no usual catalogue (w)</text>
+<text class="who" x="8" y="624">written in the log</text>
+<rect class="box kept" x="124" y="606" width="238" height="28" rx="5"/>
+<text x="243" y="625" text-anchor="middle">catalog cleared</text>
+<text class="who" x="8" y="658">the answer</text>
+<rect class="box" x="124" y="640" width="238" height="28" rx="5"/>
+<text x="243" y="659" text-anchor="middle">done</text>
+<text class="who" x="8" y="701">the page shows</text>
+<rect class="box" x="124" y="674" width="238" height="46" rx="5"/>
+<text x="243" y="693" text-anchor="middle">no catalogue</text>
+<text x="243" y="711" text-anchor="middle">{"columns":2}</text>
+<line class="rule" x1="0" y1="730" x2="370" y2="730"/>
+<text class="who" x="8" y="758">a person</text>
+<rect class="box" x="124" y="740" width="238" height="28" rx="5"/>
+<text x="243" y="759" text-anchor="middle">no usual catalogue (w)</text>
+<text class="who" x="8" y="792">the answer</text>
+<rect class="box" x="124" y="774" width="238" height="28" rx="5"/>
+<text x="243" y="793" text-anchor="middle">nothing to do</text>
+<text class="who" x="8" y="835">the page shows</text>
+<rect class="box" x="124" y="808" width="238" height="46" rx="5"/>
+<text x="243" y="827" text-anchor="middle">no catalogue</text>
+<text x="243" y="845" text-anchor="middle">{"columns":2}</text>
+</svg>

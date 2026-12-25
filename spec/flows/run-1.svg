@@ -1,60 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 932 486" font-family="Helvetica, Arial, sans-serif" font-size="13">
-<rect width="932" height="486" fill="#0d1117"/>
-<text x="16" y="30" font-size="17" font-weight="bold" fill="#e6edf3">An analysis is asked for and answered</text>
-<line x1="0" y1="56" x2="932" y2="56" stroke="#30363d"/>
-<text x="16" y="102" fill="#8b949e">a person</text>
-<rect x="142" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="214" y="94" text-anchor="middle" fill="#e6edf3">allows the data:</text>
-<text x="214" y="112" text-anchor="middle" fill="#e6edf3">pelts-1900-1920</text>
-<rect x="298" y="64" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="370" y="85" text-anchor="middle" fill="#e6edf3">asks: predict</text>
-<text x="370" y="103" text-anchor="middle" fill="#e6edf3">with the data</text>
-<text x="370" y="121" text-anchor="middle" fill="#e6edf3">pelts-1900-1920</text>
-<line x1="0" y1="140" x2="932" y2="140" stroke="#30363d"/>
-<text x="16" y="186" fill="#8b949e">the workflow</text>
-<rect x="454" y="148" width="144" height="68" rx="5" fill="#1c2430" stroke="#6ea3f7"/>
-<text x="526" y="187" text-anchor="middle" fill="#e6edf3">starts the run</text>
-<rect x="610" y="148" width="144" height="68" rx="5" fill="#1c2430" stroke="#6ea3f7"/>
-<text x="682" y="187" text-anchor="middle" fill="#e6edf3">attempt 1</text>
-<rect x="766" y="148" width="144" height="68" rx="5" fill="#1c2430" stroke="#6ea3f7"/>
-<text x="838" y="187" text-anchor="middle" fill="#e6edf3">ends the run</text>
-<line x1="0" y1="224" x2="932" y2="224" stroke="#30363d"/>
-<text x="16" y="270" fill="#8b949e">the worker</text>
-<line x1="682" y1="216" x2="682" y2="232" stroke="#8b949e"/>
-<rect x="610" y="232" width="144" height="68" rx="5" fill="#1c2430" stroke="#8b949e"/>
-<text x="682" y="262" text-anchor="middle" fill="#e6edf3">gives rows:</text>
-<text x="682" y="280" text-anchor="middle" fill="#e6edf3">table A</text>
-<line x1="0" y1="308" x2="932" y2="308" stroke="#30363d"/>
-<text x="16" y="354" fill="#8b949e">written in the log</text>
-<line x1="214" y1="132" x2="214" y2="316" stroke="#8b949e"/>
-<rect x="142" y="316" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
-<text x="214" y="355" text-anchor="middle" fill="#e6edf3">data may be used</text>
-<line x1="370" y1="132" x2="370" y2="316" stroke="#8b949e"/>
-<rect x="298" y="316" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
-<text x="370" y="355" text-anchor="middle" fill="#e6edf3">requested</text>
-<line x1="526" y1="216" x2="526" y2="316" stroke="#8b949e"/>
-<rect x="454" y="316" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
-<text x="526" y="355" text-anchor="middle" fill="#e6edf3">started</text>
-<line x1="838" y1="216" x2="838" y2="316" stroke="#8b949e"/>
-<rect x="766" y="316" width="144" height="68" rx="5" fill="#2b2412" stroke="#e0b040"/>
-<text x="838" y="355" text-anchor="middle" fill="#e6edf3">finished</text>
-<line x1="0" y1="392" x2="932" y2="392" stroke="#30363d"/>
-<text x="16" y="438" fill="#8b949e">the page shows</text>
-<line x1="214" y1="384" x2="214" y2="400" stroke="#8b949e"/>
-<rect x="142" y="400" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="214" y="439" text-anchor="middle" fill="#e6edf3">no run</text>
-<line x1="370" y1="384" x2="370" y2="400" stroke="#8b949e"/>
-<rect x="298" y="400" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="370" y="439" text-anchor="middle" fill="#e6edf3">waiting</text>
-<line x1="526" y1="384" x2="526" y2="400" stroke="#8b949e"/>
-<rect x="454" y="400" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="526" y="439" text-anchor="middle" fill="#e6edf3">running</text>
-<line x1="682" y1="300" x2="682" y2="400" stroke="#8b949e"/>
-<rect x="610" y="400" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="682" y="439" text-anchor="middle" fill="#e6edf3">running</text>
-<line x1="838" y1="384" x2="838" y2="400" stroke="#8b949e"/>
-<rect x="766" y="400" width="144" height="68" rx="5" fill="#17281f" stroke="#3fbf77"/>
-<text x="838" y="421" text-anchor="middle" fill="#e6edf3">finished:</text>
-<text x="838" y="439" text-anchor="middle" fill="#e6edf3">from table A</text>
-<text x="838" y="457" text-anchor="middle" fill="#e6edf3">data: version 1</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 972 486" font-family="Helvetica, Arial, sans-serif" font-size="13">
+<style>.ground,.box{fill:#fdfdfc}text{fill:#1c2027}.who{fill:#565c66}.rule{stroke:#d9dadc}.box,.way{stroke:#565c66}.kept{stroke:#1c2027;stroke-width:1.8}@media (prefers-color-scheme:dark){.ground,.box{fill:#12161c}text{fill:#d9dde3}.who{fill:#9aa3af}.rule{stroke:#303844}.box,.way{stroke:#9aa3af}.kept{stroke:#d9dde3;stroke-width:1.8}}</style>
+<rect class="ground" width="972" height="486"/>
+<text x="16" y="30" font-size="17" font-weight="bold">An analysis is asked for and answered</text>
+<line class="rule" x1="0" y1="56" x2="972" y2="56"/>
+<text class="who" x="16" y="102">a person</text>
+<rect class="box" x="142" y="64" width="152" height="68" rx="5"/>
+<text x="218" y="94" text-anchor="middle">allows the data:</text>
+<text x="218" y="112" text-anchor="middle">pelts-1900-1920</text>
+<rect class="box" x="306" y="64" width="152" height="68" rx="5"/>
+<text x="382" y="85" text-anchor="middle">asks: predict</text>
+<text x="382" y="103" text-anchor="middle">with the data</text>
+<text x="382" y="121" text-anchor="middle">pelts-1900-1920</text>
+<line class="rule" x1="0" y1="140" x2="972" y2="140"/>
+<text class="who" x="16" y="186">the workflow</text>
+<rect class="box" x="470" y="148" width="152" height="68" rx="5"/>
+<text x="546" y="187" text-anchor="middle">starts the run</text>
+<rect class="box" x="634" y="148" width="152" height="68" rx="5"/>
+<text x="710" y="187" text-anchor="middle">attempt 1</text>
+<rect class="box" x="798" y="148" width="152" height="68" rx="5"/>
+<text x="874" y="187" text-anchor="middle">ends the run</text>
+<line class="rule" x1="0" y1="224" x2="972" y2="224"/>
+<text class="who" x="16" y="270">the worker</text>
+<line class="way" x1="710" y1="216" x2="710" y2="232"/>
+<rect class="box" x="634" y="232" width="152" height="68" rx="5"/>
+<text x="710" y="262" text-anchor="middle">gives rows:</text>
+<text x="710" y="280" text-anchor="middle">table A</text>
+<line class="rule" x1="0" y1="308" x2="972" y2="308"/>
+<text class="who" x="16" y="354">written in the log</text>
+<line class="way" x1="218" y1="132" x2="218" y2="316"/>
+<rect class="box kept" x="142" y="316" width="152" height="68" rx="5"/>
+<text x="218" y="355" text-anchor="middle">data may be used</text>
+<line class="way" x1="382" y1="132" x2="382" y2="316"/>
+<rect class="box kept" x="306" y="316" width="152" height="68" rx="5"/>
+<text x="382" y="355" text-anchor="middle">requested</text>
+<line class="way" x1="546" y1="216" x2="546" y2="316"/>
+<rect class="box kept" x="470" y="316" width="152" height="68" rx="5"/>
+<text x="546" y="355" text-anchor="middle">started</text>
+<line class="way" x1="874" y1="216" x2="874" y2="316"/>
+<rect class="box kept" x="798" y="316" width="152" height="68" rx="5"/>
+<text x="874" y="355" text-anchor="middle">finished</text>
+<line class="rule" x1="0" y1="392" x2="972" y2="392"/>
+<text class="who" x="16" y="438">the page shows</text>
+<line class="way" x1="218" y1="384" x2="218" y2="400"/>
+<rect class="box" x="142" y="400" width="152" height="68" rx="5"/>
+<text x="218" y="439" text-anchor="middle">no run</text>
+<line class="way" x1="382" y1="384" x2="382" y2="400"/>
+<rect class="box" x="306" y="400" width="152" height="68" rx="5"/>
+<text x="382" y="439" text-anchor="middle">waiting</text>
+<line class="way" x1="546" y1="384" x2="546" y2="400"/>
+<rect class="box" x="470" y="400" width="152" height="68" rx="5"/>
+<text x="546" y="439" text-anchor="middle">running</text>
+<line class="way" x1="710" y1="300" x2="710" y2="400"/>
+<rect class="box" x="634" y="400" width="152" height="68" rx="5"/>
+<text x="710" y="439" text-anchor="middle">running</text>
+<line class="way" x1="874" y1="384" x2="874" y2="400"/>
+<rect class="box" x="798" y="400" width="152" height="68" rx="5"/>
+<text x="874" y="421" text-anchor="middle">finished:</text>
+<text x="874" y="439" text-anchor="middle">from table A</text>
+<text x="874" y="457" text-anchor="middle">data: version 1</text>
 </svg>
