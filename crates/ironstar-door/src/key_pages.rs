@@ -20,6 +20,8 @@ pub struct KeyRight {
     pub name: &'static str,
     /// What it allows, on the page.
     pub says: &'static str,
+    /// The same in a few words, after "to".
+    pub short: &'static str,
     /// Whether a new key has it unless he takes it off.
     pub usual: bool,
 }
@@ -29,6 +31,11 @@ pub(crate) const KEY: &str = "key ";
 
 /// Stands before the name of a right in the form, so that no right is taken for another field.
 const MAY: &str = "may:";
+
+/// Whoever ticks everything sees that the others are in it.
+const ALL: &str = "if (el.checked) el.form.querySelectorAll('[name^=\"may:\"]').forEach((one) => { one.checked = true })";
+/// And whoever takes one off does not want everything.
+const NOT_ALL: &str = "if (!el.checked) el.form.querySelector('[name=\"may:*\"]').checked = false";
 
 /// How long a new key lasts unless he says otherwise, in days.
 const DAYS: i64 = 90;
@@ -62,6 +69,11 @@ pub(crate) async fn page(
     let now = Utc::now();
     let keys = door.people.keys_of(guest.person, now).await?;
     let known = door.rights;
+    let many = keys.len();
+    let unusual = known.iter().filter(|right| !right.usual);
+    let also: String = unusual
+        .map(|right| format!(", also to {}", right.short))
+        .collect();
     let content = maud! {
         main class="center stack" {
             h1 { "Your keys" }
@@ -71,9 +83,13 @@ pub(crate) async fn page(
             }
             @for his in &keys { (one(known, his)) }
             @if keys.is_empty() { p { "You have none." } }
-            @if keys.len() > 1 {
-                form method="post" action="/keys/end" {
-                    button class="button outlined" type="submit" { "End all" }
+            @if many > 1 {
+                details {
+                    summary { "End all" }
+                    p { "All " (many) " keys end at once, and whoever uses one loses his access. This cannot be undone." }
+                    form method="post" action="/keys/end" {
+                        button class="button outlined" type="submit" { "End all " (many) " keys" }
+                    }
                 }
             }
             h2 { "A new key" }
@@ -83,14 +99,14 @@ pub(crate) async fn page(
                     legend { "What it may do" }
                     @for right in known {
                         label {
-                            input type="checkbox" name=(format!("{MAY}{}", right.name)) value="yes" checked[right.usual];
+                            input type="checkbox" name=(format!("{MAY}{}", right.name)) value="yes" checked[right.usual] "data-on:change"=(NOT_ALL);
                             " " (right.says)
                             @if !right.usual { " " strong { "Only if you tick it." } }
                         }
                     }
                     label {
-                        input type="checkbox" name="may:*" value="yes";
-                        " Everything that you may: all of the above, and what is added later. It makes no keys and gives no rights."
+                        input type="checkbox" name="may:*" value="yes" "data-on:change"=(ALL);
+                        " Everything that you may: all of the above" (also) ", and what is added later. It makes no keys and gives no rights."
                     }
                 }
                 label {

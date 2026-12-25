@@ -41,8 +41,9 @@ impl KeyText {
         KeyHash(sha256(&self.0))
     }
 
-    /// For the one page that shows it to him.
-    pub(crate) fn once(&self) -> &str {
+    /// The text itself, for the one page that shows it to him. Nothing else writes it down.
+    #[must_use]
+    pub fn once(&self) -> &str {
         &self.0
     }
 }

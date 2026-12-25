@@ -836,17 +836,20 @@ async fn notes(ironstar: &Ironstar) -> (String, Database) {
             KeyRight {
                 name: "read",
                 says: "read the notes",
+                short: "read",
                 usual: true,
             },
             KeyRight {
                 name: "write",
                 says: "write notes",
+                short: "write",
                 usual: false,
             },
             // As a field of the form is called.
             KeyRight {
                 name: "days",
                 says: "count the days",
+                short: "count",
                 usual: false,
             },
         ],
