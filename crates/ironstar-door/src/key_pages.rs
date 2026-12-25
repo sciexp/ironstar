@@ -42,19 +42,17 @@ fn short(key: &KeyHash) -> &str {
     key.0.get(..8).unwrap_or_default()
 }
 
-fn rights(known: &[KeyRight], scope: &Scope) -> String {
-    match scope {
-        Scope::All => "everything that you may, also what is added later".to_owned(),
-        Scope::Only(names) => {
-            let known = known.iter().filter(|r| names.iter().any(|n| n == r.name));
-            let says: Vec<_> = known.map(|right| right.says).collect();
-            if says.is_empty() {
-                "nothing any more".to_owned()
-            } else {
-                says.join("; ")
-            }
-        }
+/// What a key may do, a line for each.
+fn rights(known: &[KeyRight], scope: &Scope) -> Vec<&'static str> {
+    let Scope::Only(names) = scope else {
+        return vec!["Everything that you may, also what is added later."];
+    };
+    let his = known.iter().filter(|r| names.iter().any(|n| n == r.name));
+    let says: Vec<_> = his.map(|right| right.says).collect();
+    if says.is_empty() {
+        return vec!["Nothing any more."];
     }
+    says
 }
 
 pub(crate) async fn page(
@@ -92,12 +90,12 @@ pub(crate) async fn page(
                     }
                     label {
                         input type="checkbox" name="may:*" value="yes";
-                        " Everything that you may, also what is added later. It makes no keys and gives no rights."
+                        " Everything that you may: all of the above, and what is added later. It makes no keys and gives no rights."
                     }
                 }
                 label {
                     input type="checkbox" name="alone" value="yes";
-                    " One agent uses it, one run at a time"
+                    " One agent uses it, one run at a time."
                 }
                 label { "It ends after so many days (empty: never) " input type="number" name="days" min="1" max="3650" value=(DAYS); }
                 p {
@@ -119,7 +117,7 @@ fn one(known: &[KeyRight], his: &HisKey) -> impl Renderable {
         section class="stack" {
             h2 { (&is.name) " " code { (short(&his.key)) } }
             @if !his.opens { p { strong { "It does not open now." } } }
-            p { "May: " (rights(known, &is.scope)) "." }
+            ul { @for says in rights(known, &is.scope) { li { (says) } } }
             @if is.alone { p { "One run uses it at a time." } }
             p { "Ends: " (ends) ". Last used: " (used) "." }
             form method="post" action="/keys/end" {

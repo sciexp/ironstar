@@ -1105,7 +1105,7 @@ async fn a_key_does_what_stands_on_its_list_and_is_its_person() {
     let page = browser.see("/keys").await.body;
     assert!(page.contains("painter") && page.contains(&by[..8]) && !page.contains(&text));
     assert!(
-        page.contains("May: read the notes."),
+        page.contains("<ul><li>read the notes</li></ul>"),
         "nothing else: {page}"
     );
 }
