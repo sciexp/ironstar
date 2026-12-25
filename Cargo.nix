@@ -11607,6 +11607,12 @@ let
         localCrate = "/crates/ironstar-database";
         libDoctest = false;
         dependencies = [
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          "serde_json"
           "thiserror"
           {
             name = "tokio";
@@ -11616,10 +11622,20 @@ let
               "test-util"
             ];
           }
+          "tracing"
           {
             name = "turso";
             packageId = "turso";
             usesDefaultFeatures = false;
+          }
+          {
+            name = "uuid";
+            packageId = "uuid";
+            features = [
+              "serde"
+              "v4"
+              "v7"
+            ];
           }
         ];
 

@@ -3204,9 +3204,13 @@ dependencies = [
 name = "ironstar-database"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "thiserror",
  "tokio",
+ "tracing",
  "turso",
+ "uuid",
 ]
 
 [[package]]

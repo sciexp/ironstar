@@ -5,6 +5,7 @@
 //! program that has it. No other tool may open the file meanwhile, `sqlite3` included: both
 //! would write as if they were alone.
 
+pub mod commands;
 mod copy;
 
 use std::path::Path;

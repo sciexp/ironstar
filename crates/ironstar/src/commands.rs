@@ -1,27 +1,13 @@
 //! What the commands `ironstar copy` and `ironstar pelts` do.
-//!
-//! Only one program can have the database open. So a command asks the server when one is
-//! running, over a socket beside the database, and opens the database itself when none is.
-//! Only the account that the server runs as may use the socket.
 
-use std::ffi::OsString;
-use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::path::PathBuf;
 
-use ironstar_database::{Database, UNFINISHED};
+use ironstar_database::Database;
+use ironstar_database::commands::copy_beside;
 use serde::{Deserialize, Serialize};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::{UnixListener, UnixStream};
 
 use crate::application::data::DataLog;
 use crate::infrastructure::analytics::Tables;
-
-/// More than a command ever is, in bytes.
-const MOST: u64 = 16 << 20;
-/// Copies stand beside the database under its name with this, until whoever asked takes them.
-const COPY: &str = "copy-";
-/// How long a command may take to be sent.
-const SENT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Serialize, Deserialize)]
 pub enum Command {
@@ -52,14 +38,8 @@ impl Doing {
     pub async fn do_it(&self, command: Command) -> Result<String, String> {
         match command {
             Command::Copy => {
-                let place = self
-                    .file
-                    .with_added_extension(format!("{COPY}{}", uuid::Uuid::new_v4()));
-                let made = self.database.copy(&place).await;
-                made.map_err(|e| e.to_string())?;
-                // Whoever asked may stand in another folder.
-                let place = std::path::absolute(place).map_err(|e| e.to_string())?;
-                Ok(place.display().to_string())
+                let made = copy_beside(&self.database, &self.file).await;
+                Ok(made.map_err(|e| e.to_string())?.display().to_string())
             }
             Command::Pelts { text, file, whom } => {
                 let tables = self.tables.as_ref();
@@ -70,159 +50,4 @@ impl Doing {
             }
         }
     }
-}
-
-fn socket_of(database: &Path) -> PathBuf {
-    let mut name = OsString::from(database);
-    name.push(".socket");
-    name.into()
-}
-
-/// Removes the copies that nobody took, because the program or whoever asked was killed. Each is as
-/// large as the database. It is called by the program that has the database open, so nobody else
-/// makes one now. A command that has just made one without a server can fail, and is given again.
-///
-/// Only names that [`Command::Copy`] gives are touched: people keep their own copies here too.
-///
-/// # Errors
-///
-/// When the folder cannot be read, or a copy not be removed.
-pub fn remove_left_copies(database: &Path) -> std::io::Result<()> {
-    let place = std::path::absolute(database)?;
-    let (Some(folder), Some(database)) = (place.parent(), place.file_name()) else {
-        return Ok(());
-    };
-    for entry in std::fs::read_dir(folder)? {
-        let entry = entry?;
-        let name = entry.file_name();
-        let name = name.as_encoded_bytes();
-        let Some(rest) = name.strip_prefix(database.as_encoded_bytes()) else {
-            continue;
-        };
-        let place = entry.path();
-        match std::str::from_utf8(rest).ok().and_then(left_copy) {
-            Some(Left::Whole) => std::fs::remove_file(&place)?,
-            Some(Left::Unfinished) => std::fs::remove_dir_all(&place)?,
-            None => continue,
-        }
-        tracing::info!(place = %place.display(), "Removed a copy that nobody took");
-    }
-    Ok(())
-}
-
-enum Left {
-    Whole,
-    Unfinished,
-}
-
-/// What the program's own copy is, by what its name has after that of the database.
-fn left_copy(rest: &str) -> Option<Left> {
-    let rest = rest.strip_prefix('.')?.strip_prefix(COPY)?;
-    let (id, left) = match rest.strip_suffix(UNFINISHED) {
-        Some(id) => (id.strip_suffix('.')?, Left::Unfinished),
-        None => (rest, Left::Whole),
-    };
-    let known = uuid::Uuid::try_parse(id).ok()?;
-    (known.to_string() == id).then_some(left)
-}
-
-/// Listens for commands. It is called by the program that has the database open, so a socket
-/// that is there already is left from one that was killed.
-///
-/// # Errors
-///
-/// When the socket cannot be made.
-pub fn listen(database: &Path) -> std::io::Result<UnixListener> {
-    let place = socket_of(database);
-    match std::fs::remove_file(&place) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
-        _ => {}
-    }
-    let listener = UnixListener::bind(&place)?;
-    let owner = std::os::unix::fs::PermissionsExt::from_mode(0o600);
-    std::fs::set_permissions(&place, owner)?;
-    Ok(listener)
-}
-
-/// Does what is asked, until the program ends.
-pub async fn answer(listener: UnixListener, doing: Doing) {
-    loop {
-        match listener.accept().await {
-            Ok((stream, _)) => {
-                let doing = doing.clone();
-                tokio::spawn(async move {
-                    if let Err(error) = answer_one(stream, &doing).await {
-                        tracing::warn!(%error, "A command got no answer");
-                    }
-                });
-            }
-            Err(error) => {
-                tracing::warn!(%error, "Could not take a command");
-                tokio::time::sleep(Duration::from_secs(1)).await;
-            }
-        }
-    }
-}
-
-async fn answer_one(mut stream: UnixStream, doing: &Doing) -> std::io::Result<()> {
-    let mut asked = Vec::new();
-    let mut reading = (&mut stream).take(MOST);
-    tokio::time::timeout(SENT, reading.read_to_end(&mut asked)).await??;
-    let done = match serde_json::from_slice(&asked) {
-        Ok(command) => doing.do_it(command).await,
-        Err(e) => Err(format!("not a command: {e}")),
-    };
-    stream.write_all(&serde_json::to_vec(&done)?).await
-}
-
-/// Asks the server that has this database open, or answers nothing when there is none.
-///
-/// # Errors
-///
-/// When it does not do it, or gives no answer.
-pub async fn ask(database: &Path, command: &Command) -> Result<Option<String>, String> {
-    // A name can be too long for a socket. Then the server has none either, and if one is running
-    // the database says so itself.
-    use std::io::ErrorKind::{ConnectionRefused, InvalidInput, NotFound};
-    let mut server = match UnixStream::connect(socket_of(database)).await {
-        Ok(server) => server,
-        Err(e) if matches!(e.kind(), ConnectionRefused | InvalidInput | NotFound) => {
-            return Ok(None);
-        }
-        Err(e) => return Err(format!("the server that is running cannot be asked: {e}")),
-    };
-    let asked = serde_json::to_vec(command).map_err(|e| e.to_string())?;
-    let exchange = async {
-        server.write_all(&asked).await?;
-        server.shutdown().await?;
-        let mut answer = Vec::new();
-        server.read_to_end(&mut answer).await?;
-        Ok::<_, std::io::Error>(answer)
-    };
-    let answer = exchange.await.map_err(|e| e.to_string())?;
-    let answer: Result<String, String> = serde_json::from_slice(&answer)
-        .map_err(|_| "the server ended before it had answered".to_owned())?;
-    answer.map(Some)
-}
-
-/// Brings a copy to its place. Under that name it is always whole.
-///
-/// # Errors
-///
-/// When the place is taken, or cannot be written.
-pub fn take(copy: &Path, place: &Path) -> std::io::Result<()> {
-    let taken = (|| {
-        let unfinished = place.with_added_extension("unfinished");
-        let _ = std::fs::remove_file(&unfinished);
-        // With its permissions, so only its owner can read it.
-        std::fs::copy(copy, &unfinished)?;
-        std::fs::File::open(&unfinished)?.sync_all()?;
-        // Unlike a rename, this does not replace what is there.
-        let linked = std::fs::hard_link(&unfinished, place);
-        std::fs::remove_file(&unfinished)?;
-        linked?;
-        ironstar_database::keep_name(place)
-    })();
-    std::fs::remove_file(copy)?;
-    taken
 }

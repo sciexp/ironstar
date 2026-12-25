@@ -22,7 +22,7 @@ use axum::extract::FromRef;
 use axum::http::header;
 use futures::{StreamExt, stream};
 use ironstar::application::runs::Runs;
-use ironstar::commands::{self, Command, Doing};
+use ironstar::commands::{Command, Doing};
 use ironstar::config::{Config, SignIn};
 use ironstar::domain::session::{Account, Trusted};
 use ironstar::infrastructure::analytics::{Limits, Tables, Worker};
@@ -32,6 +32,7 @@ use ironstar::presentation::analytics::AnalyticsAppState;
 use ironstar::presentation::app_router;
 use ironstar::presentation::layout::look;
 use ironstar::state::AppState;
+use ironstar_database::commands;
 use ironstar_database::{Database, DatabaseError};
 use ironstar_door::{Door, Entrance, Local, Name, People, SignInServer, own_pages_only};
 use std::future::ready;
@@ -322,7 +323,10 @@ async fn run(config: &Config) -> Result<(), StartupError> {
 
     // The commands ask here. Without it only they fail.
     let commands = match commands::listen(&config.database) {
-        Ok(listener) => Some(tokio::spawn(commands::answer(listener, doing))),
+        Ok(listener) => Some(tokio::spawn(commands::answer(listener, move |command| {
+            let doing = doing.clone();
+            async move { doing.do_it(command).await }
+        }))),
         Err(e) => {
             tracing::error!(error = %e, "Commands cannot ask this server");
             None
