@@ -239,8 +239,10 @@ impl Guest {
         &self,
         next: impl Future<Output = Result<T, E>>,
     ) -> Result<T, NoMore<E>> {
+        // Asked afterwards: whatever he is told was read while he still might.
+        let next = next.await;
         if self.may_stay().await {
-            Ok(next.await?)
+            Ok(next?)
         } else {
             Err(NoMore::Gone)
         }

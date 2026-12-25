@@ -897,6 +897,20 @@ async fn notes(ironstar: &Ironstar) -> (String, Database) {
         }
         Ok::<_, StatusCode>("over")
     };
+    // It has read something, and is slow to tell it.
+    let late = {
+        let go = Arc::clone(&go);
+        async move |guest: Guest| {
+            let read = async {
+                go.notified().await;
+                Ok::<_, std::convert::Infallible>("what was read")
+            };
+            guest
+                .still(read)
+                .await
+                .map_err(|_| StatusCode::UNAUTHORIZED)
+        }
+    };
     // For people only.
     let own = async move |guest: Guest| guest.name().expect("a person").to_string();
     let behind = Router::new()
@@ -907,10 +921,12 @@ async fn notes(ironstar: &Ironstar) -> (String, Database) {
         .route_layer(from_fn_with_state(entrance.clone(), ironstar_door::guard));
     let read = for_keys(&entrance, KeyNeeds::Right("read"), get(see));
     let write = for_keys(&entrance, KeyNeeds::Right("write"), post(add));
+    let late = for_keys(&entrance, KeyNeeds::Right("read"), get(late));
     let for_keys = Router::new().route("/", read.merge(write)).route(
         "/open",
         for_keys(&entrance, KeyNeeds::Right("read"), get(open)),
     );
+    let for_keys = for_keys.route("/late", late);
     let app = ironstar_door::open_routes(&entrance)
         .merge(behind)
         .merge(for_keys);
@@ -1210,6 +1226,18 @@ async fn what_was_under_way_is_not_written_after_the_end() {
     change(&ironstar, &mut first, &format!("take use {number}")).await;
     first.see("/go").await;
     assert_eq!(sent.await.expect("sent"), StatusCode::UNAUTHORIZED);
+
+    // The same holds for what is read.
+    change(&ironstar, &mut first, &format!("give use {number}")).await;
+    ironstar.server.say(|says| says.subject = "bob");
+    let text = make_key(&mut bob, &[("name", "new"), ("may:*", "yes"), ("days", "")]).await;
+    let agent = Agent::new(&bob.address, &text);
+    let sent = tokio::spawn(agent.ask(Method::GET, "/late", "").send());
+    under_way().await;
+    change(&ironstar, &mut first, &format!("take use {number}")).await;
+    first.see("/go").await;
+    let late = sent.await.expect("sent").expect("an answer");
+    assert_eq!(late.status(), StatusCode::UNAUTHORIZED);
 
     // And the key is ended between the two.
     let text = make_key(
