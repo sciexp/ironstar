@@ -64,6 +64,7 @@ test("ironstar leads to the first page, and that to the others", async ({
 		["To-do list", "/todos"],
 		["Hares and lynxes", "/charts/pelts"],
 		["Data", "/data"],
+		["Runs", "/runs"],
 	]) {
 		await page.goto("/todos");
 		await page.getByRole("link", { name: "ironstar" }).click();

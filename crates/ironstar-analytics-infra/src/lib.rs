@@ -4,6 +4,8 @@
 
 pub mod error;
 pub mod tables;
+pub mod worker;
 
 pub use error::{AnalyticsInfraError, AnalyticsInfraErrorKind};
 pub use tables::{Found, Limits, NewColumn, Readable, Rows, Tables, Values};
+pub use worker::Worker;

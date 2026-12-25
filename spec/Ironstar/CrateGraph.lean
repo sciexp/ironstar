@@ -50,7 +50,7 @@ def uses : Crate → List Crate
   | run | analytics | session | todo | eventBus => [core]
   | eventStore | sessionStore => [core, database]
   | analysis | analyticsInfra => [core, run]
-  | workflow => [core, run, database]
+  | workflow => [database]
   | predatorPrey => [core, run, analysis]
   | workspace => [core, analytics]
   | program => all.filter (· ≠ program)
@@ -92,12 +92,12 @@ def edgeLines : List String :=
 /-- What each crate's manifest names now, without the prefix `ironstar-`. -/
 def today : List (String × List String) :=
   [ ("", ["analytics", "analytics-infra", "core", "database", "event-bus", "event-store", "predator-prey", "run", "session",
-          "session-store", "todo", "workspace"]),
+          "session-store", "todo", "workflow", "workspace"]),
     ("analytics", ["core"]), ("analytics-infra", ["core"]),
     ("event-bus", ["core"]), ("event-store", ["core", "database"]),
     ("predator-prey", ["run"]), ("run", ["core"]),
     ("session", ["core", "shared-kernel"]), ("session-store", ["core", "database"]), ("todo", ["core"]),
-    ("workspace", ["analytics", "core", "shared-kernel"]) ]
+    ("workflow", ["database"]), ("workspace", ["analytics", "core", "shared-kernel"]) ]
 
 def edgeLinesToday : List String :=
   (today.flatMap fun (c, ds) => ds.map fun d =>

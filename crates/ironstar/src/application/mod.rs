@@ -78,6 +78,7 @@ pub mod error;
 pub mod give;
 pub mod people;
 pub mod query_session;
+pub mod runs;
 pub mod todo;
 pub mod workspace;
 

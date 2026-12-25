@@ -231,7 +231,7 @@ broken "a person answers his own query" AnalyticsTried $Q '| .begin _ | .complet
 broken "a command from the wrong hand is taken" TodoTried $A 'if id.actor ≠ area.giver command then' 'if id.actor ≠ area.giver command ∧ False then'
 broken "a change goes to the first entry" TodoTried $A 'if id = stream then (id, f state) :: rest' 'if id = stream ∨ id = "a" then (id, f state) :: rest'
 G=Ironstar/CrateGraph.lean
-if (change $G '| analysis | analyticsInfra | workflow => [core, run]' '| analysis | analyticsInfra | workflow => [core, run, session]'; cd "$work/lean" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: an adapter uses a domain"; exit 1; fi
+if (change $G '| analysis | analyticsInfra => [core, run]' '| analysis | analyticsInfra => [core, run, session]'; cd "$work/lean" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: an adapter uses a domain"; exit 1; fi
 echo "noticed: an adapter uses a domain"
 if (change $G '  | workspace => [core, analytics]' '  | workspace => [core, predatorPrey]'; cd "$work/lean" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: the general uses the first model"; exit 1; fi
 echo "noticed: the general uses the first model"

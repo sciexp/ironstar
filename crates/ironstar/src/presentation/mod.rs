@@ -120,6 +120,7 @@ pub mod health;
 pub mod hotreload;
 pub mod layout;
 pub mod middleware;
+pub mod runs;
 pub mod todo;
 pub mod todo_templates;
 pub mod workspace;
@@ -182,6 +183,7 @@ pub fn app_router(state: AppState) -> Router {
         .nest("/analytics", analytics::routes())
         .nest("/charts", chart::routes())
         .nest("/data", data::routes())
+        .nest("/runs", runs::routes())
         .nest("/workspace", workspace::routes());
     let mut open = Router::new().merge(health::routes());
     if let Some(door) = &state.door {

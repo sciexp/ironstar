@@ -1,6 +1,6 @@
 # Workspace dependency DAG
 
-The ironstar Cargo workspace contains 14 crates organized into four role-based layers.
+The ironstar Cargo workspace contains 15 crates organized into four role-based layers.
 Edges in the diagram represent workspace-internal path dependencies only.
 Each crate has its own README with module structure, type documentation, and cross-links to the corresponding [specification](../spec/README.md).
 
@@ -25,6 +25,7 @@ flowchart TD
         evstore["ironstar-event-store\n(EventRepository)"]
         evbus["ironstar-event-bus\n(ZenohEventBus)"]
         ainfra["ironstar-analytics-infra\n(tables in Lance,\nqueries by DataFusion)"]
+        workflow["ironstar-workflow\n(steps that survive,\nby duroxide)"]
         sstore["ironstar-session-store\n(which browser\nhas which session)"]
     end
 
@@ -49,6 +50,7 @@ flowchart TD
     ainfra --> core
     sstore --> core
     sstore --> database
+    workflow --> database
 
     %% Binary crate dependencies
     app --> core
@@ -63,6 +65,7 @@ flowchart TD
     app --> evbus
     app --> ainfra
     app --> sstore
+    app --> workflow
 
     %% Layer styling
     style Foundation fill:#e8f4f8,stroke:#2980b9
@@ -82,6 +85,7 @@ flowchart TD
 | ironstar-analytics | [README](ironstar-analytics/README.md) | [spec/](../spec/Ironstar/Analytics.lean) |
 | ironstar-workspace | [README](ironstar-workspace/README.md) | [spec/](../spec/Ironstar/Workspace.lean) |
 | ironstar-database | [README](ironstar-database/README.md) | none: the specification says what is kept, not by what |
+| ironstar-workflow | [README](ironstar-workflow/README.md) | [spec/](../spec/Ironstar/Workflow.lean) |
 | ironstar-event-store | [README](ironstar-event-store/README.md) | [spec/](../spec/Ironstar/Log.lean) |
 | ironstar-event-bus | [README](ironstar-event-bus/README.md) | [spec/](../spec/Ironstar/Feed.lean) |
 | ironstar-analytics-infra | [README](ironstar-analytics-infra/README.md) | (no spec counterpart) |

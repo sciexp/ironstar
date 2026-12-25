@@ -286,6 +286,21 @@ where
         stream: &str,
         command: &C,
     ) -> Result<Vec<(E, String)>, GiveError<W>> {
+        Ok(self.write(decider, stream, command).await?.save().await?)
+    }
+
+    /// As [`Self::give`], but what follows is not saved yet. So something else can be written
+    /// with it, and both are saved, or neither.
+    ///
+    /// # Errors
+    ///
+    /// When the command is refused, or the log cannot be written.
+    pub async fn write<S, W>(
+        &self,
+        decider: &Decider<'_, C, S, E, W>,
+        stream: &str,
+        command: &C,
+    ) -> Result<Unsaved<'_, E>, GiveError<W>> {
         let aggregate_type = command.decider_type();
         let span = tracing::Span::current();
         span.record("aggregate_type", aggregate_type.as_str());
@@ -295,7 +310,11 @@ where
         let (owner, before) = owner_and_events::<E>(&rows)?;
         if owner.is_some_and(|owner| owner.as_deref() != self.person.as_deref()) {
             return match (decider.decide)(command, &(decider.initial_state)()) {
-                Ok(events) if events.is_empty() => Ok(Vec::new()),
+                Ok(events) if events.is_empty() => Ok(Unsaved {
+                    writing,
+                    events: Vec::new(),
+                    aggregate_type,
+                }),
                 Ok(_) => Err(GiveError::NotYours),
                 Err(why) => Err(GiveError::Refused(why)),
             };
@@ -310,22 +329,36 @@ where
         };
         span.record("event_count", events.len());
         let last = before.into_iter().next_back().map(|(_, id)| id);
-        let written = append(
-            &writing,
-            &aggregate_type,
-            stream,
-            last,
-            self.person.as_deref(),
+        let person = self.person.as_deref();
+        let events = append(&writing, &aggregate_type, stream, last, person, events).await?;
+        Ok(Unsaved {
+            writing,
             events,
-        )
-        .await?;
-        writing.commit().await?;
+            aggregate_type,
+        })
+    }
+}
 
-        if !written.is_empty() {
-            let count = u64::try_from(written.len()).unwrap_or(u64::MAX);
-            EVENTS.add(count, &[KeyValue::new("ironstar.kind", aggregate_type)]);
+/// Events that are written and not saved. Dropped, they never were.
+pub struct Unsaved<'a, E> {
+    pub writing: Writing<'a>,
+    /// Each with its id.
+    pub events: Vec<(E, String)>,
+    aggregate_type: String,
+}
+
+impl<E> Unsaved<'_, E> {
+    /// # Errors
+    ///
+    /// When it cannot be saved. Then nothing is.
+    pub async fn save(self) -> Result<Vec<(E, String)>, EventStoreError> {
+        self.writing.commit().await?;
+        if !self.events.is_empty() {
+            let count = u64::try_from(self.events.len()).unwrap_or(u64::MAX);
+            let kind = KeyValue::new("ironstar.kind", self.aggregate_type);
+            EVENTS.add(count, &[kind]);
         }
-        Ok(written)
+        Ok(self.events)
     }
 }
 

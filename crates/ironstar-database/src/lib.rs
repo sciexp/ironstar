@@ -93,6 +93,14 @@ impl<T: Column> Column for Option<T> {
     }
 }
 
+impl DatabaseError {
+    /// Whether what was to be written breaks a rule of the tables. Then it does so again.
+    #[must_use]
+    pub fn breaks_a_rule(&self) -> bool {
+        matches!(self, Self::Turso(turso::Error::Constraint(_)))
+    }
+}
+
 type Result<T> = std::result::Result<T, DatabaseError>;
 
 /// The open file. A clone is the same one.
@@ -216,6 +224,15 @@ impl Database {
         Ok(rows)
     }
 
+    /// The first row, if there is one.
+    ///
+    /// # Errors
+    ///
+    /// When the question fails.
+    pub async fn row(&self, sql: &str, with: impl IntoParams) -> Result<Option<Row>> {
+        Ok(self.rows(sql, with).await?.into_iter().next())
+    }
+
     /// One change by itself. Answers how many rows it changed.
     ///
     /// # Errors
@@ -284,6 +301,15 @@ impl Writing<'_> {
         self.lent.rows(sql, with).await
     }
 
+    /// The first row, if there is one.
+    ///
+    /// # Errors
+    ///
+    /// When the question fails.
+    pub async fn row(&self, sql: &str, with: impl IntoParams) -> Result<Option<Row>> {
+        Ok(self.rows(sql, with).await?.into_iter().next())
+    }
+
     /// Answers how many rows it changed.
     ///
     /// # Errors
@@ -306,6 +332,13 @@ impl Writing<'_> {
         let rows = self.rows(sql, ()).await?;
         let row = rows.first().ok_or(turso::Error::QueryReturnedNoRows)?;
         get(row, 0)
+    }
+
+    /// Undoes everything, and keeps the connection. To drop it does the same, and closes it.
+    pub async fn undo(self) {
+        if self.lent.change("ROLLBACK", ()).await.is_ok() {
+            self.lent.done(self.database);
+        }
     }
 
     /// # Errors

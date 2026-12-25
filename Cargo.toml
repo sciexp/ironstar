@@ -14,6 +14,7 @@ members = [
   "crates/ironstar-session-store",
   "crates/ironstar-shared-kernel",
   "crates/ironstar-todo",
+  "crates/ironstar-workflow",
   "crates/ironstar-workspace",
 ]
 
@@ -34,6 +35,8 @@ hypertext = { version = "0.12" }
 datastar = { version = "0.3.1", features = ["axum"] }
 
 # Database and persistence
+duroxide = { version = "=0.2.1", default-features = false }
+semver = { version = "1" }
 turso = { git = "https://github.com/tursodatabase/turso", rev = "8f48234efdc304a38ef53735082b6666cbe9221c", default-features = false }
 
 # Tables and queries. Lance decides which DataFusion fits.
@@ -141,6 +144,7 @@ ironstar-event-bus = { path = "crates/ironstar-event-bus" }
 ironstar-database = { path = "crates/ironstar-database" }
 ironstar-event-store = { path = "crates/ironstar-event-store" }
 ironstar-session-store = { path = "crates/ironstar-session-store" }
+ironstar-workflow = { path = "crates/ironstar-workflow" }
 ironstar-workspace = { path = "crates/ironstar-workspace" }
 
 # Async stream utilities

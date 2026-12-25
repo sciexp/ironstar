@@ -134,7 +134,7 @@ To try it on your own machine, `cargo run --example sign_in_server` stands in fo
 ## Looking after it
 
 - **One program has the database open,** and a second one is refused. The commands therefore ask the server over a socket beside the database, `<database>.socket`, that only the server's own account can use; without a server they open the database themselves. No other tool may open the file while ironstar runs, `sqlite3` included: both would write as if they were alone. A copy can be opened by anything that reads SQLite's format.
-- **Backup:** `ironstar copy <new file>` copies the database, and reads the copy through. A server that is running makes the copy, without stopping. Only the account that made the copy may read it, since it holds what everybody has written. The command reads the same `IRONSTAR_DATABASE`. The database is all that has to be kept: the tables can be made again from their source files. To put a copy back, stop the program, move the database away and `<database>-wal` with it, put the copy in its place, run `ironstar end-sessions`, and start the program. What was written last is in `<database>-wal` and not yet in the database; left beside the copy, it would be taken for a part of it. Without the command, whoever has signed out since the copy is signed in again. It is for a stopped program, and beside a running one it is refused. **Rights that were taken away since the copy are there again:** look at `/people`.
+- **Backup:** `ironstar copy <new file>` copies the database, and reads the copy through. A server that is running makes the copy, without stopping. Only the account that made the copy may read it, since it holds what everybody has written. The command reads the same `IRONSTAR_DATABASE`. The tables in `IRONSTAR_DATA_DIR` are not in it. Those with data can be made again from their source files. What a run has made, the draws of a fit for example, is only in its table `run-<its name>`: keep the folder too, or ask for the run again. To put a copy back, stop the program, move the database away and `<database>-wal` with it, put the copy in its place, run `ironstar end-sessions`, and start the program. What was written last is in `<database>-wal` and not yet in the database; left beside the copy, it would be taken for a part of it. Without the command, whoever has signed out since the copy is signed in again. It is for a stopped program, and beside a running one it is refused. **Rights that were taken away since the copy are there again:** look at `/people`.
 - **Before the first start after SQLite:** a file that was made with SQLite is taken as it is, and brought up to date by whatever opens it first, `ironstar copy` included; copy it with `sqlite3 <database> ".backup <file>"` before. That also ends a write that was broken off when the program was killed, which only SQLite itself can do. The copy is also the way back: `sqlite3` still reads the file after ironstar has opened it, but nobody has tried to start an older ironstar on it.
 - **Is it well:** `/health` says so, with the version and what is switched off; 503 means that the log cannot be read. `/health/ready` and `/health/live` answer with the status alone. All three answer without signing in and are meant for this machine: let the proxy keep them from others.
 - **Telemetry:** `OTEL_EXPORTER_OTLP_ENDPOINT` names a collector on the same machine, `http://127.0.0.1:4318` for example. Without it nothing is sent. No identifier of a person or a thing is sent, and nothing that people wrote or asked.
@@ -155,6 +155,17 @@ The command also writes into the log, `IRONSTAR_DATABASE`, that the data may be 
 **After an update to this version** `ironstar pelts` has to be given once more, or the chart stays empty: the table is there, but not in the log. The command finds it and only writes into the log.
 
 Where the file is found, and the one with the years 1845 to 1935, stands in [ironstar-predator-prey](../ironstar-predator-prey/src/lib.rs); any other file is refused.
+
+## Runs
+
+A run is a computation that goes on when its page is closed. At `/runs` somebody asks for one on data that may be used, sees how far it is, and can ask it to stop. A run is in the log, and belongs to whoever asked for it.
+
+- **After a kill** ironstar takes up every run whose workflow is saved and has not ended. The step that was broken off begins again; what was finished is not done twice. So a run has one result.
+- **Stopping** counts before the next attempt. The one that is running is not broken off.
+- **A failed attempt** is made twice more, unless it would fail the same way again. An attempt ends after 15 minutes at the latest.
+- **Two at a time:** two steps of all runs together go on at once, and the others wait.
+
+One question counts the rows of a table and takes as long as is said, to try all this. The other fits the predator-prey equations to the pelts up to a year. That needs the program `ironstar-fit` of this flake, named by `IRONSTAR_FIT` with its full path; without it the page does not offer it. It gets the rows as an Arrow stream and gives its draws back as one, opens no table, and is told nothing of ironstar's settings. ironstar checks the draws and keeps them as the table `run-<its name>`, with what they were made from.
 
 ## Effect boundary
 

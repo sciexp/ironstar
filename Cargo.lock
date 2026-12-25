@@ -2060,6 +2060,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
+name = "duroxide"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "af9acf22082cd0a22b54b54e9c7a61a8073859251210460f53476930978629c2"
+dependencies = [
+ "async-trait",
+ "futures",
+ "futures-util",
+ "metrics",
+ "semver",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+]
+
+[[package]]
 name = "dyn-clone"
 version = "1.0.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3119,6 +3139,7 @@ dependencies = [
  "ironstar-session",
  "ironstar-session-store",
  "ironstar-todo",
+ "ironstar-workflow",
  "ironstar-workspace",
  "jsonwebtoken",
  "mime_guess",
@@ -3293,6 +3314,21 @@ dependencies = [
  "serde_json",
  "tracing",
  "ts-rs",
+ "uuid",
+]
+
+[[package]]
+name = "ironstar-workflow"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "duroxide",
+ "ironstar-database",
+ "semver",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
  "uuid",
 ]
 
@@ -4383,6 +4419,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a"
 dependencies = [
  "autocfg",
+]
+
+[[package]]
+name = "metrics"
+version = "0.24.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "89550ee9f79e88fef3119de263694973a8adb26c21d75322164fb8c493039fe2"
+dependencies = [
+ "portable-atomic",
+ "rapidhash",
 ]
 
 [[package]]

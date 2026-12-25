@@ -27,6 +27,7 @@
 
 use crate::application::data::DataLog;
 use crate::application::query_session::RunningQuery;
+use crate::application::runs::Runs;
 use crate::domain::dashboard::{DashboardCommand, DashboardEvent};
 use crate::domain::saved_query::{SavedQueryCommand, SavedQueryEvent};
 use crate::domain::todo::commands::TodoCommand;
@@ -37,6 +38,7 @@ use crate::domain::workspace_preferences::{
     WorkspacePreferencesCommand, WorkspacePreferencesEvent,
 };
 use crate::domain::{CatalogCommand, CatalogEvent, QuerySessionCommand, QuerySessionEvent};
+use crate::infrastructure::analytics::Worker;
 use crate::infrastructure::{AssetManifest, EventRepository, Tables, ZenohEventBus};
 use crate::presentation::analytics::AnalyticsAppState;
 use crate::presentation::door::Door;
@@ -70,6 +72,9 @@ pub struct AppState {
 
     /// The tables for queries and charts. When `None`, they answer that there are none.
     pub tables: Option<Tables>,
+
+    /// The program that fits a model.
+    pub fit: Option<Worker>,
 
     /// The query that is being worked on.
     pub running_query: RunningQuery,
@@ -124,6 +129,7 @@ impl AppState {
             event_bus: None,
             door: None,
             tables: None,
+            fit: None,
             running_query: RunningQuery::default(),
             todo_repo,
             catalog_repo,
@@ -198,6 +204,18 @@ impl FromRef<AppState> for WorkspaceAppState {
             saved_query_repo: Arc::clone(&app_state.saved_query_repo),
             user_preferences_repo: Arc::clone(&app_state.user_preferences_repo),
             workspace_preferences_repo: Arc::clone(&app_state.workspace_preferences_repo),
+            event_bus: app_state.event_bus.clone(),
+        }
+    }
+}
+
+impl FromRef<AppState> for Runs {
+    fn from_ref(app_state: &AppState) -> Self {
+        Self {
+            log: EventRepository::new(app_state.database.clone()),
+            data: DataLog::new(app_state.database.clone()),
+            tables: app_state.tables.clone(),
+            fit: app_state.fit.clone(),
             event_bus: app_state.event_bus.clone(),
         }
     }

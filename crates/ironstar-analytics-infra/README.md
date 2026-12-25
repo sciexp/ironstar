@@ -6,7 +6,10 @@ Both libraries, and Arrow beneath them, are used in this crate only: what goes i
 
 - `Tables::open` opens the folder.
 - `Tables::create` makes a table with what is to be said about it and about each column, and refuses a name that is there.
-- `Tables::count` and `Tables::rows` run a query.
+- `Tables::keep` makes a table or leaves the one of that name that is there, so that a step which is done twice changes nothing.
+- A new table is written into a folder `.unfinished-…` and gets its name when it is whole. If the program is killed meanwhile, that folder stays. Nobody reads it, and it can be deleted.
+- `Readable::count`, `Readable::rows` and `Readable::columns` run a query on the tables that `Tables::only` names.
+- `Worker::work` gives rows to a program and takes rows from it. The program is started for each job, without the settings of the server, and ends when nobody waits for it.
 
 A query reads those tables of this folder that its caller names, each in the version that he names, and nothing else on the machine: naming a file, writing, and settings are refused.
 It writes nothing to disk, and `rows` answers with at most 10,000 rows.

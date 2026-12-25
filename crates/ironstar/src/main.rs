@@ -22,10 +22,11 @@ use axum::extract::FromRef;
 use axum::http::header;
 use futures::{StreamExt, stream};
 use ironstar::application::People;
+use ironstar::application::runs::Runs;
 use ironstar::commands::{self, Command, Doing};
 use ironstar::config::{Config, SignIn};
 use ironstar::domain::session::{Account, Trusted};
-use ironstar::infrastructure::analytics::{Limits, Tables};
+use ironstar::infrastructure::analytics::{Limits, Tables, Worker};
 use ironstar::infrastructure::{AssetManifest, ZenohEventBus, open_embedded_session};
 use ironstar::infrastructure::{MIGRATIONS, SignInServer, Telemetry};
 use ironstar::presentation::analytics::AnalyticsAppState;
@@ -280,6 +281,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
     if let Some(tables) = tables {
         app_state = app_state.with_tables(tables);
     }
+    app_state.fit = config.fit.clone().map(|program| Worker { program });
 
     let door = door(config, &database)?;
     let own_name: Option<Arc<str>> = door
@@ -291,6 +293,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
     }
 
     // 10. Compose router
+    let runs = Runs::from_ref(&app_state);
     let query_sessions = AnalyticsAppState::from_ref(&app_state).query_session_repo;
     let app = app_router(app_state).layer(axum::middleware::from_fn_with_state(
         own_name,
@@ -313,6 +316,9 @@ async fn run(config: &Config) -> Result<(), StartupError> {
         Err(e) => tracing::warn!(error = %e, "Could not end a query that was cut off"),
     }
 
+    // Runs that were asked for before go on from here.
+    let runs = runs.carry_on().await?;
+
     // The commands ask here. Without it only they fail.
     let commands = match commands::listen(&config.database) {
         Ok(listener) => Some(tokio::spawn(commands::answer(listener, doing))),
@@ -326,6 +332,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
     if let Some(commands) = commands {
         commands.abort();
     }
+    runs.stop().await;
     served.map_err(StartupError::Bind)?;
 
     tracing::info!("Shutdown complete");

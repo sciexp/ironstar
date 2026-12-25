@@ -367,6 +367,7 @@ pub async fn start_page(
                 li { a href="/todos" { "To-do list" } }
                 li { a href="/charts/pelts" { "Hares and lynxes" } }
                 li { a href="/data" { "Data" } }
+                li { a href="/runs" { "Runs" } }
                 @if door.is_some() {
                     li { a href="/you" { "You" } }
                 }

@@ -15,8 +15,8 @@ use datafusion::arrow::array::{
     Array, ArrayRef, AsArray, Float64Array, RecordBatch, RecordBatchIterator, StringArray,
     UInt32Array,
 };
-use datafusion::arrow::compute::cast;
-use datafusion::arrow::datatypes::{DataType, Field, Float64Type, Int64Type, Schema};
+use datafusion::arrow::compute::{cast, concat_batches};
+use datafusion::arrow::datatypes::{DataType, Field, Float64Type, Int64Type, Schema, UInt32Type};
 use datafusion::arrow::util::display::{ArrayFormatter, FormatOptions};
 use datafusion::catalog::{CatalogProvider, MemoryCatalogProvider, SchemaProvider, TableProvider};
 use datafusion::error::DataFusionError;
@@ -133,6 +133,15 @@ impl fmt::Debug for Tables {
     }
 }
 
+/// The folder of a table that is being written. It goes away unless it has got its name.
+struct Unfinished(PathBuf);
+
+impl Drop for Unfinished {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 impl Tables {
     /// Opens a folder that exists. Nothing is written into it.
     ///
@@ -225,36 +234,54 @@ impl Tables {
                 "there is a table {name} already"
             )));
         }
-        let (fields, columns): (Vec<Field>, Vec<ArrayRef>) = columns
-            .into_iter()
-            .map(|column| {
-                let values: ArrayRef = match column.values {
-                    Values::Whole(v) => Arc::new(UInt32Array::from(v)),
-                    Values::Decimal(v) => Arc::new(Float64Array::from(v)),
-                    Values::Text(v) => Arc::new(StringArray::from(v)),
-                };
-                let whole = *values.data_type() == DataType::UInt32;
-                let field = Field::new(column.name, values.data_type().clone(), !whole);
-                (field.with_metadata(column.about), values)
-            })
-            .unzip();
-        let schema = Arc::new(Schema::new_with_metadata(fields, about));
-        let rows = RecordBatch::try_new(Arc::clone(&schema), columns)
-            .map_err(|e| AnalyticsInfraError::analytics(e.to_string()))?;
+        let rows = to_rows(about, columns)?;
+        let schema = rows.schema();
         let how = WriteParams {
             mode: WriteMode::Create,
             ..Default::default()
         };
         let rows = RecordBatchIterator::new([Ok(rows)], schema);
-        let table = Dataset::write(rows, &self.place(name), Some(how))
+        // Lance lets two make the same table at once, and the second becomes its version 2. A
+        // folder can be renamed to a name with a full folder behind it by nobody.
+        let new = Unfinished(
+            self.path
+                .join(format!(".unfinished-{}", uuid::Uuid::new_v4())),
+        );
+        let table = Dataset::write(rows, &new.0.display().to_string(), Some(how))
             .await
             .map_err(|e| AnalyticsInfraError::analytics(e.to_string()))?;
+        tokio::fs::rename(&new.0, self.place(name))
+            .await
+            .map_err(|e| AnalyticsInfraError::analytics(format!("table {name}: {e}")))?;
         Ok(table.version().version)
+    }
+
+    /// Makes a table, or leaves the one that is there: the first of a name stays, also when
+    /// two are made at once. Whoever calls this reads afterwards what is kept.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::create`], but not when the table exists.
+    pub async fn keep(
+        &self,
+        name: &str,
+        about: HashMap<String, String>,
+        columns: Vec<NewColumn>,
+    ) -> Result<(), AnalyticsInfraError> {
+        match self.create(name, about, columns).await {
+            Ok(_) => Ok(()),
+            Err(e) => match self.find(name).await? {
+                Some(_) => Ok(()),
+                None => Err(e),
+            },
+        }
     }
 
     /// These tables in these versions, for queries. No other table and no other version can be
     /// read, whatever lies in the folder. Whoever calls this answers for where the versions
-    /// come from; in ironstar that is `application::data::readable` alone, which asks the log.
+    /// come from. In ironstar the log says them, for what people ask (`application::data::readable`)
+    /// and for what a run reads (`application::runs`). Only a run's own table is taken as the folder
+    /// has it: no event names it before it is whole, and it has to say itself what it was made from.
     #[must_use]
     pub fn only(&self, versions: HashMap<String, u64>) -> Readable {
         Readable {
@@ -325,17 +352,45 @@ impl Readable {
                     rows: Vec::new(),
                 };
                 while let Some(batch) = stream.try_next().await? {
-                    if answer.rows.len() + batch.num_rows() > readable.tables.limits.rows {
-                        return Err(DataFusionError::ResourcesExhausted(format!(
-                            "the answer has more than {} rows",
-                            readable.tables.limits.rows
-                        )));
-                    }
+                    readable.within_rows(answer.rows.len() + batch.num_rows())?;
                     add(&mut answer.rows, &batch)?;
                 }
                 Ok(answer)
             })
             .await
+    }
+
+    /// The same as columns, for a program.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::rows`], and when a column is of a kind that a new table cannot have.
+    pub async fn columns(&self, sql: &str) -> Result<Vec<NewColumn>, AnalyticsInfraError> {
+        let (readable, sql) = (self.clone(), sql.to_owned());
+        let rows = self
+            .tables
+            .within_time(async move {
+                let mut stream = readable.ask(&sql).await?;
+                let (mut batches, mut count) = (Vec::new(), 0);
+                while let Some(batch) = stream.try_next().await? {
+                    count += batch.num_rows();
+                    readable.within_rows(count)?;
+                    batches.push(batch);
+                }
+                Ok(concat_batches(&stream.schema(), &batches)?)
+            })
+            .await?;
+        from_rows(&rows)
+    }
+
+    fn within_rows(&self, count: usize) -> Result<(), DataFusionError> {
+        let most = self.tables.limits.rows;
+        if count > most {
+            return Err(DataFusionError::ResourcesExhausted(format!(
+                "the answer has more than {most} rows"
+            )));
+        }
+        Ok(())
     }
 
     async fn ask(&self, sql: &str) -> Result<SendableRecordBatchStream, DataFusionError> {
@@ -362,6 +417,60 @@ impl Readable {
             .execute_stream()
             .await
     }
+}
+
+pub(crate) fn to_rows(
+    about: HashMap<String, String>,
+    columns: Vec<NewColumn>,
+) -> Result<RecordBatch, AnalyticsInfraError> {
+    let (fields, columns): (Vec<Field>, Vec<ArrayRef>) = columns
+        .into_iter()
+        .map(|column| {
+            let values: ArrayRef = match column.values {
+                Values::Whole(v) => Arc::new(UInt32Array::from(v)),
+                Values::Decimal(v) => Arc::new(Float64Array::from(v)),
+                Values::Text(v) => Arc::new(StringArray::from(v)),
+            };
+            let whole = *values.data_type() == DataType::UInt32;
+            let field = Field::new(column.name, values.data_type().clone(), !whole);
+            (field.with_metadata(column.about), values)
+        })
+        .unzip();
+    let schema = Arc::new(Schema::new_with_metadata(fields, about));
+    RecordBatch::try_new(schema, columns).map_err(|e| AnalyticsInfraError::analytics(e.to_string()))
+}
+
+/// The reverse. Only the kinds of columns that a new table can have.
+pub(crate) fn from_rows(rows: &RecordBatch) -> Result<Vec<NewColumn>, AnalyticsInfraError> {
+    let schema = rows.schema();
+    let columns = schema.fields().iter().zip(rows.columns());
+    columns
+        .map(|(field, values)| {
+            let values = match values.data_type() {
+                DataType::UInt32 if values.null_count() == 0 => {
+                    Values::Whole(values.as_primitive::<UInt32Type>().values().to_vec())
+                }
+                DataType::Float64 => {
+                    Values::Decimal(values.as_primitive::<Float64Type>().iter().collect())
+                }
+                DataType::Utf8 => {
+                    let text = values.as_string::<i32>().iter();
+                    Values::Text(text.map(|t| t.map(str::to_owned)).collect())
+                }
+                other => {
+                    return Err(AnalyticsInfraError::analytics(format!(
+                        "column {} of {other} cannot be used here",
+                        field.name()
+                    )));
+                }
+            };
+            Ok(NewColumn {
+                name: field.name().clone(),
+                about: field.metadata().clone(),
+                values,
+            })
+        })
+        .collect()
 }
 
 fn refused(e: DataFusionError) -> AnalyticsInfraError {
@@ -787,6 +896,37 @@ mod tests {
         );
         assert_eq!(tables.names().await.unwrap(), ["hares"]);
         assert_eq!(tables.count("select * from hares").await.unwrap(), 1);
+    }
+
+    #[tokio::test]
+    async fn of_two_that_keep_a_table_at_once_the_first_stays() {
+        let folder = Folder::new("keep");
+        for round in 0..20 {
+            let name = format!("t{round}");
+            let mut both = JoinSet::new();
+            for value in 0..8_u32 {
+                let (tables, name) = (folder.open(Limits::default()).await, name.clone());
+                both.spawn(async move {
+                    let column = NewColumn {
+                        name: "a".into(),
+                        about: HashMap::new(),
+                        values: Values::Whole(vec![value; 3]),
+                    };
+                    tables.keep(&name, HashMap::new(), vec![column]).await
+                });
+            }
+            while let Some(kept) = both.join_next().await {
+                kept.unwrap().unwrap();
+            }
+            let tables = folder.open(Limits::default()).await;
+            assert_eq!(tables.find(&name).await.unwrap().unwrap().version, 1);
+            let all = tables.as_it_is().await;
+            let columns = all.columns(&format!("select a from {name}")).await.unwrap();
+            let Values::Whole(values) = &columns[0].values else {
+                unreachable!("whole numbers were kept")
+            };
+            assert!(values.len() == 3 && values.iter().all(|v| *v == values[0]));
+        }
     }
 
     #[tokio::test]

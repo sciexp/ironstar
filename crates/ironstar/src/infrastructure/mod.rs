@@ -141,7 +141,9 @@ pub mod key_expr {
 
 pub mod analytics {
     //! Tables and queries, from the `ironstar-analytics-infra` crate.
-    pub use ironstar_analytics_infra::{Limits, NewColumn, Readable, Rows, Tables, Values};
+    pub use ironstar_analytics_infra::{
+        AnalyticsInfraError, Limits, NewColumn, Readable, Rows, Tables, Values, Worker, worker,
+    };
 }
 
 pub mod sse_stream {
@@ -159,10 +161,11 @@ pub use analytics::Tables;
 pub use assets::{AssetManifest, StaticAssets, create_static_router, static_file_handler};
 
 /// The scripts that make the tables, in the order in which they came.
-pub const MIGRATIONS: [&str; 3] = [
+pub const MIGRATIONS: [&str; 4] = [
     include_str!("../../migrations/001_events.sql"),
     include_str!("../../migrations/002_sessions.sql"),
     include_str!("../../migrations/003_sign_in.sql"),
+    ironstar_workflow::WORKFLOWS_MIGRATION_SQL,
 ];
 pub use error::{InfrastructureError, InfrastructureErrorKind};
 pub use event_bus::workspace::{

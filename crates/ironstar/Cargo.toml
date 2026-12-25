@@ -51,6 +51,7 @@ ironstar-event-store = { workspace = true }
 ironstar-session = { workspace = true }
 ironstar-session-store = { workspace = true }
 ironstar-todo = { workspace = true }
+ironstar-workflow = { workspace = true }
 ironstar-workspace = { workspace = true }
 
 # HTTP utilities for static file serving

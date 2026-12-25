@@ -107,7 +107,6 @@ pub fn routes() -> Router<AppState> {
 mod tests {
     use super::*;
     use crate::infrastructure::analytics::{Limits, NewColumn, Values};
-    use ironstar_predator_prey::{pelt_layout, years_21_file};
     use serde_json::json;
     use std::collections::HashMap;
 
@@ -146,23 +145,7 @@ mod tests {
         made.expect("invented numbers");
         let none = pelts_option(Some(&tables), &log).await;
         none.expect_err("a table that nobody has let be used");
-        // As the command writes it.
-        let event = json!({
-            "type": "MayBeUsed", "data": PELTS, "table": 1,
-            "description": {
-                "owner": "somebody",
-                "files": [years_21_file()],
-                "layout": pelt_layout(),
-            },
-        });
-        let insert =
-            "INSERT INTO events (event_id, aggregate_type, aggregate_id, event_type, payload)
-             VALUES (?, 'Data', ?, 'MayBeUsed', ?)";
-        let id = uuid::Uuid::new_v4().to_string();
-        database
-            .change(insert, (id, PELTS, event.to_string()))
-            .await
-            .expect("the log");
+        crate::application::data::tests::let_be_used(&database, PELTS, 1).await;
         let option = pelts_option(Some(&tables), &log).await.expect("a chart");
         assert_eq!(option["xAxis"]["data"], json!(["1900", "1901"]));
         assert_eq!(option["series"][0]["name"], "hare");

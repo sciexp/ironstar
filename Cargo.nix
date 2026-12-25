@@ -133,6 +133,7 @@ let
       "ironstar-session-store" = "ironstar-session-store";
       "ironstar-shared-kernel" = "ironstar-shared-kernel";
       "ironstar-todo" = "ironstar-todo";
+      "ironstar-workflow" = "ironstar-workflow";
       "ironstar-workspace" = "ironstar-workspace";
     };
 
@@ -6735,6 +6736,84 @@ let
         authors = [ "Kornel <kornel@geekhood.net>" ];
 
       };
+      "duroxide" = rec {
+        crateName = "duroxide";
+        version = "0.2.1";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1hi9hsbk0sa7ac7lc40j4mckh1x8c5x9qkmmahms5l1c10icz6mg";
+        dependencies = [
+          "async-trait"
+          {
+            name = "futures";
+            packageId = "futures";
+            optional = true;
+          }
+          {
+            name = "futures-util";
+            packageId = "futures-util";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          "metrics"
+          "semver"
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          "serde_json"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [ "full" ];
+          }
+          {
+            name = "tokio-util";
+            packageId = "tokio-util";
+            features = [ "rt" ];
+          }
+          {
+            name = "tracing";
+            packageId = "tracing";
+            features = [ "std" ];
+          }
+          {
+            name = "tracing-subscriber";
+            packageId = "tracing-subscriber";
+            features = [
+              "fmt"
+              "env-filter"
+              "json"
+            ];
+          }
+          {
+            name = "uuid";
+            packageId = "uuid";
+            features = [ "v4" ];
+          }
+        ];
+        features = {
+          "default" = [ ];
+          "futures" = [ "dep:futures" ];
+          "libsqlite3-sys" = [ "dep:libsqlite3-sys" ];
+          "provider-test" = [ "futures" ];
+          "replay-version-test" = [ "test" ];
+          "sqlite" = [
+            "sqlx"
+            "libsqlite3-sys"
+          ];
+          "sqlx" = [ "dep:sqlx" ];
+          "test" = [
+            "provider-test"
+            "test-hooks"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "futures"
+          "provider-test"
+        ];
+      };
       "dyn-clone" = rec {
         crateName = "dyn-clone";
         version = "1.0.20";
@@ -10887,6 +10966,7 @@ let
           "feeds"
           "layout_integration"
           "one_program"
+          "runs"
           "sign_in"
           "telemetry"
           "todo_feed"
@@ -10910,6 +10990,11 @@ let
           {
             name = "one_program";
             path = "tests/one_program.rs";
+            requiredFeatures = [ ];
+          }
+          {
+            name = "runs";
+            path = "tests/runs.rs";
             requiredFeatures = [ ];
           }
           {
@@ -10944,6 +11029,7 @@ let
           "tests/feeds.rs"
           "tests/layout_integration.rs"
           "tests/one_program.rs"
+          "tests/runs.rs"
           "tests/sign_in.rs"
           "tests/telemetry.rs"
           "tests/todo_feed.rs"
@@ -10993,6 +11079,7 @@ let
           "ironstar-session"
           "ironstar-session-store"
           "ironstar-todo"
+          "ironstar-workflow"
           "ironstar-workspace"
           {
             name = "jsonwebtoken";
@@ -12076,6 +12163,108 @@ let
         ];
         devDependencies = [
           "serde_json"
+        ];
+
+      };
+      "ironstar-workflow" = rec {
+        crateName = "ironstar-workflow";
+        version = "0.1.0";
+        edition = "2024";
+        readme = "README.md";
+        cargoLints = {
+          clippy = {
+            as_conversions = "warn";
+            cloned_instead_of_copied = "warn";
+            dbg_macro = "warn";
+            expect_used = "warn";
+            indexing_slicing = "warn";
+            large_futures = "warn";
+            panic = "warn";
+            panic_in_result_fn = "warn";
+            print_stderr = "warn";
+            print_stdout = "warn";
+            todo = "warn";
+            unimplemented = "warn";
+            unwrap_in_result = "warn";
+            unwrap_used = "warn";
+            use_self = "warn";
+          };
+          rust = {
+            rust_2018_idioms = {
+              level = "warn";
+              priority = -1;
+            };
+            unsafe_code = "forbid";
+            unused_qualifications = "warn";
+          };
+        };
+        hasLib = true;
+        integrationTestNames = [
+          "carry"
+          "duroxide"
+        ];
+        testTargets = [
+          {
+            name = "carry";
+            path = "tests/carry.rs";
+            requiredFeatures = [ ];
+          }
+          {
+            name = "duroxide";
+            path = "tests/duroxide.rs";
+            requiredFeatures = [ ];
+          }
+        ];
+        examples = [ ];
+        benches = [ ];
+        sourceRoots = [
+          "src/lib.rs"
+          "tests/carry.rs"
+          "tests/duroxide.rs"
+        ];
+        localCrate = "/crates/ironstar-workflow";
+        libDoctest = false;
+        dependencies = [
+          "async-trait"
+          {
+            name = "duroxide";
+            packageId = "duroxide";
+            usesDefaultFeatures = false;
+          }
+          "ironstar-database"
+          "semver"
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          "serde_json"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "full"
+              "test-util"
+            ];
+          }
+          "tracing"
+          {
+            name = "uuid";
+            packageId = "uuid";
+            features = [
+              "serde"
+              "v4"
+              "v7"
+            ];
+          }
+        ];
+        devDependencies = [
+          {
+            name = "duroxide";
+            packageId = "duroxide";
+            usesDefaultFeatures = false;
+            features = [ "provider-test" ];
+          }
         ];
 
       };
@@ -15293,6 +15482,29 @@ let
           "default" = [ ];
         };
         resolvedDefaultFeatures = [ "default" ];
+      };
+      "metrics" = rec {
+        crateName = "metrics";
+        version = "0.24.6";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "1qlz0f9w9f2g2qi57mr1djrava3k95ln7qlx27rzx24yyzlhwmc9";
+        authors = [ "Toby Lawrence <toby@nuclearfurnace.com>" ];
+        dependencies = [
+          {
+            name = "portable-atomic";
+            packageId = "portable-atomic";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("32" == target."pointer_width" or null);
+            features = [ "fallback" ];
+          }
+          {
+            name = "rapidhash";
+            packageId = "rapidhash";
+            usesDefaultFeatures = false;
+          }
+        ];
+
       };
       "miette" = rec {
         crateName = "miette";

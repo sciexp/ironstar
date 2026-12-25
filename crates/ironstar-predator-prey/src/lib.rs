@@ -3,6 +3,10 @@
 //! Follows `spec/Ironstar/Pelts.lean`. The numbers stay where they are published,
 //! because neither file states terms for them.
 
+mod fit;
+
+pub use fit::{CHAINS, DRAWS, Draw, PARAMETERS, is_a_fit};
+
 use ironstar_run::{
     Cell, Column, Day, InUnit, Kind, Layout, Licence, Shape, SourceFile, Unreadable, filled_in,
 };

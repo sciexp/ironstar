@@ -33,3 +33,29 @@ pub async fn readable(tables: &Tables, log: &DataLog) -> Result<Readable, EventS
             .collect(),
     ))
 }
+
+#[cfg(test)]
+#[expect(clippy::expect_used, reason = "tests")]
+pub mod tests {
+    use ironstar_predator_prey::{pelt_layout, years_21_file};
+
+    /// Writes into the log what the command for the pelts would, for a table of any content.
+    pub async fn let_be_used(database: &ironstar_database::Database, name: &str, table: u64) {
+        let description = serde_json::json!({
+            "owner": "somebody",
+            "files": [years_21_file()],
+            "layout": pelt_layout(),
+        });
+        let event = serde_json::json!({
+            "type": "MayBeUsed", "data": name, "table": table, "description": description,
+        });
+        let insert =
+            "INSERT INTO events (event_id, aggregate_type, aggregate_id, event_type, payload)
+             VALUES (?, 'Data', ?, 'MayBeUsed', ?)";
+        let id = uuid::Uuid::new_v4().to_string();
+        database
+            .change(insert, (id, name, event.to_string()))
+            .await
+            .expect("the log");
+    }
+}
