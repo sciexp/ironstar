@@ -45,11 +45,13 @@ just rust serve
 
 This repository is published from another one, in which ironstar is developed.
 
-One test runs in no check, because it needs a machine with KVM: it cuts the power at a hundred moments and looks whether everything that was answered is there. Run it after a change to how the database is opened (`crates/ironstar-database/src/lib.rs`) or copied (`copy.rs`), and after a new version of Turso:
+One test runs in no check, because it needs a machine with KVM: it cuts the power at a hundred moments and looks whether everything that was answered is there. Nothing runs it by itself. Run it after every change to the log (`crates/ironstar-event-store`), to how the database is opened (`crates/ironstar-database/src/lib.rs`) or copied (`copy.rs`), and after a new version of Turso, and write the result here:
 
 ```
 nix build .#legacyPackages.x86_64-linux.power-cut
 ```
+
+Last run: 25 December 2026, Turso 0.9.0-pre.10. 100 cuts, nothing lost. Both controls lost something in 20 of 20 cuts, as they have to.
 
 ## Licence
 
