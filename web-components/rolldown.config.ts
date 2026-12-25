@@ -1,59 +1,27 @@
-// web-components/rolldown.config.ts
-import { createRequire } from "node:module";
-import { defineConfig } from "rolldown";
+import { readFile } from "node:fs/promises";
+import { defineConfig, type Plugin } from "rolldown";
 
-// CJS interop for rollup plugin
-const require = createRequire(import.meta.url);
-const outputManifest = require("rollup-plugin-output-manifest").default;
+const STYLES = "./styles/processed.css";
 
-// Custom manifest generator that includes CSS assets.
-// The default generator skips assets without a `name` property,
-// but CSS extracted from JS entry points only have `fileName`.
-// We derive the logical name from the filename pattern: [name].[hash].[ext]
-interface Bundle {
-	name?: string;
-	fileName: string;
-	type?: string;
-}
-
-type KeyValueDecorator = (
-	k: string,
-	v: string,
-	opt: unknown,
-) => Record<string, string>;
-
-function generateWithCss(
-	keyValueDecorator: KeyValueDecorator,
-	seed: object,
-	opt: unknown,
-) {
-	return (chunks: Bundle[]) =>
-		chunks.reduce(
-			(manifest, { name, fileName }) => {
-				// Use explicit name if available (JS entries)
-				if (name) {
-					return {
-						...manifest,
-						...keyValueDecorator(name, fileName, opt),
-					};
-				}
-				// For CSS assets, derive logical name from filename pattern [name].[hash].css
-				// Pass base name only; keyValueDecorator adds extension via nameWithExt option
-				if (fileName.endsWith(".css")) {
-					const parts = fileName.split(".");
-					if (parts.length >= 3) {
-						const baseName = parts[0];
-						return {
-							...manifest,
-							...keyValueDecorator(baseName, fileName, opt),
-						};
-					}
-				}
-				return manifest;
-			},
-			seed as Record<string, string>,
-		);
-}
+/** Adds the styles, which PostCSS has made, and says under which names the server finds everything. */
+const stylesAndManifest: Plugin = {
+	name: "styles-and-manifest",
+	async buildStart() {
+		this.addWatchFile(STYLES);
+		const source = await readFile(STYLES);
+		this.emitFile({ type: "asset", name: "bundle.css", source });
+	},
+	generateBundle(_, bundle) {
+		const names = Object.values(bundle).flatMap((file) => {
+			if (file.type === "asset") {
+				return file.names.map((name) => [name, file.fileName]);
+			}
+			return file.isEntry ? [[`${file.name}.js`, file.fileName]] : [];
+		});
+		const source = JSON.stringify(Object.fromEntries(names), null, 2);
+		this.emitFile({ type: "asset", fileName: "manifest.json", source });
+	},
+};
 
 export default defineConfig({
 	input: {
@@ -63,32 +31,21 @@ export default defineConfig({
 	output: {
 		dir: "../static/dist",
 		format: "esm",
-		// Content-based hashing for cache busting
+		// The names change with the content, so a browser may keep a file for ever.
 		entryFileNames: "[name].[hash].js",
 		chunkFileNames: "[name].[hash].js",
-		// Rolldown uses cssEntryFileNames for CSS output
-		cssEntryFileNames: "[name].[hash].css",
+		assetFileNames: "[name].[hash].[ext]",
 		sourcemap: process.env.NODE_ENV !== "production",
 	},
-	// Lit web components require legacy (experimental) TypeScript decorators
-	// for @customElement and @property. Rolldown auto-detects this from
-	// tsconfig.json experimentalDecorators, but we declare it explicitly
-	// to make the Lit bundling requirement visible in the build config.
+	// Lit's @customElement and @property need TypeScript's older decorators.
+	// tsconfig.json says so too, and Rolldown would warn that it is said twice.
 	transform: {
 		decorator: {
 			legacy: true,
 		},
 	},
-	// Suppress expected warning about transform.decorator.legacy overriding
-	// tsconfig.json experimentalDecorators (both are intentionally set).
 	checks: {
 		configurationFieldConflict: false,
 	},
-	plugins: [
-		// Manifest generation for server-side asset lookup
-		outputManifest({
-			fileName: "manifest.json",
-			generate: generateWithCss,
-		}),
-	],
+	plugins: [stylesAndManifest],
 });
