@@ -170,6 +170,34 @@
                 tests = true;
               };
             };
+
+            # While a build is set up, crate2nix starts two `ln` and up to two
+            # `cat` for each dependency, near or far. Bash's own `ln` and a
+            # `cat` within the shell do the same without a process. They know
+            # only the calls that the check crate2nix-configure-calls lists.
+            preConfigure = ''
+              if [ -e "''${BASH%/bin/*}/lib/bash/ln" ]; then
+                enable -f "''${BASH%/bin/*}/lib/bash/ln" ln
+                lnBuiltin=1
+              fi
+              cat() {
+                if (( $# == 0 )); then
+                  command cat
+                  return
+                fi
+                local file lines
+                for file; do
+                  mapfile lines < "$file" || return
+                  printf '%s' "''${lines[@]}"
+                done
+              }
+            '';
+            postConfigure = ''
+              unset -f cat
+              if [ -n "''${lnBuiltin-}" ]; then
+                enable -d ln
+              fi
+            '';
           };
 
           crates = {
@@ -195,7 +223,23 @@
             settings
           ];
         };
-      dev = importCargoNix { cargoProfile = "dev"; };
+      dev = importCargoNix {
+        cargoProfile = "dev";
+        # Of our crates only, so no dependency is built again. A debugger shows
+        # no variables. On macOS rustc runs dsymutil after every link if it is
+        # not told otherwise. Without it a trace there names our functions and
+        # not their lines; a panic's own message still has its line.
+        # `test` has to say the same, or the tests build each crate again.
+        cargoProfiles = lib.genAttrs [ "dev" "test" ] (_: {
+          package = lib.genAttrs memberNames (
+            _:
+            {
+              debug = "line-tables-only";
+            }
+            // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin { split-debuginfo = "unpacked"; }
+          );
+        });
+      };
       optimized = importCargoNix { cargoProfile = "release"; };
 
       # ironstar-core with one fault that only a lint of Cargo.toml finds.
