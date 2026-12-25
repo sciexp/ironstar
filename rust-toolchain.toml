@@ -1,3 +1,10 @@
 [toolchain]
 channel = "1.101.0"
-components = ["rustfmt", "clippy", "rust-analyzer", "rust-src"]
+components = [
+  "rust-src",
+  "rust-analyzer",
+  "clippy",
+  "rustfmt",
+  "llvm-tools-preview",
+]
+profile = "default"

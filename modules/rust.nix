@@ -33,20 +33,7 @@
       ...
     }:
     let
-      rustToolchainVersion = (lib.importTOML ../rust-toolchain.toml).toolchain.channel;
-
-      # Rust toolchain via rust-overlay (replaces rust-flake config.rust-project.toolchain)
-      rustToolchainFor =
-        p:
-        p.rust-bin.stable.${rustToolchainVersion}.default.override {
-          extensions = [
-            "rust-src"
-            "rust-analyzer"
-            "clippy"
-            "rustfmt"
-            "llvm-tools-preview"
-          ];
-        };
+      rustToolchainFor = p: p.rust-bin.fromRustupToolchainFile ../rust-toolchain.toml;
 
       rustToolchain = rustToolchainFor pkgs;
 
