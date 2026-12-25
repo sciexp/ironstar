@@ -45,6 +45,12 @@ just rust serve
 
 This repository is published from another one, in which ironstar is developed.
 
+One test runs in no check, because it needs a machine with KVM: it cuts the power at a hundred moments and looks whether everything that was answered is there. Run it after a change to how the database is opened (`crates/ironstar-database/src/lib.rs`) or copied (`copy.rs`), and after a new version of Turso:
+
+```
+nix build .#legacyPackages.x86_64-linux.power-cut
+```
+
 ## Licence
 
 [Apache License 2.0](LICENSE). Files from others keep theirs: [THIRD-PARTY.md](THIRD-PARTY.md).

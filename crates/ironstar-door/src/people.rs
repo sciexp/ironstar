@@ -28,6 +28,8 @@ pub enum PeopleError {
     NotAllowed,
     #[error("this is the only account by which he can come in")]
     OnlyAccount,
+    #[error("nobody has this account")]
+    Nobody,
     #[error(transparent)]
     Log(#[from] EventStoreError),
     #[error(transparent)]
@@ -233,6 +235,50 @@ impl People {
         if self.accounts_of(person).await? == [account.clone()] {
             return Err(PeopleError::OnlyAccount);
         }
+        self.take_off(account, person, now).await
+    }
+
+    /// The sign-in server calls somebody `new` who was `old`, because it has lost its own data. He
+    /// comes in as `new` from now on, and nobody as `old`. If he has come as `new` already, that
+    /// made another person of him, who gives the account up as long as he has nothing.
+    ///
+    /// The caller has to know that this other person, [`Self::owner`] of `new`, has nothing in the
+    /// program either. Interrupted, it can be done again.
+    ///
+    /// # Errors
+    ///
+    /// When nobody has `old`, or `new` belongs to somebody with a right, a key or another account.
+    /// Nothing is changed then.
+    pub async fn renamed(
+        &self,
+        old: &Account,
+        new: &Account,
+        now: DateTime<Utc>,
+    ) -> Result<UserId, PeopleError> {
+        let person = self.owner(old).await?.ok_or(PeopleError::Nobody)?;
+        if old == new {
+            return Ok(person);
+        }
+        if let Some(other) = self.owner(new).await?.filter(|other| *other != person) {
+            let has_nothing = self.rights_of(other).await?.is_empty()
+                && self.keys_of(other, now).await?.is_empty()
+                && self.accounts_of(other).await? == [new.clone()];
+            if !has_nothing {
+                return Err(LinkRefusal::SomeoneElses.into());
+            }
+            self.take_off(new, other, now).await?;
+        }
+        self.came(new, Some(person)).await?;
+        self.take_off(old, person, now).await?;
+        Ok(person)
+    }
+
+    async fn take_off(
+        &self,
+        account: &Account,
+        person: UserId,
+        now: DateTime<Utc>,
+    ) -> Result<(), PeopleError> {
         let unlink = LinkCommand::Unlink {
             account: account.clone(),
             person,

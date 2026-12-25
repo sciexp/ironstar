@@ -1,6 +1,9 @@
-# Whatever ironstar has answered is there after the power went at any moment. The power goes at any
-# write: dm-log-writes keeps every write in the order in which the disk had it for certain, and each
-# cut is a disk with the writes up to there and none after.
+# Whatever ironstar has answered is there after the power went at any moment.
+#
+# dm-log-writes notes a write only once a flush that came after it has ended, or when the write itself
+# waited for the disk. So what a disk has taken and could still lose from its cache is not in the log
+# yet, and the mark of an answer stands before it. A cut is a disk with everything up to one entry of
+# that log and nothing after.
 #
 # It needs a machine with KVM, which our build of every change does not have:
 #   nix build .#legacyPackages.x86_64-linux.power-cut
@@ -74,6 +77,10 @@ _: {
             mkdir -p /mnt/cut; mount /dev/vdd /mnt/cut
             trap 'umount /mnt/cut' EXIT
             rm -f /tmp/c.db
+            if [ ! -e /mnt/cut/log.db ]; then
+              [ $2 = 0 ] || { echo "cut $1: $2 were answered, 0 are there"; exit 1; }
+              echo "cut $1: 0 answered, 0 there"; exit 0
+            fi
             IRONSTAR_DATABASE=/mnt/cut/log.db ironstar copy /tmp/c.db >/tmp/copy.log 2>&1 || { tail -2 /tmp/copy.log; echo "cut $1: cannot be opened"; exit 1; }
             [ "$(sqlite3 /tmp/c.db 'pragma integrity_check')" = ok ] || { echo "cut $1: damaged"; exit 1; }
             there=$(sqlite3 /tmp/c.db "select count(*) from events where aggregate_type='Todo'")
@@ -112,6 +119,12 @@ _: {
               print(f"{tries} cuts, {between} of them between two answers, {len(bad)} bad")
               return bad
 
+          def notices(tries):
+              # Only what a cut has lost counts here, and no failure of the test itself.
+              loss = re.compile(r"^cut \d+: (\d+ were answered, \d+ are there|damaged|cannot be opened)$", re.M)
+              lost = sum(bool(loss.search(out)) for out in cuts(40, tries))
+              assert lost >= tries / 2, f"only {lost} of {tries} cuts have lost something"
+
           with subtest("whatever was answered is there after the power went"):
               machine.succeed("/etc/work.sh 120 barrier=1 ironstar >&2")
               bad = cuts(120, 100)
@@ -119,11 +132,11 @@ _: {
 
           with subtest("and the test notices when nothing waits for the disk"):
               machine.succeed("/etc/work.sh 40 barrier=0 ironstar >&2")
-              assert cuts(40, 20), "nothing was lost"
+              notices(20)
 
           with subtest("and when ironstar answers before the disk has it"):
               machine.succeed("/etc/work.sh 40 barrier=1 ${hasty.workspaceMembers.ironstar.build}/bin/ironstar >&2")
-              assert cuts(40, 20), "nothing was lost"
+              notices(20)
         '';
       };
     };
