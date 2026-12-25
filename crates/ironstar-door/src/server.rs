@@ -33,6 +33,11 @@ const SIGNED_OUT: &str = "http://schemas.openid.net/event/backchannel-logout";
 
 #[derive(Debug, thiserror::Error)]
 pub enum ServerError {
+    /// Mostly the certificates of the authorities are missing, as in a container without them.
+    #[error(
+        "no encrypted connection can be made here: {0}; SSL_CERT_FILE names the file with the certificates of the authorities"
+    )]
+    NoEncryption(String),
     #[error("the sign-in server cannot be asked: {0}")]
     NotReached(#[from] reqwest::Error),
     #[error("the sign-in server says something else than expected: {0}")]
@@ -65,6 +70,14 @@ pub struct SignInServer {
     keys: Mutex<Keys>,
 }
 
+fn with_causes(error: &dyn std::error::Error) -> String {
+    let causes = std::iter::successors(Some(error), |e| e.source());
+    causes
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(": ")
+}
+
 impl SignInServer {
     /// # Errors
     ///
@@ -73,7 +86,8 @@ impl SignInServer {
         let http = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
             .timeout(Duration::from_secs(10))
-            .build()?;
+            .build()
+            .map_err(|e| ServerError::NoEncryption(with_causes(&e)))?;
         Ok(Self {
             trusted,
             secret,

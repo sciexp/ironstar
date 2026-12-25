@@ -97,10 +97,10 @@ impl Workflows {
         Ok(Self { runtime })
     }
 
-    /// Lets go of everything. A step that has not ended is broken off, and is done again by
+    /// Lets go of everything. A step that has not ended soon is broken off, and is done again by
     /// the next program.
     pub async fn stop(self) {
-        self.runtime.shutdown(Some(0)).await;
+        self.runtime.shutdown(Some(1000)).await;
     }
 }
 
