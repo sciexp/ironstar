@@ -33,7 +33,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::key_pages::{self, KeyRight};
-use crate::keys::{KeyText, StillOpen};
+use crate::keys::{KeyText, StillOpen, sha256};
 use crate::people::{Known, People, PeopleError};
 use crate::server::{ServerError, SignInServer};
 
@@ -217,6 +217,19 @@ impl Guest {
             Some((_, Seen::Key(by))) => Some(by),
             _ => None,
         }
+    }
+
+    /// What tells this sign-in, or this key, from every other one, also of the same person. It opens
+    /// nothing, and stays the same as long as they last. While nobody signs in, all have the same one.
+    #[must_use]
+    pub fn mark(&self) -> String {
+        let text = match &self.seen {
+            None => "",
+            Some((_, Seen::Browser(token))) => token,
+            Some((_, Seen::Key(by))) => &by.key.0,
+        };
+        // The word before it makes this another hash than the one by which the door knows it.
+        sha256(&format!("mark {text}"))
     }
 
     /// By which name the log knows him. While nobody signs in, nothing is written of a person.

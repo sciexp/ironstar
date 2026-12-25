@@ -11625,12 +11625,18 @@ let
         hasLib = true;
         integrationTestNames = [
           "kept_log"
+          "mark"
           "renamed"
         ];
         testTargets = [
           {
             name = "kept_log";
             path = "tests/kept_log.rs";
+            requiredFeatures = [ ];
+          }
+          {
+            name = "mark";
+            path = "tests/mark.rs";
             requiredFeatures = [ ];
           }
           {
@@ -11644,6 +11650,7 @@ let
         sourceRoots = [
           "src/lib.rs"
           "tests/kept_log.rs"
+          "tests/mark.rs"
           "tests/renamed.rs"
         ];
         localCrate = "/crates/ironstar-door";

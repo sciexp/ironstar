@@ -230,6 +230,8 @@
                   fi
                   echo "run again: ''${#again[@]} ''${again[*]}" | tee $out
                 '';
+            # Its test makes such a client too, see below.
+            ironstar-door.test.run."*".inputs = [ pkgs.cacert ];
             ironstar = {
               src = ironstarSrcInjected;
               workspaceMember = "crates/ironstar";
