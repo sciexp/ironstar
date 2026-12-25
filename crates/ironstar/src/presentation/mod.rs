@@ -147,10 +147,10 @@ pub use todo_templates::{todo_app, todo_footer, todo_item, todo_list, todo_page}
 use crate::infrastructure::create_static_router;
 use crate::infrastructure::telemetry::{known_method, measure, route};
 use crate::state::AppState;
-use axum::Router;
 use axum::middleware::{from_fn, from_fn_with_state, map_request};
 use axum::routing::get;
-use std::sync::Arc;
+use axum::{Extension, Router};
+use ironstar_door::Entrance;
 use tower_http::request_id::{PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::trace::TraceLayer;
 
@@ -172,24 +172,25 @@ use tower_http::trace::TraceLayer;
 /// 2. `TraceLayer` — creates a tracing span per request with method, route, and request_id
 /// 3. `PropagateRequestIdLayer` — copies request ID to response header
 /// 4. `measure` — how long it took, for the collector
-pub fn app_router(state: AppState) -> Router {
+pub fn app_router(state: AppState, entrance: &Entrance) -> Router {
     let x_request_id = http::HeaderName::from_static("x-request-id");
 
     // Everything here asks first who it is. A new route belongs here.
-    let mut guests = Router::new()
+    let guests = Router::new()
         .route("/", get(start::start_page))
+        .merge(ironstar_door::guest_routes(entrance))
         .nest("/todos", todo::routes())
         .nest("/analytics", analytics::routes())
         .nest("/charts", chart::routes())
         .nest("/data", data::routes())
         .nest("/runs", runs::routes())
         .nest("/workspace", workspace::routes());
-    let mut open = Router::new().merge(health::routes());
-    if let Some(door) = &state.door {
-        guests = guests.merge(ironstar_door::guest_routes(Arc::clone(door)));
-        open = open.merge(ironstar_door::open_routes(Arc::clone(door)));
-    }
-    let guests = guests.route_layer(from_fn_with_state(state.door.clone(), ironstar_door::guard));
+    let open = Router::new()
+        .merge(health::routes())
+        .merge(ironstar_door::open_routes(entrance));
+    let guests = guests
+        .route_layer(from_fn_with_state(entrance.clone(), ironstar_door::guard))
+        .layer(Extension(entrance.clone()));
     let stateful = open.merge(guests).with_state(state);
 
     // Merge stateless routers after state is applied, then add

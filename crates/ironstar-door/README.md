@@ -21,9 +21,19 @@ A `Door` holds:
 
 The database needs the tables of [ironstar-event-store](../ironstar-event-store/README.md) and [ironstar-session-store](../ironstar-session-store/README.md).
 
+- `server` needs a client of its own at the sign-in server, not that of another program: two programs with one client would accept each other's tokens.
+
+## A program without signing in
+
+Then everybody who reaches it is the one local person, who may do everything. So it has to listen on its own machine only, and shows that with `Local::at(<the address it listens at>)`, which fails for any other address.
+
+## Programs on one host
+
+Browsers send the cookies of a host to every port of it. Programs that share a host name could therefore use each other's sessions, if one of them wanted to. A program that one would not trust with that gets a host name of its own.
+
 ## What it gets
 
-- `guard` stands before the program's own pages. Each of them then learns the `Guest`: who asks. Without a door the guest is the one local person, and the program has to listen on its own machine only.
+- `guard` stands before the program's own pages. Each of them then learns the `Guest`: who asks. Without signing in the guest is the one local person.
 - `open_routes`: `/sign-in`, `/callback`, `/sign-out`, and `/you`, which everybody reaches.
 - `guest_routes`: `/people`, where rights are given. They belong behind `guard`.
 - `Mine<S>`: a state of the program that belongs to the guest who asks.

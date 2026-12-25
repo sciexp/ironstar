@@ -24,7 +24,7 @@ use ironstar::presentation::middleware::own_pages_only;
 use ironstar::state::AppState;
 use ironstar_core::Identifier;
 use ironstar_database::Database;
-use ironstar_door::{Door, Guest, People, SignInServer};
+use ironstar_door::{Door, Entrance, Guest, Local, Name, People, SignInServer};
 use ironstar_event_store::EventRepository;
 use ironstar_session::UserId;
 use ironstar_workspace::workspace::{Visibility, WorkspaceId};
@@ -61,14 +61,14 @@ async fn ironstar() -> Ironstar {
         people: People::new(&database, Some(Account::new(&server.issuer, FIRST))),
         server: SignInServer::new(trusted, SECRET.into()).expect("a client"),
         address: address.clone(),
-        name: "ironstar",
+        name: Name::new("ironstar"),
         look: look(AssetManifest::default()),
     };
     let bus = open_embedded_session().await.expect("a bus");
     let state = AppState::new(database.clone(), AssetManifest::default())
-        .with_event_bus(Arc::new(ZenohEventBus::new(Arc::new(bus))))
-        .with_door(Arc::new(door));
-    let app = app_router(state).layer(from_fn_with_state(None::<Arc<str>>, own_pages_only));
+        .with_event_bus(Arc::new(ZenohEventBus::new(Arc::new(bus))));
+    let app = app_router(state, &Entrance::SignIn(Arc::new(door)))
+        .layer(from_fn_with_state(None::<Arc<str>>, own_pages_only));
     tokio::spawn(async move { axum::serve(listener, app).await });
     Ironstar {
         database,
@@ -798,16 +798,16 @@ async fn notes(ironstar: &Ironstar) -> String {
         issuer: ironstar.server.issuer.clone(),
         client: CLIENT.into(),
     };
-    let door = Arc::new(Door {
+    let entrance = Entrance::SignIn(Arc::new(Door {
         people: People::new(
             &database,
             Some(Account::new(&ironstar.server.issuer, FIRST)),
         ),
         server: SignInServer::new(trusted, SECRET.into()).expect("a client"),
         address: address.clone(),
-        name: "notes",
+        name: Name::new("notes"),
         look: Box::new(|content| maud! { body id="notes" { (content) } }.render()),
-    });
+    }));
     let kept = Arc::new(Mutex::new(Vec::new()));
     let see = {
         let kept = Arc::clone(&kept);
@@ -819,12 +819,9 @@ async fn notes(ironstar: &Ironstar) -> String {
     let add = async move |_: Guest, note: String| kept.lock().expect("notes").push(note);
     let behind = Router::new()
         .route("/", get(see).post(add))
-        .merge(ironstar_door::guest_routes(Arc::clone(&door)))
-        .route_layer(from_fn_with_state(
-            Some(Arc::clone(&door)),
-            ironstar_door::guard,
-        ));
-    let app = ironstar_door::open_routes(door).merge(behind);
+        .merge(ironstar_door::guest_routes(&entrance))
+        .route_layer(from_fn_with_state(entrance.clone(), ironstar_door::guard));
+    let app = ironstar_door::open_routes(&entrance).merge(behind);
     tokio::spawn(async move { axum::serve(listener, app).await });
     address
 }
@@ -876,4 +873,14 @@ async fn another_program_has_the_same_door() {
     let refused = browser.see("/callback?code=x&state=y").await;
     assert_eq!(refused.status, StatusCode::BAD_REQUEST);
     assert!(refused.body.starts_with(r#"<body id="notes">"#));
+}
+
+#[tokio::test]
+async fn without_signing_in_only_this_machine_is_let_in() {
+    for others in ["0.0.0.0", "192.168.1.7", "::", "fd00::1"] {
+        assert!(Local::at(others.parse().expect("an address")).is_err());
+    }
+    for own in ["127.0.0.1", "::1"] {
+        assert!(Local::at(own.parse().expect("an address")).is_ok());
+    }
 }

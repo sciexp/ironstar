@@ -8,7 +8,6 @@
 //! AppState uses optional fields for capabilities that may not be available:
 //!
 //! - `event_bus: Option<Arc<ZenohEventBus>>` — pub/sub for SSE feeds
-//! - `door: Option<Arc<Door>>` — signing in; without it there is one local person
 //! - `tables: Option<Tables>` — tables for queries and charts
 //!
 //! This allows the application to start with reduced functionality when some
@@ -46,7 +45,6 @@ use crate::presentation::todo::TodoAppState;
 use crate::presentation::workspace::WorkspaceAppState;
 use axum::extract::FromRef;
 use ironstar_database::Database;
-use ironstar_door::Door;
 use std::sync::Arc;
 
 /// Central application state container.
@@ -66,10 +64,6 @@ pub struct AppState {
     /// When `None`, events are persisted but not published to subscribers.
     /// SSE feeds will still work via polling from the event store.
     pub event_bus: Option<Arc<ZenohEventBus>>,
-
-    /// Signing in. When `None`, everybody who reaches ironstar is the same local person.
-    pub door: Option<Arc<Door>>,
-
     /// The tables for queries and charts. When `None`, they answer that there are none.
     pub tables: Option<Tables>,
 
@@ -110,7 +104,7 @@ pub struct AppState {
 impl AppState {
     /// Create a new AppState with required dependencies.
     ///
-    /// Optional capabilities (event_bus, door, tables) can be set
+    /// Optional capabilities (event_bus, tables) can be set
     /// using the builder-style methods.
     #[must_use]
     pub fn new(database: Database, assets: AssetManifest) -> Self {
@@ -127,7 +121,6 @@ impl AppState {
             database,
             assets,
             event_bus: None,
-            door: None,
             tables: None,
             fit: None,
             running_query: RunningQuery::default(),
@@ -146,13 +139,6 @@ impl AppState {
     #[must_use]
     pub fn with_event_bus(mut self, event_bus: Arc<ZenohEventBus>) -> Self {
         self.event_bus = Some(event_bus);
-        self
-    }
-
-    /// Set the door: from now on everybody has to sign in.
-    #[must_use]
-    pub fn with_door(mut self, door: Arc<Door>) -> Self {
-        self.door = Some(door);
         self
     }
 
@@ -231,12 +217,6 @@ impl FromRef<AppState> for HealthState {
     }
 }
 
-impl FromRef<AppState> for Option<Arc<Door>> {
-    fn from_ref(app_state: &AppState) -> Self {
-        app_state.door.clone()
-    }
-}
-
 impl FromRef<AppState> for AssetManifest {
     fn from_ref(app_state: &AppState) -> Self {
         app_state.assets.clone()
@@ -273,7 +253,6 @@ mod tests {
         let state = AppState::new(database, assets);
 
         assert!(!state.has_event_bus());
-        assert!(state.door.is_none());
         assert!(state.tables.is_none());
     }
 

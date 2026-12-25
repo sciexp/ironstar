@@ -1,17 +1,15 @@
 //! `GET /`: where one begins.
 
-use std::sync::Arc;
-
-use axum::extract::State;
+use axum::extract::{Extension, State};
 use axum::response::Response;
 use hypertext::prelude::*;
-use ironstar_door::Door;
+use ironstar_door::Entrance;
 
 use crate::infrastructure::AssetManifest;
 use crate::presentation::layout::page;
 
 pub async fn start_page(
-    State(door): State<Option<Arc<Door>>>,
+    Extension(entrance): Extension<Entrance>,
     State(assets): State<AssetManifest>,
 ) -> Response {
     let content = maud! {
@@ -22,7 +20,7 @@ pub async fn start_page(
                 li { a href="/charts/pelts" { "Hares and lynxes" } }
                 li { a href="/data" { "Data" } }
                 li { a href="/runs" { "Runs" } }
-                @if door.is_some() {
+                @if let Entrance::SignIn(_) = &entrance {
                     li { a href="/you" { "You" } }
                 }
             }

@@ -7,6 +7,7 @@
 //! - `GET /you`, `POST /you`: his own page, and other accounts for him
 //! - `GET /people`, `POST /people`: who may do what
 
+use std::net::IpAddr;
 use std::sync::Arc;
 
 use axum::Router;
@@ -35,15 +36,67 @@ use crate::server::{ServerError, SignInServer};
 /// How a page of this program looks around its content: from the first line of the HTML to the last.
 pub type Look = Box<dyn Fn(Raw<String>) -> Rendered<String> + Send + Sync>;
 
-/// Everything for signing in. Without it, whoever reaches the program is [`Guest::local`]; it
-/// then has to listen on its own machine only.
+/// What a program is called, on the pages of its door and in the names of its cookies.
+#[derive(Clone, Copy, Debug)]
+pub struct Name(&'static str);
+
+impl Name {
+    /// # Panics
+    ///
+    /// When it has anything but small letters, digits and hyphens: browsers would not keep the
+    /// cookies.
+    #[must_use]
+    pub const fn new(name: &'static str) -> Self {
+        let mut rest = name.as_bytes();
+        assert!(!rest.is_empty(), "a program needs a name");
+        while let [first, more @ ..] = rest {
+            assert!(
+                matches!(first, b'a'..=b'z' | b'0'..=b'9' | b'-'),
+                "only small letters, digits and hyphens"
+            );
+            rest = more;
+        }
+        Self(name)
+    }
+}
+
+/// How somebody comes in.
+#[derive(Clone)]
+pub enum Entrance {
+    SignIn(Arc<Door>),
+    /// Nobody is asked: whoever reaches the program is [`Guest::local`].
+    Local(Local),
+}
+
+/// The program listens on its own machine only.
+#[derive(Clone, Copy, Debug)]
+pub struct Local(());
+
+/// Other machines could reach the program, and nobody would be asked who he is.
+#[derive(Clone, Copy, Debug, thiserror::Error)]
+#[error("{0} lets other machines in, and nobody would be asked who he is")]
+pub struct NotLocal(IpAddr);
+
+impl Local {
+    /// # Errors
+    ///
+    /// When the program listens at an address that other machines can reach.
+    pub fn at(listens: IpAddr) -> Result<Self, NotLocal> {
+        if listens.is_loopback() {
+            Ok(Self(()))
+        } else {
+            Err(NotLocal(listens))
+        }
+    }
+}
+
+/// Everything for signing in.
 pub struct Door {
     pub people: People,
     pub server: SignInServer,
     /// Where browsers find the program, like `https://ironstar.example.org`.
     pub address: String,
-    /// What the program is called, on its pages and in the names of its cookies: small letters.
-    pub name: &'static str,
+    pub name: Name,
     pub look: Look,
 }
 
@@ -56,9 +109,9 @@ impl Door {
     /// of the same domain.
     fn cookie(&self, name: &str) -> String {
         if self.address.starts_with("https:") {
-            format!("__Host-{}-{name}", self.name)
+            format!("__Host-{}-{name}", self.name.0)
         } else {
-            format!("{}-{name}", self.name)
+            format!("{}-{name}", self.name.0)
         }
     }
 
@@ -204,14 +257,17 @@ where
 /// Lets in who may use the program. A browser that wants to see a page is shown where to sign in;
 /// whatever a page asks for by itself gets 401 or 403.
 pub async fn guard(
-    State(door): State<Option<Arc<Door>>>,
+    State(entrance): State<Entrance>,
     jar: CookieJar,
     mut request: Request,
     next: Next,
 ) -> Response {
-    let Some(door) = door else {
-        request.extensions_mut().insert(Guest::local());
-        return next.run(request).await;
+    let door = match entrance {
+        Entrance::SignIn(door) => door,
+        Entrance::Local(_) => {
+            request.extensions_mut().insert(Guest::local());
+            return next.run(request).await;
+        }
     };
     let answer = let_in(Arc::clone(&door), &jar, request, next).await;
     match answer {
@@ -256,7 +312,7 @@ async fn let_in(
         Entry::NoRight(person) => Ok((
             StatusCode::FORBIDDEN,
             door.page(no_right(
-                door.name,
+                door.name.0,
                 person,
                 &door.people.accounts_of(person).await?,
             )),
@@ -368,26 +424,29 @@ async fn refusal(State(door): State<Arc<Door>>, answer: Response) -> Response {
 }
 
 /// The routes that everybody reaches.
-pub fn open_routes<S: Clone + Send + Sync + 'static>(door: Arc<Door>) -> Router<S> {
+pub fn open_routes<S: Clone + Send + Sync + 'static>(entrance: &Entrance) -> Router<S> {
     let routes = Router::new()
         .route("/sign-in", get(sign_in_page).post(sign_in))
         .route("/callback", get(callback))
         .route("/sign-out", post(sign_out))
         .route("/sign-out/server", post(signed_out_there))
         .route("/you", get(you).post(change_accounts));
-    with(door, routes)
+    with(entrance, routes)
 }
 
 /// The routes for guests: they belong behind [`guard`].
-pub fn guest_routes<S: Clone + Send + Sync + 'static>(door: Arc<Door>) -> Router<S> {
+pub fn guest_routes<S: Clone + Send + Sync + 'static>(entrance: &Entrance) -> Router<S> {
     let routes = Router::new().route("/people", get(people).post(change_right));
-    with(door, routes)
+    with(entrance, routes)
 }
 
-fn with<S: Clone + Send + Sync + 'static>(door: Arc<Door>, routes: Router<S>) -> Router<S> {
-    routes
-        .layer(map_response_with_state(Arc::clone(&door), refusal))
-        .layer(Extension(door))
+fn with<S: Clone + Send + Sync + 'static>(entrance: &Entrance, routes: Router<S>) -> Router<S> {
+    match entrance {
+        Entrance::SignIn(door) => routes
+            .layer(map_response_with_state(Arc::clone(door), refusal))
+            .layer(Extension(Arc::clone(door))),
+        Entrance::Local(_) => Router::new(),
+    }
 }
 
 #[derive(Deserialize)]
@@ -400,7 +459,7 @@ async fn sign_in_page(
     Extension(door): Extension<Arc<Door>>,
     Query(Back { back }): Query<Back>,
 ) -> Response {
-    let name = door.name;
+    let name = door.name.0;
     let content = maud! {
         main class="center stack" {
             h1 { (name) }
@@ -556,7 +615,7 @@ async fn you(Extension(door): Extension<Arc<Door>>, jar: CookieJar) -> Result<Re
     };
     if rights.is_empty() {
         let accounts = door.people.accounts_of(person).await?;
-        return Ok(door.page(no_right(door.name, person, &accounts)));
+        return Ok(door.page(no_right(door.name.0, person, &accounts)));
     }
     let accounts = door.people.accounts_of(person).await?;
     let content = maud! {
@@ -642,7 +701,7 @@ async fn people(
         return Err(DoorError::NoRight);
     }
     let everybody = door.people.everybody().await?;
-    let name = door.name;
+    let name = door.name.0;
     let content = maud! {
         main class="center stack" {
             h1 { "Who may do what" }

@@ -34,7 +34,7 @@ use ironstar::presentation::layout::look;
 use ironstar::presentation::middleware::own_pages_only;
 use ironstar::state::AppState;
 use ironstar_database::{Database, DatabaseError};
-use ironstar_door::{Door, People, SignInServer};
+use ironstar_door::{Door, Entrance, Local, Name, People, SignInServer};
 use std::future::ready;
 use std::sync::Arc;
 use tokio::net::TcpSocket;
@@ -284,19 +284,16 @@ async fn run(config: &Config) -> Result<(), StartupError> {
     }
     app_state.fit = config.fit.clone().map(|program| Worker { program });
 
-    let door = door(config, &database)?;
-    let own_name: Option<Arc<str>> = door
-        .as_ref()
-        .and_then(|door| door.address.split_once("://"))
-        .map(|(_, name)| name.into());
-    if let Some(door) = door {
-        app_state = app_state.with_door(Arc::new(door));
-    }
+    let entrance = entrance(config, &database)?;
+    let own_name: Option<Arc<str>> = match &entrance {
+        Entrance::SignIn(door) => door.address.split_once("://").map(|(_, name)| name.into()),
+        Entrance::Local(_) => None,
+    };
 
     // 10. Compose router
     let runs = Runs::from_ref(&app_state);
     let query_sessions = AnalyticsAppState::from_ref(&app_state).query_session_repo;
-    let app = app_router(app_state).layer(axum::middleware::from_fn_with_state(
+    let app = app_router(app_state, &entrance).layer(axum::middleware::from_fn_with_state(
         own_name,
         own_pages_only,
     ));
@@ -406,18 +403,17 @@ async fn end_with(
 }
 
 /// Signing in, if the settings say so.
-fn door(config: &Config, database: &Database) -> Result<Option<Door>, StartupError> {
+fn entrance(config: &Config, database: &Database) -> Result<Entrance, StartupError> {
     let settings =
         SignIn::from_env(|name| std::env::var(name).ok()).map_err(StartupError::SignIn)?;
     let Some(settings) = settings else {
-        if !config.host.is_loopback() {
-            return Err(StartupError::SignIn(
-                "IRONSTAR_HOST lets other machines in, and nobody would be asked who he is. \
-                 Set IRONSTAR_SIGN_IN_SERVER and what belongs to it"
-                    .into(),
-            ));
-        }
-        return Ok(None);
+        return Local::at(config.host.into())
+            .map(Entrance::Local)
+            .map_err(|e| {
+                StartupError::SignIn(format!(
+                    "IRONSTAR_HOST: {e}. Set IRONSTAR_SIGN_IN_SERVER and what belongs to it"
+                ))
+            });
     };
     let secret = std::fs::read_to_string(&settings.secret_file)
         .map_err(|e| StartupError::SignIn(format!("{}: {e}", settings.secret_file.display())))?;
@@ -435,13 +431,13 @@ fn door(config: &Config, database: &Database) -> Result<Option<Door>, StartupErr
     };
     let server = SignInServer::new(trusted, secret.trim().to_owned())
         .map_err(|e| StartupError::SignIn(e.to_string()))?;
-    Ok(Some(Door {
+    Ok(Entrance::SignIn(Arc::new(Door {
         people: People::new(database, named),
         server,
         address: settings.address.origin().ascii_serialization(),
-        name: "ironstar",
+        name: Name::new("ironstar"),
         look: look(AssetManifest::load()),
-    }))
+    })))
 }
 
 /// Wait for shutdown signal (SIGINT or SIGTERM).
