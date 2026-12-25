@@ -47,7 +47,7 @@ P
 [ -n "$(manifests)" ] || { echo "no crates were compared"; exit 1; }
 cases=../crates/ironstar-predator-prey/tests/data-cases.jsonl
 diff "$cases" <(.lake/build/bin/cases) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases > $cases"; exit 1; }
-for pair in run:run todo:todo session:session session:door workspace:workspace workspace:name analytics:analytics; do
+for pair in run:run todo:todo session:session session:door session:key workspace:workspace workspace:name analytics:analytics; do
   area=${pair#*:} file=../crates/ironstar-${pair%:*}/tests/${pair#*:}-cases.jsonl
   diff "$file" <(.lake/build/bin/cases $area) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases $area > $file"; exit 1; }
   echo "$(wc -l < "$file") $area cases are as the Lean prints them"

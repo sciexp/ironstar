@@ -280,6 +280,48 @@ def print : IO Unit := do
         (yes (SignedOut.ends ⟨issuer, audience, subject, session, nonce, saysSo⟩ here (.active ada a ⟨30⟩) there))
 end DoorCases
 
+/-! Keys: a kind, its facts, and the answer. A key is "name|rights|alone|ends", and its person is ada. -/
+namespace KeyCases
+open DoorCases (ada bob out maybe yes names)
+def scope : Scope String → String | .all => "*" | .only l => names l
+def refusal : KeyRefusal → String
+  | .noName => "no name" | .mayNothing => "may nothing" | .endedBefore => "ended before" | .exists_ => "exists" | .noKey => "no key"
+def body (name : String) (s : Scope String) (alone : Bool) (ends : Option Time) : String :=
+  "|".intercalate [name, scope s, yes alone, maybe (ends.map (toString ·.millis))]
+def command : KeyCommand String → String
+  | .make _ name s alone ends now => "make|" ++ body name s alone ends ++ "|" ++ toString now.millis | .end_ => "end"
+def event : KeyEvent String → String | .made _ name s alone ends => "made|" ++ body name s alone ends | .ended => "ended"
+def state : Key String → String | .none => "-" | .made _ name s alone ends => body name s alone ends | .ended p => "ended " ++ p.val
+
+def print : IO Unit := do
+  let made (name : String) (s : Scope String) (alone : Bool) (ends : Option Time) := KeyCommand.make ada name s alone ends ⟨10⟩
+  let makes := [made "painter" (.only ["read", "ask"]) false (some ⟨90⟩), made "mine" .all true none, made " " .all false none,
+    made "" .all false none, made "idle" (.only []) false none, made "late" .all false (some ⟨10⟩), made "late" .all false (some ⟨11⟩)]
+  for n in [1, 2, 3] do for commands in lists (makes ++ [.end_]) n do
+    let mut now := Key.none; let mut answers : List String := []
+    for c in commands do
+      match Key.decide c now with
+      | .ok es => answers := answers ++ [names (es.map event)]; now := es.foldl Key.evolve now
+      | .error e => answers := answers ++ [refusal e]
+    out "keys" (commands.map command) ("; ".intercalate (answers ++ [state now]))
+  let painter : KeyEvent String := .made ada "painter" (.only ["read", "ask"]) false (some ⟨90⟩)
+  let mine : KeyEvent String := .made ada "mine" .all true none
+  for n in [0, 1, 2, 3] do for events in lists [painter, mine, .ended] n do
+    let now := events.foldl Key.evolve .none
+    out "evolved" (events.map event) (state now)
+    for at_ in [89, 90, 91] do for has in [true, false] do for lost in [true, false] do
+      out "guest" ([toString at_, yes has, yes lost] ++ events.map event) (match now.guest "h" ⟨at_⟩ (fun _ => ⟨has, lost⟩) with
+        | some ⟨p, .key h s alone⟩ => "|".intercalate [p.val, h, scope s, yes alone]
+        | _ => "-")
+  let c : CommandId := .given ada "c"; let d : CommandId := .given ada "d"
+  let ways : List (String × Way String) := [("page", .page none), ("page c", .page (some c)), ("page d", .page (some d)), ("*", .key "h" .all true),
+    ("read,ask", .key "h" (.only ["read", "ask"]) false), ("old", .key "h" (.only ["old"]) false)]
+  let needs : List (String × Needs String) := [("read", .right "read"), ("answer", .right "answer"), ("page", .page), ("proof", .proof),
+    ("end ada", .endKey ada), ("end bob", .endKey bob), ("make", (made "painter" .all false none).needs ada),
+    ("end", (KeyCommand.end_ : KeyCommand String).needs ada), ("end his", (KeyCommand.end_ : KeyCommand String).needs bob)]
+  for (w, way) in ways do for (n, need) in needs do out "may" [w, n] (yes (Guest.may ⟨ada, way⟩ c need))
+end KeyCases
+
 namespace WorkspaceCases
 abbrev Line := List String
 
@@ -545,6 +587,7 @@ end RunCases
 def main (args : List String) : IO UInt32 := do
   if args = ["run"] then RunCases.print; return 0
   if args = ["todo"] then TodoCases.print; return 0
+  if args = ["key"] then KeyCases.print; return 0
   if args = ["door"] then DoorCases.print; return 0
   if args = ["session"] then SessionCases.print; return 0
   if args = ["workspace"] then WorkspaceCases.print; return 0

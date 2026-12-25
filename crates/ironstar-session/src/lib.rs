@@ -48,6 +48,7 @@ pub mod decider;
 pub mod door;
 pub mod errors;
 pub mod events;
+pub mod keys;
 pub mod people;
 pub mod state;
 pub mod values;
@@ -62,6 +63,10 @@ pub use decider::{SessionDecider, session_decider};
 pub use door::{Asked, NotTaken, Purpose, SignedOut, Token, Trusted, own_page, take_back};
 pub use errors::{SessionError, SessionErrorKind};
 pub use events::SessionEvent;
+pub use keys::{
+    ByKey, Key, KeyCommand, KeyDecider, KeyEvent, KeyHash, KeyRefusal, MayEnter, Needs, Scope, Way,
+    key_decider, may,
+};
 pub use people::{
     Entry, Giver, LinkCommand, LinkEvent, LinkRefusal, Right, RightCommand, RightEvent,
     RightRefusal, entry, held, link_decider, right_decider, who_came,

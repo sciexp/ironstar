@@ -1,0 +1,1158 @@
+{"answer":"made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; mine|*|yes|-","facts":["make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; -","facts":["make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; -","facts":["make||*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; -","facts":["make|idle||no|-|10"],"kind":"keys"}
+{"answer":"ended before; -","facts":["make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; late|*|no|11","facts":["make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no key; -","facts":["end"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make| |*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make||*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"may nothing; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make|idle||no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"ended before; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make|late|*|no|10|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no key; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["end","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; mine|*|yes|-","facts":["make| |*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; mine|*|yes|-","facts":["make||*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"may nothing; made|mine|*|yes|-; mine|*|yes|-","facts":["make|idle||no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"ended before; made|mine|*|yes|-; mine|*|yes|-","facts":["make|late|*|no|10|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no key; made|mine|*|yes|-; mine|*|yes|-","facts":["end","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; -","facts":["make| |*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; -","facts":["make||*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; no name; -","facts":["make|idle||no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; no name; -","facts":["make|late|*|no|10|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; late|*|no|11","facts":["make|late|*|no|11|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no key; no name; -","facts":["end","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; -","facts":["make| |*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; -","facts":["make||*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; no name; -","facts":["make|idle||no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; no name; -","facts":["make|late|*|no|10|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; late|*|no|11","facts":["make|late|*|no|11|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no key; no name; -","facts":["end","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; may nothing; -","facts":["make| |*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; may nothing; -","facts":["make||*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"may nothing; may nothing; -","facts":["make|idle||no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"ended before; may nothing; -","facts":["make|late|*|no|10|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no key; may nothing; -","facts":["end","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; ended before; -","facts":["make| |*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; ended before; -","facts":["make||*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"may nothing; ended before; -","facts":["make|idle||no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"ended before; ended before; -","facts":["make|late|*|no|10|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no key; ended before; -","facts":["end","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; late|*|no|11","facts":["make| |*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; late|*|no|11","facts":["make||*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"may nothing; made|late|*|no|11; late|*|no|11","facts":["make|idle||no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"ended before; made|late|*|no|11; late|*|no|11","facts":["make|late|*|no|10|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no key; made|late|*|no|11; late|*|no|11","facts":["end","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; ended; ended ada","facts":["make|painter|read,ask|no|90|10","end"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; ended; ended ada","facts":["make|mine|*|yes|-|10","end"],"kind":"keys"}
+{"answer":"no name; no key; -","facts":["make| |*|no|-|10","end"],"kind":"keys"}
+{"answer":"no name; no key; -","facts":["make||*|no|-|10","end"],"kind":"keys"}
+{"answer":"may nothing; no key; -","facts":["make|idle||no|-|10","end"],"kind":"keys"}
+{"answer":"ended before; no key; -","facts":["make|late|*|no|10|10","end"],"kind":"keys"}
+{"answer":"made|late|*|no|11; ended; ended ada","facts":["make|late|*|no|11|10","end"],"kind":"keys"}
+{"answer":"no key; no key; -","facts":["end","end"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make| |*|no|-|10","make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make||*|no|-|10","make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"may nothing; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|idle||no|-|10","make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"ended before; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|late|*|no|10|10","make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no key; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["end","make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|mine|*|yes|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|mine|*|yes|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make| |*|no|-|10","make|mine|*|yes|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make||*|no|-|10","make|mine|*|yes|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"may nothing; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|idle||no|-|10","make|mine|*|yes|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"ended before; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|late|*|no|10|10","make|mine|*|yes|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|mine|*|yes|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no key; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["end","make|mine|*|yes|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make| |*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make| |*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; no name; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make| |*|no|-|10","make| |*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; no name; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make||*|no|-|10","make| |*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"may nothing; no name; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make|idle||no|-|10","make| |*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"ended before; no name; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make|late|*|no|10|10","make| |*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make| |*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no key; no name; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["end","make| |*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make||*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make||*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; no name; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make| |*|no|-|10","make||*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; no name; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make||*|no|-|10","make||*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"may nothing; no name; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make|idle||no|-|10","make||*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"ended before; no name; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make|late|*|no|10|10","make||*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make||*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no key; no name; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["end","make||*|no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|idle||no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|idle||no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; may nothing; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make| |*|no|-|10","make|idle||no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; may nothing; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make||*|no|-|10","make|idle||no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"may nothing; may nothing; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make|idle||no|-|10","make|idle||no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"ended before; may nothing; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make|late|*|no|10|10","make|idle||no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|idle||no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no key; may nothing; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["end","make|idle||no|-|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|10|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|10|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; ended before; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make| |*|no|-|10","make|late|*|no|10|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; ended before; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make||*|no|-|10","make|late|*|no|10|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"may nothing; ended before; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make|idle||no|-|10","make|late|*|no|10|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"ended before; ended before; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make|late|*|no|10|10","make|late|*|no|10|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|10|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no key; ended before; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["end","make|late|*|no|10|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|11|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|11|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; exists; late|*|no|11","facts":["make| |*|no|-|10","make|late|*|no|11|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; exists; late|*|no|11","facts":["make||*|no|-|10","make|late|*|no|11|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"may nothing; made|late|*|no|11; exists; late|*|no|11","facts":["make|idle||no|-|10","make|late|*|no|11|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"ended before; made|late|*|no|11; exists; late|*|no|11","facts":["make|late|*|no|10|10","make|late|*|no|11|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|11|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no key; made|late|*|no|11; exists; late|*|no|11","facts":["end","make|late|*|no|11|10","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; ended; exists; ended ada","facts":["make|painter|read,ask|no|90|10","end","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; ended; exists; ended ada","facts":["make|mine|*|yes|-|10","end","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; no key; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make| |*|no|-|10","end","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no name; no key; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make||*|no|-|10","end","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"may nothing; no key; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make|idle||no|-|10","end","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"ended before; no key; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["make|late|*|no|10|10","end","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; ended; exists; ended ada","facts":["make|late|*|no|11|10","end","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"no key; no key; made|painter|read,ask|no|90; painter|read,ask|no|90","facts":["end","end","make|painter|read,ask|no|90|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|painter|read,ask|no|90|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make| |*|no|-|10","make|painter|read,ask|no|90|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make||*|no|-|10","make|painter|read,ask|no|90|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"may nothing; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|idle||no|-|10","make|painter|read,ask|no|90|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"ended before; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|late|*|no|10|10","make|painter|read,ask|no|90|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|painter|read,ask|no|90|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no key; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["end","make|painter|read,ask|no|90|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|mine|*|yes|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|mine|*|yes|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make| |*|no|-|10","make|mine|*|yes|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make||*|no|-|10","make|mine|*|yes|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"may nothing; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|idle||no|-|10","make|mine|*|yes|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"ended before; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|late|*|no|10|10","make|mine|*|yes|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|mine|*|yes|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no key; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["end","make|mine|*|yes|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make| |*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make| |*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; no name; made|mine|*|yes|-; mine|*|yes|-","facts":["make| |*|no|-|10","make| |*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; no name; made|mine|*|yes|-; mine|*|yes|-","facts":["make||*|no|-|10","make| |*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"may nothing; no name; made|mine|*|yes|-; mine|*|yes|-","facts":["make|idle||no|-|10","make| |*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"ended before; no name; made|mine|*|yes|-; mine|*|yes|-","facts":["make|late|*|no|10|10","make| |*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make| |*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no key; no name; made|mine|*|yes|-; mine|*|yes|-","facts":["end","make| |*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make||*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make||*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; no name; made|mine|*|yes|-; mine|*|yes|-","facts":["make| |*|no|-|10","make||*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; no name; made|mine|*|yes|-; mine|*|yes|-","facts":["make||*|no|-|10","make||*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"may nothing; no name; made|mine|*|yes|-; mine|*|yes|-","facts":["make|idle||no|-|10","make||*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"ended before; no name; made|mine|*|yes|-; mine|*|yes|-","facts":["make|late|*|no|10|10","make||*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make||*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no key; no name; made|mine|*|yes|-; mine|*|yes|-","facts":["end","make||*|no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|idle||no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|idle||no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; may nothing; made|mine|*|yes|-; mine|*|yes|-","facts":["make| |*|no|-|10","make|idle||no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; may nothing; made|mine|*|yes|-; mine|*|yes|-","facts":["make||*|no|-|10","make|idle||no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"may nothing; may nothing; made|mine|*|yes|-; mine|*|yes|-","facts":["make|idle||no|-|10","make|idle||no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"ended before; may nothing; made|mine|*|yes|-; mine|*|yes|-","facts":["make|late|*|no|10|10","make|idle||no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|idle||no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no key; may nothing; made|mine|*|yes|-; mine|*|yes|-","facts":["end","make|idle||no|-|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|10|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|10|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; ended before; made|mine|*|yes|-; mine|*|yes|-","facts":["make| |*|no|-|10","make|late|*|no|10|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; ended before; made|mine|*|yes|-; mine|*|yes|-","facts":["make||*|no|-|10","make|late|*|no|10|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"may nothing; ended before; made|mine|*|yes|-; mine|*|yes|-","facts":["make|idle||no|-|10","make|late|*|no|10|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"ended before; ended before; made|mine|*|yes|-; mine|*|yes|-","facts":["make|late|*|no|10|10","make|late|*|no|10|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|10|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no key; ended before; made|mine|*|yes|-; mine|*|yes|-","facts":["end","make|late|*|no|10|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|11|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|11|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; exists; late|*|no|11","facts":["make| |*|no|-|10","make|late|*|no|11|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; exists; late|*|no|11","facts":["make||*|no|-|10","make|late|*|no|11|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"may nothing; made|late|*|no|11; exists; late|*|no|11","facts":["make|idle||no|-|10","make|late|*|no|11|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"ended before; made|late|*|no|11; exists; late|*|no|11","facts":["make|late|*|no|10|10","make|late|*|no|11|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|11|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no key; made|late|*|no|11; exists; late|*|no|11","facts":["end","make|late|*|no|11|10","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; ended; exists; ended ada","facts":["make|painter|read,ask|no|90|10","end","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; ended; exists; ended ada","facts":["make|mine|*|yes|-|10","end","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; no key; made|mine|*|yes|-; mine|*|yes|-","facts":["make| |*|no|-|10","end","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no name; no key; made|mine|*|yes|-; mine|*|yes|-","facts":["make||*|no|-|10","end","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"may nothing; no key; made|mine|*|yes|-; mine|*|yes|-","facts":["make|idle||no|-|10","end","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"ended before; no key; made|mine|*|yes|-; mine|*|yes|-","facts":["make|late|*|no|10|10","end","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; ended; exists; ended ada","facts":["make|late|*|no|11|10","end","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"no key; no key; made|mine|*|yes|-; mine|*|yes|-","facts":["end","end","make|mine|*|yes|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|painter|read,ask|no|90|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make| |*|no|-|10","make|painter|read,ask|no|90|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make||*|no|-|10","make|painter|read,ask|no|90|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|idle||no|-|10","make|painter|read,ask|no|90|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|late|*|no|10|10","make|painter|read,ask|no|90|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|painter|read,ask|no|90|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no key; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["end","make|painter|read,ask|no|90|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|mine|*|yes|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|mine|*|yes|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make| |*|no|-|10","make|mine|*|yes|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make||*|no|-|10","make|mine|*|yes|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|idle||no|-|10","make|mine|*|yes|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|late|*|no|10|10","make|mine|*|yes|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|mine|*|yes|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no key; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["end","make|mine|*|yes|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make| |*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make| |*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; no name; -","facts":["make| |*|no|-|10","make| |*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; no name; -","facts":["make||*|no|-|10","make| |*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; no name; no name; -","facts":["make|idle||no|-|10","make| |*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; no name; no name; -","facts":["make|late|*|no|10|10","make| |*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make| |*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no key; no name; no name; -","facts":["end","make| |*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make||*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make||*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; no name; -","facts":["make| |*|no|-|10","make||*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; no name; -","facts":["make||*|no|-|10","make||*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; no name; no name; -","facts":["make|idle||no|-|10","make||*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; no name; no name; -","facts":["make|late|*|no|10|10","make||*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make||*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no key; no name; no name; -","facts":["end","make||*|no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|idle||no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|idle||no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; may nothing; no name; -","facts":["make| |*|no|-|10","make|idle||no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; may nothing; no name; -","facts":["make||*|no|-|10","make|idle||no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; may nothing; no name; -","facts":["make|idle||no|-|10","make|idle||no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; may nothing; no name; -","facts":["make|late|*|no|10|10","make|idle||no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|idle||no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no key; may nothing; no name; -","facts":["end","make|idle||no|-|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|10|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|10|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; ended before; no name; -","facts":["make| |*|no|-|10","make|late|*|no|10|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; ended before; no name; -","facts":["make||*|no|-|10","make|late|*|no|10|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; ended before; no name; -","facts":["make|idle||no|-|10","make|late|*|no|10|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; ended before; no name; -","facts":["make|late|*|no|10|10","make|late|*|no|10|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|10|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no key; ended before; no name; -","facts":["end","make|late|*|no|10|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|11|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|11|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; exists; late|*|no|11","facts":["make| |*|no|-|10","make|late|*|no|11|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; exists; late|*|no|11","facts":["make||*|no|-|10","make|late|*|no|11|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; made|late|*|no|11; exists; late|*|no|11","facts":["make|idle||no|-|10","make|late|*|no|11|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; made|late|*|no|11; exists; late|*|no|11","facts":["make|late|*|no|10|10","make|late|*|no|11|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|11|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no key; made|late|*|no|11; exists; late|*|no|11","facts":["end","make|late|*|no|11|10","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; ended; exists; ended ada","facts":["make|painter|read,ask|no|90|10","end","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; ended; exists; ended ada","facts":["make|mine|*|yes|-|10","end","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no key; no name; -","facts":["make| |*|no|-|10","end","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no key; no name; -","facts":["make||*|no|-|10","end","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; no key; no name; -","facts":["make|idle||no|-|10","end","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; no key; no name; -","facts":["make|late|*|no|10|10","end","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; ended; exists; ended ada","facts":["make|late|*|no|11|10","end","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"no key; no key; no name; -","facts":["end","end","make| |*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|painter|read,ask|no|90|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make| |*|no|-|10","make|painter|read,ask|no|90|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make||*|no|-|10","make|painter|read,ask|no|90|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|idle||no|-|10","make|painter|read,ask|no|90|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|late|*|no|10|10","make|painter|read,ask|no|90|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|painter|read,ask|no|90|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no key; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["end","make|painter|read,ask|no|90|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|mine|*|yes|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|mine|*|yes|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make| |*|no|-|10","make|mine|*|yes|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make||*|no|-|10","make|mine|*|yes|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|idle||no|-|10","make|mine|*|yes|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|late|*|no|10|10","make|mine|*|yes|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|mine|*|yes|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no key; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["end","make|mine|*|yes|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make| |*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make| |*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; no name; -","facts":["make| |*|no|-|10","make| |*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; no name; -","facts":["make||*|no|-|10","make| |*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; no name; no name; -","facts":["make|idle||no|-|10","make| |*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; no name; no name; -","facts":["make|late|*|no|10|10","make| |*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make| |*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no key; no name; no name; -","facts":["end","make| |*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make||*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make||*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; no name; -","facts":["make| |*|no|-|10","make||*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; no name; -","facts":["make||*|no|-|10","make||*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; no name; no name; -","facts":["make|idle||no|-|10","make||*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; no name; no name; -","facts":["make|late|*|no|10|10","make||*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make||*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no key; no name; no name; -","facts":["end","make||*|no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|idle||no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|idle||no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; may nothing; no name; -","facts":["make| |*|no|-|10","make|idle||no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; may nothing; no name; -","facts":["make||*|no|-|10","make|idle||no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; may nothing; no name; -","facts":["make|idle||no|-|10","make|idle||no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; may nothing; no name; -","facts":["make|late|*|no|10|10","make|idle||no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|idle||no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no key; may nothing; no name; -","facts":["end","make|idle||no|-|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|10|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|10|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; ended before; no name; -","facts":["make| |*|no|-|10","make|late|*|no|10|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; ended before; no name; -","facts":["make||*|no|-|10","make|late|*|no|10|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; ended before; no name; -","facts":["make|idle||no|-|10","make|late|*|no|10|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; ended before; no name; -","facts":["make|late|*|no|10|10","make|late|*|no|10|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|10|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no key; ended before; no name; -","facts":["end","make|late|*|no|10|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|11|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|11|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; exists; late|*|no|11","facts":["make| |*|no|-|10","make|late|*|no|11|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; exists; late|*|no|11","facts":["make||*|no|-|10","make|late|*|no|11|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; made|late|*|no|11; exists; late|*|no|11","facts":["make|idle||no|-|10","make|late|*|no|11|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; made|late|*|no|11; exists; late|*|no|11","facts":["make|late|*|no|10|10","make|late|*|no|11|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|11|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no key; made|late|*|no|11; exists; late|*|no|11","facts":["end","make|late|*|no|11|10","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; ended; exists; ended ada","facts":["make|painter|read,ask|no|90|10","end","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; ended; exists; ended ada","facts":["make|mine|*|yes|-|10","end","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no key; no name; -","facts":["make| |*|no|-|10","end","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no name; no key; no name; -","facts":["make||*|no|-|10","end","make||*|no|-|10"],"kind":"keys"}
+{"answer":"may nothing; no key; no name; -","facts":["make|idle||no|-|10","end","make||*|no|-|10"],"kind":"keys"}
+{"answer":"ended before; no key; no name; -","facts":["make|late|*|no|10|10","end","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; ended; exists; ended ada","facts":["make|late|*|no|11|10","end","make||*|no|-|10"],"kind":"keys"}
+{"answer":"no key; no key; no name; -","facts":["end","end","make||*|no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|painter|read,ask|no|90|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make| |*|no|-|10","make|painter|read,ask|no|90|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make||*|no|-|10","make|painter|read,ask|no|90|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"may nothing; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|idle||no|-|10","make|painter|read,ask|no|90|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"ended before; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|late|*|no|10|10","make|painter|read,ask|no|90|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|painter|read,ask|no|90|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no key; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["end","make|painter|read,ask|no|90|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|mine|*|yes|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|mine|*|yes|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make| |*|no|-|10","make|mine|*|yes|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make||*|no|-|10","make|mine|*|yes|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"may nothing; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|idle||no|-|10","make|mine|*|yes|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"ended before; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|late|*|no|10|10","make|mine|*|yes|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|mine|*|yes|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no key; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["end","make|mine|*|yes|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make| |*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make| |*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; may nothing; -","facts":["make| |*|no|-|10","make| |*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; may nothing; -","facts":["make||*|no|-|10","make| |*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"may nothing; no name; may nothing; -","facts":["make|idle||no|-|10","make| |*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"ended before; no name; may nothing; -","facts":["make|late|*|no|10|10","make| |*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make| |*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no key; no name; may nothing; -","facts":["end","make| |*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make||*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make||*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; may nothing; -","facts":["make| |*|no|-|10","make||*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; no name; may nothing; -","facts":["make||*|no|-|10","make||*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"may nothing; no name; may nothing; -","facts":["make|idle||no|-|10","make||*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"ended before; no name; may nothing; -","facts":["make|late|*|no|10|10","make||*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make||*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no key; no name; may nothing; -","facts":["end","make||*|no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|idle||no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|idle||no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; may nothing; may nothing; -","facts":["make| |*|no|-|10","make|idle||no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; may nothing; may nothing; -","facts":["make||*|no|-|10","make|idle||no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"may nothing; may nothing; may nothing; -","facts":["make|idle||no|-|10","make|idle||no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"ended before; may nothing; may nothing; -","facts":["make|late|*|no|10|10","make|idle||no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|idle||no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no key; may nothing; may nothing; -","facts":["end","make|idle||no|-|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|10|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|10|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; ended before; may nothing; -","facts":["make| |*|no|-|10","make|late|*|no|10|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; ended before; may nothing; -","facts":["make||*|no|-|10","make|late|*|no|10|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"may nothing; ended before; may nothing; -","facts":["make|idle||no|-|10","make|late|*|no|10|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"ended before; ended before; may nothing; -","facts":["make|late|*|no|10|10","make|late|*|no|10|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|10|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no key; ended before; may nothing; -","facts":["end","make|late|*|no|10|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|11|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|11|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; exists; late|*|no|11","facts":["make| |*|no|-|10","make|late|*|no|11|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; exists; late|*|no|11","facts":["make||*|no|-|10","make|late|*|no|11|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"may nothing; made|late|*|no|11; exists; late|*|no|11","facts":["make|idle||no|-|10","make|late|*|no|11|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"ended before; made|late|*|no|11; exists; late|*|no|11","facts":["make|late|*|no|10|10","make|late|*|no|11|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|11|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no key; made|late|*|no|11; exists; late|*|no|11","facts":["end","make|late|*|no|11|10","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; ended; exists; ended ada","facts":["make|painter|read,ask|no|90|10","end","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; ended; exists; ended ada","facts":["make|mine|*|yes|-|10","end","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; no key; may nothing; -","facts":["make| |*|no|-|10","end","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no name; no key; may nothing; -","facts":["make||*|no|-|10","end","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"may nothing; no key; may nothing; -","facts":["make|idle||no|-|10","end","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"ended before; no key; may nothing; -","facts":["make|late|*|no|10|10","end","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; ended; exists; ended ada","facts":["make|late|*|no|11|10","end","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"no key; no key; may nothing; -","facts":["end","end","make|idle||no|-|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|painter|read,ask|no|90|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make| |*|no|-|10","make|painter|read,ask|no|90|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make||*|no|-|10","make|painter|read,ask|no|90|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"may nothing; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|idle||no|-|10","make|painter|read,ask|no|90|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"ended before; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|late|*|no|10|10","make|painter|read,ask|no|90|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|painter|read,ask|no|90|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no key; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["end","make|painter|read,ask|no|90|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|mine|*|yes|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|mine|*|yes|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make| |*|no|-|10","make|mine|*|yes|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make||*|no|-|10","make|mine|*|yes|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"may nothing; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|idle||no|-|10","make|mine|*|yes|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"ended before; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|late|*|no|10|10","make|mine|*|yes|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|mine|*|yes|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no key; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["end","make|mine|*|yes|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make| |*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make| |*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; no name; ended before; -","facts":["make| |*|no|-|10","make| |*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; no name; ended before; -","facts":["make||*|no|-|10","make| |*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"may nothing; no name; ended before; -","facts":["make|idle||no|-|10","make| |*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"ended before; no name; ended before; -","facts":["make|late|*|no|10|10","make| |*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make| |*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no key; no name; ended before; -","facts":["end","make| |*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make||*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make||*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; no name; ended before; -","facts":["make| |*|no|-|10","make||*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; no name; ended before; -","facts":["make||*|no|-|10","make||*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"may nothing; no name; ended before; -","facts":["make|idle||no|-|10","make||*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"ended before; no name; ended before; -","facts":["make|late|*|no|10|10","make||*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make||*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no key; no name; ended before; -","facts":["end","make||*|no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|idle||no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|idle||no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; may nothing; ended before; -","facts":["make| |*|no|-|10","make|idle||no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; may nothing; ended before; -","facts":["make||*|no|-|10","make|idle||no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"may nothing; may nothing; ended before; -","facts":["make|idle||no|-|10","make|idle||no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"ended before; may nothing; ended before; -","facts":["make|late|*|no|10|10","make|idle||no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|idle||no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no key; may nothing; ended before; -","facts":["end","make|idle||no|-|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|10|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|10|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; ended before; ended before; -","facts":["make| |*|no|-|10","make|late|*|no|10|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; ended before; ended before; -","facts":["make||*|no|-|10","make|late|*|no|10|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"may nothing; ended before; ended before; -","facts":["make|idle||no|-|10","make|late|*|no|10|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"ended before; ended before; ended before; -","facts":["make|late|*|no|10|10","make|late|*|no|10|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|10|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no key; ended before; ended before; -","facts":["end","make|late|*|no|10|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|11|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|11|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; exists; late|*|no|11","facts":["make| |*|no|-|10","make|late|*|no|11|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; exists; late|*|no|11","facts":["make||*|no|-|10","make|late|*|no|11|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"may nothing; made|late|*|no|11; exists; late|*|no|11","facts":["make|idle||no|-|10","make|late|*|no|11|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"ended before; made|late|*|no|11; exists; late|*|no|11","facts":["make|late|*|no|10|10","make|late|*|no|11|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|11|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no key; made|late|*|no|11; exists; late|*|no|11","facts":["end","make|late|*|no|11|10","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; ended; exists; ended ada","facts":["make|painter|read,ask|no|90|10","end","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; ended; exists; ended ada","facts":["make|mine|*|yes|-|10","end","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; no key; ended before; -","facts":["make| |*|no|-|10","end","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no name; no key; ended before; -","facts":["make||*|no|-|10","end","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"may nothing; no key; ended before; -","facts":["make|idle||no|-|10","end","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"ended before; no key; ended before; -","facts":["make|late|*|no|10|10","end","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; ended; exists; ended ada","facts":["make|late|*|no|11|10","end","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"no key; no key; ended before; -","facts":["end","end","make|late|*|no|10|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|painter|read,ask|no|90|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make| |*|no|-|10","make|painter|read,ask|no|90|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make||*|no|-|10","make|painter|read,ask|no|90|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"may nothing; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|idle||no|-|10","make|painter|read,ask|no|90|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"ended before; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["make|late|*|no|10|10","make|painter|read,ask|no|90|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|painter|read,ask|no|90|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no key; made|painter|read,ask|no|90; exists; painter|read,ask|no|90","facts":["end","make|painter|read,ask|no|90|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|mine|*|yes|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|mine|*|yes|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make| |*|no|-|10","make|mine|*|yes|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make||*|no|-|10","make|mine|*|yes|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"may nothing; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|idle||no|-|10","make|mine|*|yes|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"ended before; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["make|late|*|no|10|10","make|mine|*|yes|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|mine|*|yes|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no key; made|mine|*|yes|-; exists; mine|*|yes|-","facts":["end","make|mine|*|yes|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make| |*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make| |*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; no name; made|late|*|no|11; late|*|no|11","facts":["make| |*|no|-|10","make| |*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; no name; made|late|*|no|11; late|*|no|11","facts":["make||*|no|-|10","make| |*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"may nothing; no name; made|late|*|no|11; late|*|no|11","facts":["make|idle||no|-|10","make| |*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"ended before; no name; made|late|*|no|11; late|*|no|11","facts":["make|late|*|no|10|10","make| |*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make| |*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no key; no name; made|late|*|no|11; late|*|no|11","facts":["end","make| |*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make||*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make||*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; no name; made|late|*|no|11; late|*|no|11","facts":["make| |*|no|-|10","make||*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; no name; made|late|*|no|11; late|*|no|11","facts":["make||*|no|-|10","make||*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"may nothing; no name; made|late|*|no|11; late|*|no|11","facts":["make|idle||no|-|10","make||*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"ended before; no name; made|late|*|no|11; late|*|no|11","facts":["make|late|*|no|10|10","make||*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make||*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no key; no name; made|late|*|no|11; late|*|no|11","facts":["end","make||*|no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|idle||no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|idle||no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; may nothing; made|late|*|no|11; late|*|no|11","facts":["make| |*|no|-|10","make|idle||no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; may nothing; made|late|*|no|11; late|*|no|11","facts":["make||*|no|-|10","make|idle||no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"may nothing; may nothing; made|late|*|no|11; late|*|no|11","facts":["make|idle||no|-|10","make|idle||no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"ended before; may nothing; made|late|*|no|11; late|*|no|11","facts":["make|late|*|no|10|10","make|idle||no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|idle||no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no key; may nothing; made|late|*|no|11; late|*|no|11","facts":["end","make|idle||no|-|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|10|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|10|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; ended before; made|late|*|no|11; late|*|no|11","facts":["make| |*|no|-|10","make|late|*|no|10|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; ended before; made|late|*|no|11; late|*|no|11","facts":["make||*|no|-|10","make|late|*|no|10|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"may nothing; ended before; made|late|*|no|11; late|*|no|11","facts":["make|idle||no|-|10","make|late|*|no|10|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"ended before; ended before; made|late|*|no|11; late|*|no|11","facts":["make|late|*|no|10|10","make|late|*|no|10|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|10|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no key; ended before; made|late|*|no|11; late|*|no|11","facts":["end","make|late|*|no|10|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; exists; painter|read,ask|no|90","facts":["make|painter|read,ask|no|90|10","make|late|*|no|11|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; exists; mine|*|yes|-","facts":["make|mine|*|yes|-|10","make|late|*|no|11|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; exists; late|*|no|11","facts":["make| |*|no|-|10","make|late|*|no|11|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; exists; late|*|no|11","facts":["make||*|no|-|10","make|late|*|no|11|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"may nothing; made|late|*|no|11; exists; late|*|no|11","facts":["make|idle||no|-|10","make|late|*|no|11|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"ended before; made|late|*|no|11; exists; late|*|no|11","facts":["make|late|*|no|10|10","make|late|*|no|11|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; exists; late|*|no|11","facts":["make|late|*|no|11|10","make|late|*|no|11|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no key; made|late|*|no|11; exists; late|*|no|11","facts":["end","make|late|*|no|11|10","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; ended; exists; ended ada","facts":["make|painter|read,ask|no|90|10","end","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; ended; exists; ended ada","facts":["make|mine|*|yes|-|10","end","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; no key; made|late|*|no|11; late|*|no|11","facts":["make| |*|no|-|10","end","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no name; no key; made|late|*|no|11; late|*|no|11","facts":["make||*|no|-|10","end","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"may nothing; no key; made|late|*|no|11; late|*|no|11","facts":["make|idle||no|-|10","end","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"ended before; no key; made|late|*|no|11; late|*|no|11","facts":["make|late|*|no|10|10","end","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|late|*|no|11; ended; exists; ended ada","facts":["make|late|*|no|11|10","end","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"no key; no key; made|late|*|no|11; late|*|no|11","facts":["end","end","make|late|*|no|11|10"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; ended; ended ada","facts":["make|painter|read,ask|no|90|10","make|painter|read,ask|no|90|10","end"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; ended; ended ada","facts":["make|mine|*|yes|-|10","make|painter|read,ask|no|90|10","end"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; ended; ended ada","facts":["make| |*|no|-|10","make|painter|read,ask|no|90|10","end"],"kind":"keys"}
+{"answer":"no name; made|painter|read,ask|no|90; ended; ended ada","facts":["make||*|no|-|10","make|painter|read,ask|no|90|10","end"],"kind":"keys"}
+{"answer":"may nothing; made|painter|read,ask|no|90; ended; ended ada","facts":["make|idle||no|-|10","make|painter|read,ask|no|90|10","end"],"kind":"keys"}
+{"answer":"ended before; made|painter|read,ask|no|90; ended; ended ada","facts":["make|late|*|no|10|10","make|painter|read,ask|no|90|10","end"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; ended; ended ada","facts":["make|late|*|no|11|10","make|painter|read,ask|no|90|10","end"],"kind":"keys"}
+{"answer":"no key; made|painter|read,ask|no|90; ended; ended ada","facts":["end","make|painter|read,ask|no|90|10","end"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; ended; ended ada","facts":["make|painter|read,ask|no|90|10","make|mine|*|yes|-|10","end"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; ended; ended ada","facts":["make|mine|*|yes|-|10","make|mine|*|yes|-|10","end"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; ended; ended ada","facts":["make| |*|no|-|10","make|mine|*|yes|-|10","end"],"kind":"keys"}
+{"answer":"no name; made|mine|*|yes|-; ended; ended ada","facts":["make||*|no|-|10","make|mine|*|yes|-|10","end"],"kind":"keys"}
+{"answer":"may nothing; made|mine|*|yes|-; ended; ended ada","facts":["make|idle||no|-|10","make|mine|*|yes|-|10","end"],"kind":"keys"}
+{"answer":"ended before; made|mine|*|yes|-; ended; ended ada","facts":["make|late|*|no|10|10","make|mine|*|yes|-|10","end"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; ended; ended ada","facts":["make|late|*|no|11|10","make|mine|*|yes|-|10","end"],"kind":"keys"}
+{"answer":"no key; made|mine|*|yes|-; ended; ended ada","facts":["end","make|mine|*|yes|-|10","end"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; ended; ended ada","facts":["make|painter|read,ask|no|90|10","make| |*|no|-|10","end"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; ended; ended ada","facts":["make|mine|*|yes|-|10","make| |*|no|-|10","end"],"kind":"keys"}
+{"answer":"no name; no name; no key; -","facts":["make| |*|no|-|10","make| |*|no|-|10","end"],"kind":"keys"}
+{"answer":"no name; no name; no key; -","facts":["make||*|no|-|10","make| |*|no|-|10","end"],"kind":"keys"}
+{"answer":"may nothing; no name; no key; -","facts":["make|idle||no|-|10","make| |*|no|-|10","end"],"kind":"keys"}
+{"answer":"ended before; no name; no key; -","facts":["make|late|*|no|10|10","make| |*|no|-|10","end"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; ended; ended ada","facts":["make|late|*|no|11|10","make| |*|no|-|10","end"],"kind":"keys"}
+{"answer":"no key; no name; no key; -","facts":["end","make| |*|no|-|10","end"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; ended; ended ada","facts":["make|painter|read,ask|no|90|10","make||*|no|-|10","end"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; ended; ended ada","facts":["make|mine|*|yes|-|10","make||*|no|-|10","end"],"kind":"keys"}
+{"answer":"no name; no name; no key; -","facts":["make| |*|no|-|10","make||*|no|-|10","end"],"kind":"keys"}
+{"answer":"no name; no name; no key; -","facts":["make||*|no|-|10","make||*|no|-|10","end"],"kind":"keys"}
+{"answer":"may nothing; no name; no key; -","facts":["make|idle||no|-|10","make||*|no|-|10","end"],"kind":"keys"}
+{"answer":"ended before; no name; no key; -","facts":["make|late|*|no|10|10","make||*|no|-|10","end"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; ended; ended ada","facts":["make|late|*|no|11|10","make||*|no|-|10","end"],"kind":"keys"}
+{"answer":"no key; no name; no key; -","facts":["end","make||*|no|-|10","end"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; ended; ended ada","facts":["make|painter|read,ask|no|90|10","make|idle||no|-|10","end"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; ended; ended ada","facts":["make|mine|*|yes|-|10","make|idle||no|-|10","end"],"kind":"keys"}
+{"answer":"no name; may nothing; no key; -","facts":["make| |*|no|-|10","make|idle||no|-|10","end"],"kind":"keys"}
+{"answer":"no name; may nothing; no key; -","facts":["make||*|no|-|10","make|idle||no|-|10","end"],"kind":"keys"}
+{"answer":"may nothing; may nothing; no key; -","facts":["make|idle||no|-|10","make|idle||no|-|10","end"],"kind":"keys"}
+{"answer":"ended before; may nothing; no key; -","facts":["make|late|*|no|10|10","make|idle||no|-|10","end"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; ended; ended ada","facts":["make|late|*|no|11|10","make|idle||no|-|10","end"],"kind":"keys"}
+{"answer":"no key; may nothing; no key; -","facts":["end","make|idle||no|-|10","end"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; ended; ended ada","facts":["make|painter|read,ask|no|90|10","make|late|*|no|10|10","end"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; ended; ended ada","facts":["make|mine|*|yes|-|10","make|late|*|no|10|10","end"],"kind":"keys"}
+{"answer":"no name; ended before; no key; -","facts":["make| |*|no|-|10","make|late|*|no|10|10","end"],"kind":"keys"}
+{"answer":"no name; ended before; no key; -","facts":["make||*|no|-|10","make|late|*|no|10|10","end"],"kind":"keys"}
+{"answer":"may nothing; ended before; no key; -","facts":["make|idle||no|-|10","make|late|*|no|10|10","end"],"kind":"keys"}
+{"answer":"ended before; ended before; no key; -","facts":["make|late|*|no|10|10","make|late|*|no|10|10","end"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; ended; ended ada","facts":["make|late|*|no|11|10","make|late|*|no|10|10","end"],"kind":"keys"}
+{"answer":"no key; ended before; no key; -","facts":["end","make|late|*|no|10|10","end"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; exists; ended; ended ada","facts":["make|painter|read,ask|no|90|10","make|late|*|no|11|10","end"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; exists; ended; ended ada","facts":["make|mine|*|yes|-|10","make|late|*|no|11|10","end"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; ended; ended ada","facts":["make| |*|no|-|10","make|late|*|no|11|10","end"],"kind":"keys"}
+{"answer":"no name; made|late|*|no|11; ended; ended ada","facts":["make||*|no|-|10","make|late|*|no|11|10","end"],"kind":"keys"}
+{"answer":"may nothing; made|late|*|no|11; ended; ended ada","facts":["make|idle||no|-|10","make|late|*|no|11|10","end"],"kind":"keys"}
+{"answer":"ended before; made|late|*|no|11; ended; ended ada","facts":["make|late|*|no|10|10","make|late|*|no|11|10","end"],"kind":"keys"}
+{"answer":"made|late|*|no|11; exists; ended; ended ada","facts":["make|late|*|no|11|10","make|late|*|no|11|10","end"],"kind":"keys"}
+{"answer":"no key; made|late|*|no|11; ended; ended ada","facts":["end","make|late|*|no|11|10","end"],"kind":"keys"}
+{"answer":"made|painter|read,ask|no|90; ended; ; ended ada","facts":["make|painter|read,ask|no|90|10","end","end"],"kind":"keys"}
+{"answer":"made|mine|*|yes|-; ended; ; ended ada","facts":["make|mine|*|yes|-|10","end","end"],"kind":"keys"}
+{"answer":"no name; no key; no key; -","facts":["make| |*|no|-|10","end","end"],"kind":"keys"}
+{"answer":"no name; no key; no key; -","facts":["make||*|no|-|10","end","end"],"kind":"keys"}
+{"answer":"may nothing; no key; no key; -","facts":["make|idle||no|-|10","end","end"],"kind":"keys"}
+{"answer":"ended before; no key; no key; -","facts":["make|late|*|no|10|10","end","end"],"kind":"keys"}
+{"answer":"made|late|*|no|11; ended; ; ended ada","facts":["make|late|*|no|11|10","end","end"],"kind":"keys"}
+{"answer":"no key; no key; no key; -","facts":["end","end","end"],"kind":"keys"}
+{"answer":"-","facts":[],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no"],"kind":"guest"}
+{"answer":"painter|read,ask|no|90","facts":["made|painter|read,ask|no|90"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|read,ask|no","facts":["89","yes","no","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"mine|*|yes|-","facts":["made|mine|*|yes|-"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["89","yes","no","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["90","yes","no","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["91","yes","no","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["ended"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","ended"],"kind":"guest"}
+{"answer":"painter|read,ask|no|90","facts":["made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|read,ask|no","facts":["89","yes","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"mine|*|yes|-","facts":["made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["89","yes","no","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["90","yes","no","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["91","yes","no","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"painter|read,ask|no|90","facts":["ended","made|painter|read,ask|no|90"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|read,ask|no","facts":["89","yes","no","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"painter|read,ask|no|90","facts":["made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|read,ask|no","facts":["89","yes","no","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"mine|*|yes|-","facts":["made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["89","yes","no","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["90","yes","no","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["91","yes","no","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"mine|*|yes|-","facts":["ended","made|mine|*|yes|-"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["89","yes","no","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["90","yes","no","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["91","yes","no","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ended ada","facts":["made|painter|read,ask|no|90","ended"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"ended ada","facts":["made|mine|*|yes|-","ended"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["ended","ended"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","ended","ended"],"kind":"guest"}
+{"answer":"painter|read,ask|no|90","facts":["made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|read,ask|no","facts":["89","yes","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"mine|*|yes|-","facts":["made|mine|*|yes|-","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["89","yes","no","made|mine|*|yes|-","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|mine|*|yes|-","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["90","yes","no","made|mine|*|yes|-","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|mine|*|yes|-","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["91","yes","no","made|mine|*|yes|-","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|mine|*|yes|-","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"painter|read,ask|no|90","facts":["ended","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","ended","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|read,ask|no","facts":["89","yes","no","ended","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","ended","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","ended","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","ended","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","ended","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","ended","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","ended","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","ended","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","ended","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","ended","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","ended","made|painter|read,ask|no|90","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"painter|read,ask|no|90","facts":["made|painter|read,ask|no|90","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|read,ask|no","facts":["89","yes","no","made|painter|read,ask|no|90","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|painter|read,ask|no|90","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|painter|read,ask|no|90","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|painter|read,ask|no|90","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|painter|read,ask|no|90","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|painter|read,ask|no|90","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"mine|*|yes|-","facts":["made|mine|*|yes|-","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|mine|*|yes|-","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["89","yes","no","made|mine|*|yes|-","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|mine|*|yes|-","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|mine|*|yes|-","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|mine|*|yes|-","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["90","yes","no","made|mine|*|yes|-","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|mine|*|yes|-","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|mine|*|yes|-","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|mine|*|yes|-","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["91","yes","no","made|mine|*|yes|-","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|mine|*|yes|-","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|mine|*|yes|-","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"mine|*|yes|-","facts":["ended","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","ended","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["89","yes","no","ended","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","ended","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","ended","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","ended","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["90","yes","no","ended","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","ended","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","ended","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","ended","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["91","yes","no","ended","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","ended","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","ended","made|mine|*|yes|-","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ended ada","facts":["made|painter|read,ask|no|90","ended","made|painter|read,ask|no|90"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|painter|read,ask|no|90","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","made|painter|read,ask|no|90","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|painter|read,ask|no|90","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|painter|read,ask|no|90","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|painter|read,ask|no|90","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|painter|read,ask|no|90","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|painter|read,ask|no|90","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|painter|read,ask|no|90","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|painter|read,ask|no|90","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|painter|read,ask|no|90","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|painter|read,ask|no|90","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|painter|read,ask|no|90","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ended ada","facts":["made|mine|*|yes|-","ended","made|painter|read,ask|no|90"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|mine|*|yes|-","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","made|mine|*|yes|-","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|mine|*|yes|-","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|mine|*|yes|-","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|mine|*|yes|-","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|mine|*|yes|-","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|mine|*|yes|-","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|mine|*|yes|-","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|mine|*|yes|-","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|mine|*|yes|-","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|mine|*|yes|-","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|mine|*|yes|-","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"painter|read,ask|no|90","facts":["ended","ended","made|painter|read,ask|no|90"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","ended","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"ada|h|read,ask|no","facts":["89","yes","no","ended","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","ended","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","ended","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","ended","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","ended","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","ended","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","ended","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","ended","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","ended","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","ended","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","ended","ended","made|painter|read,ask|no|90"],"kind":"guest"}
+{"answer":"painter|read,ask|no|90","facts":["made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|read,ask|no","facts":["89","yes","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"mine|*|yes|-","facts":["made|mine|*|yes|-","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["89","yes","no","made|mine|*|yes|-","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|mine|*|yes|-","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["90","yes","no","made|mine|*|yes|-","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|mine|*|yes|-","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["91","yes","no","made|mine|*|yes|-","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|mine|*|yes|-","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"painter|read,ask|no|90","facts":["ended","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","ended","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|read,ask|no","facts":["89","yes","no","ended","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","ended","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","ended","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","ended","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","ended","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","ended","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","ended","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","ended","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","ended","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","ended","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","ended","made|painter|read,ask|no|90","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"painter|read,ask|no|90","facts":["made|painter|read,ask|no|90","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|read,ask|no","facts":["89","yes","no","made|painter|read,ask|no|90","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|painter|read,ask|no|90","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|painter|read,ask|no|90","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|painter|read,ask|no|90","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|painter|read,ask|no|90","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|painter|read,ask|no|90","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"mine|*|yes|-","facts":["made|mine|*|yes|-","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|mine|*|yes|-","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["89","yes","no","made|mine|*|yes|-","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|mine|*|yes|-","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|mine|*|yes|-","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|mine|*|yes|-","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["90","yes","no","made|mine|*|yes|-","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|mine|*|yes|-","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|mine|*|yes|-","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|mine|*|yes|-","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["91","yes","no","made|mine|*|yes|-","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|mine|*|yes|-","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|mine|*|yes|-","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"mine|*|yes|-","facts":["ended","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","ended","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["89","yes","no","ended","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","ended","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","ended","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","ended","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["90","yes","no","ended","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","ended","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","ended","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","ended","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["91","yes","no","ended","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","ended","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","ended","made|mine|*|yes|-","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ended ada","facts":["made|painter|read,ask|no|90","ended","made|mine|*|yes|-"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|painter|read,ask|no|90","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","made|painter|read,ask|no|90","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|painter|read,ask|no|90","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|painter|read,ask|no|90","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|painter|read,ask|no|90","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|painter|read,ask|no|90","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|painter|read,ask|no|90","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|painter|read,ask|no|90","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|painter|read,ask|no|90","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|painter|read,ask|no|90","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|painter|read,ask|no|90","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|painter|read,ask|no|90","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ended ada","facts":["made|mine|*|yes|-","ended","made|mine|*|yes|-"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|mine|*|yes|-","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","made|mine|*|yes|-","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|mine|*|yes|-","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|mine|*|yes|-","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|mine|*|yes|-","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|mine|*|yes|-","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|mine|*|yes|-","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|mine|*|yes|-","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|mine|*|yes|-","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|mine|*|yes|-","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|mine|*|yes|-","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|mine|*|yes|-","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"mine|*|yes|-","facts":["ended","ended","made|mine|*|yes|-"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","ended","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["89","yes","no","ended","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","ended","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","ended","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","ended","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["90","yes","no","ended","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","ended","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","ended","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","ended","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ada|h|*|yes","facts":["91","yes","no","ended","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","ended","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","ended","ended","made|mine|*|yes|-"],"kind":"guest"}
+{"answer":"ended ada","facts":["made|painter|read,ask|no|90","made|painter|read,ask|no|90","ended"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|painter|read,ask|no|90","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|painter|read,ask|no|90","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"ended ada","facts":["made|mine|*|yes|-","made|painter|read,ask|no|90","ended"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","made|mine|*|yes|-","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|mine|*|yes|-","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|mine|*|yes|-","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|mine|*|yes|-","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|mine|*|yes|-","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|mine|*|yes|-","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|mine|*|yes|-","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"ended ada","facts":["ended","made|painter|read,ask|no|90","ended"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","ended","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","ended","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","ended","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","ended","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","ended","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","ended","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","ended","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","ended","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","ended","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","ended","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","ended","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","ended","made|painter|read,ask|no|90","ended"],"kind":"guest"}
+{"answer":"ended ada","facts":["made|painter|read,ask|no|90","made|mine|*|yes|-","ended"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","made|painter|read,ask|no|90","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|painter|read,ask|no|90","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|painter|read,ask|no|90","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|painter|read,ask|no|90","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|painter|read,ask|no|90","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|painter|read,ask|no|90","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|painter|read,ask|no|90","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"ended ada","facts":["made|mine|*|yes|-","made|mine|*|yes|-","ended"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|mine|*|yes|-","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","made|mine|*|yes|-","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|mine|*|yes|-","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|mine|*|yes|-","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|mine|*|yes|-","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|mine|*|yes|-","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|mine|*|yes|-","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|mine|*|yes|-","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|mine|*|yes|-","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|mine|*|yes|-","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|mine|*|yes|-","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|mine|*|yes|-","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"ended ada","facts":["ended","made|mine|*|yes|-","ended"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","ended","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","ended","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","ended","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","ended","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","ended","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","ended","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","ended","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","ended","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","ended","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","ended","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","ended","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","ended","made|mine|*|yes|-","ended"],"kind":"guest"}
+{"answer":"ended ada","facts":["made|painter|read,ask|no|90","ended","ended"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|painter|read,ask|no|90","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","made|painter|read,ask|no|90","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|painter|read,ask|no|90","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|painter|read,ask|no|90","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|painter|read,ask|no|90","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|painter|read,ask|no|90","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|painter|read,ask|no|90","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|painter|read,ask|no|90","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|painter|read,ask|no|90","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|painter|read,ask|no|90","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|painter|read,ask|no|90","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|painter|read,ask|no|90","ended","ended"],"kind":"guest"}
+{"answer":"ended ada","facts":["made|mine|*|yes|-","ended","ended"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","made|mine|*|yes|-","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","made|mine|*|yes|-","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","made|mine|*|yes|-","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","made|mine|*|yes|-","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","made|mine|*|yes|-","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","made|mine|*|yes|-","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","made|mine|*|yes|-","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","made|mine|*|yes|-","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","made|mine|*|yes|-","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","made|mine|*|yes|-","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","made|mine|*|yes|-","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","made|mine|*|yes|-","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["ended","ended","ended"],"kind":"evolved"}
+{"answer":"-","facts":["89","yes","yes","ended","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","yes","no","ended","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","yes","ended","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["89","no","no","ended","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","yes","ended","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","yes","no","ended","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","yes","ended","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["90","no","no","ended","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","yes","ended","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","yes","no","ended","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","yes","ended","ended","ended"],"kind":"guest"}
+{"answer":"-","facts":["91","no","no","ended","ended","ended"],"kind":"guest"}
+{"answer":"yes","facts":["page","read"],"kind":"may"}
+{"answer":"yes","facts":["page","answer"],"kind":"may"}
+{"answer":"yes","facts":["page","page"],"kind":"may"}
+{"answer":"no","facts":["page","proof"],"kind":"may"}
+{"answer":"yes","facts":["page","end ada"],"kind":"may"}
+{"answer":"no","facts":["page","end bob"],"kind":"may"}
+{"answer":"no","facts":["page","make"],"kind":"may"}
+{"answer":"yes","facts":["page","end"],"kind":"may"}
+{"answer":"no","facts":["page","end his"],"kind":"may"}
+{"answer":"yes","facts":["page c","read"],"kind":"may"}
+{"answer":"yes","facts":["page c","answer"],"kind":"may"}
+{"answer":"yes","facts":["page c","page"],"kind":"may"}
+{"answer":"yes","facts":["page c","proof"],"kind":"may"}
+{"answer":"yes","facts":["page c","end ada"],"kind":"may"}
+{"answer":"no","facts":["page c","end bob"],"kind":"may"}
+{"answer":"yes","facts":["page c","make"],"kind":"may"}
+{"answer":"yes","facts":["page c","end"],"kind":"may"}
+{"answer":"no","facts":["page c","end his"],"kind":"may"}
+{"answer":"yes","facts":["page d","read"],"kind":"may"}
+{"answer":"yes","facts":["page d","answer"],"kind":"may"}
+{"answer":"yes","facts":["page d","page"],"kind":"may"}
+{"answer":"no","facts":["page d","proof"],"kind":"may"}
+{"answer":"yes","facts":["page d","end ada"],"kind":"may"}
+{"answer":"no","facts":["page d","end bob"],"kind":"may"}
+{"answer":"no","facts":["page d","make"],"kind":"may"}
+{"answer":"yes","facts":["page d","end"],"kind":"may"}
+{"answer":"no","facts":["page d","end his"],"kind":"may"}
+{"answer":"yes","facts":["*","read"],"kind":"may"}
+{"answer":"yes","facts":["*","answer"],"kind":"may"}
+{"answer":"no","facts":["*","page"],"kind":"may"}
+{"answer":"no","facts":["*","proof"],"kind":"may"}
+{"answer":"no","facts":["*","end ada"],"kind":"may"}
+{"answer":"no","facts":["*","end bob"],"kind":"may"}
+{"answer":"no","facts":["*","make"],"kind":"may"}
+{"answer":"no","facts":["*","end"],"kind":"may"}
+{"answer":"no","facts":["*","end his"],"kind":"may"}
+{"answer":"yes","facts":["read,ask","read"],"kind":"may"}
+{"answer":"no","facts":["read,ask","answer"],"kind":"may"}
+{"answer":"no","facts":["read,ask","page"],"kind":"may"}
+{"answer":"no","facts":["read,ask","proof"],"kind":"may"}
+{"answer":"no","facts":["read,ask","end ada"],"kind":"may"}
+{"answer":"no","facts":["read,ask","end bob"],"kind":"may"}
+{"answer":"no","facts":["read,ask","make"],"kind":"may"}
+{"answer":"no","facts":["read,ask","end"],"kind":"may"}
+{"answer":"no","facts":["read,ask","end his"],"kind":"may"}
+{"answer":"no","facts":["old","read"],"kind":"may"}
+{"answer":"no","facts":["old","answer"],"kind":"may"}
+{"answer":"no","facts":["old","page"],"kind":"may"}
+{"answer":"no","facts":["old","proof"],"kind":"may"}
+{"answer":"no","facts":["old","end ada"],"kind":"may"}
+{"answer":"no","facts":["old","end bob"],"kind":"may"}
+{"answer":"no","facts":["old","make"],"kind":"may"}
+{"answer":"no","facts":["old","end"],"kind":"may"}
+{"answer":"no","facts":["old","end his"],"kind":"may"}
