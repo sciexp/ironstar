@@ -32,7 +32,6 @@ tracing-subscriber = { workspace = true }
 uuid = { workspace = true }
 chrono = { workspace = true }
 futures = { workspace = true }
-url = { workspace = true }
 
 # Workspace-internal crates
 ironstar-analytics-infra = { workspace = true }

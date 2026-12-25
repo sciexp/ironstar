@@ -11262,11 +11262,6 @@ let
             ];
           }
           {
-            name = "url";
-            packageId = "url";
-            features = [ "serde" ];
-          }
-          {
             name = "uuid";
             packageId = "uuid";
             features = [

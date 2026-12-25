@@ -3156,7 +3156,6 @@ dependencies = [
  "tracing-opentelemetry",
  "tracing-subscriber",
  "ts-rs",
- "url",
  "uuid",
 ]
 

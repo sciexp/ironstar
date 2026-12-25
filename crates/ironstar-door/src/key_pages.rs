@@ -101,7 +101,7 @@ pub(crate) async fn page(
                 }
                 label { "It ends after so many days (empty: never) " input type="number" name="days" min="1" max="3650" value=(DAYS); }
                 p {
-                    "None of this can be changed later; make another key then. If you lose your access here, "
+                    "None of this can be changed later: for something else, make another key. If you lose your access here, "
                     "you lose your keys for good, also when you get it back. Making a key asks for your passkey."
                 }
                 button class="button filled" type="submit" { "Make it" }
