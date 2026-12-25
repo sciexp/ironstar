@@ -8,7 +8,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use ironstar_database::Database;
+use ironstar_database::{Database, UNFINISHED};
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{UnixListener, UnixStream};
@@ -18,6 +18,8 @@ use crate::infrastructure::analytics::Tables;
 
 /// More than a command ever is, in bytes.
 const MOST: u64 = 16 << 20;
+/// Copies stand beside the database under its name with this, until whoever asked takes them.
+const COPY: &str = "copy-";
 /// How long a command may take to be sent.
 const SENT: Duration = Duration::from_secs(10);
 
@@ -50,8 +52,9 @@ impl Doing {
     pub async fn do_it(&self, command: Command) -> Result<String, String> {
         match command {
             Command::Copy => {
-                let name = format!("copy-{}", uuid::Uuid::new_v4());
-                let place = self.file.with_added_extension(name);
+                let place = self
+                    .file
+                    .with_added_extension(format!("{COPY}{}", uuid::Uuid::new_v4()));
                 let made = self.database.copy(&place).await;
                 made.map_err(|e| e.to_string())?;
                 // Whoever asked may stand in another folder.
@@ -73,6 +76,54 @@ fn socket_of(database: &Path) -> PathBuf {
     let mut name = OsString::from(database);
     name.push(".socket");
     name.into()
+}
+
+/// Removes the copies that nobody took, because the program or whoever asked was killed. Each is as
+/// large as the database. It is called by the program that has the database open, so nobody else
+/// makes one now. A command that has just made one without a server can fail, and is given again.
+///
+/// Only names that [`Command::Copy`] gives are touched: people keep their own copies here too.
+///
+/// # Errors
+///
+/// When the folder cannot be read, or a copy not be removed.
+pub fn remove_left_copies(database: &Path) -> std::io::Result<()> {
+    let place = std::path::absolute(database)?;
+    let (Some(folder), Some(database)) = (place.parent(), place.file_name()) else {
+        return Ok(());
+    };
+    for entry in std::fs::read_dir(folder)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        let name = name.as_encoded_bytes();
+        let Some(rest) = name.strip_prefix(database.as_encoded_bytes()) else {
+            continue;
+        };
+        let place = entry.path();
+        match std::str::from_utf8(rest).ok().and_then(left_copy) {
+            Some(Left::Whole) => std::fs::remove_file(&place)?,
+            Some(Left::Unfinished) => std::fs::remove_dir_all(&place)?,
+            None => continue,
+        }
+        tracing::info!(place = %place.display(), "Removed a copy that nobody took");
+    }
+    Ok(())
+}
+
+enum Left {
+    Whole,
+    Unfinished,
+}
+
+/// What the program's own copy is, by what its name has after that of the database.
+fn left_copy(rest: &str) -> Option<Left> {
+    let rest = rest.strip_prefix('.')?.strip_prefix(COPY)?;
+    let (id, left) = match rest.strip_suffix(UNFINISHED) {
+        Some(id) => (id.strip_suffix('.')?, Left::Unfinished),
+        None => (rest, Left::Whole),
+    };
+    let known = uuid::Uuid::try_parse(id).ok()?;
+    (known.to_string() == id).then_some(left)
 }
 
 /// Listens for commands. It is called by the program that has the database open, so a socket

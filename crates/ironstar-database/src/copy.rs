@@ -8,6 +8,9 @@ use std::path::Path;
 
 use crate::{Database, DatabaseError, get};
 
+/// A copy that is being made stands under its name with this ending.
+pub const UNFINISHED: &str = "unfinished";
+
 impl Database {
     /// Copies everything to a file that is not there yet, and reads the copy through.
     ///
@@ -23,7 +26,7 @@ impl Database {
         }
         // Everything that people have written will be in it, so only its owner may read it,
         // from the beginning on.
-        let folder = place.with_added_extension("unfinished");
+        let folder = place.with_added_extension(UNFINISHED);
         if folder.exists() {
             std::fs::remove_dir_all(&folder)?;
         }
@@ -118,7 +121,7 @@ mod tests {
         }
         let again = database.copy(&place).await;
         assert!(matches!(again, Err(DatabaseError::Exists(_))), "{again:?}");
-        assert!(!place.with_added_extension("unfinished").exists());
+        assert!(!place.with_added_extension(UNFINISHED).exists());
     }
 
     #[tokio::test]

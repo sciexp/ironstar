@@ -153,7 +153,30 @@ async fn the_commands_work_beside_a_server_and_without_one() {
     let (done, said) = folder.says(&["end-sessions"]);
     assert!(done, "{said}");
 
+    // Somebody was killed before the copy was taken away, and a person keeps copies here too.
+    let id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+    let left = [
+        format!("log.db.copy-{id}"),
+        format!("log.db.copy-{id}.unfinished"),
+    ];
+    let left = left.map(|name| folder.0.join(name));
+    std::fs::write(&left[0], "a copy").expect("a copy is left");
+    std::fs::create_dir(&left[1]).expect("a copy is begun");
+    let kept = [
+        "log.db.copy-before-upgrade",
+        "log.db.copy",
+        "log.db.copy-0f8fad5bd9cb469fa16570867728950e",
+        "other.db.copy-0f8fad5b-d9cb-469f-a165-70867728950e",
+    ];
+    let kept = kept.map(|name| folder.0.join(name));
+    for place in &kept {
+        std::fs::write(place, "a person's copy").expect("a copy is kept");
+    }
     let server = start(&folder);
+    assert!(!left.iter().any(|place| place.exists()));
+    for place in &kept {
+        std::fs::remove_file(place).expect("it is still there");
+    }
     add(&server, "Eggs").await;
     assert!(folder.says(&["copy", "third.db"]).0);
     assert_eq!(events(&folder, "third.db").await, 3);

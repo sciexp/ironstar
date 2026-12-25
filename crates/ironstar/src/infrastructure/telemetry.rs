@@ -12,7 +12,8 @@
 //! - `ironstar.query.duration`: how long a query took, and whether it succeeded
 //!
 //! No identifier of a person or a thing is among it, and nothing that people wrote or asked: a
-//! route is named as in the program, and a stream by its kind. Messages stay in the program's own log, because an error
+//! route is named as in the program, and a stream by its kind. Spans of the libraries stay out,
+//! because the names in them are not ours to choose: that of a table holds the identifier of a run. Messages stay in the program's own log, because an error
 //! can repeat a part of a query.
 
 use std::sync::LazyLock;
@@ -77,7 +78,9 @@ impl Telemetry {
     {
         tracing_opentelemetry::layer()
             .with_tracer(self.spans.tracer("ironstar"))
-            .with_filter(filter_fn(|what| what.is_span()))
+            .with_filter(filter_fn(|what| {
+                what.is_span() && is_our_own(what.target())
+            }))
     }
 
     /// Sends what is left. Takes a few seconds at most, also when nobody listens.
@@ -92,6 +95,11 @@ impl Telemetry {
             }
         }
     }
+}
+
+fn is_our_own(target: &str) -> bool {
+    let first = target.split("::").next();
+    first.is_some_and(|name| name == "ironstar" || name.starts_with("ironstar_"))
 }
 
 static REQUESTS: LazyLock<Histogram<f64>> = LazyLock::new(|| {

@@ -118,6 +118,9 @@ async fn the_collector_learns_nothing_that_people_wrote() {
         }
     }
     tokio::time::sleep(Duration::from_millis(500)).await;
+    for library in ["duroxide", "lance", "datafusion", "turso"] {
+        assert!(!sent(library), "a span of {library} was sent");
+    }
     for secret in [
         "SecretText",
         "secret_column",

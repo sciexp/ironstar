@@ -319,6 +319,10 @@ async fn run(config: &Config) -> Result<(), StartupError> {
     // Runs that were asked for before go on from here.
     let runs = runs.carry_on().await?;
 
+    if let Err(e) = commands::remove_left_copies(&config.database) {
+        tracing::error!(error = %e, "Copies that nobody took are still there");
+    }
+
     // The commands ask here. Without it only they fail.
     let commands = match commands::listen(&config.database) {
         Ok(listener) => Some(tokio::spawn(commands::answer(listener, doing))),
