@@ -27530,10 +27530,10 @@ let
       };
       "ts-rs" = rec {
         crateName = "ts-rs";
-        version = "11.1.0";
+        version = "12.0.1";
         edition = "2021";
         readme = "README.md";
-        sha256 = "094l6z274nahkpgd7p2wwbakl7lrand55nf1hlxjpk924pmar529";
+        sha256 = "1n1if87wnpdg3p7gzibkn0l79cax29cgbaallm3isaarcq350q3m";
         authors = [ "Moritz Bischof <moritz.bischof1@gmail.com>" ];
         dependencies = [
           {
@@ -27550,6 +27550,8 @@ let
           }
         ];
         features = {
+          "arrayvec" = [ "dep:arrayvec" ];
+          "arrayvec-impl" = [ "arrayvec" ];
           "bigdecimal" = [ "dep:bigdecimal" ];
           "bigdecimal-impl" = [ "bigdecimal" ];
           "bson" = [ "dep:bson" ];
@@ -27565,6 +27567,8 @@ let
           "heapless-impl" = [ "heapless" ];
           "indexmap" = [ "dep:indexmap" ];
           "indexmap-impl" = [ "indexmap" ];
+          "jiff" = [ "dep:jiff" ];
+          "jiff-impl" = [ "jiff" ];
           "no-serde-warnings" = [ "ts-rs-macros/no-serde-warnings" ];
           "ordered-float" = [ "dep:ordered-float" ];
           "ordered-float-impl" = [ "ordered-float" ];
@@ -27594,9 +27598,9 @@ let
       };
       "ts-rs-macros" = rec {
         crateName = "ts-rs-macros";
-        version = "11.1.0";
+        version = "12.0.1";
         edition = "2021";
-        sha256 = "1qk23wqd17m063mgslb1lphc8k8m75fm0r1rag1sxjy9csbgavzf";
+        sha256 = "1ajjnsl39fz492mrqpjkkrrh8s5shl5ghjv7kvpqhydwa7m0xn9q";
         procMacro = true;
         authors = [ "Moritz Bischof <moritz.bischof1@gmail.com>" ];
         dependencies = [
