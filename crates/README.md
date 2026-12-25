@@ -41,4 +41,4 @@ Two things are left out of the drawing, because they would hide the rest:
 
 No crate that keeps, sends or computes uses one of those that decide, and none of those uses one that keeps. Only the program brings the two together.
 
-`spec/check.sh` compares these dependencies with a list in the specification, so a new one has to be entered there too.
+`spec/check.sh` compares these dependencies with [CrateGraph.lean](../spec/Ironstar/CrateGraph.lean), where that rule is proven, so a new one has to be entered there too.

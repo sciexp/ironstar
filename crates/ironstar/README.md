@@ -127,7 +127,7 @@ A run is a computation that goes on when its page is closed. At `/runs` somebody
 
 ![An analysis in five steps. A person allows the use of the data and asks for a prediction: the page shows that it waits. The workflow starts the run, a worker gives the rows, and the workflow ends the run: the page shows the result, with the version of the data.](../../spec/flows/run-1.svg)
 
-- **After a kill** ironstar takes up every run whose workflow is saved and has not ended. The step that was broken off begins again; what was finished is not done twice. So a run has one result.
+- **After a kill** ironstar takes up every run whose workflow is saved and has not ended. The step that was broken off begins again; what was finished is not done twice ([a kill after the table was kept](../../spec/flows/run-5.svg)). So a run has one result.
 - **Stopping** counts before the next attempt. The one that is running is not broken off.
 - **A failed attempt** is made twice more, unless it would fail the same way again. An attempt ends after 15 minutes at the latest.
 - **Two at a time:** two steps of all runs together go on at once, and the others wait.

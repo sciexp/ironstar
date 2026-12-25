@@ -38,9 +38,9 @@ Each of our crates has three: `<crate>-tests`, `<crate>-clippy`, and `<crate>-cl
 | `lints-refuse` | clippy lets a planted fault pass |
 | `crate2nix-configure-calls` | crate2nix sets up a build with calls that `modules/rust.nix` does not know |
 | `structure-package-set-invariant` | a package has no check |
-| `recheck` | the program behind `just nix recheck` is wrong |
+| `recheck` | a test of the program behind `just nix recheck` fails |
 | `justfile-entry-points`, `justfile-references` | a recipe is missing, or a text names one that does not exist |
-| `effect-run-context` | a pull request would be published as if it were the main branch |
+| `effect-run-context` | a pull request would be published as if it were the main branch, or the main branch as a preview |
 | `dev-platform` | the services for development do not build |
 | **The guides** | |
 | `ironstar-docs`, `ironstar-docs-unit`, `ironstar-docs-e2e` | the site does not build, a test of it fails, or a page does not work in a browser |
