@@ -1,4 +1,5 @@
 import Lean
+import Ironstar.Layouts
 import Ironstar.Laws
 import Ironstar.Workflow
 import Ironstar.Feed
@@ -35,7 +36,7 @@ def inForce : List (Lean.Name × String) :=
     (``SourceFile, "ironstar_run::SourceFile"), (``Kind, "ironstar_run::Kind"),
     (``InUnit, "ironstar_run::InUnit"), (``Column, "ironstar_run::Column"),
     (``Layout, "ironstar_run::Layout"), (``Description, "ironstar_run::Description"),
-    (``Lacking, "ironstar_run::Lacking"), (``Cell, "ironstar_run::Cell"),
+    (``Lacking, "ironstar_run::Lacking"), (``Release, "ironstar_run::Release"), (``Cell, "ironstar_run::Cell"),
     (``Unreadable, "ironstar_run::Unreadable"), (``Shape, "ironstar_run::Shape"),
     (``Refused, "ironstar_run::Refused"), (``DataSet, "ironstar_run::DataSet"),
     (``filledIn, "ironstar_run::filled_in"), (``isChecksum, "ironstar_run::is_checksum"),
@@ -144,6 +145,33 @@ def planned : List (Lean.Name × String) :=
     (``MayBeUsed, "ironstar_run::MayBeUsed"),
     (``Allow, "ironstar_run::Allow"),
     (``UsesData, "ironstar_run::UsesData"),
+    (``Broken, "ironstar_run::Broken"),
+    (``plain, "ironstar_run::plain"),
+    (``NotKnown, "ironstar_run::NotKnown"),
+    (``NotKnown.read, "ironstar_run::NotKnown::read"),
+    (``Ontology, "ironstar_run::Ontology"),
+    (``Found, "ironstar_run::Found"),
+    (``Ontology.find, "ironstar_run::Ontology::find"),
+    (``Label, "ironstar_run::Label"),
+    (``Label.read, "ironstar_run::Label::read"),
+    (``Count, "ironstar_run::Count"),
+    (``Count.read, "ironstar_run::Count::read"),
+    (``Estimate, "ironstar_run::Estimate"),
+    (``Estimate.read, "ironstar_run::Estimate::read"),
+    (``firstOutOfOrder, "ironstar_run::first_out_of_order"),
+    (``Listed, "ironstar_run::Listed"),
+    (``Listed.read, "ironstar_run::Listed::read"),
+    (``Listed.counts, "ironstar_run::Listed::counts"),
+    (``Listed.estimates, "ironstar_run::Listed::estimates"),
+    (``Listed.count, "ironstar_run::Listed::count"),
+    (``Change, "ironstar_run::Change"),
+    (``Conversion, "ironstar_run::Conversion"),
+    (``Change.columns, "ironstar_run::Change::columns"),
+    (``Change.key, "ironstar_run::Change::key"),
+    (``Conversion.leads, "ironstar_run::Conversion::leads"),
+    (``Table, "ironstar_run::Table"),
+    (``Change.row, "ironstar_run::Change::row"),
+    (``Table.renew, "ironstar_run::Table::renew"),
     (``Analysis, "ironstar_run::Analysis"),
     (``Drawn, "ironstar_run::Drawn"),
     (``TableStore, "ironstar_run::TableStore"), (``DataStore, "ironstar_run::DataStore"),
@@ -279,7 +307,7 @@ def authored : CoreM (List Name) := do
     let some i := env.getModuleIdxFor? n | continue
     let m := env.header.moduleNames[i.toNat]!
     unless [`Ironstar.Names, `Ironstar.Decider, `Ironstar.Log, `Ironstar.Laws,
-        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Data, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.Area, `Ironstar.Todo, `Ironstar.Session, `Ironstar.Workspace, `Ironstar.Analytics, `Ironstar.CrateGraph].contains m do continue
+        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Known, `Ironstar.Data, `Ironstar.Layouts, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.Area, `Ironstar.Todo, `Ironstar.Session, `Ironstar.Workspace, `Ironstar.Analytics, `Ironstar.CrateGraph].contains m do continue
     if n.isInternalDetail || isAuxRecursor env n || isNoConfusion env n || Meta.isInstanceCore env n then continue
     if (`Ironstar.Tried).isPrefixOf n || (`Ironstar.TriedRun).isPrefixOf n then continue
     -- what Lean or `deriving` made

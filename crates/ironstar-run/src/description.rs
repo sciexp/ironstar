@@ -43,12 +43,26 @@ pub struct SourceFile {
     pub downloaded: Option<Day>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+/// One release of an ontology, by the checksum of its file. The same code can be there in
+/// one release and withdrawn in the next.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Release {
+    pub ontology: String,
+    pub name: String,
+    pub checksum: String,
+}
+
+/// Counts and estimates have the same unit and are different things. A code is looked up in
+/// the release that stands here.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Kind {
     WholeNumber,
     Decimal,
     Text,
+    Count,
+    Estimate,
+    Code(Release),
 }
 
 /// That a column has no unit is an answer, too.
@@ -67,9 +81,11 @@ pub struct Column {
     pub meaning: String,
 }
 
-/// The columns of a table, and those that together make a row unique.
+/// The columns of a table, and those that together make a row unique. A table with other
+/// columns has another version of the layout.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Layout {
+    pub version: u32,
     pub columns: Vec<Column>,
     pub key: Vec<String>,
 }
@@ -96,6 +112,8 @@ pub enum Lacking {
     Key,
     Unit(String),
     Meaning(String),
+    /// Of the ontology that the codes of this column come from.
+    Release(String),
 }
 
 impl fmt::Display for Lacking {
@@ -111,6 +129,7 @@ impl fmt::Display for Lacking {
             Self::Key => write!(f, "key"),
             Self::Unit(c) => write!(f, "unit of {c}"),
             Self::Meaning(c) => write!(f, "meaning of {c}"),
+            Self::Release(c) => write!(f, "release of the codes in {c}"),
         }
     }
 }
@@ -161,11 +180,18 @@ impl Column {
             Some(InUnit::None) => true,
             None => false,
         };
+        let release = match &self.kind {
+            Kind::Code(r) => {
+                filled_in(&r.ontology) && filled_in(&r.name) && is_checksum(&r.checksum)
+            }
+            _ => true,
+        };
         [
             unless(unit, || Lacking::Unit(self.name.clone())),
             unless(filled_in(&self.meaning), || {
                 Lacking::Meaning(self.name.clone())
             }),
+            unless(release, || Lacking::Release(self.name.clone())),
         ]
         .into_iter()
         .flatten()
@@ -176,7 +202,7 @@ impl Description {
     /// Everything that is not known, at once.
     #[must_use]
     pub fn lacks(&self) -> Vec<Lacking> {
-        let Layout { columns, key } = &self.layout;
+        let Layout { columns, key, .. } = &self.layout;
         let key_known = !key.is_empty() && key.iter().all(|k| columns.iter().any(|c| c.name == *k));
         unless(filled_in(&self.owner), || Lacking::Owner)
             .into_iter()

@@ -1,3 +1,4 @@
+import Ironstar.Known
 import Ironstar.Log
 
 /-!
@@ -36,8 +37,12 @@ structure SourceFile where
   downloaded : Option Day
   deriving DecidableEq, Repr
 
+/-- Counts and estimates have the same unit and are different things. A code is looked up
+in the release that stands here. -/
 inductive Kind where
   | wholeNumber | decimal | text
+  | count | estimate
+  | code (release : Release)
   deriving DecidableEq, Repr
 
 /-- That a column has no unit is an answer, too. -/
@@ -53,8 +58,10 @@ structure Column where
   meaning : String
   deriving DecidableEq, Repr
 
-/-- The columns of a table, and those that together make a row unique. -/
+/-- The columns of a table, and those that together make a row unique. A table with other
+columns has another version of the layout. -/
 structure Layout where
+  version : Nat
   columns : List Column
   key : List String
   deriving DecidableEq, Repr
@@ -79,6 +86,8 @@ inductive Lacking where
   | key
   | unit (column : String)
   | meaning (column : String)
+  /-- of the ontology that the codes of this column come from -/
+  | release (column : String)
   deriving DecidableEq, Repr
 
 def filledIn (text : String) : Bool := text.toList.any (!·.isWhitespace)
@@ -105,7 +114,10 @@ def SourceFile.lacks (f : SourceFile) (i : Nat) : List Lacking :=
 
 def Column.lacks (c : Column) : List Lacking :=
   unless_ (c.unit.any fun | .unit name => filledIn name | .none => true) (.unit c.name) ++
-  unless_ (filledIn c.meaning) (.meaning c.name)
+  unless_ (filledIn c.meaning) (.meaning c.name) ++
+  match c.kind with
+  | .code r => unless_ (filledIn r.ontology && filledIn r.name && isChecksum r.checksum) (.release c.name)
+  | _ => []
 
 /-- Everything that is not known, at once. Two of the eight facts are not here: ironstar
 gives the version, and the reason for a missing value stands in the value's own place. -/
@@ -118,12 +130,6 @@ def Description.lacks (d : Description) : List Lacking :=
   d.layout.columns.flatMap (·.lacks)
 
 /-! ## From files to a data set -/
-
-/-- One value of a table, or the reason why there is none. -/
-inductive Cell (Why Value : Type) where
-  | value (value : Value)
-  | missing (why : Why)
-  deriving DecidableEq, Repr
 
 /-- Why a file cannot be read as this kind of table. -/
 inductive Unreadable where

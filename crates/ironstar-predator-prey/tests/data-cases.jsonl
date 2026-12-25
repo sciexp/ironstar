@@ -822,85 +822,111 @@
 {"answer":"accepted: 1901 47200 6100, 1902 70200 9800, 1903 77400 35200","files":[{"checksum":"75c3e18c923cc388b489bc5f10b46ac05f7cbe9a07e45e77c6215f4aded08694","downloaded":{"day":24,"month":12,"year":2026},"licence":"noneStated","origin":"https://github.com/stan-dev/example-models, commit e5b7d9e2e9ecc375805c7e49e4a4d4c1882b5e3b, knitr/lotka-volterra/hudson-bay-lynx-hare.csv"}],"marked":false,"named":false,"owner":"a","texts":["1901 47.2 6.1 \n#\n\n#\n1902 70.2  9.8\r\n#\n1903 77.4 35.2"]}
 {"answer":"left out: 1901","files":[{"checksum":"006c06d50813724a215178f8f0be8a1f41d0059726edd358aed35d6867b542a5","downloaded":{"day":24,"month":12,"year":2026},"licence":"noneStated","origin":"https://github.com/stan-dev/example-models, commit e5b7d9e2e9ecc375805c7e49e4a4d4c1882b5e3b, knitr/lotka-volterra/hudson-bay-lynx-hare.csv"}],"marked":false,"named":true,"owner":"a","texts":["# a remark\nYear, Lynx, Hare\n1900, 6.1, 47.2\n1902, 9.8, 70.2\n1903, 35.2, 77.4\n"]}
 {"answer":"left out: 1901","files":[{"checksum":"32df06e3bde3d706c2aa1bad18220330db8d482983db997203af8b6e2d5fd621","downloaded":{"day":24,"month":12,"year":2026},"licence":"noneStated","origin":"https://github.com/stan-dev/example-models, commit e5b7d9e2e9ecc375805c7e49e4a4d4c1882b5e3b, knitr/lotka-volterra/hudson-bay-lynx-hare.csv"}],"marked":false,"named":false,"owner":"a","texts":["1900 47.2 6.1 \n\n1902 70.2  9.8\r\n1903 77.4 35.2"]}
-{"answer":"unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":null}],"key":["year"]}}
-{"answer":"key, unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":null}],"key":[]}}
-{"answer":"key, unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":null}],"key":["month"]}}
-{"answer":"unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":null}],"key":["year","year"]}}
-{"answer":"key, unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":null}],"key":["year","month"]}}
-{"answer":"unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":null}],"key":["year"]}}
-{"answer":"key, unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":null}],"key":[]}}
-{"answer":"key, unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":null}],"key":["month"]}}
-{"answer":"unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":null}],"key":["year","year"]}}
-{"answer":"key, unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":null}],"key":["year","month"]}}
-{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":null}],"key":["year"]}}
-{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":null}],"key":[]}}
-{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":null}],"key":["month"]}}
-{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":null}],"key":["year","year"]}}
-{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":null}],"key":["year","month"]}}
-{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":null}],"key":["year"]}}
-{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":null}],"key":[]}}
-{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":null}],"key":["month"]}}
-{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":null}],"key":["year","year"]}}
-{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":null}],"key":["year","month"]}}
-{"answer":"","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":"none"}],"key":["year"]}}
-{"answer":"key","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":"none"}],"key":[]}}
-{"answer":"key","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":"none"}],"key":["month"]}}
-{"answer":"","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":"none"}],"key":["year","year"]}}
-{"answer":"key","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":"none"}],"key":["year","month"]}}
-{"answer":"","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":"none"}],"key":["year"]}}
-{"answer":"key","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":"none"}],"key":[]}}
-{"answer":"key","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":"none"}],"key":["month"]}}
-{"answer":"","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":"none"}],"key":["year","year"]}}
-{"answer":"key","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":"none"}],"key":["year","month"]}}
-{"answer":"meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":"none"}],"key":["year"]}}
-{"answer":"key, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":"none"}],"key":[]}}
-{"answer":"key, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":"none"}],"key":["month"]}}
-{"answer":"meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":"none"}],"key":["year","year"]}}
-{"answer":"key, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":"none"}],"key":["year","month"]}}
-{"answer":"meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":"none"}],"key":["year"]}}
-{"answer":"key, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":"none"}],"key":[]}}
-{"answer":"key, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":"none"}],"key":["month"]}}
-{"answer":"meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":"none"}],"key":["year","year"]}}
-{"answer":"key, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":"none"}],"key":["year","month"]}}
-{"answer":"","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["year"]}}
-{"answer":"key","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":[]}}
-{"answer":"key","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["month"]}}
-{"answer":"","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["year","year"]}}
-{"answer":"key","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["year","month"]}}
-{"answer":"","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["year"]}}
-{"answer":"key","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":[]}}
-{"answer":"key","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["month"]}}
-{"answer":"","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["year","year"]}}
-{"answer":"key","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["year","month"]}}
-{"answer":"meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["year"]}}
-{"answer":"key, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":"t"}}],"key":[]}}
-{"answer":"key, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["month"]}}
-{"answer":"meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["year","year"]}}
-{"answer":"key, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["year","month"]}}
-{"answer":"meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["year"]}}
-{"answer":"key, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":"t"}}],"key":[]}}
-{"answer":"key, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["month"]}}
-{"answer":"meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["year","year"]}}
-{"answer":"key, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["year","month"]}}
-{"answer":"unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["year"]}}
-{"answer":"key, unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":" "}}],"key":[]}}
-{"answer":"key, unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["month"]}}
-{"answer":"unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["year","year"]}}
-{"answer":"key, unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["year","month"]}}
-{"answer":"unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["year"]}}
-{"answer":"key, unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":" "}}],"key":[]}}
-{"answer":"key, unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["month"]}}
-{"answer":"unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["year","year"]}}
-{"answer":"key, unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["year","month"]}}
-{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":" "}}],"key":["year"]}}
-{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":" "}}],"key":[]}}
-{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":" "}}],"key":["month"]}}
-{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":" "}}],"key":["year","year"]}}
-{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":" "}}],"key":["year","month"]}}
-{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":" "}}],"key":["year"]}}
-{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":" "}}],"key":[]}}
-{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":" "}}],"key":["month"]}}
-{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":" "}}],"key":["year","year"]}}
-{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":" "}}],"key":["year","month"]}}
-{"answer":"any column, key","layout":{"columns":[],"key":["year"]}}
-{"answer":"","layout":{"columns":[{"kind":"wholeNumber","meaning":"the year the pelts are counted for","name":"year","unit":{"unit":"calendar year"}},{"kind":"decimal","meaning":"pelts of snowshoe hares, Hudson's Bay Company","name":"hare","unit":{"unit":"thousand pelts"}},{"kind":"decimal","meaning":"pelts of lynxes, Hudson's Bay Company","name":"lynx","unit":{"unit":"thousand pelts"}}],"key":["year"]}}
+{"answer":"unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":null}],"key":["year"],"version":1}}
+{"answer":"key, unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":null}],"key":[],"version":1}}
+{"answer":"key, unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":null}],"key":["month"],"version":1}}
+{"answer":"unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":null}],"key":["year","year"],"version":1}}
+{"answer":"key, unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":null}],"key":["year","month"],"version":1}}
+{"answer":"unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":null}],"key":["year"],"version":1}}
+{"answer":"key, unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":null}],"key":[],"version":1}}
+{"answer":"key, unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":null}],"key":["month"],"version":1}}
+{"answer":"unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":null}],"key":["year","year"],"version":1}}
+{"answer":"key, unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":null}],"key":["year","month"],"version":1}}
+{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":null}],"key":["year"],"version":1}}
+{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":null}],"key":[],"version":1}}
+{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":null}],"key":["month"],"version":1}}
+{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":null}],"key":["year","year"],"version":1}}
+{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":null}],"key":["year","month"],"version":1}}
+{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":null}],"key":["year"],"version":1}}
+{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":null}],"key":[],"version":1}}
+{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":null}],"key":["month"],"version":1}}
+{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":null}],"key":["year","year"],"version":1}}
+{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":null}],"key":["year","month"],"version":1}}
+{"answer":"","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"key","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":"none"}],"key":[],"version":1}}
+{"answer":"key","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":"none"}],"key":["month"],"version":1}}
+{"answer":"","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":"none"}],"key":["year","year"],"version":1}}
+{"answer":"key","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":"none"}],"key":["year","month"],"version":1}}
+{"answer":"","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"key","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":"none"}],"key":[],"version":1}}
+{"answer":"key","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":"none"}],"key":["month"],"version":1}}
+{"answer":"","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":"none"}],"key":["year","year"],"version":1}}
+{"answer":"key","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":"none"}],"key":["year","month"],"version":1}}
+{"answer":"meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"key, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":"none"}],"key":[],"version":1}}
+{"answer":"key, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":"none"}],"key":["month"],"version":1}}
+{"answer":"meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":"none"}],"key":["year","year"],"version":1}}
+{"answer":"key, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":"none"}],"key":["year","month"],"version":1}}
+{"answer":"meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"key, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":"none"}],"key":[],"version":1}}
+{"answer":"key, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":"none"}],"key":["month"],"version":1}}
+{"answer":"meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":"none"}],"key":["year","year"],"version":1}}
+{"answer":"key, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":"none"}],"key":["year","month"],"version":1}}
+{"answer":"","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["year"],"version":1}}
+{"answer":"key","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":[],"version":1}}
+{"answer":"key","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["month"],"version":1}}
+{"answer":"","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["year","year"],"version":1}}
+{"answer":"key","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["year","month"],"version":1}}
+{"answer":"","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["year"],"version":1}}
+{"answer":"key","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":[],"version":1}}
+{"answer":"key","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["month"],"version":1}}
+{"answer":"","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["year","year"],"version":1}}
+{"answer":"key","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":"t"}}],"key":["year","month"],"version":1}}
+{"answer":"meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["year"],"version":1}}
+{"answer":"key, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":"t"}}],"key":[],"version":1}}
+{"answer":"key, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["month"],"version":1}}
+{"answer":"meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["year","year"],"version":1}}
+{"answer":"key, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["year","month"],"version":1}}
+{"answer":"meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["year"],"version":1}}
+{"answer":"key, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":"t"}}],"key":[],"version":1}}
+{"answer":"key, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["month"],"version":1}}
+{"answer":"meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["year","year"],"version":1}}
+{"answer":"key, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":"t"}}],"key":["year","month"],"version":1}}
+{"answer":"unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["year"],"version":1}}
+{"answer":"key, unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":" "}}],"key":[],"version":1}}
+{"answer":"key, unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["month"],"version":1}}
+{"answer":"unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["year","year"],"version":1}}
+{"answer":"key, unit of year","layout":{"columns":[{"kind":"text","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["year","month"],"version":1}}
+{"answer":"unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["year"],"version":1}}
+{"answer":"key, unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":" "}}],"key":[],"version":1}}
+{"answer":"key, unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["month"],"version":1}}
+{"answer":"unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["year","year"],"version":1}}
+{"answer":"key, unit of year","layout":{"columns":[{"kind":"decimal","meaning":"m","name":"year","unit":{"unit":" "}}],"key":["year","month"],"version":1}}
+{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":" "}}],"key":["year"],"version":1}}
+{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":" "}}],"key":[],"version":1}}
+{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":" "}}],"key":["month"],"version":1}}
+{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":" "}}],"key":["year","year"],"version":1}}
+{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"text","meaning":"","name":"year","unit":{"unit":" "}}],"key":["year","month"],"version":1}}
+{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":" "}}],"key":["year"],"version":1}}
+{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":" "}}],"key":[],"version":1}}
+{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":" "}}],"key":["month"],"version":1}}
+{"answer":"unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":" "}}],"key":["year","year"],"version":1}}
+{"answer":"key, unit of year, meaning of year","layout":{"columns":[{"kind":"decimal","meaning":"","name":"year","unit":{"unit":" "}}],"key":["year","month"],"version":1}}
+{"answer":"any column, key","layout":{"columns":[],"key":["year"],"version":2}}
+{"answer":"","layout":{"columns":[{"kind":"wholeNumber","meaning":"the year the pelts are counted for","name":"year","unit":{"unit":"calendar year"}},{"kind":"decimal","meaning":"pelts of snowshoe hares, Hudson's Bay Company","name":"hare","unit":{"unit":"thousand pelts"}},{"kind":"decimal","meaning":"pelts of lynxes, Hudson's Bay Company","name":"lynx","unit":{"unit":"thousand pelts"}}],"key":["year"],"version":1}}
+{"answer":"","layout":{"columns":[{"kind":"count","meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"","layout":{"columns":[{"kind":"estimate","meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"","layout":{"columns":[{"kind":{"code":{"checksum":"66d3b24d30221a5654ab48cc461ea1d3f725f8f5719016f702cfb56610b4ee63","name":"2026-11-05","ontology":"Anatomy"}},"meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"meaning of year","layout":{"columns":[{"kind":{"code":{"checksum":"66d3b24d30221a5654ab48cc461ea1d3f725f8f5719016f702cfb56610b4ee63","name":"2026-11-05","ontology":"Anatomy"}},"meaning":"","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"","name":"2026-11-05","ontology":"Anatomy"}},"meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"meaning of year, release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"","name":"2026-11-05","ontology":"Anatomy"}},"meaning":"","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"66d3","name":"2026-11-05","ontology":"Anatomy"}},"meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"meaning of year, release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"66d3","name":"2026-11-05","ontology":"Anatomy"}},"meaning":"","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"66d3b24d30221a5654ab48cc461ea1d3f725f8f5719016f702cfb56610b4ee63","name":"","ontology":"Anatomy"}},"meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"meaning of year, release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"66d3b24d30221a5654ab48cc461ea1d3f725f8f5719016f702cfb56610b4ee63","name":"","ontology":"Anatomy"}},"meaning":"","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"","name":"","ontology":"Anatomy"}},"meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"meaning of year, release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"","name":"","ontology":"Anatomy"}},"meaning":"","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"66d3","name":"","ontology":"Anatomy"}},"meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"meaning of year, release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"66d3","name":"","ontology":"Anatomy"}},"meaning":"","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"66d3b24d30221a5654ab48cc461ea1d3f725f8f5719016f702cfb56610b4ee63","name":"2026-11-05","ontology":" "}},"meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"meaning of year, release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"66d3b24d30221a5654ab48cc461ea1d3f725f8f5719016f702cfb56610b4ee63","name":"2026-11-05","ontology":" "}},"meaning":"","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"","name":"2026-11-05","ontology":" "}},"meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"meaning of year, release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"","name":"2026-11-05","ontology":" "}},"meaning":"","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"66d3","name":"2026-11-05","ontology":" "}},"meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"meaning of year, release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"66d3","name":"2026-11-05","ontology":" "}},"meaning":"","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"66d3b24d30221a5654ab48cc461ea1d3f725f8f5719016f702cfb56610b4ee63","name":"","ontology":" "}},"meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"meaning of year, release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"66d3b24d30221a5654ab48cc461ea1d3f725f8f5719016f702cfb56610b4ee63","name":"","ontology":" "}},"meaning":"","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"","name":"","ontology":" "}},"meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"meaning of year, release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"","name":"","ontology":" "}},"meaning":"","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"66d3","name":"","ontology":" "}},"meaning":"m","name":"year","unit":"none"}],"key":["year"],"version":1}}
+{"answer":"meaning of year, release of the codes in year","layout":{"columns":[{"kind":{"code":{"checksum":"66d3","name":"","ontology":" "}},"meaning":"","name":"year","unit":"none"}],"key":["year"],"version":1}}

@@ -25,6 +25,7 @@ structure PeltYear where
   deriving DecidableEq, Repr
 
 def layout : Layout where
+  version := 1
   columns :=
     [ ⟨"year", .wholeNumber, some (.unit "calendar year"), "the year the pelts are counted for"⟩,
       ⟨"hare", .decimal, some (.unit "thousand pelts"), "pelts of snowshoe hares, Hudson's Bay Company"⟩,

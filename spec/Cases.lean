@@ -60,7 +60,7 @@ def fact : Lacking → String
   | .owner => "owner" | .anyFile => "any file" | .anyColumn => "any column" | .key => "key"
   | .origin i => s!"origin of file {i}" | .checksum i => s!"checksum of file {i}"
   | .licence i => s!"licence of file {i}" | .downloaded i => s!"download day of file {i}"
-  | .unit c => s!"unit of {c}" | .meaning c => s!"meaning of {c}"
+  | .unit c => s!"unit of {c}" | .meaning c => s!"meaning of {c}" | .release c => s!"release of the codes in {c}"
 
 def listed (items : List String) : String := ", ".intercalate items
 
@@ -82,7 +82,10 @@ def fileJson (f : SourceFile) : Json := Json.mkObj
    ("downloaded", (f.downloaded.map dayJson).getD Json.null)]
 def columnJson (c : Column) : Json := Json.mkObj
   [("name", c.name), ("meaning", c.meaning),
-   ("kind", match c.kind with | .wholeNumber => "wholeNumber" | .decimal => "decimal" | .text => "text"),
+   ("kind", match c.kind with
+    | .wholeNumber => "wholeNumber" | .decimal => "decimal" | .text => "text"
+    | .count => "count" | .estimate => "estimate"
+    | .code r => Json.mkObj [("code", Json.mkObj [("ontology", r.ontology), ("name", r.name), ("checksum", r.checksum)])]),
    ("unit", match c.unit with
     | none => Json.null | some .none => "none" | some (.unit u) => Json.mkObj [("unit", u)])]
 def filesJson (files : List SourceFile) : Json := Json.arr (files.map fileJson).toArray
@@ -94,7 +97,7 @@ def show_ (owner : String) (files : List SourceFile) (texts : List String) (name
     ("named", named), ("marked", marked), ("answer", answer (shape.accept Sha256.digest owner files texts))]).compress
 
 def showLayout (l : Layout) : String :=
-  (Json.mkObj [("layout", Json.mkObj [("columns", Json.arr (l.columns.map columnJson).toArray), ("key", toJson l.key)]),
+  (Json.mkObj [("layout", Json.mkObj [("version", l.version), ("columns", Json.arr (l.columns.map columnJson).toArray), ("key", toJson l.key)]),
     ("answer", listed ((Description.mk "a" [years21File] l).lacks.map fact))]).compress
 
 def good : String := "# a remark\nYear, Lynx, Hare\n1901, 6.1, 47.2\n1902, 9.8, 70.2\n1903, 35.2, 77.4\n"
@@ -424,6 +427,11 @@ def main (args : List String) : IO UInt32 := do
   let year : Column := layout.columns.headD ⟨"year", .wholeNumber, none, ""⟩
   for unit in [none, some .none, some (.unit "t"), some (.unit " ")] do for meaning in ["m", ""] do for kind in [Kind.text, .decimal] do
     for key in [["year"], [], ["month"], ["year", "year"], ["year", "month"]] do
-      IO.println (showLayout ⟨[{ year with unit, meaning, kind }], key⟩)
-  IO.println (showLayout ⟨[], ["year"]⟩); IO.println (showLayout layout)
+      IO.println (showLayout ⟨1, [{ year with unit, meaning, kind }], key⟩)
+  IO.println (showLayout ⟨2, [], ["year"]⟩); IO.println (showLayout layout)
+  -- the release that codes come from
+  let sum := years21File.checksum
+  for kind in [Kind.count, .estimate] do IO.println (showLayout ⟨1, [{ year with unit := some .none, meaning := "m", kind }], ["year"]⟩)
+  for ontology in ["Anatomy", " "] do for name in ["2026-11-05", ""] do for checksum in [sum, "", "66d3"] do for meaning in ["m", ""] do
+    IO.println (showLayout ⟨1, [{ year with unit := some .none, meaning, kind := .code ⟨ontology, name, checksum⟩ }], ["year"]⟩)
   return 0

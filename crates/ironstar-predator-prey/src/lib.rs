@@ -62,6 +62,7 @@ pub fn pelt_layout() -> Layout {
         meaning: meaning.to_owned(),
     };
     Layout {
+        version: 1,
         columns: vec![
             column(
                 "year",

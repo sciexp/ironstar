@@ -8,6 +8,6 @@ mod description;
 
 pub use data_set::{Cell, DataSet, Download, Refused, Shape, Unreadable, accept};
 pub use description::{
-    Column, Day, Description, InUnit, Kind, Lacking, Layout, Licence, SourceFile, filled_in,
-    is_checksum,
+    Column, Day, Description, InUnit, Kind, Lacking, Layout, Licence, Release, SourceFile,
+    filled_in, is_checksum,
 };

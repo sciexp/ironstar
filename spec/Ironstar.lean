@@ -2,7 +2,11 @@ import Ironstar.Names
 import Ironstar.Decider
 import Ironstar.Log
 import Ironstar.Tried
+import Ironstar.Known
 import Ironstar.Data
+import Ironstar.Layouts
+import Ironstar.KnownLaws
+import Ironstar.KnownTried
 import Ironstar.DataLaws
 import Ironstar.Pelts
 import Ironstar.Papers
