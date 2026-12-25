@@ -9,6 +9,7 @@ members = [
   "crates/ironstar-door",
   "crates/ironstar-event-bus",
   "crates/ironstar-event-store",
+  "crates/ironstar-live",
   "crates/ironstar-predator-prey",
   "crates/ironstar-run",
   "crates/ironstar-session",
@@ -146,6 +147,7 @@ ironstar-event-bus = { path = "crates/ironstar-event-bus" }
 ironstar-database = { path = "crates/ironstar-database" }
 ironstar-event-store = { path = "crates/ironstar-event-store" }
 ironstar-door = { path = "crates/ironstar-door" }
+ironstar-live = { path = "crates/ironstar-live" }
 ironstar-session-store = { path = "crates/ironstar-session-store" }
 ironstar-workflow = { path = "crates/ironstar-workflow" }
 ironstar-workspace = { path = "crates/ironstar-workspace" }

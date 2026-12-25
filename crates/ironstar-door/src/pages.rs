@@ -171,7 +171,7 @@ const ASKED: &str = "asked";
 
 /// Who asks for something. He has the right to use the program.
 ///
-/// Whoever comes by a key gets no further than to the routes of [`for_keys`].
+/// Whoever comes by a key gets no further than to what a [`List`](crate::List) has for keys.
 #[derive(Clone)]
 pub struct Guest {
     pub person: UserId,
@@ -311,7 +311,7 @@ where
 /// Lets in who may use the program. A browser that wants to see a page is shown where to sign in;
 /// whatever a page asks for by itself gets 401 or 403. Whoever comes by a key is refused, also
 /// where the handler asks for nobody.
-pub async fn guard(
+pub(crate) async fn guard(
     State(entrance): State<Entrance>,
     jar: CookieJar,
     request: Request,
@@ -330,10 +330,8 @@ pub enum KeyNeeds {
     AskedByTheRules,
 }
 
-/// The only way to a route that is there for keys too: no such route is without a word on what a
-/// key needs for it. It guards the route for people as well, so it stands outside of what
-/// [`guard`] is put around.
-pub fn for_keys<S: Clone + Send + Sync + 'static>(
+/// Lets in people, and keys that have what is needed.
+pub(crate) fn for_keys<S: Clone + Send + Sync + 'static>(
     entrance: &Entrance,
     needs: KeyNeeds,
     route: MethodRouter<S>,
@@ -597,7 +595,8 @@ pub fn guest_routes<S: Clone + Send + Sync + 'static>(entrance: &Entrance) -> Ro
             .route("/keys", get(key_pages::page).post(key_pages::make))
             .route("/keys/end", post(key_pages::end));
     }
-    with(entrance, routes)
+    let guarded = routes.route_layer(from_fn_with_state(entrance.clone(), guard));
+    with(entrance, guarded)
 }
 
 fn with<S: Clone + Send + Sync + 'static>(entrance: &Entrance, routes: Router<S>) -> Router<S> {

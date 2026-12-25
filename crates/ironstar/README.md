@@ -51,8 +51,8 @@ src/
     bar_chart_transformer.rs  bar chart specialization
     workspace.rs       Workspace HTTP handlers
     components.rs      Reusable UI components (button, checkbox, icon, ...)
-    datastar_bridge.rs ToDatastarEvents, SSE patch rendering
-    extractors.rs      DatastarRequest
+    live.rs            the stream of an open page, when the event bus is heard
+    rights.rs          what a key may be allowed
     start.rs           GET /, where one begins
     layout.rs          Page layout template
     health.rs          /health/ready, /health/live endpoints
@@ -167,12 +167,13 @@ Domain crates:
 - [ironstar-workspace](../ironstar-workspace/README.md) (Workspace, Dashboard, SavedQuery, UserPreferences, WorkspacePreferences)
 
 Infrastructure crates:
-- [ironstar-event-store](../ironstar-event-store/README.md) (EventRepository, SSE stream composition)
+- [ironstar-event-store](../ironstar-event-store/README.md) (EventRepository)
 - [ironstar-event-bus](../ironstar-event-bus/README.md) (ZenohEventBus, key expression utilities)
 - [ironstar-analytics-infra](../ironstar-analytics-infra/README.md) (tables in Lance, queries by DataFusion)
 - [ironstar-session-store](../ironstar-session-store/README.md) (which browser has which session)
 
 Shared with other programs:
-- [ironstar-door](../ironstar-door/README.md) (signing in, who may come in, and the pages for both)
+- [ironstar-door](../ironstar-door/README.md) (signing in, who may come in, the pages for both, and the list of what the program answers)
+- [ironstar-live](../ironstar-live/README.md) (the stream of an open page)
 
 Spec: [spec/](../../spec/README.md) (what is decided; this crate realizes the effects *around* it)

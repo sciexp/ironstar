@@ -2,6 +2,8 @@
 
 #![expect(clippy::expect_used, reason = "tests")]
 
+use crate::support::at_home;
+use ironstar_door::List;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -41,10 +43,10 @@ impl Program {
         let bus = Arc::new(ZenohEventBus::new(Arc::new(session)));
         let state = AppState::new(database.clone(), AssetManifest::default())
             .with_event_bus(Arc::clone(&bus));
-        let app = Router::new()
-            .nest("/todos", todo::routes())
-            .nest("/analytics", analytics::routes())
-            .layer(axum::Extension(ironstar_door::Guest::local()))
+        let app = List::default()
+            .below("/todos", todo::list())
+            .below("/analytics", analytics::list())
+            .router(&at_home())
             .with_state(state);
         Self { app, database, bus }
     }
@@ -107,7 +109,7 @@ async fn until_quiet(body: Body) -> String {
 /// The list as it stands on the page in the end.
 fn last_list(text: &str) -> &str {
     text.rsplit("event: datastar-patch-elements")
-        .find(|patch| patch.contains("selector #todo-list"))
+        .find(|patch| patch.contains(r#"id="todo-list""#))
         .expect("a list")
 }
 

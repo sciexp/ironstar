@@ -147,11 +147,6 @@ pub mod analytics {
     };
 }
 
-pub mod sse_stream {
-    //! The stream of an open page, from the `ironstar-event-store` crate.
-    pub use ironstar_event_store::{follow, notices};
-}
-
 // Original code modules kept as real files
 pub mod assets;
 pub mod error;
@@ -188,5 +183,4 @@ pub use key_expr::{
 pub use session_store::{
     KEYS_MIGRATION_SQL, Kept, SESSIONS_MIGRATION_SQL, SessionStore, SessionStoreError, random_text,
 };
-pub use sse_stream::{follow, notices};
 pub use telemetry::Telemetry;

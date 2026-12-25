@@ -143,7 +143,7 @@ pub fn todo_item(todo: &TodoItemView) -> impl Renderable {
 /// Footer with item count and filter buttons.
 ///
 /// The `<footer>` element is always rendered so that Datastar's
-/// PatchElements can morph it via the `#todo-app footer` selector,
+/// PatchElements can morph it via the `#todo-footer` id,
 /// even when the page initially loads with zero todos. When there
 /// are no todos (active + completed == 0), the footer is rendered
 /// as an empty element with `display: none`.
@@ -153,7 +153,7 @@ pub fn todo_footer(active: usize, completed: usize) -> impl Renderable {
 
     maud! {
         @if total > 0 {
-            footer class="cluster" {
+            footer id="todo-footer" class="cluster" {
                 span class="text-2" {
                     strong { (active) }
                     " " (item_word) " left"
@@ -169,7 +169,7 @@ pub fn todo_footer(active: usize, completed: usize) -> impl Renderable {
                 }
             }
         } @else {
-            footer class="cluster" style="display:none" {}
+            footer id="todo-footer" class="cluster" style="display:none" {}
         }
     }
 }

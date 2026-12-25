@@ -40,7 +40,8 @@ Two things are left out of the drawing, because they would hide the rest:
 | [workflow](ironstar-workflow/README.md) | work that goes on after the program was killed, by duroxide | [Workflow.lean](../spec/Ironstar/Workflow.lean) |
 | [analytics-infra](ironstar-analytics-infra/README.md) | tables in Lance, and queries by DataFusion | none |
 | **What more than one program uses** | | |
-| [door](ironstar-door/README.md) | signing in with a sign-in server, who may come in, and the pages for both | [Door.lean](../spec/Ironstar/Door.lean) |
+| [door](ironstar-door/README.md) | signing in with a sign-in server, who may come in, the pages for both, and the one list of what a program answers | [Door.lean](../spec/Ironstar/Door.lean) |
+| [live](ironstar-live/README.md) | the stream of an open page | [Feed.lean](../spec/Ironstar/Feed.lean) |
 
 No crate that keeps, sends or computes uses one of those that decide, and none of those uses one that keeps. Only the program brings the two together, and `door` for signing in.
 

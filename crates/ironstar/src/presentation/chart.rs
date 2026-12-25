@@ -9,11 +9,9 @@
 use std::convert::Infallible;
 
 use axum::{
-    Router,
     extract::State,
     response::sse::{Event, Sse},
     response::{Html, IntoResponse},
-    routing::get,
 };
 use datastar::prelude::PatchSignals;
 use futures::stream::{self, Stream};
@@ -29,8 +27,10 @@ use crate::presentation::chart_templates::chart_page;
 use crate::presentation::chart_transformer::{
     ChartConfig, ChartTransformer, ChartType, QueryResult,
 };
+use crate::presentation::rights::READ;
 use crate::state::AppState;
 use ironstar_database::Database;
+use ironstar_door::List;
 
 /// The table that the chart shows.
 pub const PELTS: &str = "pelts-1900-1920";
@@ -96,10 +96,10 @@ pub async fn pelts_page(State(manifest): State<AssetManifest>) -> impl IntoRespo
 }
 
 /// The routes, below `/charts`.
-pub fn routes() -> Router<AppState> {
-    Router::new()
-        .route("/pelts", get(pelts_page))
-        .route("/api/pelts/data", get(pelts_data))
+pub fn list() -> List<AppState> {
+    List::default()
+        .page("/pelts", pelts_page)
+        .read("/api/pelts/data", READ, pelts_data)
 }
 
 #[cfg(test)]

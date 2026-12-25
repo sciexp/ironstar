@@ -3131,6 +3131,7 @@ dependencies = [
  "ironstar-door",
  "ironstar-event-bus",
  "ironstar-event-store",
+ "ironstar-live",
  "ironstar-predator-prey",
  "ironstar-run",
  "ironstar-session",
@@ -3245,6 +3246,7 @@ dependencies = [
 name = "ironstar-event-bus"
 version = "0.1.0"
 dependencies = [
+ "futures",
  "ironstar-core",
  "serde",
  "serde_json",
@@ -3259,7 +3261,6 @@ dependencies = [
 name = "ironstar-event-store"
 version = "0.1.0"
 dependencies = [
- "axum",
  "chrono",
  "futures",
  "ironstar-core",
@@ -3271,7 +3272,19 @@ dependencies = [
  "tokio",
  "tracing",
  "uuid",
- "zenoh",
+]
+
+[[package]]
+name = "ironstar-live"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "datastar",
+ "futures",
+ "hypertext",
+ "ironstar-door",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

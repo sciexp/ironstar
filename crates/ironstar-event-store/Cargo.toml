@@ -2,7 +2,7 @@
 name = "ironstar-event-store"
 version.workspace = true
 edition.workspace = true
-description = "Event repository and SSE stream composition for event-sourced aggregates"
+description = "The log: every command is decided on all that was written before, and what follows is appended"
 license.workspace = true
 
 [lib]
@@ -11,17 +11,17 @@ doctest = false
 [dependencies]
 ironstar-core = { workspace = true }
 ironstar-database = { workspace = true }
-axum = { workspace = true }
 chrono = { workspace = true }
-futures = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
-tokio = { workspace = true }
 tracing = { workspace = true }
 opentelemetry = { workspace = true }
 uuid = { workspace = true }
-zenoh = { workspace = true }
+
+[dev-dependencies]
+futures = { workspace = true }
+tokio = { workspace = true }
 
 [lints]
 workspace = true

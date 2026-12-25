@@ -9,6 +9,7 @@ license.workspace = true
 doctest = false
 
 [dependencies]
+futures = { workspace = true }
 ironstar-core = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

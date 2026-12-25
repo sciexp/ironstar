@@ -1,8 +1,8 @@
 //! The door of a program: who is there, by which account he came, and what he may do.
 //!
-//! [`Door`] holds everything for signing in with a sign-in server. [`guard`] stands before the
-//! pages of the program and lets in who may use it; [`open_routes`] and [`guest_routes`] are the
-//! door's own pages. What the program gives is its [`Name`] and how a page [`Look`]s.
+//! [`Door`] holds everything for signing in with a sign-in server. What the program answers stands
+//! in one [`List`], from which its routes are made, each behind the entrance. [`open_routes`] and
+//! [`guest_routes`] are the door's own pages. What the program gives is its [`Name`] and how a page [`Look`]s.
 //!
 //! [`own_pages_only`] belongs around the whole program: it refuses what a page of another site
 //! asks for in the name of whoever looks at it.
@@ -12,6 +12,7 @@
 
 mod key_pages;
 mod keys;
+mod list;
 mod own_pages;
 mod pages;
 mod people;
@@ -20,10 +21,11 @@ mod settings;
 
 pub use key_pages::KeyRight;
 pub use keys::{HisKey, KeyText, NewKey};
+pub use list::{Command, List, Verb};
 pub use own_pages::own_pages_only;
 pub use pages::{
     Door, DoorError, Entrance, ForGuest, Guest, KeyNeeds, Local, Look, Mine, Name, NoMore,
-    NotLocal, for_keys, guard, guest_routes, open_routes,
+    NotLocal, guest_routes, open_routes,
 };
 pub use people::{Known, People, PeopleError};
 pub use server::{ServerError, SignInServer};

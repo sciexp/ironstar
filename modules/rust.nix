@@ -37,19 +37,6 @@
 
       rustToolchain = rustToolchainFor pkgs;
 
-      # Cargo source filter: directories, `.rs`/`.toml` files, `Cargo.lock`, and
-      # `.cargo/config`, plus the `.sql` allowlist this repo adds for include_str!
-      # macros. Keeping all `.toml` files retains the cargo/nextest/clippy/taplo/
-      # gitleaks configs the workspace build reads.
-      cargoSourceFilter =
-        path: type:
-        type == "directory"
-        || lib.hasSuffix ".rs" path
-        || lib.hasSuffix ".toml" path
-        || lib.hasSuffix ".sql" path
-        || baseNameOf path == "Cargo.lock"
-        || (baseNameOf (dirOf path) == ".cargo" && baseNameOf path == "config");
-
       # Content-addressed source paths for derivation hash stability.
       # builtins.path produces store paths that only change when actual
       # content changes, preventing full rebuilds on unrelated commits.
@@ -107,7 +94,7 @@
       ironstarMemberSrc = builtins.path {
         path = inputs.self + "/crates/ironstar";
         name = "ironstar-member-source";
-        filter = cargoSourceFilter;
+        filter = path: _: !lib.hasSuffix ".md" path;
       };
 
       # ironstar member tree: crate at $out/crates/ironstar, with $out/static/dist

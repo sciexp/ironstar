@@ -1,0 +1,21 @@
+[package]
+name = "ironstar-live"
+version.workspace = true
+edition.workspace = true
+description = "The stream of an open page: when it looks, what it is sent, and whether its guest may still see it"
+license.workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+ironstar-door = { workspace = true }
+axum = { workspace = true }
+datastar = { workspace = true }
+futures = { workspace = true }
+hypertext = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+
+[lints]
+workspace = true

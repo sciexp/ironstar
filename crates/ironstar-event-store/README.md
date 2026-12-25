@@ -5,7 +5,7 @@ title: ironstar-event-store
 # ironstar-event-store
 
 Infrastructure crate implementing the event persistence layer for ironstar.
-It realizes `LogStore` of the [specification](../../spec/Ironstar/Log.lean) as `EventRepository`, providing an append-only log in which every command is decided on all that was written before, and the stream of an open page.
+It realizes `LogStore` of the [specification](../../spec/Ironstar/Log.lean) as `EventRepository`, providing an append-only log in which every command is decided on all that was written before.
 See the [crate DAG](../README.md) for where this crate fits in the workspace dependency graph.
 
 ## Module structure
@@ -14,12 +14,10 @@ See the [crate DAG](../README.md) for where this crate fits in the workspace dep
 flowchart TD
     lib["lib.rs\n(re-exports)"]
     es["event_store.rs\n(EventRepository,\nStoredEvent)"]
-    sse["sse_stream.rs\n(notices, follow)"]
     err["error.rs\n(EventStoreError,\nEventStoreErrorKind)"]
     sql["events_migration.sql\n(DDL schema)"]
 
     lib --> es
-    lib --> sse
     lib --> err
     es --> err
     es --> sql
@@ -59,17 +57,9 @@ The global `id` column provides monotonic ordering across all aggregates for SSE
 
 Four triggers enforce invariants at the database level: immutability (no UPDATE or DELETE), first-event validation (NULL `previous_id` only for the first event per aggregate), same-aggregate chain integrity, and finalization (no appends to a finalized stream).
 
-## The stream of an open page
-
-`sse_stream` does what `Page.look` in [Feed.lean](../../spec/Ironstar/Feed.lean) says: what a page gets is built from the log at every look. The event bus only says *when* to look. So a notice that comes twice, late or not at all makes no page wrong, and neither does a lost connection.
-
-- `notices` turns subscribers of the event bus into a stream of notices.
-- `follow` looks at once and after each notice, and keeps a quiet connection open with a comment every 15 seconds. When the log cannot be read, the stream ends and the browser comes back.
-
-Subscribe before calling `follow`. What is written between then and the first look comes with that look, and its notice finds nothing new.
-
 ## Cross-links
 
+- [ironstar-live](../ironstar-live/README.md) -- the stream of an open page, which looks into this log.
 - [Log.lean](../../spec/Ironstar/Log.lean) -- the log, and what a program that keeps it owes.
 - [ironstar-event-bus](../ironstar-event-bus/README.md) -- Zenoh-based event distribution (realizes `EventNotifier` and `EventSubscriber`).
 - [ironstar (binary)](../ironstar/README.md) -- Composition root where `EventRepository` is instantiated and wired to handlers and SSE endpoints.

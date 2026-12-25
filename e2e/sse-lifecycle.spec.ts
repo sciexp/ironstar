@@ -93,7 +93,7 @@ test.describe("SSE connection lifecycle", () => {
 				if (data.includes("GET /todos/api/feed")) looks += 1;
 			});
 			ironstar.on("data", (data) => {
-				if (/\nid: \d+\ndata: selector #todo-app footer/.test(data.toString()))
+				if (/\nid: \d+\ndata: elements <footer id="todo-footer"/.test(data.toString()))
 					numbered += 1;
 			});
 			browser.pipe(ironstar).pipe(browser);

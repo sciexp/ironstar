@@ -7,9 +7,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::support::{CLIENT, Lie, SECRET, Server};
-use axum::Router;
 use axum::middleware::from_fn_with_state;
-use axum::routing::{get, post};
 use chrono::Utc;
 use hypertext::prelude::*;
 use ironstar::domain::session::{Account, Trusted};
@@ -23,8 +21,8 @@ use ironstar::state::AppState;
 use ironstar_core::{EventType, Identifier, IsFinal};
 use ironstar_database::Database;
 use ironstar_door::{
-    Door, Entrance, Guest, KeyNeeds, KeyRight, KeyText, Local, Name, People, SignInServer,
-    for_keys, own_pages_only,
+    Door, Entrance, Guest, KeyNeeds, KeyRight, KeyText, List, Local, Name, People, SignInServer,
+    Verb, own_pages_only,
 };
 use ironstar_event_store::{EventRepository, GiveError};
 use ironstar_session::UserId;
@@ -911,23 +909,18 @@ async fn notes(ironstar: &Ironstar) -> (String, Database) {
     };
     // For people only.
     let own = async move |guest: Guest| guest.name().expect("a person").to_string();
-    let behind = Router::new()
-        .route("/own", get(own))
-        .route("/nobody", get(async || "whoever forgets to ask who it is"))
-        .route("/go", get(async move || go.notify_one()))
-        .merge(ironstar_door::guest_routes(&entrance))
-        .route_layer(from_fn_with_state(entrance.clone(), ironstar_door::guard));
-    let read = for_keys(&entrance, KeyNeeds::Right("read"), get(see));
-    let write = for_keys(&entrance, KeyNeeds::Right("write"), post(add));
-    let late = for_keys(&entrance, KeyNeeds::Right("read"), get(late));
-    let for_keys = Router::new().route("/", read.merge(write)).route(
-        "/open",
-        for_keys(&entrance, KeyNeeds::Right("read"), get(open)),
-    );
-    let for_keys = for_keys.route("/late", late);
+    let (read, write) = (KeyNeeds::Right("read"), KeyNeeds::Right("write"));
+    let list = List::default()
+        .page("/own", own)
+        .page("/nobody", async || "whoever forgets to ask who it is")
+        .page("/go", async move || go.notify_one())
+        .read("/", read, see)
+        .read("/open", read, open)
+        .read("/late", read, late)
+        .command("add", Verb::Post, "/", write, add);
     let app = ironstar_door::open_routes(&entrance)
-        .merge(behind)
-        .merge(for_keys);
+        .merge(ironstar_door::guest_routes(&entrance))
+        .merge(list.router(&entrance));
     tokio::spawn(async move { axum::serve(listener, app).await });
     (address, database)
 }

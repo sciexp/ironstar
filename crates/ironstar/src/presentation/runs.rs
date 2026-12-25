@@ -4,24 +4,24 @@
 //! - `POST /runs/api`, `POST /runs/api/{run}/cancel`
 //! - `GET /runs/api/feed`: the list of an open page, whole each time something has changed
 
+use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::sse::Event;
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
-use axum::{Json, Router};
 use hypertext::prelude::*;
-use ironstar_door::{ForGuest, Guest, Mine};
+use ironstar_door::Verb::Post;
+use ironstar_door::{ForGuest, Guest, List, Mine};
+use ironstar_live::{NOTHING_SENT, patch_at};
 use ironstar_run::{Analysis, DataRef, DataSetId, Outcome, Run, RunId, RunRefusal};
 use serde::Deserialize;
 
-use super::datastar_bridge::render_patch_elements_with_selector;
 use super::layout::page;
+use super::live::live;
 use crate::application::data::usable_data;
 use crate::application::runs::{Answer, LONGEST, Question, Runs, RunsError, Shown, kept_as};
 use crate::infrastructure::assets::AssetManifest;
-use crate::infrastructure::key_expr::aggregate_type_pattern;
-use crate::infrastructure::sse_stream::{follow, notices};
+use crate::presentation::rights::{COMPUTE, READ};
 use crate::state::AppState;
 
 impl ForGuest for Runs {
@@ -45,12 +45,12 @@ impl IntoResponse for RunsError {
     }
 }
 
-pub fn routes() -> Router<AppState> {
-    Router::new()
-        .route("/", get(runs_page))
-        .route("/api", post(request))
-        .route("/api/{run}/cancel", post(cancel))
-        .route("/api/feed", get(feed))
+pub fn list() -> List<AppState> {
+    List::default()
+        .page("/", runs_page)
+        .read("/api/feed", READ, feed)
+        .command("run request", Post, "/api", COMPUTE, request)
+        .command("run cancel", Post, "/api/{run}/cancel", COMPUTE, cancel)
 }
 
 async fn runs_page(
@@ -93,7 +93,7 @@ async fn runs_page(
                         button class="button filled" type="submit" { "Start the fit" }
                     }
                 }
-                (list(&all))
+                (shown(&all))
             }
         }
     };
@@ -104,7 +104,7 @@ fn named(data: &DataRef) -> String {
     format!("{}, version {}", data.data.0, data.version)
 }
 
-fn list(all: &[Shown]) -> impl Renderable {
+fn shown(all: &[Shown]) -> impl Renderable {
     maud! {
         ul id="runs" class="stack" {
             @for shown in all.iter().rev() {
@@ -182,28 +182,15 @@ async fn cancel(Mine(runs): Mine<Runs>, Path(run): Path<String>) -> Result<Statu
 }
 
 async fn feed(guest: Guest, Mine(runs): Mine<Runs>) -> Result<impl IntoResponse, StatusCode> {
-    let bus = runs
-        .event_bus
-        .as_ref()
-        .ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let subscriber = bus
-        .session()
-        .declare_subscriber(aggregate_type_pattern("Run"))
-        .await
-        .map_err(|error| {
-            tracing::warn!(%error, "Could not listen for runs");
-            StatusCode::INTERNAL_SERVER_ERROR
-        })?;
-    // Before the first event of any log, so that an empty list is sent too.
-    follow(notices(vec![subscriber]), -1, move |known| {
-        let (runs, guest) = (runs.clone(), guest.clone());
-        async move { guest.still(list_since(runs, known)).await }
-    })
+    let bus = runs.event_bus.clone();
+    live(
+        guest,
+        bus.as_deref(),
+        &["Run"],
+        NOTHING_SENT,
+        move |known| list_since(runs.clone(), known),
+    )
     .await
-    .map_err(|error| {
-        tracing::warn!(%error, "Could not read the runs for a page");
-        StatusCode::INTERNAL_SERVER_ERROR
-    })
 }
 
 async fn list_since(runs: Runs, known: i64) -> Result<(i64, Vec<Event>), RunsError> {
@@ -211,7 +198,5 @@ async fn list_since(runs: Runs, known: i64) -> Result<(i64, Vec<Event>), RunsErr
     if last == known {
         return Ok((known, Vec::new()));
     }
-    let id = (last > 0).then(|| last.to_string());
-    let changed = render_patch_elements_with_selector(list(&all), "#runs", id.as_deref());
-    Ok((last, vec![changed]))
+    Ok((last, vec![patch_at(shown(&all), last)]))
 }

@@ -2,6 +2,7 @@
 //! query engine again, which takes longer than all of these tests.
 
 mod at_once;
+mod commands;
 mod feeds;
 mod layout_integration;
 mod one_program;

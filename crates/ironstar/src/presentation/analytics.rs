@@ -20,16 +20,14 @@
 //! - `GET /api/feed` - Combined Catalog + QuerySession event stream
 
 use axum::Json;
-use axum::Router;
 use axum::extract::Path;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
 use axum::response::sse::Event;
-use axum::routing::{delete as route_delete, get, post};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use tracing::{instrument, warn};
+use tracing::instrument;
 use uuid::Uuid;
 
 use crate::application::catalog::query_catalog_state;
@@ -47,11 +45,12 @@ use crate::infrastructure::analytics::Tables;
 use crate::infrastructure::error::InfrastructureError;
 use crate::infrastructure::event_bus::ZenohEventBus;
 use crate::infrastructure::event_store::{EventRepository, EventStoreError};
-use crate::infrastructure::key_expr::aggregate_type_pattern;
-use crate::infrastructure::sse_stream::{follow, notices};
 use crate::presentation::error::AppError;
+use crate::presentation::live::live;
+use crate::presentation::rights::{CHANGE, COMPUTE, READ};
 use crate::state::AppState;
-use ironstar_door::{ForGuest, Guest, Mine};
+use ironstar_door::Verb::{Delete, Post};
+use ironstar_door::{ForGuest, Guest, List, Mine};
 
 /// Application state for Analytics handlers.
 ///
@@ -85,19 +84,34 @@ impl ForGuest for AnalyticsAppState {
 // =============================================================================
 
 /// Creates the Analytics feature router with all endpoints.
-pub fn routes() -> Router<AppState> {
-    Router::new()
-        // Catalog endpoints
-        .route("/api/catalog/select", post(select_catalog))
-        .route("/api/catalog/refresh", post(refresh_catalog))
-        .route("/api/catalog", get(get_catalog))
-        // QuerySession endpoints
-        .route("/api/queries", post(start_query))
-        .route("/api/queries", get(list_query_history))
-        .route("/api/queries/{id}", get(get_query))
-        .route("/api/queries/{id}", route_delete(cancel_query))
-        // SSE feed
-        .route("/api/feed", get(analytics_feed_handler))
+pub fn list() -> List<AppState> {
+    List::default()
+        .read("/api/catalog", READ, get_catalog)
+        .read("/api/queries", READ, list_query_history)
+        .read("/api/queries/{id}", READ, get_query)
+        .read("/api/feed", READ, analytics_feed_handler)
+        .command(
+            "catalog select",
+            Post,
+            "/api/catalog/select",
+            CHANGE,
+            select_catalog,
+        )
+        .command(
+            "catalog refresh",
+            Post,
+            "/api/catalog/refresh",
+            CHANGE,
+            refresh_catalog,
+        )
+        .command("query start", Post, "/api/queries", COMPUTE, start_query)
+        .command(
+            "query cancel",
+            Delete,
+            "/api/queries/{id}",
+            COMPUTE,
+            cancel_query,
+        )
 }
 
 // =============================================================================
@@ -122,40 +136,18 @@ async fn analytics_feed_handler(
     Mine(state): Mine<AnalyticsAppState>,
     headers: HeaderMap,
 ) -> Result<impl IntoResponse, StatusCode> {
-    let event_bus = state.event_bus.as_ref().ok_or_else(|| {
-        warn!("Analytics feed requested but event bus not configured");
-        StatusCode::SERVICE_UNAVAILABLE
-    })?;
-
     let last_event_id: i64 = headers
         .get("Last-Event-ID")
         .and_then(|h| h.to_str().ok())
         .and_then(|s| s.parse().ok())
         .unwrap_or(0);
 
-    let mut subscribers = Vec::with_capacity(KINDS.len());
-    for kind in KINDS {
-        let subscriber = event_bus
-            .session()
-            .declare_subscriber(aggregate_type_pattern(kind))
-            .await
-            .map_err(|e| {
-                warn!(error = %e, kind, "Failed to create Zenoh subscriber for the feed");
-                StatusCode::INTERNAL_SERVER_ERROR
-            })?;
-        subscribers.push(subscriber);
-    }
-
     let log = EventRepository::new(state.query_session_repo.database().clone()).of(guest.actor());
-    follow(notices(subscribers), last_event_id, move |known| {
-        let (log, guest) = (log.clone(), guest.clone());
-        async move { guest.still(events_since(log, known)).await }
+    let bus = state.event_bus.as_deref();
+    live(guest, bus, &KINDS, last_event_id, move |known| {
+        events_since(log.clone(), known)
     })
     .await
-    .map_err(|e| {
-        warn!(error = %e, "Failed to read the events for the feed");
-        StatusCode::INTERNAL_SERVER_ERROR
-    })
 }
 
 async fn events_since(
@@ -492,8 +484,10 @@ pub async fn cancel_query(
 #[allow(clippy::expect_used)]
 mod tests {
     use super::*;
+    use axum::Router;
     use axum::body::Body;
     use axum::http::Request;
+    use axum::routing::get;
     use ironstar_database::Database;
     use tower::ServiceExt;
 

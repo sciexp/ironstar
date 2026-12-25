@@ -38,6 +38,7 @@ ironstar-analytics-infra = { workspace = true }
 ironstar-core = { workspace = true }
 ironstar-database = { workspace = true }
 ironstar-door = { workspace = true }
+ironstar-live = { workspace = true }
 ironstar-event-bus = { workspace = true }
 ironstar-event-store = { workspace = true }
 ironstar-session = { workspace = true }

@@ -1,4 +1,4 @@
-//! The stream of an open page, as `Page.look` in `spec/Ironstar/Feed.lean` says: whatever a
+//! When an open page looks, as `Page.look` in `spec/Ironstar/Feed.lean` says: whatever a
 //! notice says, the page is built from the log. So a notice may come twice, late or not at
 //! all, and a page that comes back after a lost connection is right with its first look.
 
@@ -9,24 +9,10 @@ use std::time::Duration;
 use axum::response::sse::{Event, KeepAlive, Sse};
 use futures::stream::{self, Stream, StreamExt};
 use tokio::time::timeout;
-use zenoh::handlers::FifoChannelHandler;
-use zenoh::pubsub::Subscriber;
-use zenoh::sample::Sample;
 
 /// Proxies close a connection on which nothing comes for 30 to 60 seconds. After as long
 /// without a notice the page looks too, in case one was lost.
 const KEEP_ALIVE: Duration = Duration::from_secs(15);
-
-/// What several subscribers hear, as notices without content.
-pub fn notices(
-    subscribers: Vec<Subscriber<FifoChannelHandler<Sample>>>,
-) -> impl Stream<Item = ()> + Send + Unpin {
-    stream::select_all(subscribers.into_iter().map(|subscriber| {
-        Box::pin(stream::unfold(subscriber, |subscriber| async move {
-            subscriber.recv_async().await.ok().map(|_| ((), subscriber))
-        }))
-    }))
-}
 
 /// Looks at once, after each notice, and when it has been quiet for a while. `look` is given the place in the log up to
 /// which the page knows it, and says the new place and what to send.

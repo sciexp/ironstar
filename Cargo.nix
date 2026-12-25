@@ -128,6 +128,7 @@ let
       "ironstar-door" = "ironstar-door";
       "ironstar-event-bus" = "ironstar-event-bus";
       "ironstar-event-store" = "ironstar-event-store";
+      "ironstar-live" = "ironstar-live";
       "ironstar-predator-prey" = "ironstar-predator-prey";
       "ironstar-run" = "ironstar-run";
       "ironstar-session" = "ironstar-session";
@@ -11118,6 +11119,7 @@ let
           "ironstar-door"
           "ironstar-event-bus"
           "ironstar-event-store"
+          "ironstar-live"
           "ironstar-predator-prey"
           "ironstar-run"
           "ironstar-session"
@@ -11766,6 +11768,7 @@ let
         localCrate = "/crates/ironstar-event-bus";
         libDoctest = false;
         dependencies = [
+          "futures"
           "ironstar-core"
           {
             name = "serde";
@@ -11846,19 +11849,10 @@ let
         libDoctest = false;
         dependencies = [
           {
-            name = "axum";
-            packageId = "axum";
-            features = [
-              "default"
-              "macros"
-            ];
-          }
-          {
             name = "chrono";
             packageId = "chrono";
             features = [ "serde" ];
           }
-          "futures"
           "ironstar-core"
           "ironstar-database"
           {
@@ -11877,14 +11871,6 @@ let
           }
           "serde_json"
           "thiserror"
-          {
-            name = "tokio";
-            packageId = "tokio";
-            features = [
-              "full"
-              "test-util"
-            ];
-          }
           "tracing"
           {
             name = "uuid";
@@ -11895,15 +11881,84 @@ let
               "v7"
             ];
           }
+        ];
+        devDependencies = [
+          "futures"
           {
-            name = "zenoh";
-            packageId = "zenoh";
-            usesDefaultFeatures = false;
+            name = "tokio";
+            packageId = "tokio";
             features = [
-              "transport_tcp"
-              "transport_tls"
+              "full"
+              "test-util"
             ];
           }
+        ];
+
+      };
+      "ironstar-live" = rec {
+        crateName = "ironstar-live";
+        version = "0.1.0";
+        edition = "2024";
+        readme = "README.md";
+        cargoLints = {
+          clippy = {
+            as_conversions = "warn";
+            cloned_instead_of_copied = "warn";
+            dbg_macro = "warn";
+            expect_used = "warn";
+            indexing_slicing = "warn";
+            large_futures = "warn";
+            panic = "warn";
+            panic_in_result_fn = "warn";
+            print_stderr = "warn";
+            print_stdout = "warn";
+            todo = "warn";
+            unimplemented = "warn";
+            unwrap_in_result = "warn";
+            unwrap_used = "warn";
+            use_self = "warn";
+          };
+          rust = {
+            rust_2018_idioms = {
+              level = "warn";
+              priority = -1;
+            };
+            unsafe_code = "forbid";
+            unused_qualifications = "warn";
+          };
+        };
+        hasLib = true;
+        examples = [ ];
+        benches = [ ];
+        sourceRoots = [ "src/lib.rs" ];
+        localCrate = "/crates/ironstar-live";
+        libDoctest = false;
+        dependencies = [
+          {
+            name = "axum";
+            packageId = "axum";
+            features = [
+              "default"
+              "macros"
+            ];
+          }
+          {
+            name = "datastar";
+            packageId = "datastar";
+            features = [ "axum" ];
+          }
+          "futures"
+          "hypertext"
+          "ironstar-door"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "full"
+              "test-util"
+            ];
+          }
+          "tracing"
         ];
 
       };

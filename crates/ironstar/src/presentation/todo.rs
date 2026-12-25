@@ -15,12 +15,10 @@
 //! - `DELETE /api/todos/:id` - Delete a todo
 
 use axum::Json;
-use axum::Router;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::sse::Event;
 use axum::response::{Html, IntoResponse};
-use axum::routing::{delete as route_delete, get, post};
 use chrono::Utc;
 use hypertext::Renderable;
 use serde::Deserialize;
@@ -37,12 +35,14 @@ use crate::domain::todo::values::TodoId;
 use crate::infrastructure::assets::AssetManifest;
 use crate::infrastructure::event_bus::ZenohEventBus;
 use crate::infrastructure::event_store::{EventRepository, EventStoreError};
-use crate::infrastructure::key_expr::aggregate_type_pattern;
-use crate::infrastructure::sse_stream::{follow, notices};
 use crate::presentation::error::AppError;
-use crate::presentation::todo_templates::todo_page;
+use crate::presentation::live::live;
+use crate::presentation::rights::{CHANGE, READ};
+use crate::presentation::todo_templates::{todo_footer, todo_list, todo_page};
 use crate::state::AppState;
-use ironstar_door::{ForGuest, Guest, Mine};
+use ironstar_door::Verb::{Delete, Post};
+use ironstar_door::{ForGuest, Guest, List, Mine};
+use ironstar_live::{NOTHING_SENT, patch, patch_at};
 use ironstar_todo::{TodoViewState, todo_view};
 
 /// Application state for Todo handlers.
@@ -86,25 +86,41 @@ impl ForGuest for TodoAppState {
 /// - `DELETE /api/:id` - Delete todo (JSON)
 /// - `DELETE /api/completed` - Delete all completed todos (JSON)
 /// - `GET /api/feed` - the list of an open page (SSE)
-pub fn routes() -> Router<AppState> {
-    let router = Router::new()
-        // HTML page endpoint
-        .route("/", get(todo_page_handler))
-        // JSON API endpoints (separate routes for each method)
-        .route("/api", get(list_todos))
-        .route("/api", post(create_todo))
-        .route("/api/{id}", get(get_todo))
-        .route("/api/{id}", route_delete(delete_todo))
-        .route("/api/{id}/complete", post(complete_todo))
-        .route("/api/{id}/uncomplete", post(uncomplete_todo))
-        .route("/api/completed", route_delete(clear_completed))
-        .route("/api/feed", get(todo_feed_handler));
+pub fn list() -> List<AppState> {
+    let list = List::default()
+        .page("/", todo_page_handler)
+        .read("/api", READ, list_todos)
+        .read("/api/{id}", READ, get_todo)
+        .read("/api/feed", READ, todo_feed_handler)
+        .command("todo create", Post, "/api", CHANGE, create_todo)
+        .command(
+            "todo complete",
+            Post,
+            "/api/{id}/complete",
+            CHANGE,
+            complete_todo,
+        )
+        .command(
+            "todo uncomplete",
+            Post,
+            "/api/{id}/uncomplete",
+            CHANGE,
+            uncomplete_todo,
+        )
+        .command("todo delete", Delete, "/api/{id}", CHANGE, delete_todo)
+        .command(
+            "todo clear",
+            Delete,
+            "/api/completed",
+            CHANGE,
+            clear_completed,
+        );
 
     // Test-only: purge endpoint for E2E test isolation (debug builds only)
     #[cfg(debug_assertions)]
-    let router = router.route("/api", route_delete(purge_all_todos));
+    let list = list.command("todo purge", Delete, "/api", CHANGE, purge_all_todos);
 
-    router
+    list
 }
 
 /// GET / - Render the todo page with current todos.
@@ -136,33 +152,13 @@ async fn todo_feed_handler(
     guest: Guest,
     Mine(state): Mine<TodoAppState>,
 ) -> Result<impl IntoResponse, StatusCode> {
-    let event_bus = state.event_bus.as_ref().ok_or_else(|| {
-        warn!("Todo feed requested but event bus not configured");
-        StatusCode::SERVICE_UNAVAILABLE
-    })?;
-    let subscriber = event_bus
-        .session()
-        .declare_subscriber(aggregate_type_pattern("Todo"))
-        .await
-        .map_err(|e| {
-            warn!(error = %e, "Failed to create Zenoh subscriber for Todo feed");
-            StatusCode::INTERNAL_SERVER_ERROR
-        })?;
-
     let repo = state.repo;
-    follow(notices(vec![subscriber]), NOTHING_SENT, move |known| {
-        let (repo, guest) = (Arc::clone(&repo), guest.clone());
-        async move { guest.still(list_since(repo, known)).await }
+    let bus = state.event_bus.as_deref();
+    live(guest, bus, &["Todo"], NOTHING_SENT, move |known| {
+        list_since(Arc::clone(&repo), known)
     })
     .await
-    .map_err(|e| {
-        warn!(error = %e, "Failed to read the Todo events for the feed");
-        StatusCode::INTERNAL_SERVER_ERROR
-    })
 }
-
-/// Before the first event of any log, so that an empty list is sent too.
-const NOTHING_SENT: i64 = -1;
 
 /// The list as it is now, if something was written after `known`.
 async fn list_since(
@@ -181,20 +177,13 @@ async fn list_since(
     Ok((latest, view_state_to_sse_events(&shown, latest)))
 }
 
-/// Convert a `TodoViewState` into SSE events, the last with the place in the log.
+/// The list, and what stands below it. The footer is always there, hidden when the list is empty, so
+/// that Datastar finds it.
 fn view_state_to_sse_events(view_state: &TodoViewState, latest_seq: i64) -> Vec<Event> {
-    use crate::presentation::datastar_bridge::render_patch_elements_with_selector;
-    use crate::presentation::todo_templates::{todo_footer, todo_list};
-
-    // The footer is always there, hidden when the list is empty, so Datastar can morph it.
-    let id = (latest_seq > 0).then(|| latest_seq.to_string());
+    let footer = todo_footer(view_state.active_count(), view_state.completed_count);
     vec![
-        render_patch_elements_with_selector(todo_list(&view_state.todos), "#todo-list", None),
-        render_patch_elements_with_selector(
-            todo_footer(view_state.active_count(), view_state.completed_count),
-            "#todo-app footer",
-            id.as_deref(),
-        ),
+        patch(todo_list(&view_state.todos)),
+        patch_at(footer, latest_seq),
     ]
 }
 

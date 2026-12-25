@@ -10,6 +10,7 @@
     reason = "test file with standard test assertions"
 )]
 
+use crate::support::at_home;
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
@@ -21,9 +22,10 @@ use ironstar::domain::todo::events::TodoEvent;
 use ironstar::domain::todo::values::TodoId;
 use ironstar::infrastructure::event_store::EventRepository;
 use ironstar::infrastructure::{AssetManifest, ZenohEventBus, open_embedded_session};
-use ironstar::presentation::todo::routes as todo_routes;
+use ironstar::presentation::todo;
 use ironstar::state::AppState;
 use ironstar_database::Database;
+use ironstar_door::List;
 use std::sync::Arc;
 use std::time::Duration;
 use tower::ServiceExt;
@@ -48,9 +50,9 @@ async fn create_test_app_with_event_bus() -> (Router, Arc<ZenohEventBus>) {
         AppState::new(database, AssetManifest::default()).with_event_bus(Arc::clone(&event_bus));
 
     // Mount todo routes at /todos to match production
-    let app = Router::new()
-        .nest("/todos", todo_routes())
-        .layer(axum::Extension(ironstar_door::Guest::local()))
+    let app = List::default()
+        .below("/todos", todo::list())
+        .router(&at_home())
         .with_state(state);
 
     (app, event_bus)
@@ -61,9 +63,9 @@ async fn create_test_app_without_event_bus() -> Router {
     let database = create_test_database().await;
     let state = AppState::new(database, AssetManifest::default());
 
-    Router::new()
-        .nest("/todos", todo_routes())
-        .layer(axum::Extension(ironstar_door::Guest::local()))
+    List::default()
+        .below("/todos", todo::list())
+        .router(&at_home())
         .with_state(state)
 }
 
@@ -193,9 +195,9 @@ async fn feed_events_use_datastar_patch_elements_type() {
     .await
     .expect("create todo");
 
-    let app = Router::new()
-        .nest("/todos", todo_routes())
-        .layer(axum::Extension(ironstar_door::Guest::local()))
+    let app = List::default()
+        .below("/todos", todo::list())
+        .router(&at_home())
         .with_state(state);
 
     let response = app
@@ -252,9 +254,9 @@ async fn feed_events_include_html_fragments() {
     .await
     .expect("create todo");
 
-    let app = Router::new()
-        .nest("/todos", todo_routes())
-        .layer(axum::Extension(ironstar_door::Guest::local()))
+    let app = List::default()
+        .below("/todos", todo::list())
+        .router(&at_home())
         .with_state(state);
 
     let response = app
@@ -270,12 +272,8 @@ async fn feed_events_include_html_fragments() {
     // Collect SSE events with short timeout
     let text = collect_sse_events(response.into_body(), 500).await;
 
-    // Should have Datastar selector data line targeting #todo-list
-    assert!(
-        text.contains("data: selector #todo-list"),
-        "Expected 'data: selector #todo-list' in SSE output. Response:\n{}",
-        text
-    );
+    // Datastar puts it in the place of the piece that has its id.
+    assert!(text.contains(r#"id="todo-list""#), "{text}");
 
     // Should have Datastar elements data line with HTML content
     assert!(
@@ -293,8 +291,8 @@ async fn feed_events_include_html_fragments() {
 
     // With one todo, there should also be a footer event
     assert!(
-        text.contains("data: selector #todo-app footer"),
-        "Expected footer selector in SSE output. Response:\n{}",
+        text.contains(r#"<footer id="todo-footer""#),
+        "Expected the footer in SSE output. Response:\n{}",
         text
     );
 }
@@ -344,9 +342,9 @@ async fn feed_with_last_event_id_zero_gets_all_events() {
     .await
     .expect("create second todo");
 
-    let app = Router::new()
-        .nest("/todos", todo_routes())
-        .layer(axum::Extension(ironstar_door::Guest::local()))
+    let app = List::default()
+        .below("/todos", todo::list())
+        .router(&at_home())
         .with_state(state);
 
     // Request with Last-Event-ID: 0 should get all events projected as HTML

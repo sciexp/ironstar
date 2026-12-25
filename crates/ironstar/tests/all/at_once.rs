@@ -3,6 +3,7 @@
 
 #![expect(clippy::expect_used, reason = "tests")]
 
+use crate::support::at_home;
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
@@ -11,6 +12,7 @@ use ironstar::infrastructure::event_store::EVENTS_MIGRATION_SQL;
 use ironstar::presentation::todo;
 use ironstar::state::AppState;
 use ironstar_database::Database;
+use ironstar_door::List;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -42,9 +44,9 @@ async fn the_same_wish_twenty_times_is_written_once() {
         .await
         .expect("its table");
     let state = AppState::new(database, AssetManifest::default());
-    let app = Router::new()
-        .nest("/todos", todo::routes())
-        .layer(axum::Extension(ironstar_door::Guest::local()))
+    let app = List::default()
+        .below("/todos", todo::list())
+        .router(&at_home())
         .with_state(state);
 
     let mut written = Vec::new();

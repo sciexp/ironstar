@@ -33,11 +33,9 @@
 //! - `POST /api/user/preferences/locale` - Set user locale
 
 use axum::Json;
-use axum::Router;
 use axum::extract::Path;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use axum::routing::{get, post};
 use chrono::Utc;
 use serde::Deserialize;
 use std::sync::Arc;
@@ -72,8 +70,10 @@ use crate::domain::workspace_preferences::values::CatalogUri;
 use crate::infrastructure::event_bus::ZenohEventBus;
 use crate::infrastructure::event_store::EventRepository;
 use crate::presentation::error::AppError;
+use crate::presentation::rights::{CHANGE, READ};
 use crate::state::AppState;
-use ironstar_door::{ForGuest, Guest, Mine};
+use ironstar_door::Verb::Post;
+use ironstar_door::{ForGuest, Guest, List, Mine};
 
 /// Application state for Workspace bounded context handlers.
 ///
@@ -128,34 +128,68 @@ impl ForGuest for WorkspaceAppState {
 // =============================================================================
 
 /// Creates the Workspace feature router with query and command endpoints.
-pub fn routes() -> Router<AppState> {
-    Router::new()
-        // Query endpoints
-        .route("/api", get(list_workspaces))
-        .route(
-            "/api/{id}/dashboard/{dashboard_id}",
-            get(get_dashboard_layout),
+pub fn list() -> List<AppState> {
+    let dashboard = "/api/{id}/dashboard/{dashboard_id}";
+    let chart = "/api/{id}/dashboard/{dashboard_id}/chart";
+    let catalog = "/api/{id}/preferences/catalog";
+    let no_catalog = "/api/{id}/preferences/catalog/clear";
+    List::default()
+        .read("/api", READ, list_workspaces)
+        .read(dashboard, READ, get_dashboard_layout)
+        .read("/api/{id}/queries", READ, list_saved_queries)
+        .read("/api/user/preferences", READ, get_user_preferences)
+        .command("workspace create", Post, "/api", CHANGE, create_workspace)
+        .command(
+            "workspace rename",
+            Post,
+            "/api/{id}/rename",
+            CHANGE,
+            rename_workspace,
         )
-        .route("/api/{id}/queries", get(list_saved_queries))
-        .route("/api/user/preferences", get(get_user_preferences))
-        // Workspace lifecycle
-        .route("/api", post(create_workspace))
-        .route("/api/{id}/rename", post(rename_workspace))
-        .route("/api/{id}/visibility", post(set_visibility))
-        // Dashboard management
-        .route("/api/{id}/dashboard", post(create_dashboard))
-        .route("/api/{id}/dashboard/{dashboard_id}/chart", post(add_chart))
-        // Saved queries
-        .route("/api/{id}/query", post(save_query))
-        // Workspace preferences
-        .route("/api/{id}/preferences/catalog", post(set_default_catalog))
-        .route(
-            "/api/{id}/preferences/catalog/clear",
-            post(clear_default_catalog),
+        .command(
+            "workspace show",
+            Post,
+            "/api/{id}/visibility",
+            CHANGE,
+            set_visibility,
         )
-        // User preferences
-        .route("/api/user/preferences/theme", post(set_theme))
-        .route("/api/user/preferences/locale", post(set_locale))
+        .command(
+            "dashboard create",
+            Post,
+            "/api/{id}/dashboard",
+            CHANGE,
+            create_dashboard,
+        )
+        .command("dashboard add-chart", Post, chart, CHANGE, add_chart)
+        .command("query save", Post, "/api/{id}/query", CHANGE, save_query)
+        .command(
+            "workspace catalog",
+            Post,
+            catalog,
+            CHANGE,
+            set_default_catalog,
+        )
+        .command(
+            "workspace no-catalog",
+            Post,
+            no_catalog,
+            CHANGE,
+            clear_default_catalog,
+        )
+        .command(
+            "user theme",
+            Post,
+            "/api/user/preferences/theme",
+            CHANGE,
+            set_theme,
+        )
+        .command(
+            "user locale",
+            Post,
+            "/api/user/preferences/locale",
+            CHANGE,
+            set_locale,
+        )
 }
 
 // =============================================================================
@@ -741,6 +775,7 @@ mod tests {
     use axum::Router;
     use axum::body::Body;
     use axum::http::Request;
+    use axum::routing::post;
     use ironstar_database::Database;
     use tower::ServiceExt;
 

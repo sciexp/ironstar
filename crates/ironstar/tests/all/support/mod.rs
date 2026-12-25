@@ -217,3 +217,9 @@ async fn token(
     }
     Json(json!({ "id_token": server.sign(says.lie, &claims) })).into_response()
 }
+
+/// Nobody is asked who he is.
+pub fn at_home() -> ironstar_door::Entrance {
+    let here = std::net::Ipv4Addr::LOCALHOST.into();
+    ironstar_door::Entrance::Local(ironstar_door::Local::at(here).expect("this machine"))
+}

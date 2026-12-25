@@ -11,11 +11,6 @@
 # The stub rejects a wrong method, path, bearer credential, content type, or
 # audience, so the token-present cases also pin the client side of the
 # contract rather than only the decision logic.
-#
-# The fixture is a sibling file rather than a subdirectory because
-# `cargoSourceFilter` in modules/rust.nix retains every directory regardless
-# of content, so a new directory anywhere in the repository perturbs the
-# content-addressed source of the workspace gates and forces them to rebuild.
 { self, ... }:
 {
   perSystem =

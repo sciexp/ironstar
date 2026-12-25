@@ -31,7 +31,8 @@
 //! ```
 
 use crate::error::EventBusError;
-use crate::key_expr::event_key_without_sequence;
+use crate::key_expr::{aggregate_type_pattern, event_key_without_sequence};
+use futures::stream::{self, Stream};
 use ironstar_core::{DeciderType, Identifier};
 use serde::Serialize;
 use std::future::Future;
@@ -98,6 +99,33 @@ impl ZenohEventBus {
     #[must_use]
     pub fn new(session: Arc<Session>) -> Self {
         Self { session }
+    }
+
+    /// What is published of these kinds of events, as notices without content: whoever hears one looks
+    /// into the log. They are heard from the moment on when this returns.
+    ///
+    /// # Errors
+    ///
+    /// When the bus takes no subscriber.
+    pub async fn notices(
+        &self,
+        kinds: &[&str],
+    ) -> Result<impl Stream<Item = ()> + Send + Unpin + use<>, EventBusError> {
+        let mut heard = Vec::with_capacity(kinds.len());
+        for kind in kinds {
+            let subscriber = self
+                .session
+                .declare_subscriber(aggregate_type_pattern(kind))
+                .await
+                .map_err(|e| EventBusError::event_bus(e.to_string()))?;
+            heard.push(Box::pin(stream::unfold(
+                subscriber,
+                |subscriber| async move {
+                    subscriber.recv_async().await.ok().map(|_| ((), subscriber))
+                },
+            )));
+        }
+        Ok(stream::select_all(heard))
     }
 
     /// Get a reference to the underlying Zenoh session.

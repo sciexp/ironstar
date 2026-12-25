@@ -111,14 +111,14 @@ pub mod chart_templates;
 pub mod chart_transformer;
 pub mod components;
 pub mod data;
-pub mod datastar_bridge;
 pub mod error;
-pub mod extractors;
 pub mod health;
 #[cfg(debug_assertions)]
 pub mod hotreload;
 pub mod layout;
+pub mod live;
 pub mod middleware;
+pub mod rights;
 pub mod runs;
 pub mod start;
 pub mod todo;
@@ -126,17 +126,13 @@ pub mod todo_templates;
 pub mod workspace;
 
 pub use bar_chart_transformer::BarChartTransformer;
-pub use chart::{PELTS, pelts_data, pelts_page, routes as chart_routes};
+pub use chart::{PELTS, list as chart_list, pelts_data, pelts_page};
 pub use chart_templates::{chart_page, echarts_chart_with_feedback};
 pub use chart_transformer::{
     ChartConfig, ChartTransformer, ChartType, QueryResult, TransformError,
 };
 pub use components::{button, checkbox, icon, loading_spinner, text_field};
-pub use datastar_bridge::{
-    ToDatastarEvents, render_patch_elements, render_patch_elements_with_selector,
-};
 pub use error::{AppError, AppErrorKind, ErrorResponse};
-pub use extractors::DatastarRequest;
 pub use health::{
     HealthChecks, HealthResponse, HealthState, HealthStatus, health_router, routes as health_routes,
 };
@@ -147,12 +143,23 @@ pub use todo_templates::{todo_app, todo_footer, todo_item, todo_list, todo_page}
 use crate::infrastructure::create_static_router;
 use crate::infrastructure::telemetry::{known_method, measure, route};
 use crate::state::AppState;
-use axum::middleware::{from_fn, from_fn_with_state, map_request};
-use axum::routing::get;
+use axum::middleware::{from_fn, map_request};
 use axum::{Extension, Router};
-use ironstar_door::Entrance;
+use ironstar_door::{Entrance, List};
 use tower_http::request_id::{PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::trace::TraceLayer;
+
+/// All that is answered to whoever may come in. A new page or command belongs into one of these.
+pub fn list() -> List<AppState> {
+    List::default()
+        .page("/", start::start_page)
+        .below("/todos", todo::list())
+        .below("/analytics", analytics::list())
+        .below("/charts", chart::list())
+        .below("/data", data::list())
+        .below("/runs", runs::list())
+        .below("/workspace", workspace::list())
+}
 
 /// Compose the application router from all feature routers.
 ///
@@ -175,22 +182,13 @@ use tower_http::trace::TraceLayer;
 pub fn app_router(state: AppState, entrance: &Entrance) -> Router {
     let x_request_id = http::HeaderName::from_static("x-request-id");
 
-    // Everything here asks first who it is. A new route belongs here.
     let guests = Router::new()
-        .route("/", get(start::start_page))
         .merge(ironstar_door::guest_routes(entrance))
-        .nest("/todos", todo::routes())
-        .nest("/analytics", analytics::routes())
-        .nest("/charts", chart::routes())
-        .nest("/data", data::routes())
-        .nest("/runs", runs::routes())
-        .nest("/workspace", workspace::routes());
+        .merge(list().router(entrance))
+        .layer(Extension(entrance.clone()));
     let open = Router::new()
         .merge(health::routes())
         .merge(ironstar_door::open_routes(entrance));
-    let guests = guests
-        .route_layer(from_fn_with_state(entrance.clone(), ironstar_door::guard))
-        .layer(Extension(entrance.clone()));
     let stateful = open.merge(guests).with_state(state);
 
     // Merge stateless routers after state is applied, then add

@@ -5,9 +5,8 @@
 //! them.
 
 use axum::extract::State;
+use axum::http::StatusCode;
 use axum::response::Response;
-use axum::routing::get;
-use axum::{Router, http::StatusCode};
 use hypertext::prelude::*;
 use ironstar_database::Database;
 use ironstar_run::{Column, DataRef, InUnit, Kind, Licence, MayBeUsed, SourceFile};
@@ -16,9 +15,10 @@ use super::layout::page;
 use crate::application::data::{DataLog, usable_data};
 use crate::infrastructure::assets::AssetManifest;
 use crate::state::AppState;
+use ironstar_door::List;
 
-pub fn routes() -> Router<AppState> {
-    Router::new().route("/", get(data_page))
+pub fn list() -> List<AppState> {
+    List::default().page("/", data_page)
 }
 
 async fn data_page(
