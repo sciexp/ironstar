@@ -5,10 +5,11 @@
 
 use chrono::{DateTime, Utc};
 use ironstar_session::{
-    ByKey, Key, KeyCommand, KeyEvent, KeyHash, KeyRefusal, MayEnter, Needs, Scope, UserId, Way,
-    key_decider, may,
+    Account, ByKey, Key, KeyCommand, KeyEvent, KeyHash, KeyRefusal, LinkEvent, MayEnter, Needs,
+    Right, RightEvent, Scope, UserId, Way, key_decider, may,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde_json::{Value, json};
 
 #[derive(Deserialize)]
 struct Case {
@@ -196,16 +197,60 @@ fn answers_as_the_lean() {
     assert!(compared > 1000, "only {compared} cases");
 }
 
-/// An older program that dropped a field could let a key do more than it may.
+/// The same with a field that this program does not know, once in each of its objects.
+fn with_one_field_more(value: &Value) -> Vec<Value> {
+    let Value::Object(fields) = value else {
+        return Vec::new();
+    };
+    let with = |name: &str, inner| {
+        let mut more = fields.clone();
+        more.insert(name.to_owned(), inner);
+        Value::Object(more)
+    };
+    let mut all = vec![with("later", json!("something"))];
+    for (name, inner) in fields {
+        let inner = with_one_field_more(inner).into_iter();
+        all.extend(inner.map(|inner| with(name, inner)));
+    }
+    all
+}
+
+fn drops_nothing<E: Serialize + DeserializeOwned>(event: &E, objects: usize) {
+    let event = serde_json::to_value(event).unwrap();
+    serde_json::from_value::<E>(event.clone()).unwrap();
+    let all = with_one_field_more(&event);
+    assert_eq!(all.len(), objects);
+    for later in all {
+        let read = serde_json::from_value::<E>(later.clone());
+        assert!(read.is_err(), "a field was dropped: {later}");
+    }
+}
+
+/// An older program that dropped a field could let a key do more than it may, or take somebody for
+/// another person.
 #[test]
 fn a_field_that_is_not_known_is_not_dropped() {
-    let made = |more: &str| {
-        let event = format!(
-            r#"{{"type":"Made","key":"h","person":"{}","name":"painter","scope":{{"only":["read"]}},"alone":false,"ends":null{more}}}"#,
-            ada()
-        );
-        serde_json::from_str::<KeyEvent>(&event)
+    let made = KeyEvent::Made {
+        key: hash(),
+        person: ada(),
+        name: "painter".to_owned(),
+        scope: scope("read"),
+        alone: false,
+        ends: None,
     };
-    made("").unwrap();
-    made(r#","until":"tonight""#).unwrap_err();
+    drops_nothing(&made, 2);
+    drops_nothing(&KeyEvent::Ended { key: hash() }, 1);
+    let account = Account::new("https://auth.example.org/", "7f3a");
+    let linked = LinkEvent::Linked {
+        account: account.clone(),
+        person: ada(),
+    };
+    drops_nothing(&linked, 2);
+    drops_nothing(&LinkEvent::Unlinked { account }, 2);
+    let given = RightEvent::Given {
+        person: bob(),
+        right: Right::Use,
+        giver: ada(),
+    };
+    drops_nothing(&given, 1);
 }

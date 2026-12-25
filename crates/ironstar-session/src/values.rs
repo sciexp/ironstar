@@ -18,6 +18,7 @@ use uuid::Uuid;
 /// address, and the subject its name for the person, which it never gives to another. The
 /// person's e-mail address is neither: it can change hands.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
 #[ts(export, export_to = "domain/")]
 pub struct Account {
     pub issuer: String,
