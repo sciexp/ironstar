@@ -21,7 +21,7 @@
 
 use axum::Json;
 use axum::Router;
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
 use axum::response::sse::Event;
@@ -48,6 +48,7 @@ use crate::infrastructure::event_bus::ZenohEventBus;
 use crate::infrastructure::event_store::{EventStoreError, SqliteEventRepository};
 use crate::infrastructure::key_expr::aggregate_type_pattern;
 use crate::infrastructure::sse_stream::{follow, notices};
+use crate::presentation::door::{ForGuest, Guest, Mine};
 use crate::presentation::error::AppError;
 use crate::state::AppState;
 
@@ -64,6 +65,16 @@ pub struct AnalyticsAppState {
     pub tables: Option<Tables>,
     /// The query that is being worked on.
     pub running_query: RunningQuery,
+}
+
+impl ForGuest for AnalyticsAppState {
+    fn of(self, guest: &Guest) -> Self {
+        Self {
+            catalog_repo: Arc::new(self.catalog_repo.of(guest.name())),
+            query_session_repo: Arc::new(self.query_session_repo.of(guest.name())),
+            ..self
+        }
+    }
 }
 
 // =============================================================================
@@ -102,9 +113,10 @@ const KINDS: [&str; 2] = ["Catalog", "QuerySession"];
 ///
 /// - `200 OK` with `text/event-stream` content type
 /// - `503 Service Unavailable` if event bus is not configured
-#[instrument(name = "handler.analytics.feed", skip(state, headers))]
+#[instrument(name = "handler.analytics.feed", skip_all)]
 async fn analytics_feed_handler(
-    State(state): State<AnalyticsAppState>,
+    guest: Guest,
+    Mine(state): Mine<AnalyticsAppState>,
     headers: HeaderMap,
 ) -> Result<impl IntoResponse, StatusCode> {
     let event_bus = state.event_bus.as_ref().ok_or_else(|| {
@@ -131,9 +143,10 @@ async fn analytics_feed_handler(
         subscribers.push(subscriber);
     }
 
-    let log = SqliteEventRepository::new(state.query_session_repo.pool().clone());
+    let log = SqliteEventRepository::new(state.query_session_repo.pool().clone()).of(guest.name());
     follow(notices(subscribers), last_event_id, move |known| {
-        events_since(log.clone(), known)
+        let (log, guest) = (log.clone(), guest.clone());
+        async move { guest.still(events_since(log, known)).await }
     })
     .await
     .map_err(|e| {
@@ -167,7 +180,7 @@ async fn events_since(
 /// GET /api/catalog - Query current catalog state.
 #[instrument(name = "handler.catalog.get", skip(state))]
 pub async fn get_catalog(
-    State(state): State<AnalyticsAppState>,
+    Mine(state): Mine<AnalyticsAppState>,
 ) -> Result<Json<CatalogStateResponse>, AppError> {
     let view_state = query_catalog_state(&state.catalog_repo).await?;
     Ok(Json(CatalogStateResponse::from(view_state)))
@@ -218,7 +231,7 @@ pub struct AnalyticsCommandResponse {
 /// POST /api/catalog/select - Select a DuckLake catalog.
 #[instrument(name = "handler.catalog.select", skip(state, request))]
 pub async fn select_catalog(
-    State(state): State<AnalyticsAppState>,
+    Mine(state): Mine<AnalyticsAppState>,
     Json(request): Json<SelectCatalogRequest>,
 ) -> Result<(StatusCode, Json<AnalyticsCommandResponse>), AppError> {
     let catalog_ref = CatalogRef::new(request.catalog_ref)?;
@@ -248,7 +261,7 @@ pub struct RefreshCatalogRequest {
 /// POST /api/catalog/refresh - Refresh catalog metadata.
 #[instrument(name = "handler.catalog.refresh", skip(state, request))]
 pub async fn refresh_catalog(
-    State(state): State<AnalyticsAppState>,
+    Mine(state): Mine<AnalyticsAppState>,
     Json(request): Json<RefreshCatalogRequest>,
 ) -> Result<(StatusCode, Json<AnalyticsCommandResponse>), AppError> {
     let now = Utc::now();
@@ -337,7 +350,7 @@ impl From<&QueryHistoryEntry> for QueryHistoryEntryResponse {
 /// GET /api/queries - List query history.
 #[instrument(name = "handler.query_session.list", skip(state))]
 pub async fn list_query_history(
-    State(state): State<AnalyticsAppState>,
+    Mine(state): Mine<AnalyticsAppState>,
 ) -> Result<Json<QueryHistoryResponse>, AppError> {
     let view_state = query_session_state(&state.query_session_repo).await?;
     let history = view_state
@@ -355,7 +368,7 @@ pub async fn list_query_history(
 /// GET /api/queries/{id} - Get specific query from history.
 #[instrument(name = "handler.query_session.get", skip(state), fields(query_id = %id))]
 pub async fn get_query(
-    State(state): State<AnalyticsAppState>,
+    Mine(state): Mine<AnalyticsAppState>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<QueryHistoryEntryResponse>, AppError> {
     let history = query_query_history(&state.query_session_repo).await?;
@@ -384,7 +397,7 @@ pub struct StartQueryRequest {
 /// POST /api/queries - Start a new analytics query.
 #[instrument(name = "handler.query_session.start", skip(state, request))]
 pub async fn start_query(
-    State(state): State<AnalyticsAppState>,
+    Mine(state): Mine<AnalyticsAppState>,
     Json(request): Json<StartQueryRequest>,
 ) -> Result<(StatusCode, Json<StartQueryResponse>), AppError> {
     let Some(tables) = state.tables.clone() else {
@@ -443,7 +456,7 @@ pub struct CancelQueryRequest {
 /// DELETE /api/queries/{id} - Cancel a running query.
 #[instrument(name = "handler.query_session.cancel", skip(state, body), fields(query_id = %id))]
 pub async fn cancel_query(
-    State(state): State<AnalyticsAppState>,
+    Mine(state): Mine<AnalyticsAppState>,
     Path(id): Path<Uuid>,
     body: Option<Json<CancelQueryRequest>>,
 ) -> Result<(StatusCode, Json<AnalyticsCommandResponse>), AppError> {
@@ -509,6 +522,7 @@ mod tests {
             .route("/api/catalog", get(get_catalog))
             .route("/api/queries", get(list_query_history).post(start_query))
             .route("/api/queries/{id}", get(get_query).delete(cancel_query))
+            .layer(axum::Extension(Guest::local()))
             .with_state(state)
     }
 

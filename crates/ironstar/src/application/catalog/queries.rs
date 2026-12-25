@@ -17,7 +17,7 @@ pub async fn query_catalog_state<C>(
     repo: &SqliteEventRepository<C, CatalogEvent>,
 ) -> Result<CatalogViewState, InfrastructureError> {
     let events = repo
-        .fetch_events_by_aggregate("Catalog", "default-catalog")
+        .fetch_events_by_aggregate("Catalog", &repo.own("default-catalog"))
         .await?;
 
     let view = catalog_view();

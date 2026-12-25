@@ -52,8 +52,24 @@ test("the to-do page has no control that is not pressed here", async ({
 		"Clear completed",
 		"Delete",
 		"checkbox field",
+		"ironstar",
 		"text field",
 	]);
+});
+
+test("ironstar leads to the first page, and that to the others", async ({
+	page,
+}) => {
+	for (const [name, path] of [
+		["To-do list", "/todos"],
+		["Hares and lynxes", "/charts/pelts"],
+	]) {
+		await page.goto("/todos");
+		await page.getByRole("link", { name: "ironstar" }).click();
+		await expect(page).toHaveURL("/");
+		await page.getByRole("link", { name }).click();
+		await expect(page).toHaveURL(path);
+	}
 });
 
 test("Add, by the button and by the Enter key", async ({ page }) => {
@@ -153,6 +169,15 @@ test("an error in the server is said, whichever control it was", async ({
 	await expect(entry(page, text)).toBeVisible();
 });
 
+test("whoever is signed out meanwhile is told so", async ({ page }) => {
+	await open(page);
+	const text = unique("Too late");
+	await add(page, text);
+	await page.route("**/todos/api/**", (route) => route.fulfill({ status: 401 }));
+	await entry(page, text).getByRole("button", { name: "Delete" }).click();
+	await expect(notice(page)).toContainText("You are signed out");
+});
+
 test("a lost connection is said, and that it is back", async ({ page }) => {
 	await open(page);
 	const text = unique("Unreachable");
@@ -183,7 +208,7 @@ test("the chart page shows what the server answers", async ({ page }) => {
 	await expect(page.locator(".chart-loading")).toBeHidden();
 });
 
-test("a bar of the chart, the only control of its page", async ({ page }) => {
+test("a bar of the chart, the only control of its page beside the way back", async ({ page }) => {
 	const signals = {
 		chartOption: {
 			animation: false,
@@ -206,7 +231,7 @@ test("a bar of the chart, the only control of its page", async ({ page }) => {
 	await expect(page.getByText("Only: 7")).toBeVisible();
 	await expect(
 		page.locator("a, button, input, select, textarea, [contenteditable]"),
-	).toHaveCount(0);
+	).toHaveText(["ironstar"]);
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

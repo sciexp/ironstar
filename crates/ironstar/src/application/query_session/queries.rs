@@ -18,7 +18,7 @@ pub async fn query_session_state<C>(
     repo: &SqliteEventRepository<C, QuerySessionEvent>,
 ) -> Result<QuerySessionViewState, InfrastructureError> {
     let events = repo
-        .fetch_events_by_aggregate("QuerySession", "default-session")
+        .fetch_events_by_aggregate("QuerySession", &repo.own("default-session"))
         .await?;
 
     let view = query_session_view();

@@ -71,6 +71,16 @@ serde_json = { version = "1.0" }
 # Checksums of source files
 sha2 = { version = "0.10" }
 
+# Signing in: asking the server, and checking what it has signed
+reqwest = { version = "0.12", default-features = false, features = [
+  "charset",
+  "http2",
+  "rustls-tls-native-roots",
+] }
+jsonwebtoken = { version = "11.1", default-features = false, features = [
+  "aws_lc_rs",
+] }
+
 # Error handling
 thiserror = { version = "2.0" }
 
@@ -85,6 +95,10 @@ metrics-exporter-prometheus = { version = "0.18" }
 # Common utilities
 uuid = { version = "1.19", features = ["serde", "v4", "v7"] }
 chrono = { version = "0.4", features = ["serde"] }
+
+# Signing in: addresses, and keys for the tests
+url = { version = "2.5", features = ["serde"] }
+aws-lc-rs = { version = "1.15" }
 
 # Session ID generation
 rand = { version = "0.10", features = ["std_rng"] }

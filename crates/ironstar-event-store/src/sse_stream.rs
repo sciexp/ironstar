@@ -2,8 +2,8 @@
 //! notice says, the page is built from the log. So a notice may come twice, late or not at
 //! all, and a page that comes back after a lost connection is right with its first look.
 
-use std::convert::Infallible;
 use std::future::Future;
+use std::io;
 use std::time::Duration;
 
 use axum::response::sse::{Event, KeepAlive, Sse};
@@ -36,13 +36,13 @@ pub fn notices(
 ///
 /// # Errors
 ///
-/// When the first look fails. When a later one does, the stream ends, and the browser comes
-/// back.
+/// When the first look fails. When a later one does, the connection breaks, and the page asks
+/// again. It would not after an end without an error: it would take that for the last word.
 pub async fn follow<N, L, F, W>(
     notices: N,
     known: i64,
     look: L,
-) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>> + Send + use<N, L, F, W>>, W>
+) -> Result<Sse<impl Stream<Item = Result<Event, io::Error>> + Send + use<N, L, F, W>>, W>
 where
     N: Stream<Item = ()> + Send + Unpin + 'static,
     L: Fn(i64) -> F + Send + 'static,
@@ -52,24 +52,28 @@ where
     let (known, first) = look(known).await?;
     // Many notices that wait together are answered by one look.
     let notices = notices.ready_chunks(256);
-    let later = stream::unfold(
-        (notices, look, known),
-        |(mut notices, look, known)| async move {
-            if let Ok(None) = timeout(KEEP_ALIVE, notices.next()).await {
-                return None;
+    let later = stream::unfold(Some((notices, look, known)), |state| async move {
+        let (mut notices, look, known) = state?;
+        if let Ok(None) = timeout(KEEP_ALIVE, notices.next()).await {
+            return None;
+        }
+        match look(known).await {
+            Ok((known, events)) => Some((Ok(events), Some((notices, look, known)))),
+            Err(e) => {
+                tracing::warn!(error = %e, "Could not look into the log for a page");
+                Some((Err(io::Error::other(e.to_string())), None))
             }
-            match look(known).await {
-                Ok((known, events)) => Some((events, (notices, look, known))),
-                Err(e) => {
-                    tracing::warn!(error = %e, "Could not look into the log for a page");
-                    None
-                }
-            }
-        },
-    );
-    let events = stream::once(async move { first })
+        }
+    });
+    let events = stream::once(async move { Ok(first) })
         .chain(later)
-        .flat_map(|events| stream::iter(events.into_iter().map(Ok)));
+        .flat_map(|events: io::Result<Vec<Event>>| {
+            let (events, error) = match events {
+                Ok(events) => (events, None),
+                Err(e) => (Vec::new(), Some(Err(e))),
+            };
+            stream::iter(events.into_iter().map(Ok).chain(error))
+        });
     let keep_alive = KeepAlive::new().interval(KEEP_ALIVE).text("keepalive");
     Ok(Sse::new(events).keep_alive(keep_alive))
 }
@@ -90,7 +94,7 @@ mod tests {
     /// The clock stands still while something is to be done, and jumps to the next moment
     /// that somebody waits for, so 15 seconds pass at once.
     #[tokio::test(start_paused = true)]
-    async fn a_quiet_page_is_kept_open_and_ends_when_the_log_cannot_be_read() {
+    async fn a_quiet_page_is_kept_open_and_breaks_when_the_log_cannot_be_read() {
         let (tell, notices) = futures::channel::mpsc::unbounded();
         let log = Arc::new(AtomicI64::new(1));
         let read = Arc::clone(&log);
@@ -125,6 +129,6 @@ mod tests {
 
         log.store(-1, Ordering::SeqCst);
         tell.unbounded_send(()).unwrap();
-        assert_eq!(next(&mut body).await, None);
+        assert!(body.next().await.unwrap().is_err());
     }
 }

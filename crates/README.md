@@ -24,7 +24,7 @@ flowchart TD
         evstore["ironstar-event-store\n(SqliteEventRepository)"]
         evbus["ironstar-event-bus\n(ZenohEventBus)"]
         ainfra["ironstar-analytics-infra\n(tables in Lance,\nqueries by DataFusion)"]
-        sstore["ironstar-session-store\n(SqliteSessionStore)"]
+        sstore["ironstar-session-store\n(which browser\nhas which session)"]
     end
 
     subgraph Binary["Binary (composition root)"]

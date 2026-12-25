@@ -19,14 +19,17 @@
 //! 11. Start server with graceful shutdown
 
 use axum::extract::FromRef;
-use ironstar::config::Config;
+use ironstar::application::People;
+use ironstar::config::{Config, SignIn};
+use ironstar::domain::session::{Account, Trusted};
+use ironstar::infrastructure::SignInServer;
 use ironstar::infrastructure::analytics::{Limits, Tables};
 use ironstar::infrastructure::{
     AssetManifest, ZenohEventBus, init_prometheus_recorder, open_embedded_session,
 };
 use ironstar::presentation::analytics::AnalyticsAppState;
-use ironstar::presentation::app_router;
 use ironstar::presentation::middleware::own_pages_only;
+use ironstar::presentation::{Door, app_router};
 use ironstar::state::AppState;
 use sqlx::sqlite::SqlitePoolOptions;
 use std::sync::Arc;
@@ -53,6 +56,9 @@ pub enum StartupError {
 
     #[error("Failed to bind to address: {0}")]
     Bind(std::io::Error),
+
+    #[error("Signing in: {0}")]
+    SignIn(String),
 
     #[error("Failed to install metrics recorder: {0}")]
     MetricsRecorder(#[from] metrics_exporter_prometheus::BuildError),
@@ -195,10 +201,19 @@ async fn main() -> Result<(), StartupError> {
         app_state = app_state.with_tables(tables);
     }
 
+    let door = door(&config, &db_pool)?;
+    let own_name: Option<Arc<str>> = door
+        .as_ref()
+        .and_then(|door| door.address.split_once("://"))
+        .map(|(_, name)| name.into());
+    if let Some(door) = door {
+        app_state = app_state.with_door(Arc::new(door));
+    }
+
     // 10. Compose router
     let query_sessions = AnalyticsAppState::from_ref(&app_state).query_session_repo;
     let app = app_router(app_state).layer(axum::middleware::from_fn_with_state(
-        config.socket_addr().ip().is_loopback(),
+        own_name,
         own_pages_only,
     ));
 
@@ -256,6 +271,43 @@ async fn serve_until(
             Ok(())
         }
     }
+}
+
+/// Signing in, if the settings say so.
+fn door(config: &Config, db_pool: &sqlx::SqlitePool) -> Result<Option<Door>, StartupError> {
+    let settings =
+        SignIn::from_env(|name| std::env::var(name).ok()).map_err(StartupError::SignIn)?;
+    let Some(settings) = settings else {
+        if !config.host.is_loopback() {
+            return Err(StartupError::SignIn(
+                "IRONSTAR_HOST lets other machines in, and nobody would be asked who he is. \
+                 Set IRONSTAR_SIGN_IN_SERVER and what belongs to it"
+                    .into(),
+            ));
+        }
+        return Ok(None);
+    };
+    let secret = std::fs::read_to_string(&settings.secret_file)
+        .map_err(|e| StartupError::SignIn(format!("{}: {e}", settings.secret_file.display())))?;
+    if settings.first.is_none() {
+        tracing::warn!(
+            "IRONSTAR_SIGN_IN_FIRST names nobody: only who has a right already comes in"
+        );
+    }
+    let named = settings
+        .first
+        .map(|subject| Account::new(&settings.issuer, subject));
+    let trusted = Trusted {
+        issuer: settings.issuer,
+        client: settings.client,
+    };
+    let server = SignInServer::new(trusted, secret.trim().to_owned())
+        .map_err(|e| StartupError::SignIn(e.to_string()))?;
+    Ok(Some(Door {
+        people: People::new(db_pool, named),
+        server,
+        address: settings.address.origin().ascii_serialization(),
+    }))
 }
 
 /// Wait for shutdown signal (SIGINT or SIGTERM).

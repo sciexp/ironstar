@@ -111,6 +111,7 @@ pub mod chart_templates;
 pub mod chart_transformer;
 pub mod components;
 pub mod datastar_bridge;
+pub mod door;
 pub mod error;
 pub mod extractors;
 pub mod health;
@@ -133,11 +134,9 @@ pub use components::{button, checkbox, icon, loading_spinner, text_field};
 pub use datastar_bridge::{
     ToDatastarEvents, render_patch_elements, render_patch_elements_with_selector,
 };
+pub use door::{Door, Guest};
 pub use error::{AppError, AppErrorKind, ErrorResponse};
-pub use extractors::{
-    DatastarRequest, SESSION_COOKIE_NAME, SessionExtractor, SessionRejection, clear_session_cookie,
-    session_cookie,
-};
+pub use extractors::DatastarRequest;
 pub use health::{
     HealthChecks, HealthResponse, HealthState, HealthStatus, health_router, routes as health_routes,
 };
@@ -149,13 +148,17 @@ pub use todo_templates::{todo_app, todo_footer, todo_item, todo_list, todo_page}
 use crate::infrastructure::create_static_router;
 use crate::state::AppState;
 use axum::Router;
+use axum::middleware::from_fn_with_state;
+use axum::routing::get;
+use std::sync::Arc;
 use tower_http::request_id::{PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::trace::TraceLayer;
 
 /// Compose the application router from all feature routers.
 ///
 /// Router composition follows a clear hierarchy:
-/// - Health endpoints at root (/health/*)
+/// - Health endpoints at root (/health/*), for everybody
+/// - Signing in, for everybody
 /// - Todo feature at /todos
 /// - Chart feature at /charts
 /// - Static assets at /static
@@ -171,15 +174,22 @@ use tower_http::trace::TraceLayer;
 pub fn app_router(state: AppState) -> Router {
     let x_request_id = http::HeaderName::from_static("x-request-id");
 
-    // Compose stateful feature routers and apply state
-    let stateful = Router::new()
-        .merge(health::routes())
-        .merge(metrics::routes())
+    // Everything here asks first who it is. A new route belongs here.
+    let mut guests = Router::new()
+        .route("/", get(door::start_page))
         .nest("/todos", todo::routes())
         .nest("/analytics", analytics::routes())
         .nest("/charts", chart::routes())
-        .nest("/workspace", workspace::routes())
-        .with_state(state);
+        .nest("/workspace", workspace::routes());
+    let mut open = Router::new()
+        .merge(health::routes())
+        .merge(metrics::routes());
+    if let Some(door) = &state.door {
+        guests = guests.merge(door::guest_routes(Arc::clone(door)));
+        open = open.merge(door::open_routes(Arc::clone(door)));
+    }
+    let guests = guests.route_layer(from_fn_with_state(state.clone(), door::guard));
+    let stateful = open.merge(guests).with_state(state);
 
     // Merge stateless routers after state is applied, then add
     // observability middleware. Layer order matters: layers added last

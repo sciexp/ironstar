@@ -5,6 +5,7 @@
 //! pattern as the catalog and todo query handlers.
 
 use crate::domain::dashboard::events::DashboardEvent;
+use crate::domain::dashboard::values::DashboardId;
 use crate::domain::saved_query::events::SavedQueryEvent;
 use crate::domain::session::UserId;
 use crate::domain::user_preferences::events::UserPreferencesEvent;
@@ -14,6 +15,7 @@ use crate::domain::views::{
     workspace_list_view,
 };
 use crate::domain::workspace::events::WorkspaceEvent;
+use crate::domain::workspace::values::Visibility;
 use crate::infrastructure::error::InfrastructureError;
 use crate::infrastructure::event_store::SqliteEventRepository;
 
@@ -38,34 +40,40 @@ pub async fn query_workspace_list<C>(
     Ok(state)
 }
 
-/// Query workspaces owned by a specific user.
-///
-/// Convenience wrapper over `query_workspace_list` that filters by owner.
-pub async fn query_workspaces_for_user<C>(
+/// The workspaces of the person whose repository this is, and those that others have made
+/// public. One that was made while nobody signed in belongs to nobody, and is not among them.
+pub async fn query_visible_workspaces<C>(
     repo: &SqliteEventRepository<C, WorkspaceEvent>,
-    user_id: &UserId,
 ) -> Result<WorkspaceListViewState, InfrastructureError> {
-    let full_state = query_workspace_list(repo).await?;
-    let filtered: Vec<_> = full_state
-        .workspaces
-        .into_iter()
-        .filter(|w| &w.owner_id == user_id)
-        .collect();
-    let count = filtered.len();
-    Ok(WorkspaceListViewState {
-        workspaces: filtered,
-        count,
-    })
+    let mut shown = query_workspace_list(repo).await?;
+    let view = workspace_list_view();
+    let everybodys = repo
+        .everybodys("Workspace")
+        .await?
+        .iter()
+        .fold((view.initial_state)(), |state, (event, _)| {
+            (view.evolve)(&state, event)
+        });
+    for workspace in everybodys.workspaces {
+        let is_shown = shown
+            .workspaces
+            .iter()
+            .any(|w| w.workspace_id == workspace.workspace_id);
+        if workspace.visibility == Visibility::Public && !is_shown {
+            shown.workspaces.push(workspace);
+        }
+    }
+    shown.count = shown.workspaces.len();
+    Ok(shown)
 }
 
 /// Query the layout state for a specific dashboard by replaying its events.
 pub async fn query_dashboard_layout<C>(
     repo: &SqliteEventRepository<C, DashboardEvent>,
-    dashboard_id: &str,
+    dashboard_id: DashboardId,
 ) -> Result<DashboardLayoutViewState, InfrastructureError> {
-    let events = repo
-        .fetch_events_by_aggregate("Dashboard", dashboard_id)
-        .await?;
+    let stream = format!("dashboard_{dashboard_id}");
+    let events = repo.everybodys_stream("Dashboard", &stream).await?;
 
     let view = dashboard_layout_view();
     let initial_state = (view.initial_state)();
@@ -86,7 +94,7 @@ pub async fn query_dashboard_layout<C>(
 pub async fn query_saved_query_list<C>(
     repo: &SqliteEventRepository<C, SavedQueryEvent>,
 ) -> Result<SavedQueryListViewState, InfrastructureError> {
-    let events = repo.fetch_all_events_by_type("SavedQuery").await?;
+    let events = repo.all("SavedQuery").await?;
 
     let view = saved_query_list_view();
     let initial_state = (view.initial_state)();
@@ -187,43 +195,5 @@ mod tests {
 
         assert_eq!(state.workspaces.len(), 1);
         assert_eq!(state.count, 1);
-    }
-
-    #[tokio::test]
-    async fn query_for_user_filters_by_owner() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
-
-        let user1 = UserId::new();
-        let user2 = UserId::new();
-
-        let cmd1 = WorkspaceCommand::Create {
-            workspace_id: WorkspaceId::new(),
-            name: "User1 WS".to_string(),
-            owner_id: user1,
-            visibility: Visibility::Private,
-            created_at: Utc::now(),
-        };
-        let cmd2 = WorkspaceCommand::Create {
-            workspace_id: WorkspaceId::new(),
-            name: "User2 WS".to_string(),
-            owner_id: user2,
-            visibility: Visibility::Private,
-            created_at: Utc::now(),
-        };
-
-        give(&repo, NO_EVENT_BUS, cmd1)
-            .await
-            .expect("create should succeed");
-        give(&repo, NO_EVENT_BUS, cmd2)
-            .await
-            .expect("create should succeed");
-
-        let state = query_workspaces_for_user(&repo, &user1)
-            .await
-            .expect("query should succeed");
-
-        assert_eq!(state.count, 1);
-        assert_eq!(state.workspaces[0].owner_id, user1);
     }
 }

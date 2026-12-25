@@ -26,6 +26,7 @@ use crate::domain::workspace_preferences::{
     WorkspacePreferencesCommand, WorkspacePreferencesError, WorkspacePreferencesEvent,
     WorkspacePreferencesState, workspace_preferences_decider,
 };
+use crate::infrastructure::error::InfrastructureError;
 use crate::infrastructure::event_bus::{ZenohEventBus, publish_events_fire_and_forget};
 use crate::infrastructure::event_store::{GiveError, SqliteEventRepository};
 use ironstar_core::{Decider, DeciderType, EventType, Identifier, IsFinal};
@@ -45,16 +46,19 @@ pub trait Command: Identifier + DeciderType + Send + Sync + Sized + 'static {
         + Sync
         + 'static;
     type Refusal: Into<CommandPipelineError> + Send + 'static;
+    /// Everybody has one stream of this kind, and the command names it for all alike.
+    const ONE_EACH: bool;
 
     fn decider() -> Decider<'static, Self, Self::State, Self::Event, Self::Refusal>;
 }
 
 macro_rules! commands {
-    ($($command:ty: $state:ty, $event:ty, $refusal:ty, $decider:path;)*) => {$(
+    ($($command:ty: $state:ty, $event:ty, $refusal:ty, $decider:path, $one_each:literal;)*) => {$(
         impl Command for $command {
             type State = $state;
             type Event = $event;
             type Refusal = $refusal;
+            const ONE_EACH: bool = $one_each;
 
             fn decider() -> Decider<'static, Self, $state, $event, $refusal> {
                 $decider()
@@ -64,14 +68,14 @@ macro_rules! commands {
 }
 
 commands! {
-    TodoCommand: Option<TodoState>, TodoEvent, TodoError, todo_decider;
-    CatalogCommand: CatalogState, CatalogEvent, CatalogError, catalog_decider;
-    QuerySessionCommand: QuerySessionState, QuerySessionEvent, QuerySessionError, query_session_decider;
-    WorkspaceCommand: WorkspaceState, WorkspaceEvent, WorkspaceError, workspace_decider;
-    WorkspacePreferencesCommand: WorkspacePreferencesState, WorkspacePreferencesEvent, WorkspacePreferencesError, workspace_preferences_decider;
-    DashboardCommand: DashboardState, DashboardEvent, DashboardError, dashboard_decider;
-    SavedQueryCommand: SavedQueryState, SavedQueryEvent, SavedQueryError, saved_query_decider;
-    UserPreferencesCommand: UserPreferencesState, UserPreferencesEvent, UserPreferencesError, user_preferences_decider;
+    TodoCommand: Option<TodoState>, TodoEvent, TodoError, todo_decider, false;
+    CatalogCommand: CatalogState, CatalogEvent, CatalogError, catalog_decider, true;
+    QuerySessionCommand: QuerySessionState, QuerySessionEvent, QuerySessionError, query_session_decider, true;
+    WorkspaceCommand: WorkspaceState, WorkspaceEvent, WorkspaceError, workspace_decider, false;
+    WorkspacePreferencesCommand: WorkspacePreferencesState, WorkspacePreferencesEvent, WorkspacePreferencesError, workspace_preferences_decider, false;
+    DashboardCommand: DashboardState, DashboardEvent, DashboardError, dashboard_decider, false;
+    SavedQueryCommand: SavedQueryState, SavedQueryEvent, SavedQueryError, saved_query_decider, false;
+    UserPreferencesCommand: UserPreferencesState, UserPreferencesEvent, UserPreferencesError, user_preferences_decider, false;
 }
 
 /// Decides on a command, saves what follows from it, and tells the open pages. That they are
@@ -85,11 +89,20 @@ pub async fn give<C: Command>(
     bus: Option<&ZenohEventBus>,
     command: C,
 ) -> Result<Vec<(C::Event, String)>, CommandPipelineError> {
+    let stream = command.identifier();
+    let stream = if C::ONE_EACH {
+        log.own(&stream)
+    } else {
+        stream
+    };
     let events = log
-        .give(&C::decider(), &command.identifier(), &command)
+        .give(&C::decider(), &stream, &command)
         .await
         .map_err(|e| match e {
             GiveError::Refused(why) => why.into(),
+            GiveError::NotYours => {
+                InfrastructureError::not_found(command.decider_type(), command.identifier()).into()
+            }
             GiveError::Store(e) => e.into(),
         })?;
     if let Some(bus) = bus {

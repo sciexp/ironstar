@@ -12,6 +12,7 @@ use serde::{Serialize, de::DeserializeOwned};
 use sqlx::sqlite::{SqlitePool, SqliteRow};
 use sqlx::{Row, SqliteConnection};
 use std::marker::PhantomData;
+use std::sync::Arc;
 use tracing::instrument;
 use uuid::Uuid;
 
@@ -30,6 +31,9 @@ pub struct StoredEvent<E> {
 pub enum GiveError<W> {
     #[error("refused")]
     Refused(W),
+    /// Somebody else has begun this stream.
+    #[error("this is somebody else's")]
+    NotYours,
     #[error(transparent)]
     Store(#[from] EventStoreError),
 }
@@ -41,9 +45,15 @@ impl<W> From<sqlx::Error> for GiveError<W> {
 }
 
 /// The events of one kind in the log, and the commands that write them.
+///
+/// Whoever gave the first command of a stream owns it, as `Log.begunBy` in
+/// `spec/Ironstar/People.lean` says. A repository reads and writes only what its person owns.
+/// A new one is nobody's: it sees what the program has begun, and what was written while
+/// nobody signed in.
 #[derive(Debug, Clone)]
 pub struct SqliteEventRepository<C, E> {
     pool: SqlitePool,
+    person: Option<Arc<str>>,
     _phantom: PhantomData<(C, E)>,
 }
 
@@ -53,8 +63,56 @@ impl<C, E> SqliteEventRepository<C, E> {
     pub fn new(pool: SqlitePool) -> Self {
         Self {
             pool,
+            person: None,
             _phantom: PhantomData,
         }
+    }
+
+    /// The same log for this person.
+    #[must_use]
+    pub fn of(&self, person: Option<Arc<str>>) -> Self {
+        Self {
+            pool: self.pool.clone(),
+            person,
+            _phantom: PhantomData,
+        }
+    }
+
+    /// Whose repository this is.
+    #[must_use]
+    pub fn person(&self) -> Option<Arc<str>> {
+        self.person.clone()
+    }
+
+    /// The person's own stream, of a kind of which everybody has one.
+    #[must_use]
+    pub fn own(&self, stream: &str) -> String {
+        match &self.person {
+            Some(person) => format!("{stream}/{person}"),
+            None => stream.to_owned(),
+        }
+    }
+
+    /// Everybody who has begun something of this kind, and nobody if there is such.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be read.
+    pub async fn owners(
+        &self,
+        aggregate_type: &str,
+    ) -> Result<Vec<Option<Arc<str>>>, EventStoreError> {
+        let rows = sqlx::query(
+            "SELECT DISTINCT metadata ->> 'actor' AS person FROM events
+             WHERE aggregate_type = ? AND previous_id IS NULL",
+        )
+        .bind(aggregate_type)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .iter()
+            .map(|row| row.get::<Option<String>, _>("person").map(Arc::from))
+            .collect())
     }
 
     /// Get a reference to the connection pool.
@@ -85,17 +143,11 @@ where
         &self,
         aggregate_type: &str,
     ) -> Result<Vec<(E, String)>, EventStoreError> {
-        let rows = sqlx::query(
-            r#"
-            SELECT event_id, payload
-            FROM events
-            WHERE aggregate_type = ?
-            ORDER BY id
-            "#,
-        )
-        .bind(aggregate_type)
-        .fetch_all(&self.pool)
-        .await?;
+        let rows = sqlx::query(HIS_OF_A_KIND)
+            .bind(aggregate_type)
+            .bind(self.person.as_deref())
+            .fetch_all(&self.pool)
+            .await?;
 
         tracing::Span::current().record("event_count", rows.len());
         rows.iter().map(event_and_id).collect()
@@ -123,9 +175,59 @@ where
         aggregate_id: &str,
     ) -> Result<Vec<(E, String)>, EventStoreError> {
         let mut connection = self.pool.acquire().await?;
-        let events = events_of(&mut connection, aggregate_type, aggregate_id).await?;
+        let (owner, events) = events_of(&mut connection, aggregate_type, aggregate_id).await?;
         tracing::Span::current().record("event_count", events.len());
-        Ok(events)
+        // To him it does not exist.
+        let his = owner.is_none_or(|owner| owner.as_deref() == self.person.as_deref());
+        Ok(if his { events } else { Vec::new() })
+    }
+
+    /// The events of a kind that any person has begun, but not those of nobody. Whoever asks
+    /// for them decides what a person gets to see.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be read.
+    pub async fn everybodys(
+        &self,
+        aggregate_type: &str,
+    ) -> Result<Vec<(E, String)>, EventStoreError> {
+        let rows = sqlx::query(EVERYBODYS_OF_A_KIND)
+            .bind(aggregate_type)
+            .fetch_all(&self.pool)
+            .await?;
+        rows.iter().map(event_and_id).collect()
+    }
+
+    /// The events of a kind, whoever has begun them, or nobody. Whoever asks for them decides
+    /// what a person gets to see.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be read.
+    pub async fn all(&self, aggregate_type: &str) -> Result<Vec<(E, String)>, EventStoreError> {
+        let rows = sqlx::query(
+            "SELECT event_id, payload FROM events WHERE aggregate_type = ? ORDER BY id",
+        )
+        .bind(aggregate_type)
+        .fetch_all(&self.pool)
+        .await?;
+        rows.iter().map(event_and_id).collect()
+    }
+
+    /// The events of one stream, whoever has begun it. Whoever asks for them decides what a
+    /// person gets to see.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be read.
+    pub async fn everybodys_stream(
+        &self,
+        aggregate_type: &str,
+        stream: &str,
+    ) -> Result<Vec<(E, String)>, EventStoreError> {
+        let mut connection = self.pool.acquire().await?;
+        Ok(events_of(&mut connection, aggregate_type, stream).await?.1)
     }
 
     /// The events of some kinds after a place in the log, in order. The kinds are read
@@ -140,13 +242,19 @@ where
         let rows = sqlx::query(
             r#"
             SELECT id, aggregate_id, event_type, payload
-            FROM events
+            FROM events AS e
             WHERE id > ? AND aggregate_type IN (SELECT value FROM json_each(?))
+            AND EXISTS (
+                SELECT 1 FROM events AS f
+                WHERE f.aggregate_type = e.aggregate_type AND f.aggregate_id = e.aggregate_id
+                AND f.previous_id IS NULL AND f.metadata ->> 'actor' IS ?
+            )
             ORDER BY id
             "#,
         )
         .bind(since)
         .bind(serde_json::to_string(aggregate_types)?)
+        .bind(self.person.as_deref())
         .fetch_all(&self.pool)
         .await?;
 
@@ -171,6 +279,8 @@ where
 {
     /// Decides on a command and writes what follows from it, as one thing: nobody else can
     /// write in between, so a command is always decided on everything that was written before.
+    ///
+    /// On a stream of somebody else it gets the answer that it would get on an empty one.
     #[instrument(
         name = "event_store.give",
         skip_all,
@@ -190,7 +300,14 @@ where
         // Take the write lock first. A transaction that reads and then wants to write is
         // refused at once, without waiting, when another one holds it.
         let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
-        let before = events_of::<E>(&mut tx, &aggregate_type, stream).await?;
+        let (owner, before) = events_of::<E>(&mut tx, &aggregate_type, stream).await?;
+        if owner.is_some_and(|owner| owner.as_deref() != self.person.as_deref()) {
+            return match (decider.decide)(command, &(decider.initial_state)()) {
+                Ok(events) if events.is_empty() => Ok(Vec::new()),
+                Ok(_) => Err(GiveError::NotYours),
+                Err(why) => Err(GiveError::Refused(why)),
+            };
+        }
         let events = {
             let state = before
                 .iter()
@@ -201,7 +318,15 @@ where
         };
         span.record("event_count", events.len());
         let last = before.into_iter().next_back().map(|(_, id)| id);
-        let written = append(&mut tx, &aggregate_type, stream, last, events).await?;
+        let written = append(
+            &mut tx,
+            &aggregate_type,
+            stream,
+            last,
+            self.person.as_deref(),
+            events,
+        )
+        .await?;
         tx.commit().await?;
 
         if !written.is_empty() {
@@ -213,14 +338,41 @@ where
     }
 }
 
+const HIS_OF_A_KIND: &str = "
+    SELECT event_id, payload
+    FROM events AS e
+    WHERE aggregate_type = ?
+    AND EXISTS (
+        SELECT 1 FROM events AS f
+        WHERE f.aggregate_type = e.aggregate_type AND f.aggregate_id = e.aggregate_id
+        AND f.previous_id IS NULL AND f.metadata ->> 'actor' IS ?
+    )
+    ORDER BY id
+";
+
+const EVERYBODYS_OF_A_KIND: &str = "
+    SELECT event_id, payload
+    FROM events AS e
+    WHERE aggregate_type = ?
+    AND EXISTS (
+        SELECT 1 FROM events AS f
+        WHERE f.aggregate_type = e.aggregate_type AND f.aggregate_id = e.aggregate_id
+        AND f.previous_id IS NULL AND f.metadata ->> 'actor' IS NOT NULL
+    )
+    ORDER BY id
+";
+
+/// Who has begun a stream, if it has begun; and its events.
+type Stream<E> = (Option<Option<String>>, Vec<(E, String)>);
+
 async fn events_of<E: DeserializeOwned>(
     connection: &mut SqliteConnection,
     aggregate_type: &str,
     stream: &str,
-) -> Result<Vec<(E, String)>, EventStoreError> {
+) -> Result<Stream<E>, EventStoreError> {
     let rows = sqlx::query(
         r#"
-        SELECT event_id, payload
+        SELECT event_id, payload, metadata ->> 'actor' AS person
         FROM events
         WHERE aggregate_type = ? AND aggregate_id = ?
         ORDER BY id
@@ -230,7 +382,9 @@ async fn events_of<E: DeserializeOwned>(
     .bind(stream)
     .fetch_all(connection)
     .await?;
-    rows.iter().map(event_and_id).collect()
+    let owner = rows.first().map(|row| row.get("person"));
+    let events = rows.iter().map(event_and_id).collect::<Result<_, _>>()?;
+    Ok((owner, events))
 }
 
 fn event_and_id<E: DeserializeOwned>(row: &SqliteRow) -> Result<(E, String), EventStoreError> {
@@ -247,6 +401,7 @@ async fn append<E>(
     aggregate_type: &str,
     stream: &str,
     mut last: Option<String>,
+    person: Option<&str>,
     events: Vec<E>,
 ) -> Result<Vec<(E, String)>, EventStoreError>
 where
@@ -258,9 +413,10 @@ where
         sqlx::query(
             r#"
             INSERT INTO events (
-                event_id, aggregate_type, aggregate_id, previous_id, event_type, payload, final
+                event_id, aggregate_type, aggregate_id, previous_id, event_type, payload, final,
+                metadata
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, iif(?8 IS NULL, NULL, json_object('actor', ?8)))
             "#,
         )
         .bind(&event_id)
@@ -270,6 +426,7 @@ where
         .bind(event.event_type())
         .bind(serde_json::to_string(&event)?)
         .bind(event.is_final())
+        .bind(person)
         .execute(&mut *connection)
         .await?;
         last = Some(event_id.clone());
@@ -404,6 +561,7 @@ mod tests {
                 match log.give(&decider(), &seat, &Take("somebody")).await {
                     Ok(_) => "got it".to_owned(),
                     Err(GiveError::Refused(why)) => why.to_owned(),
+                    Err(why @ GiveError::NotYours) => why.to_string(),
                     Err(GiveError::Store(e)) => e.to_string(),
                 }
             }

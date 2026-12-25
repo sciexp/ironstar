@@ -86,7 +86,8 @@ src/
     workspace.rs       Workspace HTTP handlers
     components.rs      Reusable UI components (button, checkbox, icon, ...)
     datastar_bridge.rs ToDatastarEvents, SSE patch rendering
-    extractors.rs      DatastarRequest, SessionExtractor
+    extractors.rs      DatastarRequest
+    door.rs            signing in and out, and who may come in
     layout.rs          Page layout template
     health.rs          /health/ready, /health/live endpoints
     metrics.rs         /metrics Prometheus exposition endpoint
@@ -115,7 +116,19 @@ Each optional subsystem (Zenoh, the tables) degrades gracefully if unavailable, 
 
 ## Who can reach it
 
-ironstar listens on `127.0.0.1`, so only programs on the same machine reach it. A browser there is one of them, and it sends requests for any page that is open in it: a change is refused when the page is not one of ironstar's own. Nobody signs in yet: whoever reaches it may see and change everything. To let other machines in, a container for example, set `IRONSTAR_HOST=0.0.0.0`. A proxy on the same machine that passes on the name it was asked by gets 403 for every request: let it send `Host: localhost`, or set `IRONSTAR_HOST`, which also opens ironstar to every machine that reaches this one and ends the check of the name. A query reads the tables in the folder named by `IRONSTAR_DATA_DIR` and nothing else on the machine, and it writes nothing. It is answered after 60 seconds at the latest, and sorting, grouping and joining take at most 1 GiB of memory. Cancelling it, or that time, ends its work at the next pause. One call of a function on a very large value has no pause and no limit of memory, so whoever may ask queries can still use up the machine: [what the limits hold](../ironstar-analytics-infra/README.md#what-the-limits-hold-and-what-not).
+ironstar listens on `127.0.0.1`, so only programs on the same machine reach it. A browser there is one of them, and it sends requests for any page that is open in it: a change is refused when the page is not one of ironstar's own. As long as nobody signs in, whoever uses this machine may see and change everything, and ironstar refuses to start with an `IRONSTAR_HOST` that lets other machines in. A query reads the tables in the folder named by `IRONSTAR_DATA_DIR` and nothing else on the machine, and it writes nothing. It is answered after 60 seconds at the latest, and sorting, grouping and joining take at most 1 GiB of memory. Cancelling it, or that time, ends its work at the next pause. One call of a function on a very large value has no pause and no limit of memory, so whoever may ask queries can still use up the machine: [what the limits hold](../ironstar-analytics-infra/README.md#what-the-limits-hold-and-what-not).
+
+## Signing in
+
+People sign in at an OpenID Connect server; ironstar itself knows no passwords and no passkeys. It needs the server's address, a name and a secret there, and its own public address, which is also the only name by which a proxy may pass requests on. The server must know two addresses of ironstar: `<address>/callback` for the way back, and `<address>/sign-out/server`, where it says that somebody has signed out (back-channel logout).
+
+- **Who may come in:** somebody new may do nothing until he is given the right to use ironstar. One account is named in the settings, by its subject at the server; whoever owns it may always do everything, and gives the rights to others at `/people`. Nobody takes from himself the right to give rights. Everybody whom the server lets in becomes a person here, without any right, so the server decides who has an account at all.
+- **What needs a proof:** giving and taking rights, and adding or taking off an account at `/you`. The server is asked to have him sign in again, by an account that is his already, and its answer has to say `mfa`. At Rauthy that stands for a passkey, and the client needs `force_mfa`; at another server it can be something weaker.
+- **What is his:** whoever has begun a list entry, a workspace or a query owns it, and nobody else learns that it exists. Others see a workspace once it is made public, and change nothing in it. What was written while nobody signed in belongs to nobody, workspaces that were made public included, and is seen again only without signing in.
+- **How long:** twelve hours, or until he signs out here or at the server.
+- **When the server changes its keys,** signing in can fail for up to a minute.
+
+To try it on your own machine, `cargo run --example sign_in_server` stands in for the server. It prints the settings.
 
 All settings are listed in [src/config.rs](src/config.rs).
 
@@ -163,6 +176,6 @@ Infrastructure crates:
 - [ironstar-event-store](../ironstar-event-store/README.md) (SqliteEventRepository, SSE stream composition)
 - [ironstar-event-bus](../ironstar-event-bus/README.md) (ZenohEventBus, key expression utilities)
 - [ironstar-analytics-infra](../ironstar-analytics-infra/README.md) (tables in Lance, queries by DataFusion)
-- [ironstar-session-store](../ironstar-session-store/README.md) (SqliteSessionStore, TTL cleanup)
+- [ironstar-session-store](../ironstar-session-store/README.md) (which browser has which session)
 
 Spec: [spec/](../../spec/README.md) (what is decided; this crate realizes the effects *around* it)

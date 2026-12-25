@@ -1483,6 +1483,11 @@ let
             optional = true;
             usesDefaultFeatures = false;
           }
+          {
+            name = "untrusted";
+            packageId = "untrusted 0.7.1";
+            optional = true;
+          }
           "zeroize"
         ];
         features = {
@@ -1508,8 +1513,12 @@ let
           "ring-sig-verify" = [ "dep:untrusted" ];
         };
         resolvedDefaultFeatures = [
+          "alloc"
           "aws-lc-sys"
+          "default"
           "prebuilt-nasm"
+          "ring-io"
+          "ring-sig-verify"
         ];
       };
       "aws-lc-sys" = rec {
@@ -6064,7 +6073,7 @@ let
           }
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            packageId = "windows-sys 0.101.0";
             target = { target, features }: (target."windows" or false);
             features = [
               "Win32_UI_Shell"
@@ -8741,7 +8750,7 @@ let
           "pin-project-lite"
           {
             name = "socket2";
-            packageId = "socket2 0.5.10";
+            packageId = "socket2 0.6.7";
             optional = true;
             features = [ "all" ];
           }
@@ -10017,6 +10026,7 @@ let
           "feeds"
           "layout_integration"
           "second_start"
+          "sign_in"
           "todo_feed"
         ];
         testTargets = [
@@ -10041,20 +10051,33 @@ let
             requiredFeatures = [ ];
           }
           {
+            name = "sign_in";
+            path = "tests/sign_in.rs";
+            requiredFeatures = [ ];
+          }
+          {
             name = "todo_feed";
             path = "tests/todo_feed.rs";
             requiredFeatures = [ ];
           }
         ];
-        examples = [ ];
+        examples = [
+          {
+            name = "sign_in_server";
+            path = "examples/sign_in_server.rs";
+            requiredFeatures = [ ];
+          }
+        ];
         benches = [ ];
         sourceRoots = [
+          "examples/sign_in_server.rs"
           "src/lib.rs"
           "src/main.rs"
           "tests/at_once.rs"
           "tests/feeds.rs"
           "tests/layout_integration.rs"
           "tests/second_start.rs"
+          "tests/sign_in.rs"
           "tests/todo_feed.rs"
         ];
         localCrate = "/crates/ironstar";
@@ -10072,6 +10095,10 @@ let
             name = "axum-extra";
             packageId = "axum-extra";
             features = [ "cookie" ];
+          }
+          {
+            name = "base64";
+            packageId = "base64 0.22.1";
           }
           {
             name = "chrono";
@@ -10098,9 +10125,25 @@ let
           "ironstar-session-store"
           "ironstar-todo"
           "ironstar-workspace"
+          {
+            name = "jsonwebtoken";
+            packageId = "jsonwebtoken";
+            usesDefaultFeatures = false;
+            features = [ "aws_lc_rs" ];
+          }
           "metrics"
           "metrics-exporter-prometheus"
           "mime_guess"
+          {
+            name = "reqwest";
+            packageId = "reqwest";
+            usesDefaultFeatures = false;
+            features = [
+              "charset"
+              "http2"
+              "rustls-tls-native-roots"
+            ];
+          }
           {
             name = "rust-embed";
             packageId = "rust-embed";
@@ -10116,6 +10159,10 @@ let
             features = [ "derive" ];
           }
           "serde_json"
+          {
+            name = "sha2";
+            packageId = "sha2 0.10.9";
+          }
           {
             name = "sqlx";
             packageId = "sqlx";
@@ -10161,6 +10208,11 @@ let
             ];
           }
           {
+            name = "url";
+            packageId = "url";
+            features = [ "serde" ];
+          }
+          {
             name = "uuid";
             packageId = "uuid";
             features = [
@@ -10171,6 +10223,7 @@ let
           }
         ];
         devDependencies = [
+          "aws-lc-rs"
           {
             name = "tokio";
             packageId = "tokio";
@@ -10878,12 +10931,11 @@ let
             packageId = "rand 0.10.0";
             features = [ "std_rng" ];
           }
-          {
-            name = "serde";
-            packageId = "serde";
-            features = [ "derive" ];
-          }
           "serde_json"
+          {
+            name = "sha2";
+            packageId = "sha2 0.10.9";
+          }
           {
             name = "sqlx";
             packageId = "sqlx";
@@ -10894,21 +10946,22 @@ let
             ];
           }
           {
-            name = "tokio";
-            packageId = "tokio";
-            features = [
-              "full"
-              "test-util"
-            ];
-          }
-          "tracing"
-          {
             name = "uuid";
             packageId = "uuid";
             features = [
               "serde"
               "v4"
               "v7"
+            ];
+          }
+        ];
+        devDependencies = [
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "full"
+              "test-util"
             ];
           }
         ];
@@ -11519,6 +11572,69 @@ let
           "serde"
         ];
 
+      };
+      "jsonwebtoken" = rec {
+        crateName = "jsonwebtoken";
+        version = "11.1.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1q85gr3cgqfvijqnmb5771ch95lbgnrpv69ryrd5y7nqh95f2pz7";
+        authors = [ "Vincent Prouillet <hello@vincentprouillet.com>" ];
+        dependencies = [
+          {
+            name = "aws-lc-rs";
+            packageId = "aws-lc-rs";
+            optional = true;
+          }
+          {
+            name = "base64";
+            packageId = "base64 0.22.1";
+          }
+          {
+            name = "getrandom";
+            packageId = "getrandom 0.2.17";
+            target = { target, features }: ("wasm32" == target."arch" or null);
+          }
+          {
+            name = "js-sys";
+            packageId = "js-sys";
+            target = { target, features }: ("wasm32" == target."arch" or null);
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          "serde_json"
+          {
+            name = "signature";
+            packageId = "signature";
+            features = [ "std" ];
+          }
+          {
+            name = "zeroize";
+            packageId = "zeroize";
+            features = [ "derive" ];
+          }
+        ];
+        features = {
+          "aws_lc_rs" = [ "dep:aws-lc-rs" ];
+          "default" = [ "use_pem" ];
+          "rust_crypto" = [
+            "dep:ed25519-dalek"
+            "dep:hmac"
+            "dep:p256"
+            "dep:p384"
+            "dep:rand"
+            "dep:rsa"
+            "dep:sha2"
+          ];
+          "use_pem" = [
+            "dep:pem"
+            "dep:simple_asn1"
+          ];
+        };
+        resolvedDefaultFeatures = [ "aws_lc_rs" ];
       };
       "keccak" = rec {
         crateName = "keccak";
@@ -17277,7 +17393,7 @@ let
           "anyhow"
           {
             name = "itertools";
-            packageId = "itertools 0.14.0";
+            packageId = "itertools 0.15.0";
           }
           "proc-macro2"
           "quote"
@@ -17454,7 +17570,7 @@ let
           }
           {
             name = "socket2";
-            packageId = "socket2 0.5.10";
+            packageId = "socket2 0.6.7";
             target =
               { target, features }:
               (!((builtins.elem "wasm" target."family") && ("unknown" == target."os" or null)));
@@ -17678,7 +17794,7 @@ let
           }
           {
             name = "socket2";
-            packageId = "socket2 0.5.10";
+            packageId = "socket2 0.6.7";
             target =
               { target, features }:
               (!((builtins.elem "wasm" target."family") && ("unknown" == target."os" or null)));
@@ -19171,7 +19287,10 @@ let
                 && (("android" == target."os" or null) || ("linux" == target."os" or null))
               );
           }
-          "untrusted"
+          {
+            name = "untrusted";
+            packageId = "untrusted 0.9.0";
+          }
           {
             name = "windows-sys";
             packageId = "windows-sys 0.52.0";
@@ -20196,7 +20315,10 @@ let
             rename = "pki-types";
             usesDefaultFeatures = false;
           }
-          "untrusted"
+          {
+            name = "untrusted";
+            packageId = "untrusted 0.9.0";
+          }
         ];
         features = {
           "alloc" = [
@@ -25742,7 +25864,17 @@ let
         authors = [ "David Tolnay <dtolnay@gmail.com>" ];
 
       };
-      "untrusted" = rec {
+      "untrusted 0.7.1" = rec {
+        crateName = "untrusted";
+        version = "0.7.1";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "0jkbqaj9d3v5a91pp3wp9mffvng1nhycx6sh4qkdd9qyr62ccmm1";
+        libPath = "src/untrusted.rs";
+        authors = [ "Brian Smith <brian@briansmith.org>" ];
+
+      };
+      "untrusted 0.9.0" = rec {
         crateName = "untrusted";
         version = "0.9.0";
         edition = "2018";
@@ -25805,6 +25937,12 @@ let
             optional = true;
             usesDefaultFeatures = false;
           }
+          {
+            name = "serde_derive";
+            packageId = "serde_derive";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
         ];
         features = {
           "default" = [ "std" ];
@@ -25821,6 +25959,7 @@ let
         };
         resolvedDefaultFeatures = [
           "default"
+          "serde"
           "std"
         ];
       };
@@ -28740,6 +28879,12 @@ let
         resolvedDefaultFeatures = [
           "Win32"
           "Win32_Foundation"
+          "Win32_Globalization"
+          "Win32_System"
+          "Win32_System_Com"
+          "Win32_UI"
+          "Win32_UI_Shell"
+          "default"
         ];
       };
       "windows-sys 0.48.0" = rec {
@@ -29842,7 +29987,6 @@ let
           "Wdk_System_IO"
           "Win32"
           "Win32_Foundation"
-          "Win32_Globalization"
           "Win32_Networking"
           "Win32_Networking_WinSock"
           "Win32_Security"
@@ -32326,6 +32470,13 @@ let
         readme = "README.md";
         sha256 = "1l48zxgcv34d7kjskr610zqsm6j2b4fcr2vfh9jm9j1jgvk58wdr";
         authors = [ "The RustCrypto Project Developers" ];
+        dependencies = [
+          {
+            name = "zeroize_derive";
+            packageId = "zeroize_derive";
+            optional = true;
+          }
+        ];
         features = {
           "default" = [ "alloc" ];
           "derive" = [ "zeroize_derive" ];
@@ -32336,7 +32487,32 @@ let
         resolvedDefaultFeatures = [
           "alloc"
           "default"
+          "derive"
+          "zeroize_derive"
         ];
+      };
+      "zeroize_derive" = rec {
+        crateName = "zeroize_derive";
+        version = "1.5.0";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "0a7kq8srk81pn23xqn7c9jw1jpnfy41ffn802x1zrqqgpdf6al1w";
+        procMacro = true;
+        authors = [ "The RustCrypto Project Developers" ];
+        dependencies = [
+          "proc-macro2"
+          "quote"
+          {
+            name = "syn";
+            packageId = "syn 2.0.114";
+            features = [
+              "full"
+              "extra-traits"
+              "visit"
+            ];
+          }
+        ];
+
       };
       "zerotrie" = rec {
         crateName = "zerotrie";

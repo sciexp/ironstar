@@ -49,6 +49,7 @@ async fn the_same_wish_twenty_times_is_written_once() {
     let state = AppState::new(pool, AssetManifest::default(), test_prometheus_handle());
     let app = Router::new()
         .nest("/todos", todo::routes())
+        .layer(axum::Extension(ironstar::presentation::Guest::local()))
         .with_state(state);
 
     let mut written = Vec::new();

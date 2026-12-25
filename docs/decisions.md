@@ -9,7 +9,7 @@ The check `decisions` compares the page with `Cargo.toml`: every package from ou
 | For | Packages | Instead of what, and why |
 |---|---|---|
 | Deciding | `fmodel-rust` | A command and the state give events, without waiting and without a database, so the rules can be tested alone and compared with their Lean. `cqrs-es` changes its state in place. A refused command is an error and no event: the log holds what happened. |
-| The log | `sqlx` | SQLite in the program's own folder. A server for a database would be a second thing to run. Sessions, once there is sign-in, are to lie in the same file, so there is one to save. |
+| The log | `sqlx` | SQLite in the program's own folder. A server for a database would be a second thing to run. The sessions lie in the same file, so there is one to save. |
 | Waking the pages | `zenoh` | The bus only says that something was saved; the page then reads the log. A lost, late or repeated notice therefore makes no page wrong. Inside one program a channel of `tokio` could do this too. Zenoh is kept for several programs that wake each other without a server between them, which do not exist yet. |
 | Tables and SQL | `datafusion`, `lance`, `lance-namespace`, `lance-namespace-impls` | A table is a folder that keeps its versions. A query reads the tables and nothing else on the machine. With DuckDB a query could write a file, and cancelling it stopped nothing. |
 | Web server | `axum`, `axum-extra`, `cookie`, `http`, `mime_guess`, `tower`, `tower-http` | Each handler names in its signature what it needs from the request. |
@@ -18,7 +18,7 @@ The check `decisions` compares the page with `Cargo.toml`: every package from ou
 | Types shared with the browser | `ts-rs` | The TypeScript is written from the Rust, not a second time by hand. |
 | Numbers about the program | `metrics`, `metrics-exporter-prometheus` | |
 | Its log | `tracing`, `tracing-subscriber` | |
-| Session names | `base64`, `rand` | |
+| Signing in | `aws-lc-rs`, `base64`, `jsonwebtoken`, `rand`, `reqwest`, `url` | A server of its own knows the accounts and the passkeys; ironstar asks it with OpenID Connect and keeps no password. `aws-lc-rs` makes keys for the tests. |
 | Checksums of data files | `sha2` | A file that differs from the one named is refused. |
 | Running at once | `async-trait`, `futures`, `tokio` | |
 | Common ground | `chrono`, `serde`, `serde_json`, `thiserror`, `uuid` | |

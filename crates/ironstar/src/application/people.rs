@@ -1,0 +1,411 @@
+//! Who is signed in, whose an account is, and who may do what: the rules of
+//! `ironstar-session`, asked of the log.
+
+use chrono::{DateTime, Utc};
+use ironstar_core::{Decider, DeciderType, EventType, Identifier, IsFinal};
+use serde::{Serialize, de::DeserializeOwned};
+use sqlx::sqlite::SqlitePool;
+
+use crate::domain::session::{
+    self, Account, Asked, Entry, LinkCommand, LinkEvent, LinkRefusal, NotTaken, Purpose, Right,
+    RightCommand, RightEvent, RightRefusal, SessionCommand, SessionEvent, SessionId, SessionState,
+    SignedOut, Trusted, UserId, link_decider, right_decider, session_decider,
+};
+use crate::infrastructure::event_store::{EventStoreError, GiveError, SqliteEventRepository};
+use crate::infrastructure::{Kept, SessionStore, SessionStoreError, random_text};
+
+#[derive(Debug, thiserror::Error)]
+pub enum PeopleError {
+    #[error(transparent)]
+    NotTaken(#[from] NotTaken),
+    #[error(transparent)]
+    Link(#[from] LinkRefusal),
+    #[error(transparent)]
+    Right(#[from] RightRefusal),
+    #[error("this is the only account by which he can come in")]
+    OnlyAccount,
+    #[error(transparent)]
+    Log(#[from] EventStoreError),
+    #[error(transparent)]
+    Kept(#[from] SessionStoreError),
+    /// Accounts, rights and sessions are begun by the program.
+    #[error("somebody has begun a stream that is the program's")]
+    NotOurs,
+    #[error("what was kept cannot be read: {0}")]
+    Unreadable(String),
+}
+
+/// Somebody who has signed in at least once.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Known {
+    pub person: UserId,
+    pub rights: Vec<Right>,
+    /// He is named in the settings, so his rights cannot be taken.
+    pub named: bool,
+}
+
+pub struct People {
+    links: SqliteEventRepository<LinkCommand, LinkEvent>,
+    rights: SqliteEventRepository<RightCommand, RightEvent>,
+    sessions: SqliteEventRepository<SessionCommand, SessionEvent>,
+    kept: SessionStore,
+    /// The account whose owner has every right.
+    named: Option<Account>,
+}
+
+impl People {
+    #[must_use]
+    pub fn new(pool: &SqlitePool, named: Option<Account>) -> Self {
+        Self {
+            links: SqliteEventRepository::new(pool.clone()),
+            rights: SqliteEventRepository::new(pool.clone()),
+            sessions: SqliteEventRepository::new(pool.clone()),
+            kept: SessionStore::new(pool.clone()),
+            named,
+        }
+    }
+
+    /// Asked before every request.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be read.
+    pub async fn entry(
+        &self,
+        token: Option<&str>,
+        now: DateTime<Utc>,
+    ) -> Result<Entry, PeopleError> {
+        let session = match token {
+            Some(token) => self.kept.find(token).await?,
+            None => None,
+        };
+        let Some(session) = session else {
+            return Ok(Entry::SignIn);
+        };
+        let session = self.session(&session).await?;
+        let Some(person) = session.user_at(now) else {
+            return Ok(Entry::SignIn);
+        };
+        let rights = self.rights_of(person).await?;
+        Ok(session::entry(&session, now, |_| rights))
+    }
+
+    /// # Errors
+    ///
+    /// When the log cannot be read.
+    pub async fn owner(&self, account: &Account) -> Result<Option<UserId>, PeopleError> {
+        Ok(state(&self.links, &link_decider(), "Account", &account.stream()).await?)
+    }
+
+    /// # Errors
+    ///
+    /// When the log cannot be read.
+    pub async fn rights_of(&self, person: UserId) -> Result<Vec<Right>, PeopleError> {
+        let written = state(
+            &self.rights,
+            &right_decider(),
+            "Rights",
+            &person.to_string(),
+        )
+        .await?;
+        let his = match &self.named {
+            Some(named) if self.owner(named).await? == Some(person) => vec![named.clone()],
+            _ => Vec::new(),
+        };
+        Ok(session::held(self.named.as_ref(), &his, written))
+    }
+
+    /// Everybody who has signed in, in the order in which they came.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be read.
+    pub async fn everybody(&self) -> Result<Vec<Known>, PeopleError> {
+        let mut persons = Vec::new();
+        for (event, _) in self.links.fetch_all_events_by_type("Account").await? {
+            if let LinkEvent::Linked { person, .. } = event
+                && !persons.contains(&person)
+            {
+                persons.push(person);
+            }
+        }
+        let first = match &self.named {
+            Some(named) => self.owner(named).await?,
+            None => None,
+        };
+        let mut everybody = Vec::with_capacity(persons.len());
+        for person in persons {
+            everybody.push(Known {
+                person,
+                rights: self.rights_of(person).await?,
+                named: first == Some(person),
+            });
+        }
+        Ok(everybody)
+    }
+
+    /// Changes a right.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be written.
+    pub async fn change(&self, command: &RightCommand) -> Result<(), PeopleError> {
+        self.rights
+            .give(&right_decider(), &command.identifier(), command)
+            .await
+            .map_err(|e| match e {
+                GiveError::Store(e) => PeopleError::from(e),
+                GiveError::Refused(why) => why.into(),
+                GiveError::NotYours => PeopleError::NotOurs,
+            })?;
+        Ok(())
+    }
+
+    /// Somebody has shown at the sign-in server that an account is his. A new account makes a
+    /// new person, or belongs to `link_to` from now on.
+    ///
+    /// # Errors
+    ///
+    /// When it belongs to somebody else than `link_to`.
+    pub async fn came(
+        &self,
+        account: &Account,
+        link_to: Option<UserId>,
+    ) -> Result<UserId, PeopleError> {
+        loop {
+            let owner = self.owner(account).await?;
+            let person = session::who_came(owner, link_to, UserId::new())?;
+            let link = LinkCommand::Link {
+                account: account.clone(),
+                person,
+            };
+            match self
+                .links
+                .give(&link_decider(), &link.identifier(), &link)
+                .await
+            {
+                Ok(_) => return Ok(person),
+                // He came twice at the same moment, and the other time was first.
+                Err(GiveError::Refused(LinkRefusal::SomeoneElses)) if owner.is_none() => {}
+                Err(GiveError::Refused(why)) => return Err(why.into()),
+                Err(GiveError::Store(e)) => return Err(e.into()),
+                Err(GiveError::NotYours) => return Err(PeopleError::NotOurs),
+            }
+        }
+    }
+
+    /// The accounts by which he can come in.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be read.
+    pub async fn accounts_of(&self, person: UserId) -> Result<Vec<Account>, PeopleError> {
+        let mut his = Vec::new();
+        for (event, _) in self.links.fetch_all_events_by_type("Account").await? {
+            match event {
+                LinkEvent::Linked { account, person: p } if p == person => his.push(account),
+                LinkEvent::Linked { .. } => {}
+                LinkEvent::Unlinked { account } => his.retain(|a| *a != account),
+            }
+        }
+        Ok(his)
+    }
+
+    /// Takes an account off a person, and ends the sessions that it has begun.
+    ///
+    /// # Errors
+    ///
+    /// When it is not his, or his only one.
+    pub async fn unlink(
+        &self,
+        account: &Account,
+        person: UserId,
+        now: DateTime<Utc>,
+    ) -> Result<(), PeopleError> {
+        if self.accounts_of(person).await? == [account.clone()] {
+            return Err(PeopleError::OnlyAccount);
+        }
+        let unlink = LinkCommand::Unlink {
+            account: account.clone(),
+            person,
+        };
+        self.links
+            .give(&link_decider(), &unlink.identifier(), &unlink)
+            .await
+            .map_err(|e| match e {
+                GiveError::Store(e) => PeopleError::from(e),
+                GiveError::Refused(why) => why.into(),
+                GiveError::NotYours => PeopleError::NotOurs,
+            })?;
+        for kept in self.kept.all().await? {
+            let session = self.session(&kept.session).await?;
+            if matches!(&session, SessionState::Active { account: a, .. } if a == account) {
+                self.end(&kept.session, now).await?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Begins a session, and gives the text for the browser.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be written.
+    pub async fn begin_session(
+        &self,
+        person: UserId,
+        account: Account,
+        there: Option<String>,
+        now: DateTime<Utc>,
+    ) -> Result<String, PeopleError> {
+        let session_id = SessionId::new();
+        let ends = now + session::LASTS;
+        self.give_session(&SessionCommand::Create {
+            session_id,
+            user_id: person,
+            account,
+            created_at: now,
+            expires_at: ends,
+        })
+        .await?;
+        let kept = Kept {
+            session: session_id.to_string(),
+            there,
+        };
+        Ok(self.kept.open(&kept, now, ends).await?)
+    }
+
+    /// Ends the session of a browser, if it has one.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be written.
+    pub async fn end_session(&self, token: &str, now: DateTime<Utc>) -> Result<(), PeopleError> {
+        match self.kept.find(token).await? {
+            Some(session) => self.end(&session, now).await,
+            None => Ok(()),
+        }
+    }
+
+    /// Ends every session that the server's message is about, and says how many.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be written.
+    pub async fn signed_out_there(
+        &self,
+        said: &SignedOut,
+        trusted: &Trusted,
+        now: DateTime<Utc>,
+    ) -> Result<usize, PeopleError> {
+        let mut ended = 0;
+        for kept in self.kept.all().await? {
+            let session = self.session(&kept.session).await?;
+            if said.ends(trusted, &session, kept.there.as_deref()) {
+                self.end(&kept.session, now).await?;
+                ended += 1;
+            }
+        }
+        Ok(ended)
+    }
+
+    /// Makes the question for the sign-in server, and keeps it until the answer comes.
+    ///
+    /// # Errors
+    ///
+    /// When it cannot be kept.
+    pub async fn ask(
+        &self,
+        purpose: Purpose,
+        back: &str,
+        now: DateTime<Utc>,
+    ) -> Result<Asked, PeopleError> {
+        let asked = Asked {
+            state: random_text(),
+            nonce: random_text(),
+            verifier: random_text(),
+            // The server counts in whole seconds.
+            began: DateTime::from_timestamp(now.timestamp(), 0).unwrap_or(now),
+            back: session::own_page(back).to_owned(),
+            purpose,
+        };
+        let written = serde_json::to_string(&asked).map_err(unreadable)?;
+        self.kept
+            .ask(&asked.state, &written, now, now + Asked::LASTS)
+            .await?;
+        Ok(asked)
+    }
+
+    /// The browser is back with an answer to this question.
+    ///
+    /// # Errors
+    ///
+    /// When it was not asked for in this browser, or too long ago.
+    pub async fn take_back(
+        &self,
+        browser: &str,
+        state: &str,
+        now: DateTime<Utc>,
+    ) -> Result<Asked, PeopleError> {
+        let mut kept = Vec::new();
+        if let Some(asked) = self.kept.take(state).await? {
+            kept.push(serde_json::from_str(&asked).map_err(unreadable)?);
+        }
+        Ok(session::take_back(&mut kept, browser, state, now)?)
+    }
+
+    async fn session(&self, id: &str) -> Result<SessionState, EventStoreError> {
+        state(&self.sessions, &session_decider(), "Session", id).await
+    }
+
+    async fn end(&self, id: &str, now: DateTime<Utc>) -> Result<(), PeopleError> {
+        if let Some(session_id) = self.session(id).await?.session_id() {
+            self.give_session(&SessionCommand::Invalidate {
+                session_id,
+                invalidated_at: now,
+            })
+            .await?;
+        }
+        Ok(self.kept.close(id).await?)
+    }
+
+    /// A session that has ended already may be ended again.
+    async fn give_session(&self, command: &SessionCommand) -> Result<(), PeopleError> {
+        match self
+            .sessions
+            .give(&session_decider(), &command.identifier(), command)
+            .await
+        {
+            Ok(_) => Ok(()),
+            Err(GiveError::Store(e)) => Err(e.into()),
+            Err(GiveError::NotYours) => Err(PeopleError::NotOurs),
+            Err(GiveError::Refused(why)) if matches!(command, SessionCommand::Create { .. }) => {
+                Err(PeopleError::Unreadable(why.to_string()))
+            }
+            Err(GiveError::Refused(_)) => Ok(()),
+        }
+    }
+}
+
+#[expect(clippy::needless_pass_by_value, reason = "for map_err")]
+fn unreadable(e: serde_json::Error) -> PeopleError {
+    PeopleError::Unreadable(e.to_string())
+}
+
+async fn state<C, S, E, W>(
+    log: &SqliteEventRepository<C, E>,
+    decider: &Decider<'_, C, S, E, W>,
+    kind: &str,
+    stream: &str,
+) -> Result<S, EventStoreError>
+where
+    C: DeciderType + Sync,
+    E: EventType + IsFinal + Serialize + DeserializeOwned + Clone + Send + Sync,
+{
+    let events = log.fetch_events_by_aggregate(kind, stream).await?;
+    Ok(events
+        .iter()
+        .fold((decider.initial_state)(), |state, (event, _)| {
+            (decider.evolve)(&state, event)
+        }))
+}

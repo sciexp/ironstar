@@ -44,7 +44,7 @@ pub async fn start_query(
                 tables.clone(),
                 params,
             );
-            running_query.set(query_id, work.abort_handle());
+            running_query.set(event_repository.person(), query_id, work.abort_handle());
         }
     }
 
@@ -54,22 +54,26 @@ pub async fn start_query(
 /// Ends a query that was cut off when the program stopped. To be called once at the
 /// start, before anybody can ask.
 pub async fn end_interrupted_query(
-    event_repository: Arc<SqliteEventRepository<QuerySessionCommand, QuerySessionEvent>>,
+    log: Arc<SqliteEventRepository<QuerySessionCommand, QuerySessionEvent>>,
 ) -> Result<bool, CommandPipelineError> {
     let decider = query_session_decider();
-    let events = event_repository
-        .fetch_events_by_aggregate("QuerySession", "default-session")
-        .await?;
-    let session = events
-        .iter()
-        .fold((decider.initial_state)(), |s, (event, _)| {
-            (decider.evolve)(&s, event)
-        });
-    let Some(command) = session.on_start(chrono::Utc::now()) else {
-        return Ok(false);
-    };
-    give(&event_repository, None, command).await?;
-    Ok(true)
+    let mut ended = false;
+    for person in log.owners("QuerySession").await? {
+        let log = log.of(person);
+        let events = log
+            .fetch_events_by_aggregate("QuerySession", &log.own("default-session"))
+            .await?;
+        let session = events
+            .iter()
+            .fold((decider.initial_state)(), |s, (event, _)| {
+                (decider.evolve)(&s, event)
+            });
+        if let Some(command) = session.on_start(chrono::Utc::now()) {
+            give(&log, None, command).await?;
+            ended = true;
+        }
+    }
+    Ok(ended)
 }
 
 #[cfg(test)]

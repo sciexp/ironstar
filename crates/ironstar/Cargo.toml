@@ -36,6 +36,13 @@ uuid = { workspace = true }
 chrono = { workspace = true }
 futures = { workspace = true }
 
+# Signing in
+base64 = { workspace = true }
+reqwest = { workspace = true }
+jsonwebtoken = { workspace = true }
+sha2 = { workspace = true }
+url = { workspace = true }
+
 # Workspace-internal crates
 ironstar-analytics-infra = { workspace = true }
 ironstar-core = { workspace = true }
@@ -56,6 +63,7 @@ metrics = { workspace = true }
 metrics-exporter-prometheus = { workspace = true }
 
 [dev-dependencies]
+aws-lc-rs = { workspace = true }
 tokio = { workspace = true }
 tower = { workspace = true }
 

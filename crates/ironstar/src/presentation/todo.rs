@@ -39,6 +39,7 @@ use crate::infrastructure::event_bus::ZenohEventBus;
 use crate::infrastructure::event_store::{EventStoreError, SqliteEventRepository};
 use crate::infrastructure::key_expr::aggregate_type_pattern;
 use crate::infrastructure::sse_stream::{follow, notices};
+use crate::presentation::door::{ForGuest, Guest, Mine};
 use crate::presentation::error::AppError;
 use crate::presentation::todo_templates::todo_page;
 use crate::state::AppState;
@@ -57,6 +58,15 @@ pub struct TodoAppState {
     /// When `None`, events are persisted but not published to subscribers.
     /// Use `None` in tests that don't require event bus integration.
     pub event_bus: Option<Arc<ZenohEventBus>>,
+}
+
+impl ForGuest for TodoAppState {
+    fn of(self, guest: &Guest) -> Self {
+        Self {
+            repo: Arc::new(self.repo.of(guest.name())),
+            ..self
+        }
+    }
 }
 
 // =============================================================================
@@ -100,7 +110,7 @@ pub fn routes() -> Router<AppState> {
 /// GET / - Render the todo page with current todos.
 #[instrument(name = "handler.todo.page", skip(state, manifest))]
 async fn todo_page_handler(
-    State(state): State<TodoAppState>,
+    Mine(state): Mine<TodoAppState>,
     State(manifest): State<AssetManifest>,
 ) -> Result<impl IntoResponse, AppError> {
     // Query current todos
@@ -121,9 +131,10 @@ async fn todo_page_handler(
 ///
 /// - `200 OK` with `text/event-stream` content type
 /// - `503 Service Unavailable` if event bus is not configured
-#[instrument(name = "handler.todo.feed", skip(state))]
+#[instrument(name = "handler.todo.feed", skip_all)]
 async fn todo_feed_handler(
-    State(state): State<TodoAppState>,
+    guest: Guest,
+    Mine(state): Mine<TodoAppState>,
 ) -> Result<impl IntoResponse, StatusCode> {
     let event_bus = state.event_bus.as_ref().ok_or_else(|| {
         warn!("Todo feed requested but event bus not configured");
@@ -140,7 +151,8 @@ async fn todo_feed_handler(
 
     let repo = state.repo;
     follow(notices(vec![subscriber]), NOTHING_SENT, move |known| {
-        list_since(Arc::clone(&repo), known)
+        let (repo, guest) = (Arc::clone(&repo), guest.clone());
+        async move { guest.still(list_since(repo, known)).await }
     })
     .await
     .map_err(|e| {
@@ -224,7 +236,7 @@ pub struct TodoListResponse {
 /// }
 /// ```
 #[instrument(name = "handler.todo.list", skip(state))]
-pub async fn list_todos(State(state): State<TodoAppState>) -> Result<impl IntoResponse, AppError> {
+pub async fn list_todos(Mine(state): Mine<TodoAppState>) -> Result<impl IntoResponse, AppError> {
     let view_state = query_all_todos(&state.repo).await?;
 
     let active_count = view_state.active_count();
@@ -260,7 +272,7 @@ pub async fn list_todos(State(state): State<TodoAppState>) -> Result<impl IntoRe
 /// ```
 #[instrument(name = "handler.todo.get", skip(state), fields(todo_id = %id))]
 pub async fn get_todo(
-    State(state): State<TodoAppState>,
+    Mine(state): Mine<TodoAppState>,
     Path(id): Path<Uuid>,
 ) -> Result<impl IntoResponse, AppError> {
     let todo_id = TodoId::from_uuid(id);
@@ -315,7 +327,7 @@ pub struct CommandResponse {
 #[cfg(debug_assertions)]
 #[instrument(name = "handler.todo.purge_all", skip(state))]
 async fn purge_all_todos(
-    State(state): State<TodoAppState>,
+    Mine(state): Mine<TodoAppState>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
     let pool = state.repo.pool();
 
@@ -398,7 +410,7 @@ async fn purge_all_todos(
 /// ```
 #[instrument(name = "handler.todo.create", skip(state, request))]
 pub async fn create_todo(
-    State(state): State<TodoAppState>,
+    Mine(state): Mine<TodoAppState>,
     Json(request): Json<CreateTodoRequest>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let id = TodoId::new();
@@ -444,7 +456,7 @@ pub async fn create_todo(
 /// ```
 #[instrument(name = "handler.todo.complete", skip(state), fields(todo_id = %id))]
 pub async fn complete_todo(
-    State(state): State<TodoAppState>,
+    Mine(state): Mine<TodoAppState>,
     Path(id): Path<Uuid>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let todo_id = TodoId::from_uuid(id);
@@ -469,7 +481,7 @@ pub async fn complete_todo(
 /// Answers as [`complete_todo`] does.
 #[instrument(name = "handler.todo.uncomplete", skip(state), fields(todo_id = %id))]
 pub async fn uncomplete_todo(
-    State(state): State<TodoAppState>,
+    Mine(state): Mine<TodoAppState>,
     Path(id): Path<Uuid>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let command = TodoCommand::Uncomplete {
@@ -501,7 +513,7 @@ pub struct ClearedResponse {
 /// goes on from there.
 #[instrument(name = "handler.todo.clear_completed", skip(state))]
 pub async fn clear_completed(
-    State(state): State<TodoAppState>,
+    Mine(state): Mine<TodoAppState>,
 ) -> Result<(StatusCode, Json<ClearedResponse>), AppError> {
     let shown = query_all_todos(&state.repo).await?;
     let mut cleared = 0;
@@ -540,7 +552,7 @@ pub async fn clear_completed(
 /// ```
 #[instrument(name = "handler.todo.delete", skip(state), fields(todo_id = %id))]
 pub async fn delete_todo(
-    State(state): State<TodoAppState>,
+    Mine(state): Mine<TodoAppState>,
     Path(id): Path<Uuid>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let todo_id = TodoId::from_uuid(id);
@@ -592,6 +604,7 @@ mod tests {
         Router::new()
             .route("/api/todos", get(list_todos))
             .route("/api/todos/{id}", get(get_todo))
+            .layer(axum::Extension(Guest::local()))
             .with_state(TodoAppState {
                 repo,
                 event_bus: None,

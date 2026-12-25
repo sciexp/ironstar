@@ -75,6 +75,7 @@
 pub mod catalog;
 pub mod error;
 pub mod give;
+pub mod people;
 pub mod query_session;
 pub mod todo;
 pub mod workspace;
@@ -82,12 +83,13 @@ pub mod workspace;
 pub use catalog::{query_catalog_metadata, query_catalog_state};
 pub use error::{AggregateError, CommandPipelineError};
 pub use give::{Command, give};
+pub use people::People;
 pub use query_session::{
     QueryExecutionParams, query_query_history, query_session_state, spawn_query_execution,
     start_query,
 };
 pub use todo::{query_all_todos, query_todo_state};
 pub use workspace::{
-    query_dashboard_layout, query_saved_query_list, query_user_preferences, query_workspace_list,
-    query_workspaces_for_user,
+    query_dashboard_layout, query_saved_query_list, query_user_preferences,
+    query_visible_workspaces, query_workspace_list,
 };

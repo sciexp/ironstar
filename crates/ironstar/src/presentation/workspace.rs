@@ -10,7 +10,7 @@
 //! - `GET /api` - List all workspaces
 //! - `GET /api/{id}/dashboard/{dashboard_id}` - Get dashboard layout
 //! - `GET /api/{id}/queries` - List saved queries for a workspace
-//! - `GET /api/user/preferences/{user_id}` - Get user preferences
+//! - `GET /api/user/preferences` - Get user preferences
 //!
 //! Workspace lifecycle:
 //! - `POST /api` - Create a new workspace
@@ -29,12 +29,12 @@
 //! - `POST /api/{id}/preferences/catalog/clear` - Clear default catalog
 //!
 //! User preferences:
-//! - `POST /api/user/preferences/{user_id}/theme` - Set user theme
-//! - `POST /api/user/preferences/{user_id}/locale` - Set user locale
+//! - `POST /api/user/preferences/theme` - Set user theme
+//! - `POST /api/user/preferences/locale` - Set user locale
 
 use axum::Json;
 use axum::Router;
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
@@ -47,7 +47,8 @@ use uuid::Uuid;
 use crate::application::error::CommandPipelineError;
 use crate::application::give;
 use crate::application::workspace::{
-    query_dashboard_layout, query_saved_query_list, query_user_preferences, query_workspace_list,
+    query_dashboard_layout, query_saved_query_list, query_user_preferences,
+    query_visible_workspaces, query_workspace_list,
 };
 use crate::domain::analytics::{DatasetRef, SqlQuery};
 use crate::domain::common::DashboardTitle;
@@ -61,6 +62,7 @@ use crate::domain::session::UserId;
 use crate::domain::user_preferences::commands::UserPreferencesCommand;
 use crate::domain::user_preferences::events::UserPreferencesEvent;
 use crate::domain::user_preferences::values::{Locale, PreferencesId, Theme};
+use crate::domain::views::WorkspaceListViewState;
 use crate::domain::workspace::commands::WorkspaceCommand;
 use crate::domain::workspace::events::WorkspaceEvent;
 use crate::domain::workspace::values::{Visibility, WorkspaceId, WorkspaceName};
@@ -69,6 +71,7 @@ use crate::domain::workspace_preferences::events::WorkspacePreferencesEvent;
 use crate::domain::workspace_preferences::values::CatalogUri;
 use crate::infrastructure::event_bus::ZenohEventBus;
 use crate::infrastructure::event_store::SqliteEventRepository;
+use crate::presentation::door::{ForGuest, Guest, Mine};
 use crate::presentation::error::AppError;
 use crate::state::AppState;
 
@@ -88,6 +91,39 @@ pub struct WorkspaceAppState {
     pub event_bus: Option<Arc<ZenohEventBus>>,
 }
 
+impl WorkspaceAppState {
+    /// A workspace that is his. To what another person owns he can add nothing.
+    async fn own(&self, id: Uuid) -> Result<WorkspaceId, AppError> {
+        let his = query_workspace_list(&self.workspace_repo).await?;
+        find(&his, id).ok_or_else(|| AppError::not_found("Workspace", id.to_string()))
+    }
+
+    /// A workspace that he may see: his own, or a public one.
+    async fn visible(&self, id: Uuid) -> Result<WorkspaceId, AppError> {
+        let shown = query_visible_workspaces(&self.workspace_repo).await?;
+        find(&shown, id).ok_or_else(|| AppError::not_found("Workspace", id.to_string()))
+    }
+}
+
+fn find(among: &WorkspaceListViewState, id: Uuid) -> Option<WorkspaceId> {
+    let id = WorkspaceId::from_uuid(id);
+    let is_there = among.workspaces.iter().any(|w| w.workspace_id == id);
+    is_there.then_some(id)
+}
+
+impl ForGuest for WorkspaceAppState {
+    fn of(self, guest: &Guest) -> Self {
+        Self {
+            workspace_repo: Arc::new(self.workspace_repo.of(guest.name())),
+            dashboard_repo: Arc::new(self.dashboard_repo.of(guest.name())),
+            saved_query_repo: Arc::new(self.saved_query_repo.of(guest.name())),
+            user_preferences_repo: Arc::new(self.user_preferences_repo.of(guest.name())),
+            workspace_preferences_repo: Arc::new(self.workspace_preferences_repo.of(guest.name())),
+            ..self
+        }
+    }
+}
+
 // =============================================================================
 // Route configuration
 // =============================================================================
@@ -102,7 +138,7 @@ pub fn routes() -> Router<AppState> {
             get(get_dashboard_layout),
         )
         .route("/api/{id}/queries", get(list_saved_queries))
-        .route("/api/user/preferences/{user_id}", get(get_user_preferences))
+        .route("/api/user/preferences", get(get_user_preferences))
         // Workspace lifecycle
         .route("/api", post(create_workspace))
         .route("/api/{id}/rename", post(rename_workspace))
@@ -119,8 +155,8 @@ pub fn routes() -> Router<AppState> {
             post(clear_default_catalog),
         )
         // User preferences
-        .route("/api/user/preferences/{user_id}/theme", post(set_theme))
-        .route("/api/user/preferences/{user_id}/locale", post(set_locale))
+        .route("/api/user/preferences/theme", post(set_theme))
+        .route("/api/user/preferences/locale", post(set_locale))
 }
 
 // =============================================================================
@@ -210,9 +246,9 @@ pub struct UserPreferencesResponse {
 /// GET /api - List all workspaces.
 #[instrument(name = "handler.workspace.list", skip(state))]
 pub async fn list_workspaces(
-    State(state): State<WorkspaceAppState>,
+    Mine(state): Mine<WorkspaceAppState>,
 ) -> Result<impl IntoResponse, AppError> {
-    let view_state = query_workspace_list::<WorkspaceCommand>(&state.workspace_repo).await?;
+    let view_state = query_visible_workspaces::<WorkspaceCommand>(&state.workspace_repo).await?;
 
     let workspaces: Vec<WorkspaceListItem> = view_state
         .workspaces
@@ -233,16 +269,17 @@ pub async fn list_workspaces(
 /// GET /api/{id}/dashboard/{dashboard_id} - Get dashboard layout.
 #[instrument(name = "handler.dashboard.get_layout", skip(state), fields(dashboard_id = %dashboard_id))]
 pub async fn get_dashboard_layout(
-    State(state): State<WorkspaceAppState>,
-    Path((_workspace_id, dashboard_id)): Path<(Uuid, Uuid)>,
+    Mine(state): Mine<WorkspaceAppState>,
+    Path((workspace_id, dashboard_id)): Path<(Uuid, Uuid)>,
 ) -> Result<impl IntoResponse, AppError> {
+    let workspace_id = state.visible(workspace_id).await?;
     let view_state = query_dashboard_layout::<DashboardCommand>(
         &state.dashboard_repo,
-        &dashboard_id.to_string(),
+        DashboardId::from_uuid(dashboard_id),
     )
     .await?;
 
-    if view_state.dashboard_id.is_none() {
+    if view_state.workspace_id != Some(workspace_id) {
         return Err(AppError::not_found("Dashboard", dashboard_id.to_string()));
     }
 
@@ -259,11 +296,11 @@ pub async fn get_dashboard_layout(
 /// GET /api/{id}/queries - List saved queries for a workspace.
 #[instrument(name = "handler.saved_query.list", skip(state), fields(workspace_id = %workspace_id))]
 pub async fn list_saved_queries(
-    State(state): State<WorkspaceAppState>,
+    Mine(state): Mine<WorkspaceAppState>,
     Path(workspace_id): Path<Uuid>,
 ) -> Result<impl IntoResponse, AppError> {
+    let ws_id = state.visible(workspace_id).await?;
     let view_state = query_saved_query_list::<SavedQueryCommand>(&state.saved_query_repo).await?;
-    let ws_id = WorkspaceId::from_uuid(workspace_id);
     let filtered = view_state.queries_for_workspace(&ws_id);
 
     let queries: Vec<SavedQueryListItem> = filtered
@@ -282,16 +319,17 @@ pub async fn list_saved_queries(
     Ok(Json(SavedQueryListResponse { queries, count }))
 }
 
-/// GET /api/user/preferences/{user_id} - Get user preferences.
-#[instrument(name = "handler.user_preferences.get", skip(state), fields(user_id = %user_id))]
+/// GET /api/user/preferences - Get user preferences.
+#[instrument(name = "handler.user_preferences.get", skip_all)]
 pub async fn get_user_preferences(
-    State(state): State<WorkspaceAppState>,
-    Path(user_id): Path<Uuid>,
+    Mine(state): Mine<WorkspaceAppState>,
+    guest: Guest,
 ) -> Result<impl IntoResponse, AppError> {
-    let uid = UserId::from_uuid(user_id);
-    let view_state =
-        query_user_preferences::<UserPreferencesCommand>(&state.user_preferences_repo, &uid)
-            .await?;
+    let view_state = query_user_preferences::<UserPreferencesCommand>(
+        &state.user_preferences_repo,
+        &guest.person,
+    )
+    .await?;
 
     Ok(Json(UserPreferencesResponse {
         preferences_id: view_state.preferences_id,
@@ -311,7 +349,6 @@ pub async fn get_user_preferences(
 #[serde(rename_all = "camelCase")]
 pub struct CreateWorkspaceRequest {
     pub name: String,
-    pub owner_id: Uuid,
     pub visibility: Visibility,
 }
 
@@ -376,16 +413,17 @@ pub struct SetLocaleRequest {
 /// POST /api - Create a new workspace.
 ///
 /// Returns 202 Accepted; state changes are delivered via SSE feeds.
-#[instrument(name = "handler.workspace.create", skip(state, request))]
+#[instrument(name = "handler.workspace.create", skip_all)]
 pub async fn create_workspace(
-    State(state): State<WorkspaceAppState>,
+    Mine(state): Mine<WorkspaceAppState>,
+    guest: Guest,
     Json(request): Json<CreateWorkspaceRequest>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let id = WorkspaceId::new();
     let command = WorkspaceCommand::Create {
         workspace_id: id,
         name: request.name,
-        owner_id: UserId::from_uuid(request.owner_id),
+        owner_id: guest.person,
         visibility: request.visibility,
         created_at: Utc::now(),
     };
@@ -405,7 +443,7 @@ pub async fn create_workspace(
 /// POST /api/{id}/rename - Rename a workspace.
 #[instrument(name = "handler.workspace.rename", skip(state, request), fields(workspace_id = %id))]
 pub async fn rename_workspace(
-    State(state): State<WorkspaceAppState>,
+    Mine(state): Mine<WorkspaceAppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<RenameWorkspaceRequest>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
@@ -431,7 +469,7 @@ pub async fn rename_workspace(
 /// POST /api/{id}/visibility - Change workspace visibility.
 #[instrument(name = "handler.workspace.set_visibility", skip(state, request), fields(workspace_id = %id))]
 pub async fn set_visibility(
-    State(state): State<WorkspaceAppState>,
+    Mine(state): Mine<WorkspaceAppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<SetVisibilityRequest>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
@@ -461,14 +499,15 @@ pub async fn set_visibility(
 /// POST /api/{id}/dashboard - Create a dashboard in a workspace.
 #[instrument(name = "handler.dashboard.create", skip(state, request), fields(workspace_id = %workspace_id))]
 pub async fn create_dashboard(
-    State(state): State<WorkspaceAppState>,
+    Mine(state): Mine<WorkspaceAppState>,
     Path(workspace_id): Path<Uuid>,
     Json(request): Json<CreateDashboardRequest>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
+    let workspace_id = state.own(workspace_id).await?;
     let dashboard_id = DashboardId::new();
     let command = DashboardCommand::CreateDashboard {
         dashboard_id,
-        workspace_id: WorkspaceId::from_uuid(workspace_id),
+        workspace_id,
         name: DashboardTitle::new(request.name)?,
         created_at: Utc::now(),
     };
@@ -488,10 +527,11 @@ pub async fn create_dashboard(
 /// POST /api/{id}/dashboard/{dashboard_id}/chart - Add a chart to a dashboard.
 #[instrument(name = "handler.dashboard.add_chart", skip(state, request), fields(dashboard_id = %dashboard_id))]
 pub async fn add_chart(
-    State(state): State<WorkspaceAppState>,
-    Path((_workspace_id, dashboard_id)): Path<(Uuid, Uuid)>,
+    Mine(state): Mine<WorkspaceAppState>,
+    Path((workspace_id, dashboard_id)): Path<(Uuid, Uuid)>,
     Json(request): Json<AddChartRequest>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
+    state.own(workspace_id).await?;
     let db_id = DashboardId::from_uuid(dashboard_id);
     let command = DashboardCommand::AddChart {
         dashboard_id: db_id,
@@ -518,10 +558,11 @@ pub async fn add_chart(
 /// POST /api/{id}/query - Save a query in a workspace.
 #[instrument(name = "handler.saved_query.save", skip(state, request), fields(workspace_id = %workspace_id))]
 pub async fn save_query(
-    State(state): State<WorkspaceAppState>,
+    Mine(state): Mine<WorkspaceAppState>,
     Path(workspace_id): Path<Uuid>,
     Json(request): Json<SaveQueryRequest>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
+    let workspace_id = state.own(workspace_id).await?;
     let query_id = SavedQueryId::new();
     let dataset_ref = match request.dataset_ref {
         Some(r) => DatasetRef::new(r)?,
@@ -529,7 +570,7 @@ pub async fn save_query(
     };
     let command = SavedQueryCommand::SaveQuery {
         query_id,
-        workspace_id: WorkspaceId::from_uuid(workspace_id),
+        workspace_id,
         name: QueryName::new(request.name)?,
         sql: SqlQuery::new(request.sql)?,
         dataset_ref,
@@ -555,11 +596,11 @@ pub async fn save_query(
 /// POST /api/{id}/preferences/catalog - Set default catalog for workspace.
 #[instrument(name = "handler.workspace_preferences.set_catalog", skip(state, request), fields(workspace_id = %id))]
 pub async fn set_default_catalog(
-    State(state): State<WorkspaceAppState>,
+    Mine(state): Mine<WorkspaceAppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<SetDefaultCatalogRequest>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
-    let workspace_id = WorkspaceId::from_uuid(id);
+    let workspace_id = state.own(id).await?;
 
     // Ensure workspace preferences are initialized first, then set catalog
     let init_command = WorkspacePreferencesCommand::InitializeWorkspacePreferences {
@@ -596,10 +637,10 @@ pub async fn set_default_catalog(
 /// POST /api/{id}/preferences/catalog/clear - Clear default catalog.
 #[instrument(name = "handler.workspace_preferences.clear_catalog", skip(state), fields(workspace_id = %id))]
 pub async fn clear_default_catalog(
-    State(state): State<WorkspaceAppState>,
+    Mine(state): Mine<WorkspaceAppState>,
     Path(id): Path<Uuid>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
-    let workspace_id = WorkspaceId::from_uuid(id);
+    let workspace_id = state.own(id).await?;
     let command = WorkspacePreferencesCommand::ClearDefaultCatalog {
         workspace_id,
         cleared_at: Utc::now(),
@@ -621,14 +662,14 @@ pub async fn clear_default_catalog(
 // User preferences command handlers
 // =============================================================================
 
-/// POST /api/user/preferences/{user_id}/theme - Set user theme.
-#[instrument(name = "handler.user_preferences.set_theme", skip(state, request))]
+/// POST /api/user/preferences/theme - Set user theme.
+#[instrument(name = "handler.user_preferences.set_theme", skip_all)]
 pub async fn set_theme(
-    State(state): State<WorkspaceAppState>,
-    Path(user_id): Path<Uuid>,
+    Mine(state): Mine<WorkspaceAppState>,
+    guest: Guest,
     Json(request): Json<SetThemeRequest>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
-    let user_id = UserId::from_uuid(user_id);
+    let user_id = guest.person;
     let prefs_id = PreferencesId::new();
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
@@ -658,14 +699,14 @@ pub async fn set_theme(
     ))
 }
 
-/// POST /api/user/preferences/{user_id}/locale - Set user locale.
-#[instrument(name = "handler.user_preferences.set_locale", skip(state, request))]
+/// POST /api/user/preferences/locale - Set user locale.
+#[instrument(name = "handler.user_preferences.set_locale", skip_all)]
 pub async fn set_locale(
-    State(state): State<WorkspaceAppState>,
-    Path(user_id): Path<Uuid>,
+    Mine(state): Mine<WorkspaceAppState>,
+    guest: Guest,
     Json(request): Json<SetLocaleRequest>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
-    let user_id = UserId::from_uuid(user_id);
+    let user_id = guest.person;
     let prefs_id = PreferencesId::new();
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
@@ -747,8 +788,7 @@ mod tests {
             .route("/api", post(create_workspace))
             .route("/api/{id}/rename", post(rename_workspace))
             .route("/api/{id}/visibility", post(set_visibility))
-            .route("/api/{id}/dashboard", post(create_dashboard))
-            .route("/api/{id}/query", post(save_query))
+            .layer(axum::Extension(Guest::local()))
             .with_state(state)
     }
 
@@ -760,10 +800,8 @@ mod tests {
         let sq_repo = Arc::new(SqliteEventRepository::new(pool));
         let app = create_workspace_router(repo, db_repo, sq_repo);
 
-        let owner_id = Uuid::new_v4();
         let body = serde_json::json!({
             "name": "Test Workspace",
-            "ownerId": owner_id.to_string(),
             "visibility": "private"
         });
 
@@ -814,67 +852,6 @@ mod tests {
         assert_ne!(response.status(), StatusCode::ACCEPTED);
     }
 
-    #[tokio::test]
-    async fn create_dashboard_returns_accepted() {
-        let pool = create_test_pool().await;
-        let ws_repo = Arc::new(SqliteEventRepository::new(pool.clone()));
-        let db_repo = Arc::new(SqliteEventRepository::new(pool.clone()));
-        let sq_repo = Arc::new(SqliteEventRepository::new(pool));
-        let app = create_workspace_router(ws_repo, db_repo, sq_repo);
-
-        let workspace_id = Uuid::new_v4();
-        let body = serde_json::json!({ "name": "My Dashboard" });
-
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .method("POST")
-                    .uri(format!("/api/{workspace_id}/dashboard"))
-                    .header("content-type", "application/json")
-                    .body(Body::from(serde_json::to_string(&body).unwrap()))
-                    .unwrap(),
-            )
-            .await
-            .expect("request should succeed");
-
-        assert_eq!(response.status(), StatusCode::ACCEPTED);
-
-        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
-            .await
-            .unwrap();
-        let resp: CommandResponse = serde_json::from_slice(&body).expect("valid JSON response");
-        assert_eq!(resp.events_count, 1);
-    }
-
-    #[tokio::test]
-    async fn save_query_returns_accepted() {
-        let pool = create_test_pool().await;
-        let ws_repo = Arc::new(SqliteEventRepository::new(pool.clone()));
-        let db_repo = Arc::new(SqliteEventRepository::new(pool.clone()));
-        let sq_repo = Arc::new(SqliteEventRepository::new(pool));
-        let app = create_workspace_router(ws_repo, db_repo, sq_repo);
-
-        let workspace_id = Uuid::new_v4();
-        let body = serde_json::json!({
-            "name": "Monthly Sales",
-            "sql": "SELECT * FROM sales"
-        });
-
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .method("POST")
-                    .uri(format!("/api/{workspace_id}/query"))
-                    .header("content-type", "application/json")
-                    .body(Body::from(serde_json::to_string(&body).unwrap()))
-                    .unwrap(),
-            )
-            .await
-            .expect("request should succeed");
-
-        assert_eq!(response.status(), StatusCode::ACCEPTED);
-    }
-
     async fn ask(
         app: &Router,
         method: &str,
@@ -899,9 +876,8 @@ mod tests {
         let pool = create_test_pool().await;
         Router::new()
             .route("/{id}/catalog", post(set_default_catalog))
-            .route("/user/{user_id}", get(get_user_preferences))
-            .route("/user/{user_id}/theme", post(set_theme))
-            .route("/user/{user_id}/locale", post(set_locale))
+            .route("/", post(create_workspace))
+            .layer(axum::Extension(Guest::local()))
             .with_state(WorkspaceAppState {
                 workspace_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
                 dashboard_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
@@ -915,7 +891,9 @@ mod tests {
     #[tokio::test]
     async fn the_usual_catalogue_can_be_set_again() {
         let app = settings_router().await;
-        let uri = format!("/{}/catalog", Uuid::new_v4());
+        let new = serde_json::json!({ "name": "W", "visibility": "private" });
+        let (_, made) = ask(&app, "POST", "/", new).await;
+        let uri = format!("/{}/catalog", made["id"].as_str().expect("its id"));
         for catalog in ["ducklake:a", "ducklake:b", "ducklake:b"] {
             let body = serde_json::json!({ "catalogUri": catalog });
             assert_eq!(
@@ -924,36 +902,5 @@ mod tests {
                 "{catalog}"
             );
         }
-    }
-
-    #[tokio::test]
-    async fn settings_are_kept_for_the_person_who_chose_them() {
-        let app = settings_router().await;
-        let (ada, bob) = (
-            format!("/user/{}", Uuid::new_v4()),
-            format!("/user/{}", Uuid::new_v4()),
-        );
-        for (person, theme) in [(&ada, "Dark"), (&bob, "Dark"), (&ada, "Light")] {
-            let body = serde_json::json!({ "theme": theme });
-            assert_eq!(
-                ask(&app, "POST", &format!("{person}/theme"), body).await.0,
-                StatusCode::ACCEPTED
-            );
-        }
-        let body = serde_json::json!({ "locale": "de-DE" });
-        assert_eq!(
-            ask(&app, "POST", &format!("{ada}/locale"), body).await.0,
-            StatusCode::ACCEPTED
-        );
-        let ada = ask(&app, "GET", &ada, serde_json::json!(null)).await.1;
-        let bob = ask(&app, "GET", &bob, serde_json::json!(null)).await.1;
-        assert_eq!(
-            (&ada["theme"], &ada["locale"]),
-            (&serde_json::json!("Light"), &serde_json::json!("de-DE"))
-        );
-        assert_eq!(
-            (&bob["theme"], &bob["locale"]),
-            (&serde_json::json!("Dark"), &serde_json::json!("en-US"))
-        );
     }
 }

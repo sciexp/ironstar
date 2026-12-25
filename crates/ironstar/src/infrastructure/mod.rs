@@ -126,8 +126,7 @@ pub mod event_store {
 pub mod session_store {
     //! Session store re-exports from `ironstar-session-store` crate.
     pub use ironstar_session_store::{
-        SESSIONS_MIGRATION_SQL, Session, SessionStore, SessionStoreError, SessionStoreErrorKind,
-        SqliteSessionStore, generate_session_id, spawn_session_cleanup,
+        Kept, SESSIONS_MIGRATION_SQL, SessionStore, SessionStoreError, random_text,
     };
 }
 
@@ -154,6 +153,7 @@ pub mod sse_stream {
 pub mod assets;
 pub mod error;
 pub mod metrics;
+pub mod sign_in_server;
 
 pub use analytics::Tables;
 pub use assets::{AssetManifest, StaticAssets, create_static_router, static_file_handler};
@@ -177,7 +177,7 @@ pub use key_expr::{
 };
 pub use metrics::{EVENTS_PERSISTED_TOTAL, init_prometheus_recorder, test_prometheus_handle};
 pub use session_store::{
-    SESSIONS_MIGRATION_SQL, Session, SessionStore, SessionStoreError, SessionStoreErrorKind,
-    SqliteSessionStore, generate_session_id, spawn_session_cleanup,
+    Kept, SESSIONS_MIGRATION_SQL, SessionStore, SessionStoreError, random_text,
 };
+pub use sign_in_server::{ServerError, SignInServer};
 pub use sse_stream::{follow, notices};

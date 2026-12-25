@@ -62,6 +62,7 @@ pub fn base_layout(manifest: &AssetManifest, content: impl Renderable) -> impl R
                 @if cfg!(debug_assertions) {
                     div "data-init"="@get('/reload', {retryMaxCount: 1000, retryInterval:20, retryMaxWaitMs:200})" {}
                 }
+                nav class="cluster" { a href="/" { "ironstar" } }
                 (notice())
                 (content)
             }
@@ -77,7 +78,7 @@ fn notice() -> impl Renderable {
     let on_fetch = "\
         evt.detail.type === 'started' ? ($_refused = '') \
         : evt.detail.type === 'error' ? ($_lost = false, $_refused = \
-            (evt.detail.argsRaw.status < '500' ? 'The server refused this' : 'There was an error in the server') \
+            evt.detail.argsRaw.status === '401' ? 'You are signed out. Load the page again.' : (evt.detail.argsRaw.status < '500' ? 'The server refused this' : 'There was an error in the server') \
             + ' (' + evt.detail.argsRaw.status + ').') \
         : evt.detail.type === 'retrying' ? ($_lost = true) \
         : evt.detail.type === 'retries-failed' ? ($_refused = 'The server does not answer. Load the page again.') \

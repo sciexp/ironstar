@@ -8,7 +8,7 @@
 //! AppState uses optional fields for capabilities that may not be available:
 //!
 //! - `event_bus: Option<Arc<ZenohEventBus>>` — pub/sub for SSE feeds
-//! - `session_store: Option<Arc<dyn SessionStore>>` — authentication sessions
+//! - `door: Option<Arc<Door>>` — signing in; without it there is one local person
 //! - `tables: Option<Tables>` — tables for queries and charts
 //!
 //! This allows the application to start with reduced functionality when some
@@ -36,10 +36,9 @@ use crate::domain::workspace_preferences::{
     WorkspacePreferencesCommand, WorkspacePreferencesEvent,
 };
 use crate::domain::{CatalogCommand, CatalogEvent, QuerySessionCommand, QuerySessionEvent};
-use crate::infrastructure::{
-    AssetManifest, SqliteEventRepository, SqliteSessionStore, Tables, ZenohEventBus,
-};
+use crate::infrastructure::{AssetManifest, SqliteEventRepository, Tables, ZenohEventBus};
 use crate::presentation::analytics::AnalyticsAppState;
+use crate::presentation::door::Door;
 use crate::presentation::health::HealthState;
 use crate::presentation::metrics::MetricsState;
 use crate::presentation::todo::TodoAppState;
@@ -48,9 +47,6 @@ use axum::extract::FromRef;
 use metrics_exporter_prometheus::PrometheusHandle;
 use sqlx::sqlite::SqlitePool;
 use std::sync::Arc;
-
-// Re-export Session for convenience.
-pub use crate::infrastructure::Session;
 
 /// Central application state container.
 ///
@@ -70,10 +66,8 @@ pub struct AppState {
     /// SSE feeds will still work via polling from the event store.
     pub event_bus: Option<Arc<ZenohEventBus>>,
 
-    /// Optional session store for authentication.
-    ///
-    /// When `None`, authentication is disabled.
-    pub session_store: Option<Arc<SqliteSessionStore>>,
+    /// Signing in. When `None`, everybody who reaches ironstar is the same local person.
+    pub door: Option<Arc<Door>>,
 
     /// The tables for queries and charts. When `None`, they answer that there are none.
     pub tables: Option<Tables>,
@@ -117,7 +111,7 @@ pub struct AppState {
 impl AppState {
     /// Create a new AppState with required dependencies.
     ///
-    /// Optional capabilities (event_bus, session_store, analytics) can be set
+    /// Optional capabilities (event_bus, door, tables) can be set
     /// using the builder-style methods.
     #[must_use]
     pub fn new(
@@ -138,7 +132,7 @@ impl AppState {
             db_pool,
             assets,
             event_bus: None,
-            session_store: None,
+            door: None,
             tables: None,
             running_query: RunningQuery::default(),
             prometheus_handle,
@@ -160,10 +154,10 @@ impl AppState {
         self
     }
 
-    /// Set the session store.
+    /// Set the door: from now on everybody has to sign in.
     #[must_use]
-    pub fn with_session_store(mut self, session_store: Arc<SqliteSessionStore>) -> Self {
-        self.session_store = Some(session_store);
+    pub fn with_door(mut self, door: Arc<Door>) -> Self {
+        self.door = Some(door);
         self
     }
 
@@ -178,12 +172,6 @@ impl AppState {
     #[must_use]
     pub fn has_event_bus(&self) -> bool {
         self.event_bus.is_some()
-    }
-
-    /// Check if the session store is available.
-    #[must_use]
-    pub fn has_session_store(&self) -> bool {
-        self.session_store.is_some()
     }
 }
 
@@ -241,6 +229,12 @@ impl FromRef<AppState> for MetricsState {
     }
 }
 
+impl FromRef<AppState> for Option<Arc<Door>> {
+    fn from_ref(app_state: &AppState) -> Self {
+        app_state.door.clone()
+    }
+}
+
 impl FromRef<AppState> for AssetManifest {
     fn from_ref(app_state: &AppState) -> Self {
         app_state.assets.clone()
@@ -283,7 +277,7 @@ mod tests {
         let state = AppState::new(pool, assets, handle);
 
         assert!(!state.has_event_bus());
-        assert!(!state.has_session_store());
+        assert!(state.door.is_none());
         assert!(state.tables.is_none());
     }
 

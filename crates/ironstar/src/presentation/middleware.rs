@@ -21,6 +21,7 @@
 //! natural chronological sorting of request IDs in log analysis tools.
 
 use std::net::IpAddr;
+use std::sync::Arc;
 
 use axum::extract::{Request, State};
 use axum::http::header::{HOST, ORIGIN};
@@ -56,17 +57,24 @@ impl MakeRequestId for MakeRequestUuidV7 {
 /// same machine, and names in `Origin` the site of the page. For a change that has to be
 /// the address the request went to. A program that is no browser sends no `Origin`.
 ///
-/// With `only_local` the address itself has to be one of this machine, for reading too: a
-/// site can let its own name point here. For the browser the page and this program are
-/// then one site, and the page may read every answer.
+/// The address itself has to be one of this machine, or the one in the settings, for reading
+/// too: a site can let its own name point here. For the browser the page and this program are
+/// then one site, and the page may read every answer. Whether it is well is told under any
+/// name: who looks after a program asks it by its number.
 pub async fn own_pages_only(
-    State(only_local): State<bool>,
+    State(own_name): State<Option<Arc<str>>>,
     request: Request,
     next: Next,
 ) -> Result<Response, StatusCode> {
     let headers = request.headers();
     let host = headers.get(HOST).and_then(|h| h.to_str().ok());
-    let here = !only_local || host.is_some_and(is_local);
+    let named = |host: &str| {
+        own_name
+            .as_ref()
+            .is_some_and(|own| host.eq_ignore_ascii_case(own))
+    };
+    let here = host.is_some_and(|host| is_local(host) || named(host))
+        || request.uri().path().starts_with("/health");
     let own = request.method().is_safe() || host.is_some_and(|host| is_own(headers, host));
     if !(here && own) {
         tracing::warn!(?host, origin = ?headers.get(ORIGIN), "Refused a request from another site");
@@ -144,10 +152,13 @@ mod tests {
 
     #[tokio::test]
     async fn pages_of_other_sites_are_refused() {
-        let ask = |only_local: bool, method: Method, headers: &[(&str, &str)]| {
+        let ask = |own_name: Option<&str>, method: Method, headers: &[(&str, &str)]| {
             let app = Router::new()
                 .route("/", get(|| async {}).post(|| async {}).delete(|| async {}))
-                .layer(from_fn_with_state(only_local, own_pages_only));
+                .layer(from_fn_with_state(
+                    own_name.map(Arc::<str>::from),
+                    own_pages_only,
+                ));
             let mut request = Request::builder().method(method);
             for (name, value) in headers {
                 request = request.header(*name, *value);
@@ -160,19 +171,19 @@ mod tests {
             // The own page, and a program that is no browser.
             assert!(
                 ask(
-                    true,
+                    None,
                     method.clone(),
                     &[here, ("origin", "http://localhost:3000")]
                 )
                 .await
             );
-            assert!(ask(true, method.clone(), &[here]).await);
-            assert!(ask(true, method.clone(), &[("host", "127.0.0.1:3000")]).await);
-            assert!(ask(true, method.clone(), &[("host", "[::1]:3000")]).await);
+            assert!(ask(None, method.clone(), &[here]).await);
+            assert!(ask(None, method.clone(), &[("host", "127.0.0.1:3000")]).await);
+            assert!(ask(None, method.clone(), &[("host", "[::1]:3000")]).await);
             // A page of another site, of another program here, and of a file.
             for origin in ["https://example.org", "http://localhost:8080", "null"] {
                 assert!(
-                    !ask(true, method.clone(), &[here, ("origin", origin)]).await,
+                    !ask(None, method.clone(), &[here, ("origin", origin)]).await,
                     "{origin}"
                 );
             }
@@ -181,12 +192,12 @@ mod tests {
                 ("host", "example.org:3000"),
                 ("origin", "http://example.org:3000"),
             ];
-            assert!(!ask(true, method.clone(), &theirs).await);
-            // The same names are right when the program is open to other machines.
-            assert!(ask(false, method.clone(), &theirs).await);
+            assert!(!ask(None, method.clone(), &theirs).await);
+            // The same names are right when the settings say that they are its own.
+            assert!(ask(Some("example.org:3000"), method.clone(), &theirs).await);
             assert!(
                 !ask(
-                    false,
+                    Some("example.org:3000"),
                     method.clone(),
                     &[theirs[0], ("origin", "https://example.net")]
                 )
@@ -196,14 +207,21 @@ mod tests {
         // Another site cannot read what it asks for under this address, so that is let through.
         assert!(
             ask(
-                true,
+                None,
                 Method::GET,
                 &[here, ("origin", "https://example.org")]
             )
             .await
         );
         // It could under its own name, which a browser sends without an `Origin`.
-        assert!(!ask(true, Method::GET, &[("host", "example.org:3000")]).await);
-        assert!(ask(false, Method::GET, &[("host", "example.org:3000")]).await);
+        assert!(!ask(None, Method::GET, &[("host", "example.org:3000")]).await);
+        assert!(
+            ask(
+                Some("example.org:3000"),
+                Method::GET,
+                &[("host", "example.org:3000")]
+            )
+            .await
+        );
     }
 }

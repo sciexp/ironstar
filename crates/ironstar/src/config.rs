@@ -16,6 +16,17 @@
 //! | `IRONSTAR_DATA_DIR` | (none) | Folder with the tables; without it there are no queries and no charts |
 //! | `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` | 30 | Graceful shutdown timeout |
 //!
+//! Signing in. All of these are needed, or none; then nobody signs in, and ironstar listens on
+//! its own machine only.
+//!
+//! | Variable | Description |
+//! |----------|-------------|
+//! | `IRONSTAR_ADDRESS` | Where browsers find ironstar, like `https://ironstar.example.org` |
+//! | `IRONSTAR_SIGN_IN_SERVER` | The issuer of the OpenID Connect server, exactly as it calls itself |
+//! | `IRONSTAR_SIGN_IN_CLIENT` | ironstar's name at that server |
+//! | `IRONSTAR_SIGN_IN_SECRET_FILE` | File with the secret that belongs to that name |
+//! | `IRONSTAR_SIGN_IN_FIRST` | Subject of the account that may always do everything. Only this one can be left out |
+//!
 //! Standard variables (no prefix):
 //!
 //! | Variable | Default | Description |
@@ -27,12 +38,14 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 use std::time::Duration;
 
+use url::Url;
+
 /// Application configuration loaded from environment variables.
 ///
 /// Use [`Config::from_env()`] to load configuration at startup.
 #[derive(Debug, Clone)]
 pub struct Config {
-    /// Address to listen on. Nobody signs in, so whoever reaches it may do everything.
+    /// Address to listen on. Other than this machine only when people sign in.
     pub host: Ipv4Addr,
 
     /// HTTP server port.
@@ -56,6 +69,63 @@ pub struct Config {
     /// When shutdown is signaled, the server waits this long for in-flight
     /// requests to complete before forcefully terminating.
     pub shutdown_timeout: Duration,
+}
+
+/// What is needed for signing in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SignIn {
+    pub address: Url,
+    pub issuer: String,
+    pub client: String,
+    pub secret_file: PathBuf,
+    pub first: Option<String>,
+}
+
+impl SignIn {
+    /// # Errors
+    ///
+    /// When only some of the settings are there, or the address is not one. A server that was
+    /// meant to ask who comes must not start without asking.
+    pub fn from_env(get: impl Fn(&str) -> Option<String>) -> Result<Option<Self>, String> {
+        let get = |name| get(name).filter(|value| !value.is_empty());
+        let all = [
+            "IRONSTAR_ADDRESS",
+            "IRONSTAR_SIGN_IN_SERVER",
+            "IRONSTAR_SIGN_IN_CLIENT",
+            "IRONSTAR_SIGN_IN_SECRET_FILE",
+        ];
+        let first = get("IRONSTAR_SIGN_IN_FIRST");
+        let [address, issuer, client, secret_file] = all.map(get);
+        if let (None, None, None, None, None) = (&address, &issuer, &client, &secret_file, &first) {
+            return Ok(None);
+        }
+        let (Some(address), Some(issuer), Some(client), Some(secret_file)) =
+            (address, issuer, client, secret_file)
+        else {
+            return Err(format!("signing in needs all of {}", all.join(", ")));
+        };
+        let safe = |url: &Url| {
+            url.scheme() == "https"
+                || url.scheme() == "http"
+                    && matches!(url.host_str(), Some("localhost" | "127.0.0.1"))
+        };
+        let address: Url = address
+            .parse()
+            .map_err(|e| format!("IRONSTAR_ADDRESS: {e}"))?;
+        if !safe(&address) || address.path() != "/" || address.query().is_some() {
+            return Err("IRONSTAR_ADDRESS is not like https://ironstar.example.org".into());
+        }
+        if !issuer.parse().is_ok_and(|url| safe(&url)) {
+            return Err("IRONSTAR_SIGN_IN_SERVER does not begin with https://".into());
+        }
+        Ok(Some(Self {
+            address,
+            issuer,
+            client,
+            secret_file: secret_file.into(),
+            first,
+        }))
+    }
 }
 
 impl Config {
@@ -185,6 +255,50 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(config.socket_addr().to_string(), "127.0.0.1:8080");
+    }
+
+    #[test]
+    fn signing_in_is_set_as_a_whole_or_not_at_all() {
+        let all = [
+            ("IRONSTAR_ADDRESS", "https://ironstar.example.org"),
+            (
+                "IRONSTAR_SIGN_IN_SERVER",
+                "https://auth.example.org/auth/v1/",
+            ),
+            ("IRONSTAR_SIGN_IN_CLIENT", "ironstar"),
+            ("IRONSTAR_SIGN_IN_SECRET_FILE", "/run/secret"),
+        ];
+        let read = |without: &str, with: &[(&str, &str)]| {
+            SignIn::from_env(|name| {
+                with.iter()
+                    .chain(&all)
+                    .find(|(known, _)| *known == name && name != without)
+                    .map(|(_, value)| (*value).to_owned())
+            })
+        };
+        assert_eq!(SignIn::from_env(|_| None), Ok(None));
+        assert!(read("", &[]).unwrap().unwrap().first.is_none());
+        for (missing, _) in all {
+            assert!(read(missing, &[]).is_err(), "{missing}");
+        }
+        for address in [
+            "ironstar.example.org",
+            "http://ironstar.example.org",
+            "https://a.org/x",
+        ] {
+            assert!(
+                read("", &[("IRONSTAR_ADDRESS", address)]).is_err(),
+                "{address}"
+            );
+        }
+        assert!(read("", &[("IRONSTAR_ADDRESS", "http://localhost:3000")]).is_ok());
+        assert!(
+            read(
+                "",
+                &[("IRONSTAR_SIGN_IN_SERVER", "http://auth.example.org")]
+            )
+            .is_err()
+        );
     }
 
     #[test]

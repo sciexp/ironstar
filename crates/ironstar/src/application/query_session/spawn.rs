@@ -24,6 +24,7 @@ use crate::infrastructure::analytics::Tables;
 use crate::infrastructure::event_bus::ZenohEventBus;
 use crate::infrastructure::event_store::SqliteEventRepository;
 use chrono::Utc;
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::{Mutex, PoisonError};
 use tokio::task::{AbortHandle, JoinHandle};
@@ -64,37 +65,37 @@ fn cut(error: String) -> String {
     }
 }
 
-/// The query that is being worked on, so that cancelling it also ends the work, at its
-/// next pause.
+/// The query that is being worked on for each person, so that cancelling it also ends the
+/// work, at its next pause.
 #[derive(Debug, Clone, Default)]
-pub struct RunningQuery(Arc<Mutex<Option<(QueryId, AbortHandle)>>>);
+pub struct RunningQuery(Arc<Mutex<HashMap<Person, (QueryId, AbortHandle)>>>);
+
+type Person = Option<Arc<str>>;
 
 impl RunningQuery {
-    /// Ends the work on the query before, which the session has left.
-    pub(super) fn set(&self, query_id: QueryId, work: AbortHandle) {
+    /// Ends the work on this person's query before, which his session has left.
+    pub(super) fn set(&self, person: Person, query_id: QueryId, work: AbortHandle) {
         let mut running = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some((_, before)) = running.replace((query_id, work)) {
+        if let Some((_, before)) = running.insert(person, (query_id, work)) {
             before.abort();
         }
+        running.retain(|_, (_, work)| !work.is_finished());
     }
 
-    /// Ends the work on this query. For another one it does nothing.
+    /// Ends the work on this query.
     pub fn stop(&self, query_id: QueryId) {
         let running = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some((id, work)) = running.as_ref()
-            && *id == query_id
-        {
-            work.abort();
+        for (id, work) in running.values() {
+            if *id == query_id {
+                work.abort();
+            }
         }
     }
 
-    /// Whether the last query is still being worked on.
     #[must_use]
     pub fn is_working(&self) -> bool {
         let running = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        running
-            .as_ref()
-            .is_some_and(|(_, work)| !work.is_finished())
+        running.values().any(|(_, work)| !work.is_finished())
     }
 }
 
@@ -218,10 +219,10 @@ mod tests {
     async fn the_next_query_ends_the_work_on_the_one_before() {
         let running = RunningQuery::default();
         let first = tokio::spawn(std::future::pending::<()>());
-        running.set(QueryId::new(), first.abort_handle());
+        running.set(None, QueryId::new(), first.abort_handle());
         let id = QueryId::new();
         let second = tokio::spawn(std::future::pending::<()>());
-        running.set(id, second.abort_handle());
+        running.set(None, id, second.abort_handle());
         let first = tokio::time::timeout(std::time::Duration::from_secs(5), first).await;
         assert!(first.is_ok_and(|ended| ended.is_err_and(|e| e.is_cancelled())));
 
