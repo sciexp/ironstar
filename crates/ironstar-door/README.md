@@ -41,7 +41,7 @@ A person makes a key on `/keys`, after his passkey, and gives it to a program. W
 - An open page has to ask `Guest::may_stay` or `Guest::still`, at least every 30 seconds.
 
 - Ending a key stops what comes, and not what has begun: a run or a query that it has asked for goes on as its person's.
-- Whoever loses the right to use the program loses his keys for good. The account in the settings always has that right. If the settings name another one, the keys of the first let nobody in, and do again if he is named again; the page shows them all the while, and he can end them.
+- Whoever loses the right to use the program loses his keys for good. The account in the settings always has that right. If the settings name another one, the keys of the first let nobody in, and do again if he is named again; the page shows them whenever he can come in, and he can end them there.
 
 ## What it gets
 
