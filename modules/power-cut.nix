@@ -1,0 +1,130 @@
+# Whatever ironstar has answered is there after the power went at any moment. The power goes at any
+# write: dm-log-writes keeps every write in the order in which the disk had it for certain, and each
+# cut is a disk with the writes up to there and none after.
+#
+# It needs a machine with KVM, which our build of every change does not have:
+#   nix build .#legacyPackages.x86_64-linux.power-cut
+_: {
+  perSystem =
+    {
+      config,
+      lib,
+      pkgs,
+      self',
+      ...
+    }:
+    let
+      # An ironstar that does not wait for the disk before it answers.
+      hasty = config.ironstar.withCrates {
+        ironstar-database.src = pkgs.runCommand "hasty-database" { } ''
+          cp -r ${../crates/ironstar-database} $out
+          chmod -R u+w $out
+          substituteInPlace $out/src/lib.rs --replace-fail \
+            'connection.pragma_update("foreign_keys", "ON").await?;' \
+            'connection.pragma_update("foreign_keys", "ON").await?;
+             connection.pragma_update("synchronous", "NORMAL").await?;'
+        '';
+      };
+    in
+    lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+      legacyPackages.power-cut = pkgs.testers.runNixOSTest {
+        name = "ironstar-power-cut";
+        globalTimeout = 1800;
+        nodes.machine = {
+          virtualisation.emptyDiskImages = [
+            512
+            4096
+            512
+          ];
+          virtualisation.memorySize = 2048;
+          virtualisation.cores = 2;
+          boot.kernelModules = [ "dm_log_writes" ];
+          environment.systemPackages = [
+            self'.packages.ironstar
+            pkgs.sqlite
+            pkgs.lvm2.bin
+            pkgs.curl
+            (pkgs.writeShellScriptBin "replay-log" ''exec ${pkgs.xfstests}/lib/xfstests/src/log-writes/replay-log "$@"'')
+          ];
+          environment.etc."work.sh".source = pkgs.writeShellScript "work" ''
+            # work.sh <todos> <mount options> <ironstar>: every answered command gets a mark.
+            set -eu
+            many=$1 ironstar=$3
+            wipefs -af /dev/vdb /dev/vdc >/dev/null; dd if=/dev/zero of=/dev/vdc bs=1M count=8 status=none
+            dmsetup create logw --table "0 $(blockdev --getsz /dev/vdb) log-writes /dev/vdb /dev/vdc"
+            mkfs.ext4 -q /dev/mapper/logw
+            mkdir -p /mnt/at; mount -o "$2" /dev/mapper/logw /mnt/at
+            export IRONSTAR_DATABASE=/mnt/at/log.db IRONSTAR_ENABLE_ZENOH=false
+            $ironstar >/tmp/ironstar.log 2>&1 & server=$!
+            for n in $(seq 150); do curl -sf localhost:3000/health >/dev/null && break; sleep 0.2; done
+            curl -sf localhost:3000/health >/dev/null || { cat /tmp/ironstar.log; exit 1; }
+            for n in $(seq $many); do
+              curl -sf -H 'content-type: application/json' -d "{\"text\":\"$n\"}" localhost:3000/todos/api >/dev/null
+              dmsetup message logw 0 mark ack-$n
+              if [ $n = $((many / 2)) ]; then $ironstar copy /mnt/at/copy.db; dmsetup message logw 0 mark copied; fi
+            done
+            kill -9 $server; wait $server || true
+            umount /mnt/at; dmsetup remove logw
+          '';
+          environment.etc."cut.sh".source = pkgs.writeShellScript "cut" ''
+            # cut.sh <entry> <answered> <copied 0|1>: prints how many are there, or what is wrong.
+            set -eu
+            blkdiscard -f -z /dev/vdd
+            replay-log --log /dev/vdc --replay /dev/vdd --limit $1 >/dev/null
+            mkdir -p /mnt/cut; mount /dev/vdd /mnt/cut
+            trap 'umount /mnt/cut' EXIT
+            rm -f /tmp/c.db
+            IRONSTAR_DATABASE=/mnt/cut/log.db ironstar copy /tmp/c.db >/tmp/copy.log 2>&1 || { tail -2 /tmp/copy.log; echo "cut $1: cannot be opened"; exit 1; }
+            [ "$(sqlite3 /tmp/c.db 'pragma integrity_check')" = ok ] || { echo "cut $1: damaged"; exit 1; }
+            there=$(sqlite3 /tmp/c.db "select count(*) from events where aggregate_type='Todo'")
+            last=$(sqlite3 /tmp/c.db "select count(distinct json_extract(payload,'$.text')) from events where aggregate_type='Todo'")
+            [ $there -ge $2 ] || { echo "cut $1: $2 were answered, $there are there"; exit 1; }
+            [ $there -le $(($2 + 1)) ] || { echo "cut $1: $2 were answered, $there are there, too many"; exit 1; }
+            if [ $3 = 1 ]; then
+              cp /mnt/cut/copy.db /tmp/d.db && [ "$(sqlite3 /tmp/d.db 'pragma integrity_check')" = ok ] || { echo "cut $1: the copy is not whole"; exit 1; }
+            fi
+            echo "cut $1: $2 answered, $there there"
+          '';
+        };
+        testScript = ''
+          import re
+          machine.wait_for_unit("multi-user.target")
+
+          def entry(mark):
+              out = machine.succeed(f"replay-log --log /dev/vdc --find --end-mark {mark} 2>&1")
+              return int(re.findall(r"\d+", out)[0])
+
+          def cuts(many, tries):
+              marks = [entry(f"ack-{n}") for n in range(1, many + 1)]
+              copied = entry("copied")
+              first, last = marks[0], marks[-1]
+              print("marks", marks[:5], "...", last, "copied", copied)
+              bad = []
+              between = 0
+              for k in range(tries):
+                  at = first + (last - first) * k // (tries - 1)
+                  done = sum(1 for m in marks if m <= at)
+                  between += at not in marks
+                  code, out = machine.execute(f"/etc/cut.sh {at} {done} {int(copied <= at)} 2>&1")
+                  print(out.strip())
+                  if code != 0:
+                      bad.append(out.strip())
+              print(f"{tries} cuts, {between} of them between two answers, {len(bad)} bad")
+              return bad
+
+          with subtest("whatever was answered is there after the power went"):
+              machine.succeed("/etc/work.sh 120 barrier=1 ironstar >&2")
+              bad = cuts(120, 100)
+              assert not bad, bad
+
+          with subtest("and the test notices when nothing waits for the disk"):
+              machine.succeed("/etc/work.sh 40 barrier=0 ironstar >&2")
+              assert cuts(40, 20), "nothing was lost"
+
+          with subtest("and when ironstar answers before the disk has it"):
+              machine.succeed("/etc/work.sh 40 barrier=1 ${hasty.workspaceMembers.ironstar.build}/bin/ironstar >&2")
+              assert cuts(40, 20), "nothing was lost"
+        '';
+      };
+    };
+}

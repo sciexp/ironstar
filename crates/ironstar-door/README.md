@@ -17,7 +17,7 @@ A `Door` holds:
 - `server`: the sign-in server, with the name and the secret by which it knows the program;
 - `address`: where browsers find the program;
 - `name`: what the program is called on these pages, and in the names of its cookies, so that two programs on one host do not take each other's;
-- `look`: how a page looks around its content.
+- `look`: how a page looks around its content. When it loads Datastar, the boxes for the rights of a new key tick one another; without it the form works all the same.
 
 The database needs the tables of [ironstar-event-store](../ironstar-event-store/README.md) and [ironstar-session-store](../ironstar-session-store/README.md).
 

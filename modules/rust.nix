@@ -301,8 +301,19 @@
         description = "What our crates and those they use need to be built, for the shell.";
       };
 
+      options.ironstar.withCrates = lib.mkOption {
+        type = lib.types.functionTo lib.types.raw;
+        description = "Our crates, with other settings for some: for a test that needs a fault.";
+      };
+
       config = {
         ironstar.rustToolchain = rustToolchain;
+        ironstar.withCrates =
+          crates:
+          importCargoNix {
+            cargoProfile = "dev";
+            inherit crates;
+          };
         ironstar.crateInputs = dev.allWorkspaceMembersDevInputs;
 
         # Manual wiring: packages

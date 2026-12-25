@@ -230,7 +230,8 @@ impl Guest {
         }
     }
 
-    /// What an open page gets next, if he may still see it.
+    /// What an open page gets next, if he may still see it. `next` only reads: it has run before he
+    /// is asked about, so it must change nothing.
     ///
     /// # Errors
     ///
@@ -239,7 +240,8 @@ impl Guest {
         &self,
         next: impl Future<Output = Result<T, E>>,
     ) -> Result<T, NoMore<E>> {
-        // Asked afterwards: whatever he is told was read while he still might.
+        // Asked after reading, so that he is told nothing that came once he was gone. Before it the
+        // question would add nothing: reading changes nothing, and he is told nothing of it.
         let next = next.await;
         if self.may_stay().await {
             Ok(next?)
