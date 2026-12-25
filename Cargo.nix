@@ -11707,9 +11707,20 @@ let
           };
         };
         hasLib = true;
+        integrationTestNames = [ "run_cases" ];
+        testTargets = [
+          {
+            name = "run_cases";
+            path = "tests/run_cases.rs";
+            requiredFeatures = [ ];
+          }
+        ];
         examples = [ ];
         benches = [ ];
-        sourceRoots = [ "src/lib.rs" ];
+        sourceRoots = [
+          "src/lib.rs"
+          "tests/run_cases.rs"
+        ];
         localCrate = "/crates/ironstar-run";
         libDoctest = false;
         dependencies = [
@@ -11724,6 +11735,9 @@ let
             packageId = "sha2 0.10.9";
           }
           "thiserror"
+        ];
+        devDependencies = [
+          "serde_json"
         ];
 
       };

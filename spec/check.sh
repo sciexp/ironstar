@@ -16,7 +16,9 @@ fi
 if [ "$part" != faults ]; then
 item() { # is there a public item of this name in the crate, or re-exported by it?
   local crate=${1%%::*} name=${1##*::}
-  grep -rsqE "pub (async )?(struct|enum|trait|fn|type|const) $name\b|pub use .*\b$name\b" "../crates/${crate//_/-}/src"
+  local public='pub '
+  [[ $1 == *::*::* ]] && public='(pub |^    )' # what a trait offers has no `pub` of its own
+  grep -rsqE "$public(async )?(struct|enum|trait|fn|type|const) $name\b|pub use .*\b$name\b" "../crates/${crate//_/-}/src"
 }
 n=0
 while read -r state path; do
@@ -45,7 +47,7 @@ P
 [ -n "$(manifests)" ] || { echo "no crates were compared"; exit 1; }
 cases=../crates/ironstar-predator-prey/tests/data-cases.jsonl
 diff "$cases" <(.lake/build/bin/cases) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases > $cases"; exit 1; }
-for pair in todo:todo session:session session:door workspace:workspace workspace:name analytics:analytics; do
+for pair in run:run todo:todo session:session session:door workspace:workspace workspace:name analytics:analytics; do
   area=${pair#*:} file=../crates/ironstar-${pair%:*}/tests/${pair#*:}-cases.jsonl
   diff "$file" <(.lake/build/bin/cases $area) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases $area > $file"; exit 1; }
   echo "$(wc -l < "$file") $area cases are as the Lean prints them"

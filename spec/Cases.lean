@@ -477,7 +477,73 @@ def history : IO Unit := do
         ("state", toJson (ended.map fun e => question e.question ++ query.status e.ending))]).compress
 end AnalyticsCases
 
+/-! A run: commands on one run, each decided on what came before; and what the workflow does,
+whatever happens to it. -/
+namespace RunCases
+
+abbrev Command := RunCommand (Analysis String) String String
+def years (v : Version) : Analysis String := ⟨⟨⟨"years"⟩, v⟩, "fit"⟩
+def outcome : Outcome String String → String
+  | .finished t => "finished " ++ t | .failed f => "failed " ++ f | .cancelled => "cancelled"
+def command : Command → String
+  | .request i => s!"request {i.data.version}" | .start => "start" | .askCancel => "cancel" | .finish o => outcome o
+def event : RunEvent (Analysis String) String String → String
+  | .requested i => s!"requested {i.data.version}" | .started => "started" | .cancelAsked => "cancelAsked"
+  | .ended o => "ended " ++ outcome o
+def refusal : RunRefusal → String
+  | .dataNotUsable d => "dataNotUsable " ++ listed (d.map fun x => s!"{x.data.value} {x.version}")
+  | .noSuchRun => "noSuchRun" | .existsAlready => "existsAlready" | .notStarted => "notStarted"
+  | .hasEnded => "hasEnded" | .notAskedToCancel => "notAskedToCancel"
+def state {Input : Type} : Run Input String String → String
+  | .absent => "absent" | .waiting _ a => s!"waiting {a}" | .running _ a => s!"running {a}" | .ended o => "ended " ++ outcome o
+
+def decided (commands : List Command) : String := Id.run do
+  let mut now : Run (Analysis String) String String := .absent
+  let mut answers : List String := []
+  for c in commands do
+    match Run.decide [⟨⟨"years"⟩, 1⟩] c now with
+    | .ok es => answers := answers ++ [listed (es.map event)]; now := es.foldl Run.evolve now
+    | .error r => answers := answers ++ [refusal r]
+  return (Json.mkObj [("commands", toJson (commands.map command)), ("answers", toJson answers), ("state", state now),
+    ("goesOn", now.goesOn)]).compress
+
+def evolved (events : List (RunEvent (Analysis String) String String)) : String :=
+  (Json.mkObj [("events", toJson (events.map event)), ("state", state (events.foldl Run.evolve .absent))]).compress
+
+/-- The plan that `TriedRun` tries, with an analysis for its input. -/
+def plan : Plan (Analysis String) Nat Nat String String :=
+  { retries := 2, again := (· != "hopeless"), timeout := "slow"
+    check := fun _ rows => if rows = 0 then .error "empty" else .ok rows
+    conclude := fun _ table => s!"{table}" }
+def happens : Happens Nat String → String
+  | .carried (.made n) => s!"made {n}" | .carried (.failed f) => "failed " ++ f | .carried .timedOut => "timedOut"
+  | .cancelAsked => "cancel"
+def step : Step (Analysis String) String String → String
+  | .start => "start" | .work _ n => s!"work {n}" | .finish o => "finish " ++ outcome o | .done => "done"
+
+def carried (all : List (Happens Nat String)) : String := Id.run do
+  let mut now := (Run.waiting (years 1) false, Carried.fresh)
+  let mut steps : List String := []
+  for h in all do
+    steps := steps ++ [step (plan.next now.2 now.1)]
+    now := plan.happen now h
+  return (Json.mkObj [("happens", toJson (all.map happens)), ("steps", toJson steps), ("state", state now.1),
+    ("tried", toJson now.2.tried)]).compress
+
+def print : IO Unit := do
+  for n in [1, 2, 3, 4] do
+    for cs in lists [.request (years 1), .start, .askCancel, .finish (.finished "7"), .finish (.failed "bad"), .finish .cancelled] n do
+      IO.println (decided cs)
+    for es in lists [.requested (years 1), .started, .cancelAsked, .ended (.finished "7"), .ended .cancelled] n do IO.println (evolved es)
+  IO.println (decided [.request (years 2), .request (years 1), .request (years 2)])
+  for n in [1, 2, 3, 4, 5] do
+    for hs in lists [.carried (.made 7), .carried (.made 0), .carried (.failed "hopeless"), .carried .timedOut, .cancelAsked] n do
+      IO.println (carried hs)
+
+end RunCases
+
 def main (args : List String) : IO UInt32 := do
+  if args = ["run"] then RunCases.print; return 0
   if args = ["todo"] then TodoCases.print; return 0
   if args = ["door"] then DoorCases.print; return 0
   if args = ["session"] then SessionCases.print; return 0
