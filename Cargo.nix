@@ -11668,11 +11668,19 @@ let
           };
         };
         hasLib = true;
-        integrationTestNames = [ "kept_log" ];
+        integrationTestNames = [
+          "kept_log"
+          "renamed"
+        ];
         testTargets = [
           {
             name = "kept_log";
             path = "tests/kept_log.rs";
+            requiredFeatures = [ ];
+          }
+          {
+            name = "renamed";
+            path = "tests/renamed.rs";
             requiredFeatures = [ ];
           }
         ];
@@ -11681,6 +11689,7 @@ let
         sourceRoots = [
           "src/lib.rs"
           "tests/kept_log.rs"
+          "tests/renamed.rs"
         ];
         localCrate = "/crates/ironstar-door";
         libDoctest = false;
