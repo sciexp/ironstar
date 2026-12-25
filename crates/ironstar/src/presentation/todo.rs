@@ -63,7 +63,7 @@ pub struct TodoAppState {
 impl ForGuest for TodoAppState {
     fn of(self, guest: &Guest) -> Self {
         Self {
-            repo: Arc::new(self.repo.of(guest.name())),
+            repo: Arc::new(self.repo.of(guest.actor())),
             ..self
         }
     }
@@ -572,7 +572,7 @@ mod tests {
         Router::new()
             .route("/api/todos", get(list_todos))
             .route("/api/todos/{id}", get(get_todo))
-            .layer(axum::Extension(Guest::local()))
+            .layer(axum::Extension(ironstar_door::Arrival::local()))
             .with_state(TodoAppState {
                 repo,
                 event_bus: None,

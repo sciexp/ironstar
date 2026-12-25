@@ -10,15 +10,19 @@
 //! A program without signing in has to show that it listens on its own machine only: see
 //! [`Local`].
 
+mod key_pages;
+mod keys;
 mod own_pages;
 mod pages;
 mod people;
 mod server;
 
+pub use key_pages::KeyRight;
+pub use keys::{HisKey, KeyText, NewKey};
 pub use own_pages::own_pages_only;
 pub use pages::{
-    Door, DoorError, Entrance, ForGuest, Guest, Local, Look, Mine, Name, NoMore, NotLocal, guard,
-    guest_routes, open_routes,
+    Arrival, Door, DoorError, Entrance, ForGuest, Guest, Local, Look, Mine, Name, NoMore, NotLocal,
+    guard, guest_routes, open_routes,
 };
 pub use people::{Known, People, PeopleError};
 pub use server::{ServerError, SignInServer};

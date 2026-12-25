@@ -39,12 +39,16 @@ pub async fn start_query(
         if let Some(params) = QueryExecutionParams::from_event(event) {
             let query_id = params.query_id;
             let work = spawn_query_execution(
-                Arc::clone(&event_repository),
+                Arc::new(event_repository.of(event_repository.actor().himself())),
                 event_bus.clone(),
                 tables.clone(),
                 params,
             );
-            running_query.set(event_repository.person(), query_id, work.abort_handle());
+            running_query.set(
+                event_repository.actor().name(),
+                query_id,
+                work.abort_handle(),
+            );
         }
     }
 
@@ -58,8 +62,8 @@ pub async fn end_interrupted_query(
 ) -> Result<bool, CommandPipelineError> {
     let decider = query_session_decider();
     let mut ended = false;
-    for person in log.owners("QuerySession").await? {
-        let log = log.of(person);
+    for actor in log.owners("QuerySession").await? {
+        let log = log.of(actor);
         let events = log
             .fetch_events_by_aggregate("QuerySession", &log.own("default-session"))
             .await?;

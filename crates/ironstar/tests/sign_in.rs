@@ -5,7 +5,7 @@
 mod support;
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
@@ -15,16 +15,19 @@ use chrono::Utc;
 use hypertext::prelude::*;
 use ironstar::domain::session::{Account, Trusted};
 use ironstar::infrastructure::{
-    AssetManifest, EVENTS_MIGRATION_SQL, SESSIONS_MIGRATION_SQL, ZenohEventBus,
+    AssetManifest, EVENTS_MIGRATION_SQL, KEYS_MIGRATION_SQL, SESSIONS_MIGRATION_SQL, ZenohEventBus,
     open_embedded_session,
 };
 use ironstar::presentation::app_router;
 use ironstar::presentation::layout::look;
 use ironstar::state::AppState;
-use ironstar_core::Identifier;
+use ironstar_core::{EventType, Identifier, IsFinal};
 use ironstar_database::Database;
-use ironstar_door::{Door, Entrance, Guest, Local, Name, People, SignInServer, own_pages_only};
-use ironstar_event_store::EventRepository;
+use ironstar_door::{
+    Arrival, Door, Entrance, Guest, KeyRight, KeyText, Local, Name, People, SignInServer,
+    own_pages_only,
+};
+use ironstar_event_store::{EventRepository, GiveError};
 use ironstar_session::UserId;
 use ironstar_workspace::workspace::{Visibility, WorkspaceId};
 use ironstar_workspace::{WorkspaceCommand, WorkspaceEvent, workspace_decider};
@@ -62,6 +65,7 @@ async fn ironstar() -> Ironstar {
         address: address.clone(),
         name: Name::new("ironstar"),
         look: look(AssetManifest::default()),
+        rights: &[],
     };
     let bus = open_embedded_session().await.expect("a bus");
     let state = AppState::new(database.clone(), AssetManifest::default())
@@ -783,11 +787,31 @@ async fn an_open_page_gets_nothing_more_after_he_has_signed_out() {
     assert!(!rest.contains("Secret"), "{rest}");
 }
 
-/// Another program with the same door: one page and one command.
-async fn notes(ironstar: &Ironstar) -> String {
+/// What the other program keeps.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+struct Note(String);
+impl EventType for Note {
+    fn event_type(&self) -> String {
+        "Note".into()
+    }
+}
+impl IsFinal for Note {
+    fn is_final(&self) -> bool {
+        false
+    }
+}
+type Notes = EventRepository<(), Note>;
+
+/// Another program with the same door: one page and one command. A note that begins with "slow"
+/// is written after somebody has opened `/go`.
+async fn notes(ironstar: &Ironstar) -> (String, Database) {
     let database = Database::in_memory().await.expect("a database");
     database
-        .bring_up_to_date(&[EVENTS_MIGRATION_SQL, SESSIONS_MIGRATION_SQL])
+        .bring_up_to_date(&[
+            EVENTS_MIGRATION_SQL,
+            SESSIONS_MIGRATION_SQL,
+            KEYS_MIGRATION_SQL,
+        ])
         .await
         .expect("tables");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
@@ -807,30 +831,84 @@ async fn notes(ironstar: &Ironstar) -> String {
         address: address.clone(),
         name: Name::new("notes"),
         look: Box::new(|content| maud! { body id="notes" { (content) } }.render()),
+        rights: &[
+            KeyRight {
+                name: "read",
+                says: "read the notes",
+                usual: true,
+            },
+            KeyRight {
+                name: "write",
+                says: "write notes",
+                usual: false,
+            },
+        ],
     }));
-    let kept = Arc::new(Mutex::new(Vec::new()));
+    let log = Notes::new(database.clone());
+    let go = Arc::new(tokio::sync::Notify::new());
     let see = {
-        let kept = Arc::clone(&kept);
-        async move |guest: Guest| {
-            let kept = kept.lock().expect("notes");
-            format!("{}: {kept:?}", guest.name().expect("a person"))
+        let log = log.clone();
+        async move |arrival: Arrival| {
+            let guest = arrival.with("read")?;
+            let log = log.of(guest.actor());
+            let all = log.fetch_all_events_by_type("Note");
+            let all: Vec<_> = all
+                .await
+                .expect("notes")
+                .into_iter()
+                .map(|(n, _)| n.0)
+                .collect();
+            Ok::<_, StatusCode>(format!("{}: {all:?}", guest.name().expect("a person")))
         }
     };
-    let add = async move |_: Guest, note: String| kept.lock().expect("notes").push(note);
+    let add = {
+        let go = Arc::clone(&go);
+        async move |arrival: Arrival, note: String| {
+            let guest = arrival.with("write")?;
+            if note.starts_with("slow") {
+                go.notified().await;
+            }
+            let log = log.of(guest.actor());
+            let stream = uuid::Uuid::new_v4().to_string();
+            let written = log.decide("Note", &stream, None, |_| Ok::<_, ()>(vec![Note(note)]));
+            match written.await {
+                Ok(unsaved) => unsaved
+                    .save()
+                    .await
+                    .map(drop)
+                    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR),
+                Err(GiveError::NoMore) => Err(StatusCode::UNAUTHORIZED),
+                Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+            }
+        }
+    };
+    // It says nothing, and ends when he may not stay any more.
+    let open = async move |arrival: Arrival| {
+        let guest = arrival.with("read")?;
+        while guest.may_stay().await {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        Ok::<_, StatusCode>("over")
+    };
+    // For people only.
+    let own = async move |guest: Guest| guest.name().expect("a person").to_string();
     let behind = Router::new()
         .route("/", get(see).post(add))
+        .route("/open", get(open))
+        .route("/own", get(own))
+        .route("/go", get(async move || go.notify_one()))
         .merge(ironstar_door::guest_routes(&entrance))
         .route_layer(from_fn_with_state(entrance.clone(), ironstar_door::guard));
     let app = ironstar_door::open_routes(&entrance).merge(behind);
     tokio::spawn(async move { axum::serve(listener, app).await });
-    address
+    (address, database)
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn another_program_has_the_same_door() {
     let ironstar = ironstar().await;
     let mut browser = Browser::new(&ironstar);
-    browser.address = notes(&ironstar).await;
+    browser.address = notes(&ironstar).await.0;
 
     let request = browser.request(Method::POST, "/").body("not mine");
     assert_eq!(browser.send(request).await.status, StatusCode::UNAUTHORIZED);
@@ -869,10 +947,291 @@ async fn another_program_has_the_same_door() {
     browser.address.clone_from(&ironstar.address);
     assert!(!browser.is_in().await);
     // What is refused looks like the program too.
-    browser.address = notes(&ironstar).await;
+    browser.address = notes(&ironstar).await.0;
     let refused = browser.see("/callback?code=x&state=y").await;
     assert_eq!(refused.status, StatusCode::BAD_REQUEST);
     assert!(refused.body.starts_with(r#"<body id="notes">"#));
+}
+
+/// Makes a key on the page, with everything that is asked of him, and gives its text.
+async fn make_key(browser: &mut Browser, form: &[(&str, &str)]) -> String {
+    let back = browser.by_way_of_server("/keys", form).await;
+    let page = browser.see(&back).await;
+    assert_eq!(page.status, StatusCode::OK, "{}", page.body);
+    let (_, rest) = page.body.split_once("<code>").expect("the key");
+    rest.split_once("</code>").expect("its end").0.to_owned()
+}
+
+/// A program that shows a key, and no cookie.
+struct Agent {
+    http: reqwest::Client,
+    address: String,
+    key: String,
+}
+
+impl Agent {
+    fn new(address: &str, key: &str) -> Self {
+        let http = reqwest::Client::builder().timeout(Duration::from_secs(10));
+        Self {
+            http: http.build().expect("a client"),
+            address: address.to_owned(),
+            key: key.to_owned(),
+        }
+    }
+
+    fn ask(&self, method: Method, place: &str, body: &'static str) -> RequestBuilder {
+        let place = format!("{}{place}", self.address);
+        self.http
+            .request(method, place)
+            .bearer_auth(&self.key)
+            .body(body)
+    }
+
+    async fn gets(&self, method: Method, place: &str, body: &'static str) -> StatusCode {
+        let answer = self.ask(method, place, body).send().await;
+        answer.expect("an answer").status()
+    }
+
+    async fn reads(&self) -> StatusCode {
+        self.gets(Method::GET, "/", "").await
+    }
+}
+
+/// The first person, signed in at the other program, with his passkey.
+async fn at_notes(ironstar: &Ironstar) -> (Browser, Database) {
+    ironstar.server.say(|says| {
+        says.subject = FIRST;
+        says.passkey = true;
+        says.ago = 0;
+    });
+    let mut browser = Browser::new(ironstar);
+    let (address, database) = notes(ironstar).await;
+    browser.address = address;
+    browser.sign_in().await;
+    (browser, database)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_does_what_stands_on_its_list_and_is_its_person() {
+    let ironstar = ironstar().await;
+    let (mut browser, database) = at_notes(&ironstar).await;
+    let number = browser.number().await;
+    let text = make_key(
+        &mut browser,
+        &[("name", "painter"), ("read", "yes"), ("days", "90")],
+    )
+    .await;
+    let reader = Agent::new(&browser.address, &text);
+    let text = make_key(
+        &mut browser,
+        &[("name", "writer"), ("*", "yes"), ("days", "")],
+    )
+    .await;
+    let writer = Agent::new(&browser.address, &text);
+
+    assert_eq!(
+        reader.gets(Method::POST, "/", "no").await,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        writer.gets(Method::POST, "/", "by a key").await,
+        StatusCode::OK
+    );
+    let answer = reader
+        .ask(Method::GET, "/", "")
+        .send()
+        .await
+        .expect("an answer");
+    assert_eq!(answer.headers()["cache-control"], "no-store");
+    assert_eq!(
+        answer.text().await.expect("text"),
+        format!(r#"{number}: ["by a key"]"#)
+    );
+
+    // What is for people only is closed to every key, also the pages of keys and rights.
+    for agent in [&reader, &writer] {
+        for (method, place) in [
+            (Method::GET, "/own"),
+            (Method::GET, "/keys"),
+            (Method::POST, "/keys"),
+            (Method::POST, "/keys/end"),
+            (Method::GET, "/people"),
+            (Method::POST, "/people"),
+        ] {
+            let got = agent.gets(method.clone(), place, "").await;
+            assert_eq!(got, StatusCode::FORBIDDEN, "{method} {place}");
+        }
+    }
+    // No other text is a key, and a cookie does not help who shows one.
+    let other = format!("{}z", &text[..text.len() - 1]);
+    for wrong in ["", "x", &other, text.trim_start_matches("ironstar_key_")] {
+        let agent = Agent::new(&browser.address, wrong);
+        assert_eq!(agent.reads().await, StatusCode::UNAUTHORIZED, "{wrong}");
+        let request = browser.request(Method::GET, "/").bearer_auth(wrong);
+        assert_eq!(browser.send(request).await.status, StatusCode::UNAUTHORIZED);
+    }
+    // ironstar itself has no keys yet, and does not know this one.
+    let elsewhere = Agent::new(&ironstar.address, &text);
+    assert_eq!(
+        elsewhere.gets(Method::GET, "/todos/api", "").await,
+        StatusCode::UNAUTHORIZED
+    );
+
+    // The log says by which key, and nothing in the database is the key.
+    let rows = database.rows(
+        "SELECT metadata ->> 'key' FROM events WHERE aggregate_type = 'Note'",
+        (),
+    );
+    let by: String = ironstar_database::get(&rows.await.expect("rows")[0], 0).expect("a key");
+    assert_eq!(by, KeyText::shown(&text).expect("a key").hash().0);
+    let sql = "SELECT count(*) FROM events WHERE instr(payload, ?1) OR instr(metadata, ?1) OR instr(aggregate_id, ?1)";
+    let rows = database.rows(sql, [text.as_str()]).await.expect("rows");
+    assert_eq!(
+        ironstar_database::get::<i64>(&rows[0], 0).expect("a number"),
+        0
+    );
+    let page = browser.see("/keys").await.body;
+    assert!(page.contains("painter") && page.contains(&by[..8]) && !page.contains(&text));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_is_made_only_after_he_has_proved_that_it_is_he() {
+    let ironstar = ironstar().await;
+    let (mut browser, _) = at_notes(&ironstar).await;
+    let form = [("name", "painter"), ("read", "yes"), ("days", "")];
+    ironstar.server.say(|says| says.passkey = false);
+    let back = browser.by_way_of_server("/keys", &form).await;
+    assert_eq!(browser.see(&back).await.status, StatusCode::FORBIDDEN);
+    assert!(browser.see("/keys").await.body.contains("You have none"));
+    for unclear in [
+        vec![("name", " "), ("read", "yes"), ("days", "")],
+        vec![("name", "painter"), ("days", "")],
+        vec![("name", "painter"), ("unknown", "yes"), ("days", "")],
+        vec![("name", "painter"), ("read", "yes"), ("days", "0")],
+        vec![("name", "painter"), ("read", "yes"), ("days", "soon")],
+    ] {
+        let answer = browser.post("/keys", &unclear).await;
+        assert_eq!(answer.status, StatusCode::BAD_REQUEST, "{unclear:?}");
+    }
+}
+
+/// Somebody else than the first, with the right to use the other program and a key of his.
+async fn bob_with_a_key(ironstar: &Ironstar, first: &mut Browser) -> (Browser, String, Agent) {
+    let mut bob = Browser::new(ironstar);
+    bob.address.clone_from(&first.address);
+    ironstar.server.say(|says| says.subject = "bob");
+    bob.sign_in().await;
+    let number = bob.number().await;
+    change(ironstar, first, &format!("give use {number}")).await;
+    ironstar.server.say(|says| says.subject = "bob");
+    let text = make_key(&mut bob, &[("name", "his"), ("*", "yes"), ("days", "")]).await;
+    let agent = Agent::new(&bob.address, &text);
+    assert_eq!(agent.reads().await, StatusCode::OK);
+    (bob, number, agent)
+}
+
+/// The first one changes a right.
+async fn change(ironstar: &Ironstar, first: &mut Browser, wish: &str) {
+    ironstar.server.say(|says| says.subject = FIRST);
+    let back = first.by_way_of_server("/people", &[("wish", wish)]).await;
+    assert_eq!(first.see(&back).await.place.as_deref(), Some("/people"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn whoever_loses_his_access_loses_his_keys_for_good() {
+    let ironstar = ironstar().await;
+    let (mut first, _) = at_notes(&ironstar).await;
+    let (mut bob, number, old) = bob_with_a_key(&ironstar, &mut first).await;
+    let open = tokio::spawn(old.ask(Method::GET, "/open", "").send());
+    change(&ironstar, &mut first, &format!("take use {number}")).await;
+    assert_eq!(old.reads().await, StatusCode::UNAUTHORIZED);
+    open.await.expect("the open page").expect("ends");
+    // All of this happens within a second or two: only the order in the log can tell.
+    change(&ironstar, &mut first, &format!("give use {number}")).await;
+    assert_eq!(old.reads().await, StatusCode::UNAUTHORIZED);
+    assert!(bob.see("/keys").await.body.contains("You have none"));
+    ironstar.server.say(|says| says.subject = "bob");
+    let text = make_key(&mut bob, &[("name", "new"), ("read", "yes"), ("days", "")]).await;
+    assert_eq!(
+        Agent::new(&bob.address, &text).reads().await,
+        StatusCode::OK
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_was_under_way_is_not_written_after_the_end() {
+    let ironstar = ironstar().await;
+    let (mut first, _) = at_notes(&ironstar).await;
+    let (mut bob, number, agent) = bob_with_a_key(&ironstar, &mut first).await;
+    let slow = |agent: &Agent| {
+        let sent = agent.ask(Method::POST, "/", "slow").send();
+        tokio::spawn(async move { sent.await.expect("an answer").status() })
+    };
+    let under_way = async || tokio::time::sleep(Duration::from_millis(300)).await;
+
+    let sent = slow(&agent);
+    under_way().await;
+    bob.see("/go").await;
+    assert_eq!(
+        sent.await.expect("sent"),
+        StatusCode::OK,
+        "nothing has ended"
+    );
+
+    // He loses his access between the request and the writing.
+    let sent = slow(&agent);
+    under_way().await;
+    change(&ironstar, &mut first, &format!("take use {number}")).await;
+    first.see("/go").await;
+    assert_eq!(sent.await.expect("sent"), StatusCode::UNAUTHORIZED);
+
+    // And the key is ended between the two.
+    let text = make_key(&mut first, &[("name", "mine"), ("*", "yes"), ("days", "")]).await;
+    let mine = Agent::new(&first.address, &text);
+    let sent = slow(&mine);
+    under_way().await;
+    let open = tokio::spawn(mine.ask(Method::GET, "/open", "").send());
+    let key = KeyText::shown(&text).expect("a key").hash().0;
+    // Nobody ends the key of somebody else.
+    change(&ironstar, &mut first, &format!("give use {number}")).await;
+    let refused = bob.post("/keys/end", &[("key", &key)]).await;
+    assert_eq!(refused.status, StatusCode::FORBIDDEN);
+    assert_eq!(mine.reads().await, StatusCode::OK);
+    let ended = first.post("/keys/end", &[("key", &key)]).await;
+    assert_eq!(ended.place.as_deref(), Some("/keys"), "{}", ended.body);
+    first.see("/go").await;
+    assert_eq!(sent.await.expect("sent"), StatusCode::UNAUTHORIZED);
+    open.await.expect("the open page").expect("ends");
+    assert_eq!(mine.reads().await, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_ends_at_its_time_and_after_an_older_copy() {
+    let ironstar = ironstar().await;
+    let (mut first, database) = at_notes(&ironstar).await;
+    let text = make_key(
+        &mut first,
+        &[("name", "mine"), ("read", "yes"), ("days", "1")],
+    )
+    .await;
+    let mine = Agent::new(&first.address, &text);
+    let people = People::new(
+        &database,
+        Some(Account::new(&ironstar.server.issuer, FIRST)),
+    );
+    let key = KeyText::shown(&text).expect("a key").hash();
+    for (hours, opens) in [(23, true), (25, false)] {
+        let then = Utc::now() + chrono::TimeDelta::hours(hours);
+        let guest = people.by_key(&key, then).await.expect("the log");
+        assert_eq!(guest.is_some(), opens, "after {hours} hours");
+    }
+    assert_eq!(mine.reads().await, StatusCode::OK);
+    assert_eq!(
+        people.end_all(Utc::now()).await.expect("ended"),
+        2,
+        "his session and his key"
+    );
+    assert_eq!(mine.reads().await, StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]

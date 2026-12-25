@@ -73,8 +73,8 @@ pub struct AnalyticsAppState {
 impl ForGuest for AnalyticsAppState {
     fn of(self, guest: &Guest) -> Self {
         Self {
-            catalog_repo: Arc::new(self.catalog_repo.of(guest.name())),
-            query_session_repo: Arc::new(self.query_session_repo.of(guest.name())),
+            catalog_repo: Arc::new(self.catalog_repo.of(guest.actor())),
+            query_session_repo: Arc::new(self.query_session_repo.of(guest.actor())),
             ..self
         }
     }
@@ -146,7 +146,7 @@ async fn analytics_feed_handler(
         subscribers.push(subscriber);
     }
 
-    let log = EventRepository::new(state.query_session_repo.database().clone()).of(guest.name());
+    let log = EventRepository::new(state.query_session_repo.database().clone()).of(guest.actor());
     follow(notices(subscribers), last_event_id, move |known| {
         let (log, guest) = (log.clone(), guest.clone());
         async move { guest.still(events_since(log, known)).await }
@@ -522,7 +522,7 @@ mod tests {
             .route("/api/catalog", get(get_catalog))
             .route("/api/queries", get(list_query_history).post(start_query))
             .route("/api/queries/{id}", get(get_query).delete(cancel_query))
-            .layer(axum::Extension(Guest::local()))
+            .layer(axum::Extension(ironstar_door::Arrival::local()))
             .with_state(state)
     }
 

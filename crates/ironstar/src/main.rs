@@ -436,6 +436,7 @@ fn entrance(config: &Config, database: &Database) -> Result<Entrance, StartupErr
         address: settings.address.origin().ascii_serialization(),
         name: Name::new("ironstar"),
         look: look(AssetManifest::load()),
+        rights: &[],
     })))
 }
 

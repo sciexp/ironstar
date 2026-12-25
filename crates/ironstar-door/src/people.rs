@@ -6,9 +6,10 @@ use ironstar_core::{Decider, DeciderType, EventType, Identifier, IsFinal};
 use ironstar_database::Database;
 use ironstar_event_store::{EventRepository, EventStoreError, GiveError};
 use ironstar_session::{
-    self as session, Account, Asked, Entry, LinkCommand, LinkEvent, LinkRefusal, NotTaken, Purpose,
-    Right, RightCommand, RightEvent, RightRefusal, SessionCommand, SessionEvent, SessionId,
-    SessionState, SignedOut, Trusted, UserId, link_decider, right_decider, session_decider,
+    self as session, Account, Asked, Entry, KeyCommand, KeyEvent, KeyRefusal, LinkCommand,
+    LinkEvent, LinkRefusal, NotTaken, Purpose, Right, RightCommand, RightEvent, RightRefusal,
+    SessionCommand, SessionEvent, SessionId, SessionState, SignedOut, Trusted, UserId,
+    link_decider, right_decider, session_decider,
 };
 use ironstar_session_store::{Kept, SessionStore, SessionStoreError, random_text};
 use serde::{Serialize, de::DeserializeOwned};
@@ -21,6 +22,10 @@ pub enum PeopleError {
     Link(#[from] LinkRefusal),
     #[error(transparent)]
     Right(#[from] RightRefusal),
+    #[error(transparent)]
+    Key(#[from] KeyRefusal),
+    #[error("this is not his to do, or not by this way")]
+    NotAllowed,
     #[error("this is the only account by which he can come in")]
     OnlyAccount,
     #[error(transparent)]
@@ -47,9 +52,11 @@ pub struct People {
     links: EventRepository<LinkCommand, LinkEvent>,
     rights: EventRepository<RightCommand, RightEvent>,
     sessions: EventRepository<SessionCommand, SessionEvent>,
+    pub(crate) keys: EventRepository<KeyCommand, KeyEvent>,
     kept: SessionStore,
+    pub(crate) database: Database,
     /// The account whose owner has every right.
-    named: Option<Account>,
+    pub(crate) named: Option<Account>,
 }
 
 impl People {
@@ -59,7 +66,9 @@ impl People {
             links: EventRepository::new(database.clone()),
             rights: EventRepository::new(database.clone()),
             sessions: EventRepository::new(database.clone()),
+            keys: EventRepository::new(database.clone()),
             kept: SessionStore::new(database.clone()),
+            database: database.clone(),
             named,
         }
     }
@@ -155,7 +164,7 @@ impl People {
             .map_err(|e| match e {
                 GiveError::Store(e) => PeopleError::from(e),
                 GiveError::Refused(why) => why.into(),
-                GiveError::NotYours => PeopleError::NotOurs,
+                GiveError::NotYours | GiveError::NoMore => PeopleError::NotOurs,
             })?;
         Ok(())
     }
@@ -188,7 +197,7 @@ impl People {
                 Err(GiveError::Refused(LinkRefusal::SomeoneElses)) if owner.is_none() => {}
                 Err(GiveError::Refused(why)) => return Err(why.into()),
                 Err(GiveError::Store(e)) => return Err(e.into()),
-                Err(GiveError::NotYours) => return Err(PeopleError::NotOurs),
+                Err(GiveError::NotYours | GiveError::NoMore) => return Err(PeopleError::NotOurs),
             }
         }
     }
@@ -234,7 +243,7 @@ impl People {
             .map_err(|e| match e {
                 GiveError::Store(e) => PeopleError::from(e),
                 GiveError::Refused(why) => why.into(),
-                GiveError::NotYours => PeopleError::NotOurs,
+                GiveError::NotYours | GiveError::NoMore => PeopleError::NotOurs,
             })?;
         for kept in self.kept.all().await? {
             let session = self.session(&kept.session).await?;
@@ -357,7 +366,8 @@ impl People {
         state(&self.sessions, &session_decider(), "Session", id).await
     }
 
-    /// Ends every session, and says how many there were.
+    /// Ends every session and every key, and says how many there were. After an older copy was put
+    /// back, one that was ended since would open again.
     ///
     /// # Errors
     ///
@@ -367,7 +377,7 @@ impl People {
         for kept in &all {
             self.end(&kept.session, now).await?;
         }
-        Ok(all.len())
+        Ok(all.len() + self.end_all_keys().await?)
     }
 
     async fn end(&self, id: &str, now: DateTime<Utc>) -> Result<(), PeopleError> {
@@ -390,7 +400,7 @@ impl People {
         {
             Ok(_) => Ok(()),
             Err(GiveError::Store(e)) => Err(e.into()),
-            Err(GiveError::NotYours) => Err(PeopleError::NotOurs),
+            Err(GiveError::NotYours | GiveError::NoMore) => Err(PeopleError::NotOurs),
             Err(GiveError::Refused(why)) if matches!(command, SessionCommand::Create { .. }) => {
                 Err(PeopleError::Unreadable(why.to_string()))
             }

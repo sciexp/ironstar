@@ -53,6 +53,8 @@ pub enum InfrastructureErrorKind {
     Analytics(String),
     /// Resource not found in infrastructure layer.
     NotFound { resource: String, id: String },
+    /// What he came by ended while his command was under way.
+    NoMore,
 }
 
 impl InfrastructureError {
@@ -88,6 +90,7 @@ impl InfrastructureError {
             InfrastructureErrorKind::EventBus(_) => ErrorCode::ServiceUnavailable,
             InfrastructureErrorKind::Analytics(_) => ErrorCode::ServiceUnavailable,
             InfrastructureErrorKind::NotFound { .. } => ErrorCode::NotFound,
+            InfrastructureErrorKind::NoMore => ErrorCode::Unauthorized,
         }
     }
 
@@ -130,6 +133,7 @@ impl fmt::Display for InfrastructureError {
             InfrastructureErrorKind::NotFound { resource, id } => {
                 write!(f, "{resource} {id} not found")
             }
+            InfrastructureErrorKind::NoMore => write!(f, "what you came by has ended"),
         }
     }
 }

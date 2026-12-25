@@ -12097,12 +12097,18 @@ let
         hasLib = true;
         integrationTestNames = [
           "door_cases"
+          "key_cases"
           "session_cases"
         ];
         testTargets = [
           {
             name = "door_cases";
             path = "tests/door_cases.rs";
+            requiredFeatures = [ ];
+          }
+          {
+            name = "key_cases";
+            path = "tests/key_cases.rs";
             requiredFeatures = [ ];
           }
           {
@@ -12116,6 +12122,7 @@ let
         sourceRoots = [
           "src/lib.rs"
           "tests/door_cases.rs"
+          "tests/key_cases.rs"
           "tests/session_cases.rs"
         ];
         localCrate = "/crates/ironstar-session";

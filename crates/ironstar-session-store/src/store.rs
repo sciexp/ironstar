@@ -143,6 +143,9 @@ impl SessionStore {
 /// The tables. ironstar runs the same file as a migration.
 pub const SESSIONS_MIGRATION_SQL: &str = include_str!("sessions_migration.sql");
 
+/// The table for a program that has keys.
+pub const KEYS_MIGRATION_SQL: &str = include_str!("keys_migration.sql");
+
 #[cfg(test)]
 #[expect(clippy::expect_used, reason = "tests")]
 mod tests {

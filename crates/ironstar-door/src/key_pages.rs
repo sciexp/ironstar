@@ -1,0 +1,216 @@
+//! The page where a person makes and ends his keys, and whoever comes by one.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use axum::extract::{Extension, Form};
+use axum::response::{IntoResponse, Redirect, Response};
+use axum_extra::extract::CookieJar;
+use chrono::{DateTime, TimeDelta, Utc};
+use hypertext::prelude::*;
+use ironstar_session::{KeyHash, Purpose, Scope, UserId, Way};
+
+use crate::keys::{HisKey, KeyText, NewKey};
+use crate::pages::{Door, DoorError, Guest};
+
+/// A right of the program, for its keys.
+#[derive(Clone, Copy, Debug)]
+pub struct KeyRight {
+    /// In the log for good.
+    pub name: &'static str,
+    /// What it allows, on the page.
+    pub says: &'static str,
+    /// Whether a new key has it unless he takes it off.
+    pub usual: bool,
+}
+
+/// What a wish for a key begins with, while he is at the sign-in server.
+pub(crate) const KEY: &str = "key ";
+
+/// How long a new key lasts unless he says otherwise, in days.
+const DAYS: i64 = 90;
+
+/// A time to the minute, as everybody reads it alike.
+fn say(time: DateTime<Utc>) -> String {
+    time.format("%Y-%m-%d %H:%M UTC").to_string()
+}
+
+fn short(key: &KeyHash) -> &str {
+    key.0.get(..8).unwrap_or_default()
+}
+
+fn rights(known: &[KeyRight], scope: &Scope) -> String {
+    match scope {
+        Scope::All => "everything that you may, also what is added later".to_owned(),
+        Scope::Only(names) => {
+            let known = known.iter().filter(|r| names.iter().any(|n| n == r.name));
+            let says: Vec<_> = known.map(|right| right.says).collect();
+            if says.is_empty() {
+                "nothing any more".to_owned()
+            } else {
+                says.join("; ")
+            }
+        }
+    }
+}
+
+pub(crate) async fn page(
+    Extension(door): Extension<Arc<Door>>,
+    guest: Guest,
+) -> Result<Response, DoorError> {
+    let now = Utc::now();
+    let keys = door.people.keys_of(guest.person, now).await?;
+    let known = door.rights;
+    let content = maud! {
+        main class="center stack" {
+            h1 { "Your keys" }
+            p {
+                "Whoever has a key of yours is you here, as far as the key goes. Every event says by which key it came. "
+                "Signing out ends no key."
+            }
+            @for his in &keys { (one(known, his)) }
+            @if keys.is_empty() { p { "You have none." } }
+            @if keys.len() > 1 {
+                form method="post" action="/keys/end" {
+                    button class="button outlined" type="submit" { "End all" }
+                }
+            }
+            h2 { "A new key" }
+            form class="stack" method="post" action="/keys" {
+                label { "Its name, so that you know it again " input name="name" maxlength="80" required; }
+                fieldset class="stack" {
+                    legend { "What it may do" }
+                    @for right in known {
+                        label {
+                            input type="checkbox" name=(right.name) value="yes" checked[right.usual];
+                            " " (right.says)
+                        }
+                    }
+                    label {
+                        input type="checkbox" name="*" value="yes";
+                        " Everything that you may, also what is added later. It makes no keys and gives no rights."
+                    }
+                }
+                label {
+                    input type="checkbox" name="alone" value="yes";
+                    " One agent uses it, one run at a time"
+                }
+                label { "It ends after so many days (empty: never) " input type="number" name="days" min="1" max="3650" value=(DAYS); }
+                p { "None of this can be changed later; make another key then. Making one asks for your passkey." }
+                button class="button filled" type="submit" { "Make it" }
+            }
+        }
+    };
+    Ok(door.page(content))
+}
+
+fn one(known: &[KeyRight], his: &HisKey) -> impl Renderable {
+    let is = &his.is;
+    let ends = is.ends.map_or("never".to_owned(), say);
+    let used = his.used.map_or("never".to_owned(), say);
+    maud! {
+        section class="stack" {
+            h2 { (&is.name) " " code { (short(&his.key)) } }
+            p { "May: " (rights(known, &is.scope)) "." }
+            @if is.alone { p { "One run uses it at a time." } }
+            p { "Ends: " (ends) ". Last used: " (used) "." }
+            form method="post" action="/keys/end" {
+                input type="hidden" name="key" value=(&his.key.0);
+                button class="button outlined" type="submit" { "End it" }
+            }
+        }
+    }
+}
+
+/// What he has filled in. A right that the program does not have is not taken over.
+fn new_key(door: &Door, form: &BTreeMap<String, String>, now: DateTime<Utc>) -> Option<NewKey> {
+    let is_set = |name: &str| form.contains_key(name);
+    let scope = if is_set("*") {
+        Scope::All
+    } else {
+        let chosen = door.rights.iter().filter(|right| is_set(right.name));
+        Scope::Only(chosen.map(|right| right.name.to_owned()).collect())
+    };
+    let days = form.get("days").map_or("", |days| days.trim());
+    let ends = if days.is_empty() {
+        None
+    } else {
+        let days = days.parse().ok().filter(|days| (1..=3650).contains(days))?;
+        Some(now + TimeDelta::days(days))
+    };
+    let name = form.get("name")?.trim();
+    (!name.is_empty() && name.chars().count() <= 80 && scope != Scope::Only(vec![])).then(|| {
+        NewKey {
+            name: name.to_owned(),
+            scope,
+            alone: is_set("alone"),
+            ends,
+        }
+    })
+}
+
+pub(crate) async fn make(
+    Extension(door): Extension<Arc<Door>>,
+    guest: Guest,
+    jar: CookieJar,
+    Form(form): Form<BTreeMap<String, String>>,
+) -> Result<Response, DoorError> {
+    let new = new_key(&door, &form, Utc::now()).ok_or(DoorError::KeyUnclear)?;
+    let wish = serde_json::to_string(&new).map_err(|_| DoorError::KeyUnclear)?;
+    let purpose = Purpose::Prove(guest.person, format!("{KEY}{wish}"));
+    door.send_to_server(jar, purpose, "/keys").await
+}
+
+/// He is back from the server, and has proved that he wants this key.
+pub(crate) async fn made(
+    door: &Door,
+    person: UserId,
+    wish: &str,
+    new: &str,
+) -> Result<Response, DoorError> {
+    let new: NewKey = serde_json::from_str(new).map_err(|_| DoorError::KeyUnclear)?;
+    let name = new.name.clone();
+    let way = Way::Page {
+        proved: Some(wish.to_owned()),
+    };
+    let made = door.people.make_key(person, &way, wish, new, Utc::now());
+    let text: KeyText = made.await?;
+    let content = maud! {
+        main class="center stack" {
+            h1 { "The key " (name) }
+            p { "It is shown this once." }
+            p { code { (text.once()) } }
+            p {
+                "Put it where the program that uses it keeps its secrets, and not into a conversation with an agent: "
+                "conversations are recorded."
+            }
+            p { a href="/keys" { "Your keys" } }
+        }
+    };
+    Ok(door.page(content))
+}
+
+#[derive(serde::Deserialize)]
+pub(crate) struct Ends {
+    /// All of his, if none is named.
+    key: Option<String>,
+}
+
+pub(crate) async fn end(
+    Extension(door): Extension<Arc<Door>>,
+    guest: Guest,
+    Form(Ends { key }): Form<Ends>,
+) -> Result<Response, DoorError> {
+    let way = Way::Page { proved: None };
+    let these = match key {
+        Some(key) => vec![KeyHash(key)],
+        None => {
+            let his = door.people.keys_of(guest.person, Utc::now()).await?;
+            his.into_iter().map(|his| his.key).collect()
+        }
+    };
+    for key in &these {
+        door.people.end_key(guest.person, &way, key).await?;
+    }
+    Ok(Redirect::to("/keys").into_response())
+}

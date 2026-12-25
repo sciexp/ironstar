@@ -113,11 +113,11 @@ fn find(among: &WorkspaceListViewState, id: Uuid) -> Option<WorkspaceId> {
 impl ForGuest for WorkspaceAppState {
     fn of(self, guest: &Guest) -> Self {
         Self {
-            workspace_repo: Arc::new(self.workspace_repo.of(guest.name())),
-            dashboard_repo: Arc::new(self.dashboard_repo.of(guest.name())),
-            saved_query_repo: Arc::new(self.saved_query_repo.of(guest.name())),
-            user_preferences_repo: Arc::new(self.user_preferences_repo.of(guest.name())),
-            workspace_preferences_repo: Arc::new(self.workspace_preferences_repo.of(guest.name())),
+            workspace_repo: Arc::new(self.workspace_repo.of(guest.actor())),
+            dashboard_repo: Arc::new(self.dashboard_repo.of(guest.actor())),
+            saved_query_repo: Arc::new(self.saved_query_repo.of(guest.actor())),
+            user_preferences_repo: Arc::new(self.user_preferences_repo.of(guest.actor())),
+            workspace_preferences_repo: Arc::new(self.workspace_preferences_repo.of(guest.actor())),
             ..self
         }
     }
@@ -773,7 +773,7 @@ mod tests {
             .route("/api", post(create_workspace))
             .route("/api/{id}/rename", post(rename_workspace))
             .route("/api/{id}/visibility", post(set_visibility))
-            .layer(axum::Extension(Guest::local()))
+            .layer(axum::Extension(ironstar_door::Arrival::local()))
             .with_state(state)
     }
 
@@ -862,7 +862,7 @@ mod tests {
         Router::new()
             .route("/{id}/catalog", post(set_default_catalog))
             .route("/", post(create_workspace))
-            .layer(axum::Extension(Guest::local()))
+            .layer(axum::Extension(ironstar_door::Arrival::local()))
             .with_state(WorkspaceAppState {
                 workspace_repo: Arc::new(EventRepository::new(database.clone())),
                 dashboard_repo: Arc::new(EventRepository::new(database.clone())),

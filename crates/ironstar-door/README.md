@@ -31,6 +31,15 @@ Then everybody who reaches it is the one local person, who may do everything. So
 
 Browsers send the cookies of a host to every port of it. Programs that share a host name could therefore use each other's sessions, if one of them wanted to. A program that one would not trust with that gets a host name of its own.
 
+## Keys
+
+A person makes a key on `/keys`, after his passkey, and gives it to a program. Whoever shows it, in the header `Authorization: Bearer …`, is that person, as far as the key goes. What a key can be allowed is the program's to say: `rights` of the `Door`, each with a name that stays in the log for good. Without any the program has no keys. The rules are in [Keys.lean](../../spec/Ironstar/Keys.lean).
+
+- A handler that asks for a `Guest` is for people only, and refuses every key. One that is for keys too asks for an `Arrival`, and gets the guest only by saying which right is needed.
+- `Guest::actor` tells the log for whom it writes. By a key, the key is read again in the step that writes, so nothing is written by it after its end.
+- The database needs `KEYS_MIGRATION_SQL` too, for when a key was last used.
+- An open page has to ask `Guest::may_stay` or `Guest::still`, at least every 30 seconds.
+
 ## What it gets
 
 - `guard` stands before the program's own pages. Each of them then learns the `Guest`: who asks. Without signing in the guest is the one local person.

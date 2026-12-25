@@ -26,7 +26,7 @@ use crate::domain::workspace_preferences::{
     WorkspacePreferencesCommand, WorkspacePreferencesError, WorkspacePreferencesEvent,
     WorkspacePreferencesState, workspace_preferences_decider,
 };
-use crate::infrastructure::error::InfrastructureError;
+use crate::infrastructure::error::{InfrastructureError, InfrastructureErrorKind};
 use crate::infrastructure::event_bus::{ZenohEventBus, publish_events_fire_and_forget};
 use crate::infrastructure::event_store::{EventRepository, GiveError};
 use ironstar_core::{Decider, DeciderType, EventType, Identifier, IsFinal};
@@ -103,6 +103,7 @@ pub async fn give<C: Command>(
             GiveError::NotYours => {
                 InfrastructureError::not_found(command.decider_type(), command.identifier()).into()
             }
+            GiveError::NoMore => InfrastructureError::new(InfrastructureErrorKind::NoMore).into(),
             GiveError::Store(e) => e.into(),
         })?;
     if let Some(bus) = bus {

@@ -126,7 +126,8 @@ pub mod event_store {
 pub mod session_store {
     //! Session store re-exports from `ironstar-session-store` crate.
     pub use ironstar_session_store::{
-        Kept, SESSIONS_MIGRATION_SQL, SessionStore, SessionStoreError, random_text,
+        KEYS_MIGRATION_SQL, Kept, SESSIONS_MIGRATION_SQL, SessionStore, SessionStoreError,
+        random_text,
     };
 }
 
@@ -185,7 +186,7 @@ pub use key_expr::{
     event_key_without_sequence,
 };
 pub use session_store::{
-    Kept, SESSIONS_MIGRATION_SQL, SessionStore, SessionStoreError, random_text,
+    KEYS_MIGRATION_SQL, Kept, SESSIONS_MIGRATION_SQL, SessionStore, SessionStoreError, random_text,
 };
 pub use sse_stream::{follow, notices};
 pub use telemetry::Telemetry;

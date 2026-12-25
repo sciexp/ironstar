@@ -180,15 +180,15 @@ def realized : List (Lean.Name × String) :=
     (``SessionCommand, "ironstar_session::SessionCommand"), (``SessionRefusal, "ironstar_session::SessionErrorKind"),
     (``Decider, "ironstar_core::Decider"),
     (``View, "ironstar_core::View"),
-    (``IsFinal, "ironstar_core::IsFinal") ]
+    (``IsFinal, "ironstar_core::IsFinal"),
+    (``Scope, "ironstar_session::Scope"), (``Scope.has, "ironstar_session::Scope::has"), (``KeyCommand, "ironstar_session::KeyCommand"), (``KeyEvent, "ironstar_session::KeyEvent"), (``KeyRefusal, "ironstar_session::KeyRefusal"), (``Key, "ironstar_session::Key"),
+    (``Key.evolve, "ironstar_session::key_decider"), (``Key.decide, "ironstar_session::key_decider"), (``keys, "ironstar_session::key_decider"), (``Way, "ironstar_session::Way"), (``Guest, "ironstar_door::Arrival"), (``Key.guest, "ironstar_session::Key::guest"),
+    (``MayEnter, "ironstar_session::MayEnter"), (``Needs, "ironstar_session::Needs"), (``Guest.may, "ironstar_session::may"), (``KeyCommand.needs, "ironstar_session::KeyCommand::needs"), (``Key.takes, "ironstar_event_store::CameBy"), (``Guest.asksEvery, "ironstar_door::Guest::may_stay") ]
 
 def planned : List (Lean.Name × String) :=
   [ (``clearCompleted, "ironstar::presentation::todo::clear_completed"), (``QuerySession.onStart, "ironstar_analytics::QuerySessionState::on_start"), (``CatalogCommand.giver, "ironstar_analytics::CatalogCommand::giver"), (``QueryCommand.giver, "ironstar_analytics::QuerySessionCommand::giver"), (``catalogs, "ironstar_analytics::catalogs"), (``querySessions, "ironstar_analytics::query_sessions"),
     (``workspaces, "ironstar_workspace::workspaces"), (``workspacePreferences, "ironstar_workspace::workspace_preferences_area"), (``dashboards, "ironstar_workspace::dashboards"), (``savedQueries, "ironstar_workspace::saved_queries"), (``userPreferences, "ironstar_workspace::user_preferences_area"), (``WorkspacePreferencesCommand.giver, "ironstar_workspace::WorkspacePreferencesCommand::giver"), (``UserPreferencesCommand.giver, "ironstar_workspace::UserPreferencesCommand::giver"),
     (``UserId, "ironstar_core::UserId"),
-    (``Scope, "ironstar_session::Scope"), (``Scope.has, "ironstar_session::Scope::has"), (``KeyCommand, "ironstar_session::KeyCommand"), (``KeyEvent, "ironstar_session::KeyEvent"), (``KeyRefusal, "ironstar_session::KeyRefusal"), (``Key, "ironstar_session::Key"),
-    (``Key.evolve, "ironstar_session::key_decider"), (``Key.decide, "ironstar_session::key_decider"), (``keys, "ironstar_session::key_decider"), (``Way, "ironstar_session::Way"), (``Guest, "ironstar_door::Guest::way"), (``Key.guest, "ironstar_session::Key::guest"), (``MayEnter, "ironstar_session::MayEnter"),
-    (``Needs, "ironstar_session::Needs"), (``Guest.may, "ironstar_session::may"), (``KeyCommand.needs, "ironstar_session::KeyCommand::needs"), (``Key.takes, "ironstar_door::Key::takes"), (``Guest.asksEvery, "ironstar_door::ASKS_EVERY"),
     (``links, "ironstar_session::links"), (``rights, "ironstar_session::rights"), (``Log.begunBy, "ironstar_core::Log::begun_by"), (``Log.isHis, "ironstar_core::Log::is_his"), (``Log.mayWrite, "ironstar_core::Log::may_write"), (``Log.of, "ironstar_core::Log::of"),
     (``Session.decide, "ironstar_session::SessionCommand::decide"), (``SessionCommand.giver, "ironstar_session::SessionCommand::giver"), (``sessions, "ironstar_session::sessions"),
     (``Area, "ironstar_core::Area"), (``Answer, "ironstar_core::Answer"), (``Area.give, "ironstar_core::Area::give"), (``change, "ironstar_core::change"), (``Area.all, "ironstar_core::Area::all"), (``todos, "ironstar_todo::todos"), (``leftToDo, "ironstar_todo::left_to_do"), (``Actor, "ironstar_core::Actor"), (``CommandId.actor, "ironstar_core::CommandId::actor"),

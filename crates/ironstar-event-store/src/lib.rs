@@ -9,6 +9,6 @@ pub mod sse_stream;
 
 pub use error::{EventStoreError, EventStoreErrorKind};
 pub use event_store::{
-    EVENTS_MIGRATION_SQL, EventRepository, GiveError, Noted, StoredEvent, Unsaved,
+    Actor, CameBy, EVENTS_MIGRATION_SQL, EventRepository, GiveError, Noted, StoredEvent, Unsaved,
 };
 pub use sse_stream::{follow, notices};

@@ -14,6 +14,7 @@ use opentelemetry::metrics::Counter;
 use opentelemetry::{KeyValue, global};
 use serde::{Serialize, de::DeserializeOwned};
 use std::marker::PhantomData;
+use std::pin::Pin;
 use std::sync::{Arc, LazyLock};
 use tracing::instrument;
 use uuid::Uuid;
@@ -55,8 +56,62 @@ pub enum GiveError<W> {
     /// Somebody else has begun this stream.
     #[error("this is somebody else's")]
     NotYours,
+    /// He came by something that has ended since he was let in.
+    #[error("what he came by has ended")]
+    NoMore,
     #[error(transparent)]
     Store(#[from] EventStoreError),
+}
+
+/// By what somebody came, when that can end while his command is under way. It is asked once more in
+/// the step that writes, where nobody else can write in between.
+pub trait CameBy: std::fmt::Debug + Send + Sync {
+    /// Its name in the log.
+    fn name(&self) -> &str;
+
+    fn still_holds<'a>(
+        &'a self,
+        writing: &'a Writing<'_>,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, EventStoreError>> + Send + 'a>>;
+}
+
+/// For whom the log is read and written, and by what he came. The default is nobody.
+#[derive(Clone, Debug, Default)]
+pub struct Actor {
+    person: Option<Arc<str>>,
+    came_by: Option<Arc<dyn CameBy>>,
+}
+
+impl Actor {
+    #[must_use]
+    pub fn person(person: impl Into<Arc<str>>) -> Self {
+        Self {
+            person: Some(person.into()),
+            came_by: None,
+        }
+    }
+
+    #[must_use]
+    pub fn by(self, came_by: Arc<dyn CameBy>) -> Self {
+        Self {
+            came_by: Some(came_by),
+            ..self
+        }
+    }
+
+    /// The same person, for what goes on when his command is done.
+    #[must_use]
+    pub fn himself(&self) -> Self {
+        Self {
+            person: self.person.clone(),
+            came_by: None,
+        }
+    }
+
+    #[must_use]
+    pub fn name(&self) -> Option<Arc<str>> {
+        self.person.clone()
+    }
 }
 
 impl<W> From<DatabaseError> for GiveError<W> {
@@ -74,7 +129,7 @@ impl<W> From<DatabaseError> for GiveError<W> {
 #[derive(Debug, Clone)]
 pub struct EventRepository<C, E> {
     database: Database,
-    person: Option<Arc<str>>,
+    actor: Actor,
     _phantom: PhantomData<(C, E)>,
 }
 
@@ -84,31 +139,31 @@ impl<C, E> EventRepository<C, E> {
     pub fn new(database: Database) -> Self {
         Self {
             database,
-            person: None,
+            actor: Actor::default(),
             _phantom: PhantomData,
         }
     }
 
     /// The same log for this person.
     #[must_use]
-    pub fn of(&self, person: Option<Arc<str>>) -> Self {
+    pub fn of(&self, actor: Actor) -> Self {
         Self {
             database: self.database.clone(),
-            person,
+            actor,
             _phantom: PhantomData,
         }
     }
 
     /// Whose repository this is.
     #[must_use]
-    pub fn person(&self) -> Option<Arc<str>> {
-        self.person.clone()
+    pub fn actor(&self) -> &Actor {
+        &self.actor
     }
 
     /// The person's own stream, of a kind of which everybody has one.
     #[must_use]
     pub fn own(&self, stream: &str) -> String {
-        match &self.person {
+        match &self.actor.person {
             Some(person) => format!("{stream}/{person}"),
             None => stream.to_owned(),
         }
@@ -119,15 +174,15 @@ impl<C, E> EventRepository<C, E> {
     /// # Errors
     ///
     /// When the log cannot be read.
-    pub async fn owners(
-        &self,
-        aggregate_type: &str,
-    ) -> Result<Vec<Option<Arc<str>>>, EventStoreError> {
+    pub async fn owners(&self, aggregate_type: &str) -> Result<Vec<Actor>, EventStoreError> {
         let sql = "SELECT DISTINCT metadata ->> 'actor' FROM events
              WHERE aggregate_type = ? AND previous_id IS NULL";
         let rows = self.database.rows(sql, [aggregate_type]).await?;
         rows.iter()
-            .map(|row| Ok(get::<Option<String>>(row, 0)?.map(Arc::from)))
+            .map(|row| {
+                let person: Option<String> = get(row, 0)?;
+                Ok(person.map(Actor::person).unwrap_or_default())
+            })
             .collect()
     }
 
@@ -160,7 +215,10 @@ where
     ) -> Result<Vec<(E, String)>, EventStoreError> {
         let rows = self
             .database
-            .rows(HIS_OF_A_KIND, (aggregate_type, self.person.as_deref()))
+            .rows(
+                HIS_OF_A_KIND,
+                (aggregate_type, self.actor.person.as_deref()),
+            )
             .await?;
 
         tracing::Span::current().record("event_count", rows.len());
@@ -193,7 +251,7 @@ where
         let (owner, events) = owner_and_events(&rows.await?)?;
         tracing::Span::current().record("event_count", events.len());
         // To him it does not exist.
-        let his = owner.is_none_or(|owner| owner.as_deref() == self.person.as_deref());
+        let his = owner.is_none_or(|owner| owner.as_deref() == self.actor.person.as_deref());
         Ok(if his { events } else { Vec::new() })
     }
 
@@ -257,7 +315,7 @@ where
         let owner = rows.first().map(|row| get::<Option<String>>(row, 2));
         if owner
             .transpose()?
-            .is_some_and(|owner| owner.as_deref() != self.person.as_deref())
+            .is_some_and(|owner| owner.as_deref() != self.actor.person.as_deref())
         {
             return Ok(Vec::new());
         }
@@ -298,7 +356,7 @@ where
             ORDER BY id
             "#;
         let kinds = serde_json::to_string(aggregate_types)?;
-        let with = (since, kinds, self.person.as_deref());
+        let with = (since, kinds, self.actor.person.as_deref());
         let rows = self.database.rows(sql, with).await?;
 
         tracing::Span::current().record("event_count", rows.len());
@@ -383,9 +441,14 @@ where
         rules: impl FnOnce(&[(E, String)]) -> Result<Vec<E>, W>,
     ) -> Result<Unsaved<'_, E>, GiveError<W>> {
         let writing = self.database.write().await?;
+        if let Some(came_by) = &self.actor.came_by
+            && !came_by.still_holds(&writing).await?
+        {
+            return Err(GiveError::NoMore);
+        }
         let rows = writing.rows(OF_A_STREAM, [aggregate_type, stream]).await?;
         let (owner, before) = owner_and_events::<E>(&rows)?;
-        let others = owner.is_some_and(|owner| owner.as_deref() != self.person.as_deref());
+        let others = owner.is_some_and(|owner| owner.as_deref() != self.actor.person.as_deref());
         let events = rules(if others { &[] } else { &before }).map_err(GiveError::Refused)?;
         if others && !events.is_empty() {
             return Err(GiveError::NotYours);
@@ -396,7 +459,8 @@ where
         let to = Stream {
             aggregate_type,
             stream,
-            person: self.person.as_deref(),
+            person: self.actor.person.as_deref(),
+            key: self.actor.came_by.as_ref().map(|by| by.name()),
             beside,
         };
         let last = before.into_iter().next_back().map(|(_, id)| id);
@@ -483,6 +547,7 @@ struct Stream<'a> {
     aggregate_type: &'a str,
     stream: &'a str,
     person: Option<&'a str>,
+    key: Option<&'a str>,
     beside: Option<&'a str>,
 }
 
@@ -500,7 +565,7 @@ where
     let mut written = Vec::with_capacity(events.len());
     for event in events {
         let event_id = Uuid::new_v4().to_string();
-        let with: [Value; 9] = [
+        let with: [Value; 10] = [
             event_id.as_str().into(),
             to.aggregate_type.into(),
             to.stream.into(),
@@ -510,6 +575,7 @@ where
             event.is_final().into(),
             to.person.into(),
             to.beside.into(),
+            to.key.into(),
         ];
         writing.change(INSERT, with).await?;
         last = Some(event_id.clone());
@@ -523,6 +589,8 @@ const INSERT: &str = "
         event_id, aggregate_type, aggregate_id, previous_id, event_type, payload, final, metadata
     )
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, CASE
+        WHEN ?10 IS NOT NULL AND ?9 IS NOT NULL THEN json_object('actor', ?8, 'key', ?10, 'beside', json(?9))
+        WHEN ?10 IS NOT NULL THEN json_object('actor', ?8, 'key', ?10)
         WHEN ?9 IS NOT NULL THEN json_object('actor', ?8, 'beside', json(?9))
         WHEN ?8 IS NOT NULL THEN json_object('actor', ?8)
     END)
@@ -621,7 +689,7 @@ mod tests {
     #[tokio::test]
     async fn what_stands_beside_an_event_is_kept_with_it() {
         let nobody = in_memory().await;
-        let log = nobody.of(Some("ada".into()));
+        let log = nobody.of(Actor::person("ada"));
         let beside = Some(r#"{"name":"Ada \"L.\""}"#);
         let seat = |before: &[(Seat, String)]| {
             if before.is_empty() {
@@ -648,7 +716,7 @@ mod tests {
 
         // The owner is still known, and nobody else sees it or writes there.
         assert!(nobody.noted("Seat", "1").await.unwrap().is_empty());
-        let other = log.of(Some("bob".into()));
+        let other = log.of(Actor::person("bob"));
         let refused = other.decide("Seat", "1", None, seat).await;
         assert!(matches!(refused.err(), Some(GiveError::NotYours)));
         assert!(matches!(
@@ -683,7 +751,7 @@ mod tests {
                 match log.give(&decider(), &seat, &Take("somebody")).await {
                     Ok(_) => "got it".to_owned(),
                     Err(GiveError::Refused(why)) => why.to_owned(),
-                    Err(why @ GiveError::NotYours) => why.to_string(),
+                    Err(why @ (GiveError::NotYours | GiveError::NoMore)) => why.to_string(),
                     Err(GiveError::Store(e)) => e.to_string(),
                 }
             }

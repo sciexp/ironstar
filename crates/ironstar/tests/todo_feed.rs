@@ -50,7 +50,7 @@ async fn create_test_app_with_event_bus() -> (Router, Arc<ZenohEventBus>) {
     // Mount todo routes at /todos to match production
     let app = Router::new()
         .nest("/todos", todo_routes())
-        .layer(axum::Extension(ironstar_door::Guest::local()))
+        .layer(axum::Extension(ironstar_door::Arrival::local()))
         .with_state(state);
 
     (app, event_bus)
@@ -63,7 +63,7 @@ async fn create_test_app_without_event_bus() -> Router {
 
     Router::new()
         .nest("/todos", todo_routes())
-        .layer(axum::Extension(ironstar_door::Guest::local()))
+        .layer(axum::Extension(ironstar_door::Arrival::local()))
         .with_state(state)
 }
 
@@ -195,7 +195,7 @@ async fn feed_events_use_datastar_patch_elements_type() {
 
     let app = Router::new()
         .nest("/todos", todo_routes())
-        .layer(axum::Extension(ironstar_door::Guest::local()))
+        .layer(axum::Extension(ironstar_door::Arrival::local()))
         .with_state(state);
 
     let response = app
@@ -254,7 +254,7 @@ async fn feed_events_include_html_fragments() {
 
     let app = Router::new()
         .nest("/todos", todo_routes())
-        .layer(axum::Extension(ironstar_door::Guest::local()))
+        .layer(axum::Extension(ironstar_door::Arrival::local()))
         .with_state(state);
 
     let response = app
@@ -346,7 +346,7 @@ async fn feed_with_last_event_id_zero_gets_all_events() {
 
     let app = Router::new()
         .nest("/todos", todo_routes())
-        .layer(axum::Extension(ironstar_door::Guest::local()))
+        .layer(axum::Extension(ironstar_door::Arrival::local()))
         .with_state(state);
 
     // Request with Last-Event-ID: 0 should get all events projected as HTML

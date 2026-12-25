@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use ironstar_database::DatabaseError;
-use ironstar_event_store::{EventRepository, EventStoreError, GiveError};
+use ironstar_event_store::{Actor, EventRepository, EventStoreError, GiveError};
 use ironstar_predator_prey::{CHAINS, DRAWS, Draw, PARAMETERS, is_a_fit};
 use ironstar_run::{
     Analysis, Attempted, Carried, DataRef, Plan, Run, RunCommand, RunEvent, RunId, RunRefusal,
@@ -144,6 +144,8 @@ impl Plan for FirstPlan {
 pub enum RunsError {
     #[error(transparent)]
     Refused(#[from] RunRefusal),
+    #[error("what you came by has ended")]
+    NoMore,
     #[error(transparent)]
     Log(#[from] EventStoreError),
 }
@@ -168,9 +170,9 @@ pub struct Runs {
 
 impl Runs {
     #[must_use]
-    pub fn of(self, person: Option<Arc<str>>) -> Self {
+    pub fn of(self, actor: Actor) -> Self {
         Self {
-            log: self.log.of(person),
+            log: self.log.of(actor),
             ..self
         }
     }
@@ -194,7 +196,7 @@ impl Runs {
         // With the request, so that nobody can ask for a run that never starts.
         let work = Asked {
             run: run.clone(),
-            person: self.log.person(),
+            person: self.log.actor().name(),
         };
         start_in(&unsaved.writing, &run.0, &work)
             .await
@@ -219,7 +221,7 @@ impl Runs {
                     None => Memory::fresh(),
                     Some(memory) => serde_json::from_value(memory).map_err(said_so)?,
                 };
-                let runs = runs.of(asked.person);
+                let runs = runs.of(asked.person.map(Actor::person).unwrap_or_default());
                 let after = runs.step(&asked.run, &memory).await.map_err(said_so)?;
                 after.map(serde_json::to_value).transpose().map_err(said_so)
             }
@@ -397,6 +399,7 @@ fn refused(e: GiveError<RunRefusal>) -> RunsError {
         GiveError::Refused(why) => RunsError::Refused(why),
         // To him it does not exist.
         GiveError::NotYours => RunsError::Refused(RunRefusal::NoSuchRun),
+        GiveError::NoMore => RunsError::NoMore,
         GiveError::Store(e) => RunsError::Log(e),
     }
 }
@@ -717,8 +720,8 @@ mod tests {
             Err(RunsError::Refused(RunRefusal::DataNotUsable(_)))
         ));
         let (ada, bob) = (
-            runs.clone().of(Some("ada".into())),
-            runs.of(Some("bob".into())),
+            runs.clone().of(Actor::person("ada")),
+            runs.of(Actor::person("bob")),
         );
         let hers = ada.request(count(1)).await.expect("asked for");
         assert_eq!(ada.all().await.expect("hers").0.len(), 1);

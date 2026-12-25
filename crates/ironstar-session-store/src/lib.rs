@@ -4,4 +4,4 @@ pub mod error;
 pub mod store;
 
 pub use error::{SessionStoreError, SessionStoreErrorKind};
-pub use store::{Kept, SESSIONS_MIGRATION_SQL, SessionStore, random_text};
+pub use store::{KEYS_MIGRATION_SQL, Kept, SESSIONS_MIGRATION_SQL, SessionStore, random_text};

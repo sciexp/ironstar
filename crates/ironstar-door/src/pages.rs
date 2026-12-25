@@ -6,13 +6,14 @@
 //!   signs out there
 //! - `GET /you`, `POST /you`: his own page, and other accounts for him
 //! - `GET /people`, `POST /people`: who may do what
+//! - `GET /keys`, `POST /keys`, `POST /keys/end`: his keys, if the program has any
 
 use std::net::IpAddr;
 use std::sync::Arc;
 
 use axum::Router;
 use axum::extract::{Extension, Form, FromRef, FromRequestParts, Query, Request, State};
-use axum::http::header::{ACCEPT, CACHE_CONTROL};
+use axum::http::header::{ACCEPT, AUTHORIZATION, CACHE_CONTROL, WWW_AUTHENTICATE};
 use axum::http::request::Parts;
 use axum::http::{Method, StatusCode};
 use axum::middleware::{Next, map_response_with_state};
@@ -23,13 +24,16 @@ use axum_extra::extract::cookie::{Cookie, SameSite};
 use chrono::Utc;
 use hypertext::prelude::*;
 use hypertext::{Raw, Rendered};
+use ironstar_event_store::Actor;
 use ironstar_session::{
-    self as session, Account, Asked, Entry, Giver, LinkRefusal, NotTaken, Purpose, Right,
-    RightCommand, RightRefusal, UserId,
+    self as session, Account, Asked, ByKey, Entry, Giver, LinkRefusal, Needs, NotTaken, Purpose,
+    Right, RightCommand, RightRefusal, UserId, Way, may,
 };
 use serde::Deserialize;
 use uuid::Uuid;
 
+use crate::key_pages::{self, KeyRight};
+use crate::keys::{KeyText, StillOpen};
 use crate::people::{Known, People, PeopleError};
 use crate::server::{ServerError, SignInServer};
 
@@ -98,6 +102,8 @@ pub struct Door {
     pub address: String,
     pub name: Name,
     pub look: Look,
+    /// What a key of this program can be allowed. Without any it has no keys.
+    pub rights: &'static [KeyRight],
 }
 
 impl Door {
@@ -135,12 +141,12 @@ impl Door {
             .map(|cookie| cookie.value().to_owned())
     }
 
-    fn page(&self, content: impl Renderable) -> Response {
+    pub(crate) fn page(&self, content: impl Renderable) -> Response {
         let html = (self.look)(Raw::dangerously_create(content.render().into_inner())).into_inner();
         ([(CACHE_CONTROL, "no-store")], Html(html)).into_response()
     }
 
-    async fn send_to_server(
+    pub(crate) async fn send_to_server(
         &self,
         jar: CookieJar,
         purpose: Purpose,
@@ -157,11 +163,75 @@ const SESSION: &str = "session";
 const ASKED: &str = "asked";
 
 /// Who asks for something. He has the right to use the program.
+///
+/// A page that asks for one is there for people only: whoever comes by a key is refused. What is
+/// there for keys too asks for an [`Arrival`].
 #[derive(Clone)]
 pub struct Guest {
     pub person: UserId,
     pub rights: Vec<Right>,
-    seen: Option<(Arc<Door>, String)>,
+    seen: Option<(Arc<Door>, Seen)>,
+}
+
+/// By what the door has known him.
+#[derive(Clone)]
+enum Seen {
+    /// The text in his browser's cookie.
+    Browser(String),
+    Key(ByKey),
+}
+
+/// Somebody who has come, by a page or by a key. He is no [`Guest`] before it is said what his
+/// command needs.
+#[derive(Clone)]
+pub struct Arrival {
+    guest: Guest,
+    way: Way,
+}
+
+impl Arrival {
+    /// The one person there is when nobody signs in.
+    #[must_use]
+    pub fn local() -> Self {
+        Self {
+            guest: Guest::local(),
+            way: Way::Page { proved: None },
+        }
+    }
+
+    /// How he came.
+    #[must_use]
+    pub fn way(&self) -> &Way {
+        &self.way
+    }
+
+    /// The guest, if he may do what needs this right.
+    ///
+    /// # Errors
+    ///
+    /// When his key does not have it.
+    pub fn with(self, right: &str) -> Result<Guest, StatusCode> {
+        if may(self.guest.person, &self.way, "", Needs::Right(right)) {
+            Ok(self.guest)
+        } else {
+            Err(StatusCode::FORBIDDEN)
+        }
+    }
+
+    /// The guest, for a program whose own rules ask of [`Self::way`] what he may do.
+    #[must_use]
+    pub fn asked_by_the_rules(self) -> Guest {
+        self.guest
+    }
+}
+
+impl<S: Send + Sync> FromRequestParts<S> for Arrival {
+    type Rejection = StatusCode;
+
+    async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, StatusCode> {
+        let arrived = parts.extensions.get::<Self>().cloned();
+        arrived.ok_or(StatusCode::UNAUTHORIZED)
+    }
 }
 
 impl Guest {
@@ -179,6 +249,23 @@ impl Guest {
     #[must_use]
     pub fn name(&self) -> Option<Arc<str>> {
         self.seen.as_ref().map(|_| self.person.to_string().into())
+    }
+
+    /// For whom the log is read and written. By a key it is asked again whether the key is still
+    /// good, in the step that writes.
+    #[must_use]
+    pub fn actor(&self) -> Actor {
+        let Some((door, seen)) = &self.seen else {
+            return Actor::default();
+        };
+        let person = Actor::person(self.person.to_string());
+        match seen {
+            Seen::Browser(_) => person,
+            Seen::Key(by) => person.by(Arc::new(StillOpen {
+                key: by.key.clone(),
+                named: door.people.named.clone(),
+            })),
+        }
     }
 
     /// What an open page gets next, if he may still see it.
@@ -200,13 +287,17 @@ impl Guest {
     /// Whether he may still be here. An open page asks this again and again: it can stay open
     /// for longer than his session, or than his right.
     pub async fn may_stay(&self) -> bool {
-        let Some((door, token)) = &self.seen else {
-            return true;
-        };
-        matches!(
-            door.people.entry(Some(token), Utc::now()).await,
-            Ok(Entry::In(person, _)) if person == self.person
-        )
+        let now = Utc::now();
+        match &self.seen {
+            None => true,
+            Some((door, Seen::Browser(token))) => matches!(
+                door.people.entry(Some(token), now).await,
+                Ok(Entry::In(person, _)) if person == self.person
+            ),
+            Some((door, Seen::Key(by))) => {
+                matches!(door.people.by_key(&by.key, now).await, Ok(Some(_)))
+            }
+        }
     }
 }
 
@@ -224,11 +315,13 @@ impl<S: Send + Sync> FromRequestParts<S> for Guest {
     type Rejection = StatusCode;
 
     async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, StatusCode> {
-        parts
-            .extensions
-            .get::<Self>()
-            .cloned()
-            .ok_or(StatusCode::UNAUTHORIZED)
+        match Arrival::from_request_parts(parts, &()).await? {
+            Arrival {
+                guest,
+                way: Way::Page { .. },
+            } => Ok(guest),
+            _ => Err(StatusCode::FORBIDDEN),
+        }
     }
 }
 
@@ -265,7 +358,7 @@ pub async fn guard(
     let door = match entrance {
         Entrance::SignIn(door) => door,
         Entrance::Local(_) => {
-            request.extensions_mut().insert(Guest::local());
+            request.extensions_mut().insert(Arrival::local());
             return next.run(request).await;
         }
     };
@@ -282,22 +375,23 @@ async fn let_in(
     mut request: Request,
     next: Next,
 ) -> Result<Response, DoorError> {
+    if let Some(shown) = request.headers().get(AUTHORIZATION) {
+        let text = shown.to_str().ok().and_then(|s| s.strip_prefix("Bearer "));
+        let text = text.and_then(KeyText::shown);
+        return by_key(door, text, request, next).await;
+    }
     let token = door.token(jar);
     match door.people.entry(token.as_deref(), Utc::now()).await? {
         Entry::In(person, rights) => {
-            let seen = token.map(|token| (door, token));
-            request.extensions_mut().insert(Guest {
+            let seen = token.map(|token| (door, Seen::Browser(token)));
+            let guest = Guest {
                 person,
                 rights,
                 seen,
-            });
-            let mut answer = next.run(request).await;
-            // Nobody after him at the same browser gets it from its memory.
-            answer
-                .headers_mut()
-                .entry(CACHE_CONTROL)
-                .or_insert(http::HeaderValue::from_static("no-store"));
-            Ok(answer)
+            };
+            let way = Way::Page { proved: None };
+            request.extensions_mut().insert(Arrival { guest, way });
+            Ok(not_kept(next.run(request).await))
         }
         _ if !wants_a_page(&request) => Ok(StatusCode::UNAUTHORIZED.into_response()),
         Entry::SignIn => {
@@ -319,6 +413,44 @@ async fn let_in(
         )
             .into_response()),
     }
+}
+
+/// Nobody after him at the same browser gets the answer from its memory.
+fn not_kept(mut answer: Response) -> Response {
+    let headers = answer.headers_mut();
+    let no_store = http::HeaderValue::from_static("no-store");
+    headers.entry(CACHE_CONTROL).or_insert(no_store);
+    answer
+}
+
+/// Whoever shows a key, good or not, is not looked for by his cookie.
+async fn by_key(
+    door: Arc<Door>,
+    text: Option<KeyText>,
+    mut request: Request,
+    next: Next,
+) -> Result<Response, DoorError> {
+    let now = Utc::now();
+    let arrived = match text {
+        Some(text) if !door.rights.is_empty() => door.people.by_key(&text.hash(), now).await?,
+        _ => None,
+    };
+    let Some((person, by)) = arrived else {
+        let why = [(WWW_AUTHENTICATE, "Bearer")];
+        return Ok((StatusCode::UNAUTHORIZED, why).into_response());
+    };
+    if let Err(e) = door.people.used(&by.key, now).await {
+        tracing::warn!(error = %e, "Could not note that a key was used");
+    }
+    // Whatever rights he has to change the rights of others, a key of his has none of them.
+    let guest = Guest {
+        person,
+        rights: vec![Right::Use],
+        seen: Some((door, Seen::Key(by.clone()))),
+    };
+    let way = Way::Key(by);
+    request.extensions_mut().insert(Arrival { guest, way });
+    Ok(not_kept(next.run(request).await))
 }
 
 /// A page that asks by itself says so with a header of Datastar's.
@@ -345,6 +477,8 @@ pub enum DoorError {
     HisAlready,
     #[error("he has not the right for this")]
     NoRight,
+    #[error("the key that he asks for is not clear")]
+    KeyUnclear,
 }
 
 impl From<NotTaken> for DoorError {
@@ -381,6 +515,13 @@ impl IntoResponse for DoorError {
                 "This is the only account by which you can come in.",
             ),
             Self::HisAlready => (StatusCode::CONFLICT, "This account is yours already."),
+            Self::People(PeopleError::NotAllowed) | Self::NoRight => {
+                (StatusCode::FORBIDDEN, "You may not do this.")
+            }
+            Self::KeyUnclear | Self::People(PeopleError::Key(_)) => (
+                StatusCode::BAD_REQUEST,
+                "A key needs a name, something that it may do, and an end that is still to come. Nothing was made.",
+            ),
             Self::People(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "There was an error in the program.",
@@ -397,7 +538,6 @@ impl IntoResponse for DoorError {
                 StatusCode::FORBIDDEN,
                 "The sign-in server did not let you in.",
             ),
-            Self::NoRight => (StatusCode::FORBIDDEN, "You may not do this."),
         };
         let mut answer = (status, says).into_response();
         answer.extensions_mut().insert(Says(says));
@@ -436,7 +576,14 @@ pub fn open_routes<S: Clone + Send + Sync + 'static>(entrance: &Entrance) -> Rou
 
 /// The routes for guests: they belong behind [`guard`].
 pub fn guest_routes<S: Clone + Send + Sync + 'static>(entrance: &Entrance) -> Router<S> {
-    let routes = Router::new().route("/people", get(people).post(change_right));
+    let mut routes = Router::new().route("/people", get(people).post(change_right));
+    if let Entrance::SignIn(door) = entrance
+        && !door.rights.is_empty()
+    {
+        routes = routes
+            .route("/keys", get(key_pages::page).post(key_pages::make))
+            .route("/keys/end", post(key_pages::end));
+    }
     with(entrance, routes)
 }
 
@@ -533,6 +680,13 @@ async fn callback(
             let wish = asked.purpose.proved(owner).ok_or(NotTaken::NoProof)?;
             // Read again: he may have lost them while he was at the server.
             let rights = door.people.rights_of(*person).await?;
+            if let Some(new) = wish.strip_prefix(key_pages::KEY) {
+                if !rights.contains(&Right::Use) || door.rights.is_empty() {
+                    return Err(DoorError::NoRight);
+                }
+                let page = key_pages::made(&door, *person, wish, new).await?;
+                return Ok((jar, page).into_response());
+            }
             match Wish::of(wish, *person, &rights).ok_or(DoorError::NoRight)? {
                 Wish::Right(command) => door.people.change(&command).await?,
                 Wish::Unlink(account) => door.people.unlink(&account, *person, now).await?,
@@ -618,6 +772,7 @@ async fn you(Extension(door): Extension<Arc<Door>>, jar: CookieJar) -> Result<Re
         return Ok(door.page(no_right(door.name.0, person, &accounts)));
     }
     let accounts = door.people.accounts_of(person).await?;
+    let has_keys = !door.rights.is_empty();
     let content = maud! {
         main class="center stack" {
             h1 { "You" }
@@ -625,6 +780,7 @@ async fn you(Extension(door): Extension<Arc<Door>>, jar: CookieJar) -> Result<Re
             @if rights.contains(&Right::GiveRights) {
                 p { a href="/people" { "Who may do what" } }
             }
+            @if has_keys { p { a href="/keys" { "Your keys" } } }
             h2 { "Accounts by which you come in" }
             ul class="stack" {
                 @for account in &accounts {

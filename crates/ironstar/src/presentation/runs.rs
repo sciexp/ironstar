@@ -26,7 +26,7 @@ use crate::state::AppState;
 
 impl ForGuest for Runs {
     fn of(self, guest: &Guest) -> Self {
-        self.of(guest.name())
+        self.of(guest.actor())
     }
 }
 
@@ -35,6 +35,7 @@ impl IntoResponse for RunsError {
         let status = match &self {
             Self::Refused(RunRefusal::NoSuchRun) => StatusCode::NOT_FOUND,
             Self::Refused(_) => StatusCode::CONFLICT,
+            Self::NoMore => StatusCode::UNAUTHORIZED,
             Self::Log(error) => {
                 tracing::error!(%error, "Could not read or write a run");
                 return StatusCode::INTERNAL_SERVER_ERROR.into_response();
