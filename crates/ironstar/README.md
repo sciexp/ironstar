@@ -133,9 +133,9 @@ To try it on your own machine, `cargo run --example sign_in_server` stands in fo
 
 ## Looking after it
 
-- **Backup:** `ironstar copy <new file>` copies the database while the program is running, and reads the copy through. It reads the same `IRONSTAR_DATABASE_URL`. The database is all that has to be kept: the tables can be made again from their source files. To put a copy back, stop the program, put the file in the place of the database, and start it.
-- **Is it well:** `/health` says so, with the version and what is switched off; 503 means that the log cannot be read. `/health/ready` and `/health/live` answer with the status alone.
-- **Telemetry:** `OTEL_EXPORTER_OTLP_ENDPOINT` names a collector on the same machine, `http://127.0.0.1:4318` for example. Without it nothing is sent. No text that somebody has written and no query is among what is sent.
+- **Backup:** `ironstar copy <new file>` copies the database while the program is running, and reads the copy through. Only the account that made the copy may read it, since it holds what everybody has written. The command reads the same `IRONSTAR_DATABASE_URL`. The database is all that has to be kept: the tables can be made again from their source files. To put a copy back, stop the program, put the file in the place of the database, and start it.
+- **Is it well:** `/health` says so, with the version and what is switched off; 503 means that the log cannot be read. `/health/ready` and `/health/live` answer with the status alone. All three answer without signing in and are meant for this machine: let the proxy keep them from others.
+- **Telemetry:** `OTEL_EXPORTER_OTLP_ENDPOINT` names a collector on the same machine, `http://127.0.0.1:4318` for example. Without it nothing is sent. Identifiers of people and things are sent, the subject at the sign-in server among them; what people wrote and asked is not.
 - **Stopping:** SIGTERM. Open requests have `IRONSTAR_SHUTDOWN_TIMEOUT_SECS`, 30 if it is not set.
 
 All settings are listed in [src/config.rs](src/config.rs).

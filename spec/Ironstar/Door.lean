@@ -114,7 +114,7 @@ def takeBack (kept : List Asked) (browser state : String) (now : Time) : List As
   | none => (kept, .error .notAsked)
   | some asked =>
     let rest := kept.filter (·.state ≠ state)
-    let lasts := if asked.purpose.isProof then Asked.proofLasts else Asked.lasts
+    let lasts := match asked.purpose with | .enter => Asked.lasts | _ => Asked.proofLasts
     if browser ≠ state then (rest, .error .notAsked)
     else if asked.began.millis + lasts ≤ now.millis then (rest, .error .tooLate)
     else (rest, .ok asked)

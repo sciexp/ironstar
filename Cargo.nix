@@ -10027,6 +10027,7 @@ let
           "layout_integration"
           "second_start"
           "sign_in"
+          "telemetry"
           "todo_feed"
         ];
         testTargets = [
@@ -10056,6 +10057,11 @@ let
             requiredFeatures = [ ];
           }
           {
+            name = "telemetry";
+            path = "tests/telemetry.rs";
+            requiredFeatures = [ ];
+          }
+          {
             name = "todo_feed";
             path = "tests/todo_feed.rs";
             requiredFeatures = [ ];
@@ -10078,6 +10084,7 @@ let
           "tests/layout_integration.rs"
           "tests/second_start.rs"
           "tests/sign_in.rs"
+          "tests/telemetry.rs"
           "tests/todo_feed.rs"
         ];
         localCrate = "/crates/ironstar";

@@ -42,6 +42,13 @@ pub async fn copy_database(url: &str, place: &Path) -> Result<(), CopyError> {
     if unfinished.exists() {
         std::fs::remove_file(&unfinished)?;
     }
+    // Everything that people have written will be in it, so only its owner may read it, from
+    // the beginning on. SQLite fills a file that is empty.
+    let mut empty = std::fs::OpenOptions::new();
+    empty.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut empty, 0o600);
+    empty.open(&unfinished)?;
 
     // Not made when it is missing: an empty copy would look like a good one.
     let from = SqliteConnectOptions::from_str(url)?.create_if_missing(false);
@@ -136,6 +143,12 @@ mod tests {
         writing.await.expect("the writer");
         copy_database(&url, &place).await.expect("a copy");
         assert_eq!(count(&format!("sqlite:{}", place.display())).await, 400);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let about = std::fs::metadata(&place).expect("the copy");
+            assert_eq!(about.permissions().mode() & 0o777, 0o600);
+        }
         let again = copy_database(&url, &place).await;
         assert!(matches!(again, Err(CopyError::Exists(_))), "{again:?}");
         std::fs::remove_dir_all(&folder).expect("clean");

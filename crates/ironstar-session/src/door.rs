@@ -71,15 +71,15 @@ pub struct Asked {
 impl Asked {
     /// How long somebody may take at the sign-in server.
     pub const LASTS: TimeDelta = TimeDelta::minutes(10);
-    /// For a proof it is short: somebody else could wait until the real person signs in.
+    /// For a proof, and for the account that is linked after one, it is short: somebody else
+    /// could wait until the real person signs in, or finish what he has begun.
     pub const PROOF_LASTS: TimeDelta = TimeDelta::minutes(2);
 
     #[must_use]
     pub fn is_over(&self, now: DateTime<Utc>) -> bool {
-        let lasts = if self.purpose.is_proof() {
-            Self::PROOF_LASTS
-        } else {
-            Self::LASTS
+        let lasts = match self.purpose {
+            Purpose::Enter => Self::LASTS,
+            Purpose::Link(_) | Purpose::Prove(..) => Self::PROOF_LASTS,
         };
         self.began + lasts <= now
     }

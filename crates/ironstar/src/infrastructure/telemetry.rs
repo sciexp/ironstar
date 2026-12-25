@@ -11,7 +11,10 @@
 //! - `ironstar.events`: what was written to the log, by kind
 //! - `ironstar.query.duration`: how long a query took, and whether it succeeded
 //!
-//! Neither what somebody has written nor the text of a query is among it.
+//! Identifiers of people and things are among it: the number of a person, the names of streams,
+//! and with the stream of an account the address of the sign-in server and his subject there.
+//! What people wrote and asked is not. Messages stay in the program's own log, because an error
+//! can repeat a part of a query.
 
 use std::sync::LazyLock;
 use std::time::{Duration, Instant};
@@ -29,6 +32,7 @@ use opentelemetry_sdk::metrics::SdkMeterProvider;
 use opentelemetry_sdk::trace::SdkTracerProvider;
 use tracing::Subscriber;
 use tracing_subscriber::Layer;
+use tracing_subscriber::filter::filter_fn;
 use tracing_subscriber::registry::LookupSpan;
 
 pub struct Telemetry {
@@ -73,7 +77,9 @@ impl Telemetry {
     where
         S: Subscriber + for<'a> LookupSpan<'a>,
     {
-        tracing_opentelemetry::layer().with_tracer(self.spans.tracer("ironstar"))
+        tracing_opentelemetry::layer()
+            .with_tracer(self.spans.tracer("ironstar"))
+            .with_filter(filter_fn(|what| what.is_span()))
     }
 
     /// Sends what is left. Takes a few seconds at most, also when nobody listens.
