@@ -5569,7 +5569,7 @@ let
           }
           {
             name = "sha2";
-            packageId = "sha2 0.11.3";
+            packageId = "sha2";
             optional = true;
           }
           {
@@ -11160,10 +11160,7 @@ let
             features = [ "derive" ];
           }
           "serde_json"
-          {
-            name = "sha2";
-            packageId = "sha2 0.10.9";
-          }
+          "sha2"
           "thiserror"
           {
             name = "tokio";
@@ -11835,10 +11832,7 @@ let
             packageId = "serde";
             features = [ "derive" ];
           }
-          {
-            name = "sha2";
-            packageId = "sha2 0.10.9";
-          }
+          "sha2"
           "thiserror"
         ];
         devDependencies = [
@@ -12001,10 +11995,7 @@ let
             features = [ "std_rng" ];
           }
           "serde_json"
-          {
-            name = "sha2";
-            packageId = "sha2 0.10.9";
-          }
+          "sha2"
           {
             name = "uuid";
             packageId = "uuid";
@@ -21799,10 +21790,7 @@ let
             packageId = "globset";
             optional = true;
           }
-          {
-            name = "sha2";
-            packageId = "sha2 0.11.3";
-          }
+          "sha2"
           "walkdir"
         ];
         features = {
@@ -23668,45 +23656,7 @@ let
           "std" = [ "alloc" ];
         };
       };
-      "sha2 0.10.9" = rec {
-        crateName = "sha2";
-        version = "0.10.9";
-        edition = "2018";
-        readme = "README.md";
-        sha256 = "10xjj843v31ghsksd9sl9y12qfc48157j1xpb8v1ml39jy0psl57";
-        authors = [ "RustCrypto Developers" ];
-        dependencies = [
-          "cfg-if"
-          {
-            name = "cpufeatures";
-            packageId = "cpufeatures 0.2.17";
-            target =
-              { target, features }:
-              (
-                ("aarch64" == target."arch" or null)
-                || ("x86_64" == target."arch" or null)
-                || ("x86" == target."arch" or null)
-              );
-          }
-          {
-            name = "digest";
-            packageId = "digest 0.10.7";
-          }
-        ];
-        features = {
-          "asm" = [ "sha2-asm" ];
-          "asm-aarch64" = [ "asm" ];
-          "default" = [ "std" ];
-          "oid" = [ "digest/oid" ];
-          "sha2-asm" = [ "dep:sha2-asm" ];
-          "std" = [ "digest/std" ];
-        };
-        resolvedDefaultFeatures = [
-          "default"
-          "std"
-        ];
-      };
-      "sha2 0.11.3" = rec {
+      "sha2" = rec {
         crateName = "sha2";
         version = "0.11.3";
         edition = "2024";
