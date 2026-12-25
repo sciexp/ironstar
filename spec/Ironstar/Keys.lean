@@ -19,15 +19,17 @@ inductive Scope (ρ : Type) where
   deriving DecidableEq, Repr
 
 inductive KeyCommand (ρ : Type) where
-  /-- Asked for on the page, after a fresh proof that it is he. -/
-  | make (person : UserId) (name : String) (scope : Scope ρ) (ends : Option Time) (now : Time)
+  /-- Asked for on the page, after a fresh proof that it is he. `alone`: he says that one run uses it at
+  a time, so that a new run may speak for an earlier one, which cannot be alive any more. Nothing of this
+  can be changed later; he makes another key. -/
+  | make (person : UserId) (name : String) (scope : Scope ρ) (alone : Bool) (ends : Option Time) (now : Time)
   | end_
   deriving DecidableEq, Repr
 
 /-- In the log, which is never erased. The key itself is not said in it. Its hash is the name of
 the stream, and nobody finds the key from that. -/
 inductive KeyEvent (ρ : Type) where
-  | made (person : UserId) (name : String) (scope : Scope ρ) (ends : Option Time)
+  | made (person : UserId) (name : String) (scope : Scope ρ) (alone : Bool) (ends : Option Time)
   | ended
   deriving DecidableEq, Repr
 
@@ -45,7 +47,7 @@ inductive KeyRefusal where
 
 inductive Key (ρ : Type) where
   | none
-  | made (person : UserId) (name : String) (scope : Scope ρ) (ends : Option Time)
+  | made (person : UserId) (name : String) (scope : Scope ρ) (alone : Bool) (ends : Option Time)
   | ended (person : UserId)
   deriving DecidableEq, Repr
 
@@ -58,17 +60,17 @@ instance : IsFinal (KeyEvent ρ) where
 
 /-- An event that does not fit changes nothing. -/
 def Key.evolve : Key ρ → KeyEvent ρ → Key ρ
-  | .none, .made person name scope ends => .made person name scope ends
+  | .none, .made person name scope alone ends => .made person name scope alone ends
   | .made person .., .ended => .ended person
   | key, _ => key
 
 /-- Ending is never refused to whoever may ask for it, and may be asked for twice. -/
 def Key.decide : KeyCommand ρ → Key ρ → Except KeyRefusal (List (KeyEvent ρ))
-  | .make person name scope ends now, .none =>
+  | .make person name scope alone ends now, .none =>
     if name.trimAscii.isEmpty then .error .noName
     else if (match scope with | .only [] => true | _ => false) then .error .mayNothing
     else if ends.any (·.millis ≤ now.millis) then .error .endedBefore
-    else .ok [.made person name scope ends]
+    else .ok [.made person name scope alone ends]
   | .make .., _ => .error .exists_
   | .end_, .made .. => .ok [.ended]
   | .end_, .ended _ => .ok []
@@ -87,8 +89,8 @@ inductive Way (ρ : Type) where
   /-- He is signed in, on the page. `proved` is the command for which he has just now proved
   anew that it is he. -/
   | page (proved : Option CommandId)
-  /-- By a key of his: its hash, and what it may do. -/
-  | key (hash : String) (scope : Scope ρ)
+  /-- By a key of his: its hash, what it may do, and whether one run uses it at a time. -/
+  | key (hash : String) (scope : Scope ρ) (alone : Bool)
   deriving DecidableEq, Repr
 
 structure Guest (ρ : Type) where
@@ -96,12 +98,22 @@ structure Guest (ρ : Type) where
   way : Way ρ
   deriving DecidableEq, Repr
 
+/-- What is known of the right of a key's person to use the program himself. -/
+structure MayEnter where
+  /-- He has it now. -/
+  now : Bool
+  /-- It was taken from him at some time after the key was made. -/
+  lost : Bool
+  deriving DecidableEq, Repr
+
 /-- Whom a key lets in. Asked at every request: that it is not ended, that its time is not over,
-and that its person may still use the program himself. -/
-def Key.guest (key : Key ρ) (hash : String) (now : Time) (rightsOf : UserId → List Right) : Option (Guest ρ) :=
+and that its person may still use the program himself. Whoever loses that loses his keys for good: if
+he gets it back, no key opens again that everybody has forgotten, and he makes new ones. -/
+def Key.guest (key : Key ρ) (hash : String) (now : Time) (standing : UserId → MayEnter) : Option (Guest ρ) :=
   match key with
-  | .made person _ scope ends =>
-    if ends.all (now.millis < ·.millis) ∧ .use ∈ rightsOf person then some ⟨person, .key hash scope⟩ else Option.none
+  | .made person _ scope alone ends =>
+    if ends.all (now.millis < ·.millis) ∧ (standing person).now ∧ !(standing person).lost then some ⟨person, .key hash scope alone⟩
+    else Option.none
   | _ => Option.none
 
 /-- What a command needs. Every command says it; there is none without. -/
@@ -112,9 +124,8 @@ inductive Needs (ρ : Type) where
   | page
   /-- And only after he has proved anew that it is he. -/
   | proof
-  /-- Ending this key. On the page he ends each of his; a key ends itself and no other. So an
-  agent that finds its key in a record of a conversation need not wait for him. -/
-  | endKey (hash : String) (person : UserId)
+  /-- Ending a key of this person. He does it himself, on the page. -/
+  | endKey (person : UserId)
   deriving DecidableEq, Repr
 
 def Scope.has [DecidableEq ρ] : Scope ρ → ρ → Bool
@@ -125,28 +136,28 @@ def Scope.has [DecidableEq ρ] : Scope ρ → ρ → Bool
 def Guest.may [DecidableEq ρ] (guest : Guest ρ) (command : CommandId) : Needs ρ → Bool
   | .right right => match guest.way with
     | .page _ => true
-    | .key _ scope => scope.has right
+    | .key _ scope _ => scope.has right
   | .page => match guest.way with
     | .page _ => true
     | .key .. => false
   | .proof => match guest.way with
     | .page proved => proved = some command
     | .key .. => false
-  | .endKey hash person => match guest.way with
+  | .endKey person => match guest.way with
     | .page _ => guest.person = person
-    | .key own _ => own = hash
+    | .key .. => false
 
 /-- What the commands about keys need. Making one asks for a proof: a minute at somebody's open
 session would otherwise be enough for access that lasts. Ending must be quick, and asks for none. -/
-def KeyCommand.needs (command : KeyCommand ρ) (hash : String) (owner : UserId) : Needs ρ :=
+def KeyCommand.needs (command : KeyCommand ρ) (owner : UserId) : Needs ρ :=
   match command with
   | .make .. => .proof
-  | .end_ => .endKey hash owner
+  | .end_ => .endKey owner
 
 /-! ## While something is under way
 
 Between the request and the moment at which its command is written the key can end. The key is
-therefore read once more in the same step in which the command is written: the database lets
+therefore read once more in the same step in which the command is written, and so is the right of its person: the database lets
 one writer in at a time, so its end comes before that step or after it. What stood in a request
 decides nothing. -/
 
@@ -154,19 +165,19 @@ decides nothing. -/
 inductive KeyMoment (ρ : Type) where
   | ofKey (event : KeyEvent ρ)
   /-- A command that came by this key is written now, if it may be. -/
-  | command (id : CommandId) (needs : Needs ρ) (now : Time) (rightsOf : UserId → List Right)
+  | command (id : CommandId) (needs : Needs ρ) (now : Time) (standing : UserId → MayEnter)
 
 /-- Whether a command by this key is written. -/
 def Key.takes [DecidableEq ρ] (key : Key ρ) (hash : String) (id : CommandId) (needs : Needs ρ) (now : Time)
-    (rightsOf : UserId → List Right) : Bool :=
-  (key.guest hash now rightsOf).any (·.may id needs)
+    (standing : UserId → MayEnter) : Bool :=
+  (key.guest hash now standing).any (·.may id needs)
 
 /-- What is written by a key from now on. -/
 def writtenBy [DecidableEq ρ] (hash : String) : Key ρ → List (KeyMoment ρ) → List CommandId
   | _, [] => []
   | key, .ofKey event :: rest => writtenBy hash (key.evolve event) rest
-  | key, .command id needs now rightsOf :: rest =>
-    (if key.takes hash id needs now rightsOf then [id] else []) ++ writtenBy hash key rest
+  | key, .command id needs now standing :: rest =>
+    (if key.takes hash id needs now standing then [id] else []) ++ writtenBy hash key rest
 
 /-- An open page or stream of events gets nothing by itself: it asks at least this often whether
 it still may. So after its key has ended it learns nothing for longer than that. -/

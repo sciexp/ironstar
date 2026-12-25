@@ -204,19 +204,23 @@ broken "a refresh does nothing" SessionTried $S '| .active user account _, .refr
 broken "signing out leaves the session open" SessionTried $S '| .active .., .invalidated => .invalidated' '| .active user account expires, .invalidated => .active user account expires'
 broken "an ended session begins again" SessionTried $S '| .none, .created user account expires => .active user account expires' '| _, .created user account expires => .active user account expires'
 K=Ironstar/Keys.lean
-broken "an ended key opens again" KeysTried $K '  | .made person .., .ended => .ended person' '  | .made person name scope ends, .ended => .made person name scope ends'
+broken "an ended key opens again" KeysTried $K '  | .made person .., .ended => .ended person' '  | .made person name scope alone ends, .ended => .made person name scope alone ends'
 broken "a key opens for one moment too long" KeysTried $K 'ends.all (now.millis < ·.millis)' 'ends.all (now.millis ≤ ·.millis)'
-broken "a key opens for somebody who may not come in" KeysTried $K ' ∧ .use ∈ rightsOf person then some ⟨person' ' ∧ (rightsOf person = [] ∨ .use ∈ rightsOf person) then some ⟨person'
+broken "a key opens for somebody who may not come in" KeysTried $K ' ∧ (standing person).now ∧ !(standing person).lost then' ' ∧ ((standing person).now ∨ (standing person).lost) then'
+broken "old keys open again when he gets the right back" KeysTried $K ' ∧ !(standing person).lost then' ' then'
+broken "a key forgets that one run uses it" KeysTried $K '.key hash scope alone⟩' '.key hash scope (alone && false)⟩'
 broken "a key does what is not on its list" KeysTried $K '  | .only rights, right => rights.contains right' '  | .only rights, _ => !rights.isEmpty'
 broken "a key with everything makes keys" KeysTried $K '    | .page proved => proved = some command
     | .key .. => false' '    | .page proved => proved = some command
-    | .key _ scope => match scope with | .all => true | _ => false'
+    | .key _ scope _ => match scope with | .all => true | _ => false'
 broken "a key does what belongs to the page" KeysTried $K '    | .page _ => true
     | .key .. => false' '    | .page _ => true
-    | .key _ scope => match scope with | .all => true | _ => false'
+    | .key _ scope _ => match scope with | .all => true | _ => false'
 broken "a proof for one command serves for another" KeysTried $K 'proved = some command' 'proved.isSome ∧ command = command'
-broken "a key ends another one" KeysTried $K '| .key own _ => own = hash' '| .key own _ => !own.isEmpty ∧ hash = hash'
 broken "somebody ends the keys of another" KeysTried $K '| .page _ => guest.person = person' '| .page _ => guest.person = person ∨ person = person'
+broken "a key ends keys" KeysTried $K '    | .page _ => guest.person = person
+    | .key .. => false' '    | .page _ => guest.person = person
+    | .key .. => guest.person = person'
 broken "a key is made without a proof" KeysTried $K '  | .make .. => .proof' '  | .make .. => .page'
 broken "a key without any right is made" KeysTried $K '| .only [] => true' '| .only [] => false'
 broken "a key is made that is over already" KeysTried $K '(·.millis ≤ now.millis)' '(·.millis < now.millis)'

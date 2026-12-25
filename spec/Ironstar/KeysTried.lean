@@ -12,15 +12,17 @@ inductive May where | read | ask | answer
 
 def ada : UserId := ⟨"ada"⟩
 def ben : UserId := ⟨"ben"⟩
-def all_ : UserId → List Right := fun _ => [.use]
-def nobody : UserId → List Right := fun _ => []
+def all_ : UserId → MayEnter := fun _ => ⟨true, false⟩
+def nobody : UserId → MayEnter := fun _ => ⟨false, true⟩
+/-- He had lost the right to come in, and has it again. -/
+def again : UserId → MayEnter := fun _ => ⟨true, true⟩
 def go : CommandId := .given ada "1"
-def painters : Key May := .made ada "painter" (.only [.read, .ask]) (some ⟨90⟩)
-def open_ : Key May := .made ada "mine" .all none
-def make (name : String) (scope : Scope May) (ends : Option Time) : KeyCommand May := .make ada name scope ends ⟨10⟩
+def painters : Key May := .made ada "painter" (.only [.read, .ask]) false (some ⟨90⟩)
+def open_ : Key May := .made ada "mine" .all true none
+def make (name : String) (scope : Scope May) (ends : Option Time) : KeyCommand May := .make ada name scope false ends ⟨10⟩
 
 -- What can be made.
-#guard Key.decide (make "painter" (.only [.read]) (some ⟨11⟩)) .none matches .ok [.made _ "painter" _ (some ⟨11⟩)]
+#guard Key.decide (make "painter" (.only [.read]) (some ⟨11⟩)) .none matches .ok [.made _ "painter" _ false (some ⟨11⟩)]
 #guard Key.decide (make "painter" .all none) .none matches .ok [_]
 #guard Key.decide (make "  " .all none) .none matches .error .noName
 #guard Key.decide (make "painter" (.only []) none) .none matches .error .mayNothing
@@ -38,19 +40,24 @@ def make (name : String) (scope : Scope May) (ends : Option Time) : KeyCommand M
 #guard ((painters.evolve .ended).guest "h" ⟨1⟩ all_).isNone
 #guard ((Key.none : Key May).guest "h" ⟨1⟩ all_).isNone
 #guard (open_.guest "h" ⟨1⟩ nobody).isNone
+-- He gets the right back, and his old keys stay closed.
+#guard (open_.guest "h" ⟨1⟩ again).isNone
+-- A guest by a key brings along what it was made with.
+#guard open_.guest "h" ⟨1⟩ all_ = some ⟨ada, .key "h" .all true⟩
+#guard painters.guest "h" ⟨1⟩ all_ = some ⟨ada, .key "h" (.only [.read, .ask]) false⟩
 
 def by_ (key : Key May) (needs : Needs May) : Bool := key.takes "h" go needs ⟨1⟩ all_
 #guard [Needs.right .read, .right .ask, .right .answer, .page, .proof].map (by_ painters) = [true, true, false, false, false]
 #guard [Needs.right .read, .right .ask, .right .answer, .page, .proof].map (by_ open_) = [true, true, true, false, false]
--- A key ends itself, and no other, also not another one of the same person.
-#guard [Needs.endKey "h" ada, .endKey "other" ada, .endKey "other" ben].map (by_ open_) = [true, false, false]
+-- A key ends none, also not itself.
+#guard [Needs.endKey ada, .endKey ben].map (by_ open_) = [false, false]
 
 -- On the page: a proof is for one command, and he ends his own keys only.
 def onPage (proved : Option CommandId) (needs : Needs May) : Bool := (Guest.mk ada (.page proved)).may go needs
 #guard [none, some (.given ada "2"), some go].map (onPage · .proof) = [false, false, true]
-#guard [Needs.right .answer, .page, .endKey "h" ada, .endKey "h" ben].map (onPage none) = [true, true, true, false]
-#guard (make "painter" .all none).needs "h" ada = .proof
-#guard (KeyCommand.end_ : KeyCommand May).needs "h" ada = .endKey "h" ada
+#guard [Needs.right .answer, .page, .endKey ada, .endKey ben].map (onPage none) = [true, true, true, false]
+#guard (make "painter" .all none).needs ada = .proof
+#guard (KeyCommand.end_ : KeyCommand May).needs ada = .endKey ada
 
 -- One command is written before the end and one after it, though both were asked for before.
 def underWay : List (KeyMoment May) := [.command (.given ada "1") (.right .ask) ⟨1⟩ all_, .ofKey .ended, .command (.given ada "2") (.right .ask) ⟨1⟩ all_]
