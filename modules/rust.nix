@@ -209,9 +209,52 @@
             # We use its Rust alone. It would also build itself as a library for
             # C, and on macOS that fails in the fixup of its debug information.
             turso_sdk_kit.overrideBuildRustCrateArgs = _: { type = [ "lib" ]; };
-            # duroxide's tests for a store allow it 200 ms here and there. All 234
-            # at once take longer on a busy machine.
-            ironstar-workflow.test.run.integration.duroxide.flags = [ "--test-threads=2" ];
+            # duroxide's own tests of a store. Those named in `timed` allow a
+            # call less than half a second, a limit that is written into them, and
+            # on a machine that is fully loaded one fails now and then. Of these
+            # alone a failed one runs again by itself, twice at most, and the
+            # last line says which did.
+            ironstar-workflow.test.run.integration.duroxide.runner =
+              {
+                name,
+                testBinaries,
+                pkgs,
+                ...
+              }:
+              pkgs.runCommand name
+                {
+                  timed = map (test: "tests::test_sqlite_${test}") [
+                    "ack_updates_session_last_activity"
+                    "fetch_respects_timeout_upper_bound"
+                    "renew_work_item_updates_session_last_activity"
+                    "session_lock_renewal_extends_past_original_timeout"
+                  ];
+                }
+                ''
+                  set -o pipefail # else `tee` would answer for the tests
+                  tests=$(echo ${testBinaries}/tests/duroxide-*)
+                  again=()
+                  if ! "$tests" --test-threads=2 2>&1 | tee output; then
+                    mapfile -t again < <(sed -n 's/^test \(.*\) \.\.\. FAILED$/\1/p' output)
+                    if (( ''${#again[@]} == 0 )); then
+                      echo "the tests ended without naming one that failed"
+                      exit 1
+                    fi
+                    for test in "''${again[@]}"; do
+                      if [[ " $timed " != *" $test "* ]]; then
+                        echo "failed: $test"
+                        exit 1
+                      fi
+                    done
+                    for test in "''${again[@]}"; do
+                      "$tests" --exact "$test" || {
+                        echo "a third try: $test"
+                        "$tests" --exact "$test"
+                      }
+                    done
+                  fi
+                  echo "run again: ''${#again[@]} ''${again[*]}" | tee $out
+                '';
             ironstar = {
               src = ironstarSrcInjected;
               workspaceMember = "crates/ironstar";

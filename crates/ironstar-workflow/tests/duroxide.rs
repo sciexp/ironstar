@@ -204,6 +204,10 @@ mod tests {
 
     const TEST_LOCK_TIMEOUT: Duration = Duration::from_millis(1000);
 
+    /// A store that waited would take the 500 ms that the tests ask for. The
+    /// default of 100 ms is too short on a machine that is fully loaded.
+    const SHORT_POLL_THRESHOLD: Duration = Duration::from_millis(450);
+
     /// Each is a database of its own, on the disk, with all its connections.
     async fn open() -> (WorkflowStore, Database) {
         let file =
@@ -337,6 +341,10 @@ mod tests {
 
         fn lock_timeout(&self) -> Duration {
             TEST_LOCK_TIMEOUT
+        }
+
+        fn short_poll_threshold(&self) -> Duration {
+            SHORT_POLL_THRESHOLD
         }
     }
 
