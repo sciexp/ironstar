@@ -9,6 +9,7 @@ flowchart LR
   predator["predator-prey"] --> run
   stores["event-store<br/>session-store"] --> database
   workflow --> database
+  door --> session & stores
   others["todo<br/>event-bus<br/>analytics-infra"] --> core
   analytics --> core
   run --> core
@@ -16,7 +17,7 @@ flowchart LR
 
 Two things are left out of the drawing, because they would hide the rest:
 
-- `workspace`, `session`, `event-store` and `session-store` also use `core`.
+- `workspace`, `session`, `event-store`, `session-store` and `door` also use `core`.
 - The program, [ironstar](ironstar/README.md), puts all of them together. It uses every crate but `shared-kernel`, which reaches it through the others.
 
 | Crate | What it holds | Specification |
@@ -38,7 +39,9 @@ Two things are left out of the drawing, because they would hide the rest:
 | [event-bus](ironstar-event-bus/README.md) | telling the open pages, by Zenoh | [Feed.lean](../spec/Ironstar/Feed.lean) |
 | [workflow](ironstar-workflow/README.md) | work that goes on after the program was killed, by duroxide | [Workflow.lean](../spec/Ironstar/Workflow.lean) |
 | [analytics-infra](ironstar-analytics-infra/README.md) | tables in Lance, and queries by DataFusion | none |
+| **What more than one program uses** | | |
+| [door](ironstar-door/README.md) | signing in with a sign-in server, who may come in, and the pages for both | [Door.lean](../spec/Ironstar/Door.lean) |
 
-No crate that keeps, sends or computes uses one of those that decide, and none of those uses one that keeps. Only the program brings the two together.
+No crate that keeps, sends or computes uses one of those that decide, and none of those uses one that keeps. Only the program brings the two together, and `door` for signing in.
 
 `spec/check.sh` compares these dependencies with [CrateGraph.lean](../spec/Ironstar/CrateGraph.lean), where that rule is proven, so a new one has to be entered there too.

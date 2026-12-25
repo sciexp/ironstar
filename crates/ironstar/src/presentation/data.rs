@@ -12,7 +12,7 @@ use hypertext::prelude::*;
 use ironstar_database::Database;
 use ironstar_run::{Column, DataRef, InUnit, Kind, Licence, MayBeUsed, SourceFile};
 
-use super::door::page;
+use super::layout::page;
 use crate::application::data::{DataLog, usable_data};
 use crate::infrastructure::assets::AssetManifest;
 use crate::state::AppState;

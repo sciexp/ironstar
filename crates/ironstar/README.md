@@ -38,7 +38,6 @@ src/
     assets.rs          AssetManifest, static file router (rust-embed)
     error.rs           InfrastructureError, InfrastructureErrorKind
     telemetry.rs       what the program tells a collector of itself
-    sign_in_server.rs  talking to the sign-in server
 
   presentation/
     mod.rs             app_router composition, middleware stack
@@ -54,7 +53,7 @@ src/
     components.rs      Reusable UI components (button, checkbox, icon, ...)
     datastar_bridge.rs ToDatastarEvents, SSE patch rendering
     extractors.rs      DatastarRequest
-    door.rs            signing in and out, and who may come in
+    start.rs           GET /, where one begins
     layout.rs          Page layout template
     health.rs          /health/ready, /health/live endpoints
     middleware.rs      UUID v7 request ID generation
@@ -172,5 +171,8 @@ Infrastructure crates:
 - [ironstar-event-bus](../ironstar-event-bus/README.md) (ZenohEventBus, key expression utilities)
 - [ironstar-analytics-infra](../ironstar-analytics-infra/README.md) (tables in Lance, queries by DataFusion)
 - [ironstar-session-store](../ironstar-session-store/README.md) (which browser has which session)
+
+Shared with other programs:
+- [ironstar-door](../ironstar-door/README.md) (signing in, who may come in, and the pages for both)
 
 Spec: [spec/](../../spec/README.md) (what is decided; this crate realizes the effects *around* it)

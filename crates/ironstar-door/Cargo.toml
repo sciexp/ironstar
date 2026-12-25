@@ -1,0 +1,36 @@
+[package]
+name = "ironstar-door"
+version.workspace = true
+edition.workspace = true
+description = "Signing in, and who may come in: what stands before the pages of a program"
+license.workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+axum = { workspace = true }
+axum-extra = { workspace = true }
+base64 = { workspace = true }
+chrono = { workspace = true }
+cookie = { workspace = true }
+http = { workspace = true }
+hypertext = { workspace = true }
+ironstar-core = { workspace = true }
+ironstar-database = { workspace = true }
+ironstar-event-store = { workspace = true }
+ironstar-session = { workspace = true }
+ironstar-session-store = { workspace = true }
+jsonwebtoken = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+url = { workspace = true }
+uuid = { workspace = true }
+
+[lints]
+workspace = true

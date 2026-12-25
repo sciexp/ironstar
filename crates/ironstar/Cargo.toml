@@ -19,8 +19,6 @@ ironstar-analytics = { workspace = true }
 ironstar-predator-prey = { workspace = true }
 ironstar-run = { workspace = true }
 axum = { workspace = true }
-axum-extra = { workspace = true }
-cookie = { workspace = true }
 tokio = { workspace = true }
 hypertext = { workspace = true }
 datastar = { workspace = true }
@@ -34,18 +32,13 @@ tracing-subscriber = { workspace = true }
 uuid = { workspace = true }
 chrono = { workspace = true }
 futures = { workspace = true }
-
-# Signing in
-base64 = { workspace = true }
-reqwest = { workspace = true }
-jsonwebtoken = { workspace = true }
-sha2 = { workspace = true }
 url = { workspace = true }
 
 # Workspace-internal crates
 ironstar-analytics-infra = { workspace = true }
 ironstar-core = { workspace = true }
 ironstar-database = { workspace = true }
+ironstar-door = { workspace = true }
 ironstar-event-bus = { workspace = true }
 ironstar-event-store = { workspace = true }
 ironstar-session = { workspace = true }
@@ -66,8 +59,11 @@ opentelemetry-otlp = { workspace = true }
 tracing-opentelemetry = { workspace = true }
 
 [dev-dependencies]
-reqwest = { workspace = true, features = ["json"] }
 aws-lc-rs = { workspace = true }
+base64 = { workspace = true }
+jsonwebtoken = { workspace = true }
+reqwest = { workspace = true, features = ["json"] }
+sha2 = { workspace = true }
 tokio = { workspace = true }
 tower = { workspace = true }
 

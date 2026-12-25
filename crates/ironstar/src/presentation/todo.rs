@@ -39,10 +39,10 @@ use crate::infrastructure::event_bus::ZenohEventBus;
 use crate::infrastructure::event_store::{EventRepository, EventStoreError};
 use crate::infrastructure::key_expr::aggregate_type_pattern;
 use crate::infrastructure::sse_stream::{follow, notices};
-use crate::presentation::door::{ForGuest, Guest, Mine};
 use crate::presentation::error::AppError;
 use crate::presentation::todo_templates::todo_page;
 use crate::state::AppState;
+use ironstar_door::{ForGuest, Guest, Mine};
 use ironstar_todo::{TodoViewState, todo_view};
 
 /// Application state for Todo handlers.

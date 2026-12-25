@@ -112,7 +112,6 @@ pub mod chart_transformer;
 pub mod components;
 pub mod data;
 pub mod datastar_bridge;
-pub mod door;
 pub mod error;
 pub mod extractors;
 pub mod health;
@@ -121,6 +120,7 @@ pub mod hotreload;
 pub mod layout;
 pub mod middleware;
 pub mod runs;
+pub mod start;
 pub mod todo;
 pub mod todo_templates;
 pub mod workspace;
@@ -135,7 +135,6 @@ pub use components::{button, checkbox, icon, loading_spinner, text_field};
 pub use datastar_bridge::{
     ToDatastarEvents, render_patch_elements, render_patch_elements_with_selector,
 };
-pub use door::{Door, Guest};
 pub use error::{AppError, AppErrorKind, ErrorResponse};
 pub use extractors::DatastarRequest;
 pub use health::{
@@ -178,7 +177,7 @@ pub fn app_router(state: AppState) -> Router {
 
     // Everything here asks first who it is. A new route belongs here.
     let mut guests = Router::new()
-        .route("/", get(door::start_page))
+        .route("/", get(start::start_page))
         .nest("/todos", todo::routes())
         .nest("/analytics", analytics::routes())
         .nest("/charts", chart::routes())
@@ -187,10 +186,10 @@ pub fn app_router(state: AppState) -> Router {
         .nest("/workspace", workspace::routes());
     let mut open = Router::new().merge(health::routes());
     if let Some(door) = &state.door {
-        guests = guests.merge(door::guest_routes(Arc::clone(door)));
-        open = open.merge(door::open_routes(Arc::clone(door)));
+        guests = guests.merge(ironstar_door::guest_routes(Arc::clone(door)));
+        open = open.merge(ironstar_door::open_routes(Arc::clone(door)));
     }
-    let guests = guests.route_layer(from_fn_with_state(state.clone(), door::guard));
+    let guests = guests.route_layer(from_fn_with_state(state.door.clone(), ironstar_door::guard));
     let stateful = open.merge(guests).with_state(state);
 
     // Merge stateless routers after state is applied, then add

@@ -44,7 +44,7 @@ async fn the_same_wish_twenty_times_is_written_once() {
     let state = AppState::new(database, AssetManifest::default());
     let app = Router::new()
         .nest("/todos", todo::routes())
-        .layer(axum::Extension(ironstar::presentation::Guest::local()))
+        .layer(axum::Extension(ironstar_door::Guest::local()))
         .with_state(state);
 
     let mut written = Vec::new();

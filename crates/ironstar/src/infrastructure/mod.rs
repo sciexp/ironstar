@@ -154,7 +154,6 @@ pub mod sse_stream {
 // Original code modules kept as real files
 pub mod assets;
 pub mod error;
-pub mod sign_in_server;
 pub mod telemetry;
 
 pub use analytics::Tables;
@@ -188,6 +187,5 @@ pub use key_expr::{
 pub use session_store::{
     Kept, SESSIONS_MIGRATION_SQL, SessionStore, SessionStoreError, random_text,
 };
-pub use sign_in_server::{ServerError, SignInServer};
 pub use sse_stream::{follow, notices};
 pub use telemetry::Telemetry;

@@ -21,19 +21,20 @@
 use axum::extract::FromRef;
 use axum::http::header;
 use futures::{StreamExt, stream};
-use ironstar::application::People;
 use ironstar::application::runs::Runs;
 use ironstar::commands::{self, Command, Doing};
 use ironstar::config::{Config, SignIn};
 use ironstar::domain::session::{Account, Trusted};
 use ironstar::infrastructure::analytics::{Limits, Tables, Worker};
 use ironstar::infrastructure::{AssetManifest, ZenohEventBus, open_embedded_session};
-use ironstar::infrastructure::{MIGRATIONS, SignInServer, Telemetry};
+use ironstar::infrastructure::{MIGRATIONS, Telemetry};
 use ironstar::presentation::analytics::AnalyticsAppState;
+use ironstar::presentation::app_router;
+use ironstar::presentation::layout::look;
 use ironstar::presentation::middleware::own_pages_only;
-use ironstar::presentation::{Door, app_router};
 use ironstar::state::AppState;
 use ironstar_database::{Database, DatabaseError};
+use ironstar_door::{Door, People, SignInServer};
 use std::future::ready;
 use std::sync::Arc;
 use tokio::net::TcpSocket;
@@ -438,6 +439,8 @@ fn door(config: &Config, database: &Database) -> Result<Option<Door>, StartupErr
         people: People::new(database, named),
         server,
         address: settings.address.origin().ascii_serialization(),
+        name: "ironstar",
+        look: look(AssetManifest::load()),
     }))
 }
 

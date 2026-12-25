@@ -1,47 +1,50 @@
-//! Signing in and out, and what everybody else's page asks first: who is this?
+//! The pages of the door, and what every other page asks first: who is this?
 //!
 //! - `GET /sign-in`, `POST /sign-in`: the page for signing in, and the way to the server
 //! - `GET /callback`: the way back
 //! - `POST /sign-out`; `POST /sign-out/server` is what the sign-in server sends when somebody
 //!   signs out there
-//! - `GET /`: where one begins
 //! - `GET /you`, `POST /you`: his own page, and other accounts for him
 //! - `GET /people`, `POST /people`: who may do what
 
 use std::sync::Arc;
 
-use axum::extract::{Form, FromRef, FromRequestParts, Query, Request, State};
+use axum::Router;
+use axum::extract::{Extension, Form, FromRef, FromRequestParts, Query, Request, State};
 use axum::http::header::{ACCEPT, CACHE_CONTROL};
 use axum::http::request::Parts;
 use axum::http::{Method, StatusCode};
-use axum::middleware::Next;
+use axum::middleware::{Next, map_response_with_state};
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
-use axum::{Extension, Router};
 use axum_extra::extract::CookieJar;
 use axum_extra::extract::cookie::{Cookie, SameSite};
 use chrono::Utc;
 use hypertext::prelude::*;
+use hypertext::{Raw, Rendered};
+use ironstar_session::{
+    self as session, Account, Asked, Entry, Giver, LinkRefusal, NotTaken, Purpose, Right,
+    RightCommand, RightRefusal, UserId,
+};
 use serde::Deserialize;
 use uuid::Uuid;
 
-use crate::application::people::{Known, People, PeopleError};
-use crate::domain::session::{
-    self, Account, Asked, Entry, Giver, LinkRefusal, NotTaken, Purpose, Right, RightCommand,
-    RightRefusal, UserId,
-};
-use crate::infrastructure::{AssetManifest, ServerError, SignInServer};
-use crate::presentation::extractors::DatastarRequest;
-use crate::presentation::layout::base_layout;
-use crate::state::AppState;
+use crate::people::{Known, People, PeopleError};
+use crate::server::{ServerError, SignInServer};
 
-/// Everything for signing in. Without it, whoever reaches ironstar is [`Guest::local`]; it
-/// then listens on its own machine only.
+/// How a page of this program looks around its content: from the first line of the HTML to the last.
+pub type Look = Box<dyn Fn(Raw<String>) -> Rendered<String> + Send + Sync>;
+
+/// Everything for signing in. Without it, whoever reaches the program is [`Guest::local`]; it
+/// then has to listen on its own machine only.
 pub struct Door {
     pub people: People,
     pub server: SignInServer,
-    /// Where browsers find ironstar, like `https://ironstar.example.org`.
+    /// Where browsers find the program, like `https://ironstar.example.org`.
     pub address: String,
+    /// What the program is called, on its pages and in the names of its cookies: small letters.
+    pub name: &'static str,
+    pub look: Look,
 }
 
 impl Door {
@@ -53,9 +56,9 @@ impl Door {
     /// of the same domain.
     fn cookie(&self, name: &str) -> String {
         if self.address.starts_with("https:") {
-            format!("__Host-ironstar-{name}")
+            format!("__Host-{}-{name}", self.name)
         } else {
-            format!("ironstar-{name}")
+            format!("{}-{name}", self.name)
         }
     }
 
@@ -79,6 +82,11 @@ impl Door {
             .map(|cookie| cookie.value().to_owned())
     }
 
+    fn page(&self, content: impl Renderable) -> Response {
+        let html = (self.look)(Raw::dangerously_create(content.render().into_inner())).into_inner();
+        ([(CACHE_CONTROL, "no-store")], Html(html)).into_response()
+    }
+
     async fn send_to_server(
         &self,
         jar: CookieJar,
@@ -95,7 +103,7 @@ impl Door {
 const SESSION: &str = "session";
 const ASKED: &str = "asked";
 
-/// Who asks for something. He has the right to use ironstar.
+/// Who asks for something. He has the right to use the program.
 #[derive(Clone)]
 pub struct Guest {
     pub person: UserId,
@@ -193,21 +201,32 @@ where
     }
 }
 
-/// Lets in who may use ironstar. A browser that wants to see a page is shown where to sign in;
+/// Lets in who may use the program. A browser that wants to see a page is shown where to sign in;
 /// whatever a page asks for by itself gets 401 or 403.
 pub async fn guard(
     State(door): State<Option<Arc<Door>>>,
-    State(assets): State<AssetManifest>,
-    DatastarRequest(by_itself): DatastarRequest,
     jar: CookieJar,
     mut request: Request,
     next: Next,
-) -> Result<Response, DoorError> {
+) -> Response {
     let Some(door) = door else {
         request.extensions_mut().insert(Guest::local());
-        return Ok(next.run(request).await);
+        return next.run(request).await;
     };
-    let token = door.token(&jar);
+    let answer = let_in(Arc::clone(&door), &jar, request, next).await;
+    match answer {
+        Ok(answer) => answer,
+        Err(why) => refusal(State(door), why.into_response()).await,
+    }
+}
+
+async fn let_in(
+    door: Arc<Door>,
+    jar: &CookieJar,
+    mut request: Request,
+    next: Next,
+) -> Result<Response, DoorError> {
+    let token = door.token(jar);
     match door.people.entry(token.as_deref(), Utc::now()).await? {
         Entry::In(person, rights) => {
             let seen = token.map(|token| (door, token));
@@ -224,7 +243,7 @@ pub async fn guard(
                 .or_insert(http::HeaderValue::from_static("no-store"));
             Ok(answer)
         }
-        _ if by_itself || !wants_a_page(&request) => Ok(StatusCode::UNAUTHORIZED.into_response()),
+        _ if !wants_a_page(&request) => Ok(StatusCode::UNAUTHORIZED.into_response()),
         Entry::SignIn => {
             let back = request
                 .uri()
@@ -236,18 +255,21 @@ pub async fn guard(
         }
         Entry::NoRight(person) => Ok((
             StatusCode::FORBIDDEN,
-            page(
-                &assets,
-                no_right(person, &door.people.accounts_of(person).await?),
-            ),
+            door.page(no_right(
+                door.name,
+                person,
+                &door.people.accounts_of(person).await?,
+            )),
         )
             .into_response()),
     }
 }
 
+/// A page that asks by itself says so with a header of Datastar's.
 fn wants_a_page(request: &Request) -> bool {
     let accepts = request.headers().get(ACCEPT);
     request.method() == Method::GET
+        && !request.headers().contains_key("datastar-request")
         && accepts.is_some_and(|accepts| {
             accepts
                 .to_str()
@@ -305,7 +327,7 @@ impl IntoResponse for DoorError {
             Self::HisAlready => (StatusCode::CONFLICT, "This account is yours already."),
             Self::People(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                "There was an error in ironstar.",
+                "There was an error in the program.",
             ),
             Self::Server(ServerError::Signature(_)) => (
                 StatusCode::BAD_REQUEST,
@@ -321,60 +343,51 @@ impl IntoResponse for DoorError {
             ),
             Self::NoRight => (StatusCode::FORBIDDEN, "You may not do this."),
         };
-        let content = maud! {
-            main class="center stack" {
-                h1 { "Not signed in" }
-                p role="alert" { (says) }
-                p { a href="/sign-in" { "Sign in" } }
-            }
-        };
-        (status, page(&AssetManifest::load(), content)).into_response()
+        let mut answer = (status, says).into_response();
+        answer.extensions_mut().insert(Says(says));
+        answer
     }
 }
 
-pub(super) fn page(assets: &AssetManifest, content: impl Renderable) -> Response {
-    let html = base_layout(assets, content).render().into_inner();
-    ([(CACHE_CONTROL, "no-store")], Html(html)).into_response()
+/// Why somebody is not let in. The page for it is made where the door is known.
+#[derive(Clone, Copy)]
+struct Says(&'static str);
+
+async fn refusal(State(door): State<Arc<Door>>, answer: Response) -> Response {
+    let Some(Says(says)) = answer.extensions().get().copied() else {
+        return answer;
+    };
+    let content = maud! {
+        main class="center stack" {
+            h1 { "Not signed in" }
+            p role="alert" { (says) }
+            p { a href="/sign-in" { "Sign in" } }
+        }
+    };
+    (answer.status(), door.page(content)).into_response()
 }
 
 /// The routes that everybody reaches.
-pub fn open_routes(door: Arc<Door>) -> Router<AppState> {
-    Router::new()
+pub fn open_routes<S: Clone + Send + Sync + 'static>(door: Arc<Door>) -> Router<S> {
+    let routes = Router::new()
         .route("/sign-in", get(sign_in_page).post(sign_in))
         .route("/callback", get(callback))
         .route("/sign-out", post(sign_out))
         .route("/sign-out/server", post(signed_out_there))
-        .route("/you", get(you).post(change_accounts))
-        .layer(Extension(door))
+        .route("/you", get(you).post(change_accounts));
+    with(door, routes)
 }
 
-/// The routes for guests.
-pub fn guest_routes(door: Arc<Door>) -> Router<AppState> {
-    Router::new()
-        .route("/people", get(people).post(change_right))
-        .layer(Extension(door))
+/// The routes for guests: they belong behind [`guard`].
+pub fn guest_routes<S: Clone + Send + Sync + 'static>(door: Arc<Door>) -> Router<S> {
+    let routes = Router::new().route("/people", get(people).post(change_right));
+    with(door, routes)
 }
 
-/// Where one begins.
-pub async fn start_page(
-    State(door): State<Option<Arc<Door>>>,
-    State(assets): State<AssetManifest>,
-) -> Response {
-    let content = maud! {
-        main class="center stack" {
-            h1 { "ironstar" }
-            ul class="stack" {
-                li { a href="/todos" { "To-do list" } }
-                li { a href="/charts/pelts" { "Hares and lynxes" } }
-                li { a href="/data" { "Data" } }
-                li { a href="/runs" { "Runs" } }
-                @if door.is_some() {
-                    li { a href="/you" { "You" } }
-                }
-            }
-        }
-    };
-    page(&assets, content)
+fn with<S: Clone + Send + Sync + 'static>(door: Arc<Door>, routes: Router<S>) -> Router<S> {
+    routes
+        .layer(map_response_with_state(Arc::clone(&door), refusal))
+        .layer(Extension(door))
 }
 
 #[derive(Deserialize)]
@@ -384,12 +397,13 @@ struct Back {
 }
 
 async fn sign_in_page(
-    State(assets): State<AssetManifest>,
+    Extension(door): Extension<Arc<Door>>,
     Query(Back { back }): Query<Back>,
 ) -> Response {
+    let name = door.name;
     let content = maud! {
         main class="center stack" {
-            h1 { "ironstar" }
+            h1 { (name) }
             p { "Only people who are known here can come in." }
             form method="post" action="/sign-in" {
                 input type="hidden" name="back" value=(session::own_page(&back));
@@ -397,7 +411,7 @@ async fn sign_in_page(
             }
         }
     };
-    page(&assets, content)
+    door.page(content)
 }
 
 async fn sign_in(
@@ -524,7 +538,7 @@ async fn signed_out_there(
     }
 }
 
-/// Who asks, also when he has no right to use ironstar.
+/// Who asks, also when he has no right to use the program.
 async fn known(door: &Door, jar: &CookieJar) -> Result<Option<(UserId, Vec<Right>)>, DoorError> {
     let token = door.token(jar);
     Ok(
@@ -536,17 +550,13 @@ async fn known(door: &Door, jar: &CookieJar) -> Result<Option<(UserId, Vec<Right
     )
 }
 
-async fn you(
-    Extension(door): Extension<Arc<Door>>,
-    State(assets): State<AssetManifest>,
-    jar: CookieJar,
-) -> Result<Response, DoorError> {
+async fn you(Extension(door): Extension<Arc<Door>>, jar: CookieJar) -> Result<Response, DoorError> {
     let Some((person, rights)) = known(&door, &jar).await? else {
         return Ok(Redirect::to("/sign-in?back=/you").into_response());
     };
     if rights.is_empty() {
         let accounts = door.people.accounts_of(person).await?;
-        return Ok(page(&assets, no_right(person, &accounts)));
+        return Ok(door.page(no_right(door.name, person, &accounts)));
     }
     let accounts = door.people.accounts_of(person).await?;
     let content = maud! {
@@ -572,7 +582,7 @@ async fn you(
             (sign_out_button())
         }
     };
-    Ok(page(&assets, content))
+    Ok(door.page(content))
 }
 
 /// A button for something that has to be proved.
@@ -593,11 +603,11 @@ fn sign_out_button() -> impl Renderable {
     }
 }
 
-fn no_right(person: UserId, accounts: &[Account]) -> impl Renderable {
+fn no_right(name: &str, person: UserId, accounts: &[Account]) -> impl Renderable {
     maud! {
         main class="center stack" {
             h1 { "You are signed in" }
-            p { "Nobody has given you the right to use ironstar yet." }
+            p { "Nobody has given you the right to use " (name) " yet." }
             p { "Whoever gives it needs your number: " code { (person.to_string()) } }
             p {
                 "Your account at the sign-in server: "
@@ -626,19 +636,19 @@ async fn change_accounts(
 
 async fn people(
     Extension(door): Extension<Arc<Door>>,
-    State(assets): State<AssetManifest>,
     guest: Guest,
 ) -> Result<Response, DoorError> {
     if !guest.rights.contains(&Right::GiveRights) {
         return Err(DoorError::NoRight);
     }
     let everybody = door.people.everybody().await?;
+    let name = door.name;
     let content = maud! {
         main class="center stack" {
             h1 { "Who may do what" }
             p { "Everybody who has signed in at least once. Each change asks for your passkey." }
             table {
-                thead { tr { th { "Number" } th { "Use ironstar" } th { "Give rights" } } }
+                thead { tr { th { "Number" } th { "Use " (name) } th { "Give rights" } } }
                 tbody {
                     @for known in &everybody {
                         tr {
@@ -654,7 +664,7 @@ async fn people(
             }
         }
     };
-    Ok(page(&assets, content))
+    Ok(door.page(content))
 }
 
 fn right_button(known: &Known, right: Right) -> impl Renderable {

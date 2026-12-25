@@ -71,9 +71,9 @@ use crate::domain::workspace_preferences::events::WorkspacePreferencesEvent;
 use crate::domain::workspace_preferences::values::CatalogUri;
 use crate::infrastructure::event_bus::ZenohEventBus;
 use crate::infrastructure::event_store::EventRepository;
-use crate::presentation::door::{ForGuest, Guest, Mine};
 use crate::presentation::error::AppError;
 use crate::state::AppState;
+use ironstar_door::{ForGuest, Guest, Mine};
 
 /// Application state for Workspace bounded context handlers.
 ///

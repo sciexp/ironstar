@@ -13,7 +13,7 @@ use serde::{Deserialize, de::DeserializeOwned};
 use sha2::{Digest, Sha256};
 use tokio::sync::{Mutex, OnceCell};
 
-use crate::domain::session::{Asked, Purpose, SignedOut, Token, Trusted};
+use ironstar_session::{Asked, Purpose, SignedOut, Token, Trusted};
 
 /// Signatures that are made with a secret key and checked with a public one. The others are
 /// left out on purpose: with them, a public key could pass for the secret.
@@ -88,7 +88,7 @@ impl SignInServer {
         &self.trusted
     }
 
-    /// Asked when it is first needed, so ironstar starts also while the server is away.
+    /// Asked when it is first needed, so the program starts also while the server is away.
     async fn found(&self) -> Result<&Found, ServerError> {
         self.found
             .get_or_try_init(|| async {

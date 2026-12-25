@@ -6,7 +6,10 @@
 //! - Body with optional hot reload div (debug builds only)
 //! - Content slot for page-specific markup
 
+use axum::http::header::CACHE_CONTROL;
+use axum::response::{Html, IntoResponse, Response};
 use hypertext::prelude::*;
+use ironstar_door::Look;
 
 use crate::infrastructure::assets::AssetManifest;
 
@@ -94,6 +97,17 @@ fn notice() -> impl Renderable {
             "data-text"="$_refused || 'The server does not answer. Trying again.'"
         {}
     }
+}
+
+/// A page of ironstar, which nobody else gets from the browser's memory.
+pub(super) fn page(assets: &AssetManifest, content: impl Renderable) -> Response {
+    let html = base_layout(assets, content).render().into_inner();
+    ([(CACHE_CONTROL, "no-store")], Html(html)).into_response()
+}
+
+/// How the pages of the door look.
+pub fn look(assets: AssetManifest) -> Look {
+    Box::new(move |content| base_layout(&assets, content).render())
 }
 
 #[cfg(test)]

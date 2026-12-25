@@ -5,21 +5,26 @@
 mod support;
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use axum::Router;
+use axum::middleware::from_fn_with_state;
+use axum::routing::get;
 use chrono::Utc;
-use ironstar::application::People;
+use hypertext::prelude::*;
 use ironstar::domain::session::{Account, Trusted};
 use ironstar::infrastructure::{
-    AssetManifest, EVENTS_MIGRATION_SQL, SESSIONS_MIGRATION_SQL, SignInServer, ZenohEventBus,
+    AssetManifest, EVENTS_MIGRATION_SQL, SESSIONS_MIGRATION_SQL, ZenohEventBus,
     open_embedded_session,
 };
+use ironstar::presentation::app_router;
+use ironstar::presentation::layout::look;
 use ironstar::presentation::middleware::own_pages_only;
-use ironstar::presentation::{Door, app_router};
 use ironstar::state::AppState;
 use ironstar_core::Identifier;
 use ironstar_database::Database;
+use ironstar_door::{Door, Guest, People, SignInServer};
 use ironstar_event_store::EventRepository;
 use ironstar_session::UserId;
 use ironstar_workspace::workspace::{Visibility, WorkspaceId};
@@ -56,15 +61,14 @@ async fn ironstar() -> Ironstar {
         people: People::new(&database, Some(Account::new(&server.issuer, FIRST))),
         server: SignInServer::new(trusted, SECRET.into()).expect("a client"),
         address: address.clone(),
+        name: "ironstar",
+        look: look(AssetManifest::default()),
     };
     let bus = open_embedded_session().await.expect("a bus");
     let state = AppState::new(database.clone(), AssetManifest::default())
         .with_event_bus(Arc::new(ZenohEventBus::new(Arc::new(bus))))
         .with_door(Arc::new(door));
-    let app = app_router(state).layer(axum::middleware::from_fn_with_state(
-        None::<Arc<str>>,
-        own_pages_only,
-    ));
+    let app = app_router(state).layer(from_fn_with_state(None::<Arc<str>>, own_pages_only));
     tokio::spawn(async move { axum::serve(listener, app).await });
     Ironstar {
         database,
@@ -777,4 +781,99 @@ async fn an_open_page_gets_nothing_more_after_he_has_signed_out() {
     other.make("/todos/api", json!({ "text": "Secret" })).await;
     let rest = until_it_breaks(&mut feed).await;
     assert!(!rest.contains("Secret"), "{rest}");
+}
+
+/// Another program with the same door: one page and one command.
+async fn notes(ironstar: &Ironstar) -> String {
+    let database = Database::in_memory().await.expect("a database");
+    database
+        .bring_up_to_date(&[EVENTS_MIGRATION_SQL, SESSIONS_MIGRATION_SQL])
+        .await
+        .expect("tables");
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("a port");
+    let address = format!("http://{}", listener.local_addr().expect("its number"));
+    let trusted = Trusted {
+        issuer: ironstar.server.issuer.clone(),
+        client: CLIENT.into(),
+    };
+    let door = Arc::new(Door {
+        people: People::new(
+            &database,
+            Some(Account::new(&ironstar.server.issuer, FIRST)),
+        ),
+        server: SignInServer::new(trusted, SECRET.into()).expect("a client"),
+        address: address.clone(),
+        name: "notes",
+        look: Box::new(|content| maud! { body id="notes" { (content) } }.render()),
+    });
+    let kept = Arc::new(Mutex::new(Vec::new()));
+    let see = {
+        let kept = Arc::clone(&kept);
+        async move |guest: Guest| {
+            let kept = kept.lock().expect("notes");
+            format!("{}: {kept:?}", guest.name().expect("a person"))
+        }
+    };
+    let add = async move |_: Guest, note: String| kept.lock().expect("notes").push(note);
+    let behind = Router::new()
+        .route("/", get(see).post(add))
+        .merge(ironstar_door::guest_routes(Arc::clone(&door)))
+        .route_layer(from_fn_with_state(
+            Some(Arc::clone(&door)),
+            ironstar_door::guard,
+        ));
+    let app = ironstar_door::open_routes(door).merge(behind);
+    tokio::spawn(async move { axum::serve(listener, app).await });
+    address
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn another_program_has_the_same_door() {
+    let ironstar = ironstar().await;
+    let mut browser = Browser::new(&ironstar);
+    browser.address = notes(&ironstar).await;
+
+    let request = browser.request(Method::POST, "/").body("not mine");
+    assert_eq!(browser.send(request).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        browser.see("/").await.place.as_deref(),
+        Some("/sign-in?back=%2F")
+    );
+    let page = browser.see("/sign-in").await.body;
+    assert!(page.starts_with(r#"<body id="notes">"#), "{page}");
+    assert!(page.contains("<h1>notes</h1>"), "{page}");
+
+    ironstar.server.say(|says| says.subject = "bob");
+    browser.sign_in().await;
+    let page = browser.see("/").await;
+    assert_eq!(page.status, StatusCode::FORBIDDEN);
+    assert!(
+        page.body.contains("the right to use notes yet"),
+        "{}",
+        page.body
+    );
+    let request = browser.request(Method::POST, "/").body("not his");
+    assert_eq!(browser.send(request).await.status, StatusCode::UNAUTHORIZED);
+
+    ironstar.server.say(|says| says.subject = FIRST);
+    browser.sign_in().await;
+    let request = browser.request(Method::POST, "/").body("a note");
+    assert_eq!(browser.send(request).await.status, StatusCode::OK);
+    let number = browser.number().await;
+    assert_eq!(
+        browser.see("/").await.body,
+        format!(r#"{number}: ["a note"]"#)
+    );
+
+    // Browsers send cookies to every port of a host.
+    assert!(browser.cookies.contains_key("notes-session"));
+    browser.address.clone_from(&ironstar.address);
+    assert!(!browser.is_in().await);
+    // What is refused looks like the program too.
+    browser.address = notes(&ironstar).await;
+    let refused = browser.see("/callback?code=x&state=y").await;
+    assert_eq!(refused.status, StatusCode::BAD_REQUEST);
+    assert!(refused.body.starts_with(r#"<body id="notes">"#));
 }

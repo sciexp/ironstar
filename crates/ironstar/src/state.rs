@@ -41,12 +41,12 @@ use crate::domain::{CatalogCommand, CatalogEvent, QuerySessionCommand, QuerySess
 use crate::infrastructure::analytics::Worker;
 use crate::infrastructure::{AssetManifest, EventRepository, Tables, ZenohEventBus};
 use crate::presentation::analytics::AnalyticsAppState;
-use crate::presentation::door::Door;
 use crate::presentation::health::HealthState;
 use crate::presentation::todo::TodoAppState;
 use crate::presentation::workspace::WorkspaceAppState;
 use axum::extract::FromRef;
 use ironstar_database::Database;
+use ironstar_door::Door;
 use std::sync::Arc;
 
 /// Central application state container.

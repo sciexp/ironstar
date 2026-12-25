@@ -12,21 +12,23 @@ inductive Crate where
   | core | run
   | analytics | analysis | predatorPrey | workspace | session | todo
   | database | eventStore | sessionStore | analyticsInfra | workflow | eventBus
+  | door
   | program
   deriving DecidableEq, Repr
 
 /-- Foundations are used by all. Domains only decide. Each adapter keeps one outside
 thing in one place; the log, the sign-ins and the workflows lie in one file, and
-`database` alone knows by what it is kept. The program joins them. -/
+`database` alone knows by what it is kept. A shared crate joins some of them for more than one
+program, and the program joins them all. -/
 inductive Layer where
-  | foundation | domain | adapter | program
+  | foundation | domain | adapter | shared | program
   deriving DecidableEq, Repr
 
 namespace Crate
 
 def all : List Crate :=
   [core, run, analytics, analysis, predatorPrey, workspace, session, todo,
-   database, eventStore, sessionStore, analyticsInfra, workflow, eventBus, program]
+   database, eventStore, sessionStore, analyticsInfra, workflow, eventBus, door, program]
 
 def name : Crate → String
   | core => "ironstar-core" | run => "ironstar-run"
@@ -36,12 +38,13 @@ def name : Crate → String
   | database => "ironstar-database"
   | eventStore => "ironstar-event-store" | sessionStore => "ironstar-session-store"
   | analyticsInfra => "ironstar-analytics-infra" | workflow => "ironstar-workflow"
-  | eventBus => "ironstar-event-bus" | program => "ironstar"
+  | eventBus => "ironstar-event-bus" | door => "ironstar-door" | program => "ironstar"
 
 def layer : Crate → Layer
   | core | run => .foundation
   | analytics | analysis | predatorPrey | workspace | session | todo => .domain
   | database | eventStore | sessionStore | analyticsInfra | workflow | eventBus => .adapter
+  | door => .shared
   | program => .program
 
 /-- What a crate names in its own manifest. -/
@@ -53,13 +56,14 @@ def uses : Crate → List Crate
   | workflow => [database]
   | predatorPrey => [core, run, analysis]
   | workspace => [core, analytics]
+  | door => [core, database, session, eventStore, sessionStore]
   | program => all.filter (· ≠ program)
 
 /-- Order in which they can be built. -/
 def rank : Crate → Nat
   | core | database => 0
   | run | analytics | session | todo | eventStore | sessionStore | eventBus => 1
-  | analysis | analyticsInfra | workflow | workspace => 2
+  | analysis | analyticsInfra | workflow | workspace | door => 2
   | predatorPrey => 3
   | program => 4
 
@@ -80,6 +84,11 @@ theorem domains_use_no_adapter : ∀ c ∈ all, layer c = .domain →
 /-- **The general does not know the first model.** Only the program uses it. -/
 theorem only_program_uses_the_model : ∀ c ∈ all, predatorPrey ∈ uses c → c = program := by decide
 
+/-- **A shared crate knows no program.** Of the domains it uses only that of signing in, so another
+program takes nothing of ironstar's own with it. -/
+theorem shared_knows_no_program : ∀ c ∈ all, layer c = .shared →
+    ∀ d ∈ uses c, layer d = .foundation ∨ layer d = .adapter ∨ d = session := by decide
+
 /-- What is built again after a change in a crate: itself, and all that use it, also
 through others. -/
 def builtAgain (changed : Crate) : List Crate :=
@@ -91,10 +100,10 @@ def edgeLines : List String :=
 
 /-- What each crate's manifest names now, without the prefix `ironstar-`. -/
 def today : List (String × List String) :=
-  [ ("", ["analytics", "analytics-infra", "core", "database", "event-bus", "event-store", "predator-prey", "run", "session",
+  [ ("", ["analytics", "analytics-infra", "core", "database", "door", "event-bus", "event-store", "predator-prey", "run", "session",
           "session-store", "todo", "workflow", "workspace"]),
     ("analytics", ["core"]), ("analytics-infra", ["core"]),
-    ("event-bus", ["core"]), ("event-store", ["core", "database"]),
+    ("door", ["core", "database", "event-store", "session", "session-store"]), ("event-bus", ["core"]), ("event-store", ["core", "database"]),
     ("predator-prey", ["run"]), ("run", ["core"]),
     ("session", ["core", "shared-kernel"]), ("session-store", ["core", "database"]), ("todo", ["core"]),
     ("workflow", ["database"]), ("workspace", ["analytics", "core", "shared-kernel"]) ]

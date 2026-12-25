@@ -3118,10 +3118,8 @@ version = "0.1.0"
 dependencies = [
  "aws-lc-rs",
  "axum",
- "axum-extra",
  "base64 0.23.1",
  "chrono",
- "cookie",
  "datastar",
  "futures",
  "http",
@@ -3130,6 +3128,7 @@ dependencies = [
  "ironstar-analytics-infra",
  "ironstar-core",
  "ironstar-database",
+ "ironstar-door",
  "ironstar-event-bus",
  "ironstar-event-store",
  "ironstar-predator-prey",
@@ -3208,6 +3207,34 @@ dependencies = [
  "thiserror",
  "tokio",
  "turso",
+]
+
+[[package]]
+name = "ironstar-door"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "axum-extra",
+ "base64 0.23.1",
+ "chrono",
+ "cookie",
+ "http",
+ "hypertext",
+ "ironstar-core",
+ "ironstar-database",
+ "ironstar-event-store",
+ "ironstar-session",
+ "ironstar-session-store",
+ "jsonwebtoken",
+ "reqwest 0.13.5",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "url",
+ "uuid",
 ]
 
 [[package]]

@@ -32,4 +32,5 @@ One thing of the specification is not in this crate yet: the command that says a
 ## Cross-links
 
 - [ironstar-session-store](../ironstar-session-store/README.md) for what is kept of it outside the log.
+- [ironstar-door](../ironstar-door/README.md) for the pages and for what stands before every other page.
 - [Specification](../../spec/Ironstar/Session.lean) in Lean of this domain.

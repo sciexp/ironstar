@@ -235,6 +235,8 @@ if (change $G '| analysis | analyticsInfra => [core, run]' '| analysis | analyti
 echo "noticed: an adapter uses a domain"
 if (change $G '  | workspace => [core, analytics]' '  | workspace => [core, predatorPrey]'; cd "$work/lean" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: the general uses the first model"; exit 1; fi
 echo "noticed: the general uses the first model"
+if (change $G '| door => [core, database, session,' '| door => [core, database, session, todo,'; cd "$work/lean" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: the door knows a program"; exit 1; fi
+echo "noticed: the door knows a program"
 broken "a name is in no list" Realization Ironstar/Names.lean 'end Ironstar' 'def extra : Nat := 0
 end Ironstar'
 # And a change that changes nothing must not be noticed.

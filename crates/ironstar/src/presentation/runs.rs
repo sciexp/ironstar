@@ -11,11 +11,12 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use hypertext::prelude::*;
+use ironstar_door::{ForGuest, Guest, Mine};
 use ironstar_run::{Analysis, DataRef, DataSetId, Outcome, Run, RunId, RunRefusal};
 use serde::Deserialize;
 
 use super::datastar_bridge::render_patch_elements_with_selector;
-use super::door::{ForGuest, Guest, Mine, page};
+use super::layout::page;
 use crate::application::data::usable_data;
 use crate::application::runs::{Answer, LONGEST, Question, Runs, RunsError, Shown, kept_as};
 use crate::infrastructure::assets::AssetManifest;

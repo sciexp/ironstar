@@ -44,7 +44,7 @@ impl Program {
         let app = Router::new()
             .nest("/todos", todo::routes())
             .nest("/analytics", analytics::routes())
-            .layer(axum::Extension(ironstar::presentation::Guest::local()))
+            .layer(axum::Extension(ironstar_door::Guest::local()))
             .with_state(state);
         Self { app, database, bus }
     }

@@ -49,9 +49,9 @@ use crate::infrastructure::event_bus::ZenohEventBus;
 use crate::infrastructure::event_store::{EventRepository, EventStoreError};
 use crate::infrastructure::key_expr::aggregate_type_pattern;
 use crate::infrastructure::sse_stream::{follow, notices};
-use crate::presentation::door::{ForGuest, Guest, Mine};
 use crate::presentation::error::AppError;
 use crate::state::AppState;
+use ironstar_door::{ForGuest, Guest, Mine};
 
 /// Application state for Analytics handlers.
 ///

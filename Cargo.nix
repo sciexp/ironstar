@@ -125,6 +125,7 @@ let
       "ironstar-analytics-infra" = "ironstar-analytics-infra";
       "ironstar-core" = "ironstar-core";
       "ironstar-database" = "ironstar-database";
+      "ironstar-door" = "ironstar-door";
       "ironstar-event-bus" = "ironstar-event-bus";
       "ironstar-event-store" = "ironstar-event-store";
       "ironstar-predator-prey" = "ironstar-predator-prey";
@@ -11149,20 +11150,10 @@ let
             ];
           }
           {
-            name = "axum-extra";
-            packageId = "axum-extra";
-            features = [ "cookie" ];
-          }
-          {
-            name = "base64";
-            packageId = "base64 0.23.1";
-          }
-          {
             name = "chrono";
             packageId = "chrono";
             features = [ "serde" ];
           }
-          "cookie"
           {
             name = "datastar";
             packageId = "datastar";
@@ -11175,6 +11166,7 @@ let
           "ironstar-analytics-infra"
           "ironstar-core"
           "ironstar-database"
+          "ironstar-door"
           "ironstar-event-bus"
           "ironstar-event-store"
           "ironstar-predator-prey"
@@ -11184,12 +11176,6 @@ let
           "ironstar-todo"
           "ironstar-workflow"
           "ironstar-workspace"
-          {
-            name = "jsonwebtoken";
-            packageId = "jsonwebtoken";
-            usesDefaultFeatures = false;
-            features = [ "aws_lc_rs" ];
-          }
           "mime_guess"
           {
             name = "opentelemetry";
@@ -11221,17 +11207,6 @@ let
             ];
           }
           {
-            name = "reqwest";
-            packageId = "reqwest 0.13.5";
-            usesDefaultFeatures = false;
-            features = [
-              "charset"
-              "form"
-              "http2"
-              "rustls"
-            ];
-          }
-          {
             name = "rust-embed";
             packageId = "rust-embed";
             features = [
@@ -11246,7 +11221,6 @@ let
             features = [ "derive" ];
           }
           "serde_json"
-          "sha2"
           "thiserror"
           {
             name = "tokio";
@@ -11305,6 +11279,16 @@ let
         devDependencies = [
           "aws-lc-rs"
           {
+            name = "base64";
+            packageId = "base64 0.23.1";
+          }
+          {
+            name = "jsonwebtoken";
+            packageId = "jsonwebtoken";
+            usesDefaultFeatures = false;
+            features = [ "aws_lc_rs" ];
+          }
+          {
             name = "reqwest";
             packageId = "reqwest 0.13.5";
             usesDefaultFeatures = false;
@@ -11316,6 +11300,7 @@ let
               "json"
             ];
           }
+          "sha2"
           {
             name = "tokio";
             packageId = "tokio";
@@ -11635,6 +11620,137 @@ let
             name = "turso";
             packageId = "turso";
             usesDefaultFeatures = false;
+          }
+        ];
+
+      };
+      "ironstar-door" = rec {
+        crateName = "ironstar-door";
+        version = "0.1.0";
+        edition = "2024";
+        readme = "README.md";
+        cargoLints = {
+          clippy = {
+            as_conversions = "warn";
+            cloned_instead_of_copied = "warn";
+            dbg_macro = "warn";
+            expect_used = "warn";
+            indexing_slicing = "warn";
+            large_futures = "warn";
+            panic = "warn";
+            panic_in_result_fn = "warn";
+            print_stderr = "warn";
+            print_stdout = "warn";
+            todo = "warn";
+            unimplemented = "warn";
+            unwrap_in_result = "warn";
+            unwrap_used = "warn";
+            use_self = "warn";
+          };
+          rust = {
+            rust_2018_idioms = {
+              level = "warn";
+              priority = -1;
+            };
+            unsafe_code = "forbid";
+            unused_qualifications = "warn";
+          };
+        };
+        hasLib = true;
+        integrationTestNames = [ "kept_log" ];
+        testTargets = [
+          {
+            name = "kept_log";
+            path = "tests/kept_log.rs";
+            requiredFeatures = [ ];
+          }
+        ];
+        examples = [ ];
+        benches = [ ];
+        sourceRoots = [
+          "src/lib.rs"
+          "tests/kept_log.rs"
+        ];
+        localCrate = "/crates/ironstar-door";
+        libDoctest = false;
+        dependencies = [
+          {
+            name = "axum";
+            packageId = "axum";
+            features = [
+              "default"
+              "macros"
+            ];
+          }
+          {
+            name = "axum-extra";
+            packageId = "axum-extra";
+            features = [ "cookie" ];
+          }
+          {
+            name = "base64";
+            packageId = "base64 0.23.1";
+          }
+          {
+            name = "chrono";
+            packageId = "chrono";
+            features = [ "serde" ];
+          }
+          "cookie"
+          "http"
+          "hypertext"
+          "ironstar-core"
+          "ironstar-database"
+          "ironstar-event-store"
+          "ironstar-session"
+          "ironstar-session-store"
+          {
+            name = "jsonwebtoken";
+            packageId = "jsonwebtoken";
+            usesDefaultFeatures = false;
+            features = [ "aws_lc_rs" ];
+          }
+          {
+            name = "reqwest";
+            packageId = "reqwest 0.13.5";
+            usesDefaultFeatures = false;
+            features = [
+              "charset"
+              "form"
+              "http2"
+              "rustls"
+            ];
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          "serde_json"
+          "sha2"
+          "thiserror"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "full"
+              "test-util"
+            ];
+          }
+          "tracing"
+          {
+            name = "url";
+            packageId = "url";
+            features = [ "serde" ];
+          }
+          {
+            name = "uuid";
+            packageId = "uuid";
+            features = [
+              "serde"
+              "v4"
+              "v7"
+            ];
           }
         ];
 
