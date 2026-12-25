@@ -4,54 +4,17 @@ title: ironstar-analytics
 
 # ironstar-analytics
 
-Rust implementation of the Analytics bounded context, providing DuckLake catalog management, query session lifecycle, and chart visualization values.
+Rust implementation of the Analytics bounded context: the catalogue in use, the queries of a session, and the values of a chart.
 See the [specification](../../spec/Ironstar/Analytics.lean) in Lean.
 See the [crate dependency DAG](../README.md) for how this crate fits into the workspace.
 
 ## Module structure
 
-The crate is organized into domain modules for each aggregate, shared value objects, views for read-side projections, and a workflow pipeline for query execution.
+`catalog/` and `query_session/` each hold the commands, events, state, decider and errors of one aggregate, and `views/` what a page shows of them. `workflow.rs` brings a query from its request to its result and its rows into a chart, by way of traits that others implement.
 
-```mermaid
-flowchart TD
-    lib["lib.rs\n(re-exports)"]
+Of the queries of a session one is under way at a time:
 
-    lib --> catalog
-    lib --> query_session
-    lib --> values
-    lib --> views
-    lib --> workflow
-    lib --> errors
-
-    subgraph catalog["catalog/"]
-        cat_mod["mod.rs"]
-        cat_cmd["commands.rs\nCatalogCommand"]
-        cat_evt["events.rs\nCatalogEvent"]
-        cat_st["state.rs\nCatalogState"]
-        cat_dec["decider.rs\ncatalog_decider()"]
-        cat_err["errors.rs\nCatalogError"]
-        cat_val["values.rs\nCatalogRef, CatalogMetadata, DatasetInfo"]
-    end
-
-    subgraph query_session["query_session/"]
-        qs_mod["mod.rs"]
-        qs_cmd["commands.rs\nQuerySessionCommand"]
-        qs_evt["events.rs\nQuerySessionEvent"]
-        qs_st["state.rs\nQuerySessionState, QuerySessionStatus"]
-        qs_dec["decider.rs\nquery_session_decider()"]
-        qs_err["errors.rs\nQuerySessionError"]
-    end
-
-    subgraph views["views/"]
-        v_mod["mod.rs"]
-        v_cat["catalog.rs\nCatalogView, CatalogViewState"]
-        v_qs["query_session.rs\nQuerySessionView, QuerySessionViewState"]
-    end
-
-    values["values.rs\nQueryId, DatasetRef, SqlQuery, ChartType, ChartConfig"]
-    workflow["workflow.rs\nexecute_workflow(), transform_for_chart()"]
-    errors["errors.rs\nAnalyticsError, AnalyticsValidationError"]
-```
+![A person asks a first query, and the program takes it up. A second one, asked meanwhile, is refused because one is under way. When the first is answered with 21 rows, the second can be asked, and is taken up.](../../spec/flows/analytics-2.svg)
 
 ## Specification
 

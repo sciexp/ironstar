@@ -10,22 +10,11 @@ See the [specification](../../spec/Ironstar/Session.lean) in Lean and the [crate
 
 ## Module structure
 
-```mermaid
-graph TD
-    lib[lib.rs — re-exports] --> commands[commands.rs — SessionCommand enum]
-    lib --> events[events.rs — SessionEvent enum]
-    lib --> state[state.rs — SessionState, SessionStatus]
-    lib --> values[values.rs — SessionId]
-    lib --> decider[decider.rs — session_decider factory]
-    lib --> people[people.rs — whose an account is, rights, entry]
-    lib --> door[door.rs — what passes between ironstar and the sign-in server]
-    lib --> errors[errors.rs — SessionError, SessionErrorKind]
-    values -->|re-exports| sk[ironstar-shared-kernel — UserId]
-    decider --> commands
-    decider --> events
-    decider --> state
-    decider --> errors
-```
+Commands, events, state, decider, errors and values stand in a file each. Besides them, `people.rs` says whose an account is and what he may do, and `door.rs` what passes between ironstar and the sign-in server.
+
+Every device has a session of its own:
+
+![The server says of two devices that it is ada, and each has a session with its own end. She signs out of the first: it is signed out, and the second goes on.](../../spec/flows/session-3.svg)
 
 `lib.rs` re-exports the primary public types (`SessionCommand`, `SessionEvent`, `SessionState`, `SessionStatus`, `SessionDecider`, `session_decider`, `SessionError`, `SessionErrorKind`, `SessionId`, `UserId`, `Account`) for ergonomic imports.
 

@@ -11,57 +11,11 @@ See the [specification](../../spec/Ironstar/Workspace.lean) in Lean and the [cra
 
 ## Module structure
 
-Each aggregate follows the standard module layout: commands, decider, errors, events, state, and values.
-The `views/` module provides read-side projections across all five aggregates.
+`workspace/`, `dashboard/`, `saved_query/`, `user_preferences/` and `workspace_preferences/` each hold the commands, events, state, decider, errors and values of one aggregate. `views/` makes from their events what the pages show of workspaces, dashboards, saved queries and the settings of a user.
 
-```mermaid
-flowchart TB
-    lib["lib.rs"]
+A workspace, from its beginning until others can see it:
 
-    lib --> workspace["workspace/"]
-    lib --> dashboard["dashboard/"]
-    lib --> saved_query["saved_query/"]
-    lib --> user_preferences["user_preferences/"]
-    lib --> workspace_preferences["workspace_preferences/"]
-    lib --> views["views/"]
-
-    workspace --> w_cmd["commands.rs"]
-    workspace --> w_dec["decider.rs"]
-    workspace --> w_err["errors.rs"]
-    workspace --> w_evt["events.rs"]
-    workspace --> w_st["state.rs"]
-    workspace --> w_val["values.rs"]
-
-    dashboard --> d_cmd["commands.rs"]
-    dashboard --> d_dec["decider.rs"]
-    dashboard --> d_err["errors.rs"]
-    dashboard --> d_evt["events.rs"]
-    dashboard --> d_st["state.rs"]
-    dashboard --> d_val["values.rs"]
-
-    saved_query --> sq_cmd["commands.rs"]
-    saved_query --> sq_dec["decider.rs"]
-    saved_query --> sq_err["errors.rs"]
-    saved_query --> sq_evt["events.rs"]
-    saved_query --> sq_st["state.rs"]
-    saved_query --> sq_val["values.rs"]
-
-    user_preferences --> up_cmd["commands.rs"]
-    user_preferences --> up_dec["decider.rs"]
-    user_preferences --> up_err["errors.rs"]
-    user_preferences --> up_evt["events.rs"]
-    user_preferences --> up_st["state.rs"]
-    user_preferences --> up_val["values.rs"]
-
-    workspace_preferences --> wp_cmd["commands.rs"]
-    workspace_preferences --> wp_dec["decider.rs"]
-    workspace_preferences --> wp_err["errors.rs"]
-    workspace_preferences --> wp_evt["events.rs"]
-    workspace_preferences --> wp_st["state.rs"]
-    workspace_preferences --> wp_val["values.rs"]
-
-    views --> v_workspace["workspace.rs"]
-```
+![A person creates the private workspace "Lynx" and renames it to "Lynx and hare". An empty name is refused. She makes it public, and making it public again changes nothing.](../../spec/flows/workspace-1.svg)
 
 ## Specification
 

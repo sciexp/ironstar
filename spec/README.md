@@ -8,10 +8,24 @@ Each bounded context is classified per DDD strategic design.
 
 | Context | Classification | Rationale |
 |---------|---------------|-----------|
-| Analytics | Core domain | Primary value proposition: DuckLake catalog selection, query execution, chart visualization |
+| Analytics | Core domain | Primary value proposition: choosing a catalogue, running queries, showing charts |
 | Session | Supporting | Signing in by a trusted server, who somebody is, and what he may do |
 | Workspace | Supporting | User organization: dashboards, saved queries, preferences (user-scoped and workspace-scoped) |
 | Todo | Generic (example) | Canonical CQRS/ES demonstration validating the infrastructure works for any domain |
+
+## Flows
+
+A flow is a short story that the specification plays. Its picture has a column for each step and a row for each who acts, for the log, and for what the page then shows. This one shows what is refused, and what is answered without writing an event:
+
+![Six steps with one entry of a to-do list. An entry without text is refused, and so is a second one with the same identifier. Saying "not done" of an open entry changes nothing. After it is deleted, saying "done" is refused, because it is not there.](flows/todo-2.svg)
+
+`.lake/build/bin/flows flows` draws them all, and `check.sh` fails when one of them is not what the Lean plays.
+
+- **To-do list:** [one is done, the other is deleted](flows/todo-1.svg), [refused, or nothing to do](flows/todo-2.svg), [a text is changed](flows/todo-3.svg), [what is done is cleared](flows/todo-4.svg)
+- **Sign-in:** [in and out](flows/session-1.svg), [the time is over](flows/session-2.svg), [two devices](flows/session-3.svg)
+- **Workspaces:** [made, renamed, shown to all](flows/workspace-1.svg), [a dashboard with a chart and a tab](flows/workspace-2.svg), [a saved query](flows/workspace-3.svg), [the settings of a user](flows/workspace-4.svg), [the usual catalogue](flows/workspace-5.svg)
+- **Queries:** [a catalogue is chosen](flows/analytics-1.svg), [one after the other](flows/analytics-2.svg), [cancelled, and the answer comes too late](flows/analytics-3.svg), [the program stops meanwhile](flows/analytics-4.svg)
+- **Runs:** [asked for and answered](flows/run-1.svg), [the data may not be used yet](flows/run-2.svg), [too slow, then bad rows, then done](flows/run-3.svg), [somebody stops it](flows/run-4.svg), [the program is killed](flows/run-5.svg)
 
 ## Where to find what
 
@@ -20,7 +34,7 @@ Each bounded context is classified per DDD strategic design.
 | Deciding and building a state from events | [Decider.lean](Ironstar/Decider.lean) | `ironstar-core` (from fmodel-rust) |
 | The log, and what a program that keeps it owes | [Log.lean](Ironstar/Log.lean) | `ironstar-event-store` |
 | What a page shows, whatever is lost, repeated or late | [Feed.lean](Ironstar/Feed.lean) | `ironstar-event-bus`, the feeds in `ironstar` |
-| Work that follows from an event | [Workflow.lean](Ironstar/Workflow.lean) | not realized yet |
+| Work that follows from an event | [Workflow.lean](Ironstar/Workflow.lean) | `ironstar-workflow`, `ironstar-run` |
 | What all areas have in common | [Area.lean](Ironstar/Area.lean) | the handlers in `ironstar` |
 | To-do list | [Todo.lean](Ironstar/Todo.lean) | `ironstar-todo` |
 | Sign-in, people and rights | [Session.lean](Ironstar/Session.lean), [People.lean](Ironstar/People.lean), [Door.lean](Ironstar/Door.lean) | `ironstar-session`, `ironstar-shared-kernel` |

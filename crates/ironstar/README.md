@@ -4,41 +4,6 @@ Binary crate that wires all domain and infrastructure crates together behind axu
 This crate has no spec counterpart -- it is the effect boundary where pure domain logic meets the outside world.
 See the [crate dependency DAG](../README.md) for how this crate relates to the library crates.
 
-## Composition diagram
-
-```mermaid
-flowchart TD
-    app["ironstar\n(composition root)"]
-
-    subgraph Foundation["Foundation"]
-        core["ironstar-core"]
-    end
-
-    subgraph Domain["Domain"]
-        todo["ironstar-todo"]
-        session["ironstar-session"]
-        analytics["ironstar-analytics"]
-        workspace["ironstar-workspace"]
-    end
-
-    subgraph Infrastructure["Infrastructure"]
-        evstore["ironstar-event-store"]
-        evbus["ironstar-event-bus"]
-        ainfra["ironstar-analytics-infra"]
-        sstore["ironstar-session-store"]
-    end
-
-    app --> core
-    app --> todo
-    app --> session
-    app --> analytics
-    app --> workspace
-    app --> evstore
-    app --> evbus
-    app --> ainfra
-    app --> sstore
-```
-
 The binary crate depends on the library crates, except for `ironstar-shared-kernel`, which it reaches through them.
 Foundation and domain crates provide pure types and logic.
 Infrastructure crates provide effectful implementations.
@@ -159,6 +124,8 @@ Where the file is found, and the one with the years 1845 to 1935, stands in [iro
 ## Runs
 
 A run is a computation that goes on when its page is closed. At `/runs` somebody asks for one on data that may be used, sees how far it is, and can ask it to stop. A run is in the log, and belongs to whoever asked for it.
+
+![An analysis in five steps. A person allows the use of the data and asks for a prediction: the page shows that it waits. The workflow starts the run, a worker gives the rows, and the workflow ends the run: the page shows the result, with the version of the data.](../../spec/flows/run-1.svg)
 
 - **After a kill** ironstar takes up every run whose workflow is saved and has not ended. The step that was broken off begins again; what was finished is not done twice. So a run has one result.
 - **Stopping** counts before the next attempt. The one that is running is not broken off.
