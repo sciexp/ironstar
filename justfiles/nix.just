@@ -15,6 +15,14 @@ check:
 check-fast:
     nix-fast-build --no-link --option accept-flake-config true --eval-workers 4 --niks3-server https://niks3.scientistexperience.net --flake ".#checks.$(nix eval --raw --impure --expr builtins.currentSystem)"
 
+[doc('Delete the builds of our own crates, build them again and time it; dependencies stay. With --dry-run it only says what it would delete')]
+recheck *args:
+    {{ nix_cmd }} run .#recheck -- again {{ args }}
+
+[doc('Build the checks as the files are now, and say what had to be built and whether the change asked for it')]
+changed:
+    {{ nix_cmd }} run .#recheck -- changed
+
 [doc('Format every file with treefmt')]
 fmt:
     {{ nix_cmd }} fmt
