@@ -3,10 +3,10 @@
 //! See `EVENTS_MIGRATION_SQL` for the schema: a global `id` that only grows, a chain of
 //! `previous_id` in each stream, and triggers that keep every event as it was written.
 //!
-//! All events are stored with `schema_version = 1`. When events change their shape, a
-//! function that turns the old one into the new one belongs where they are read.
+//! Every event is stored with the number of its form, [`EventType::FORM`], and [`event_from`] reads no
+//! other one. When events change their shape, what turns the old form into the new one belongs there.
 
-use crate::error::EventStoreError;
+use crate::error::{EventStoreError, EventStoreErrorKind};
 use chrono::{DateTime, NaiveDateTime, Utc};
 use ironstar_core::{Decider, DeciderType, EventType, IsFinal};
 use ironstar_database::{Database, DatabaseError, Row, Value, Writing, get};
@@ -194,7 +194,7 @@ impl<C, E> EventRepository<C, E> {
 
 impl<C, E> EventRepository<C, E>
 where
-    E: DeserializeOwned + Clone,
+    E: EventType + DeserializeOwned + Clone,
 {
     /// Fetch all events for a given aggregate type.
     ///
@@ -279,7 +279,8 @@ where
     ///
     /// When the log cannot be read.
     pub async fn all(&self, aggregate_type: &str) -> Result<Vec<(E, String)>, EventStoreError> {
-        let sql = "SELECT event_id, payload FROM events WHERE aggregate_type = ? ORDER BY id";
+        let sql = "SELECT event_id, payload, schema_version FROM events
+             WHERE aggregate_type = ? ORDER BY id";
         let rows = self.database.rows(sql, [aggregate_type]).await?;
         rows.iter().map(event_and_id).collect()
     }
@@ -309,10 +310,11 @@ where
         aggregate_type: &str,
         stream: &str,
     ) -> Result<Vec<Noted<E>>, EventStoreError> {
-        let sql = "SELECT event_id, payload, metadata ->> 'actor', created_at, metadata -> 'beside'
+        let sql = "SELECT event_id, payload, schema_version, metadata ->> 'actor', created_at,
+             metadata -> 'beside'
              FROM events WHERE aggregate_type = ? AND aggregate_id = ? ORDER BY id";
         let rows = self.database.rows(sql, [aggregate_type, stream]).await?;
-        let owner = rows.first().map(|row| get::<Option<String>>(row, 2));
+        let owner = rows.first().map(|row| get::<Option<String>>(row, 3));
         if owner
             .transpose()?
             .is_some_and(|owner| owner.as_deref() != self.actor.person.as_deref())
@@ -322,14 +324,14 @@ where
         rows.iter()
             .map(|row| {
                 let (event, id) = event_and_id(row)?;
-                let at: String = get(row, 3)?;
+                let at: String = get(row, 4)?;
                 let at = NaiveDateTime::parse_from_str(&at, "%Y-%m-%d %H:%M:%S")
                     .map_err(|e| EventStoreError::database(e.to_string()))?;
                 Ok(Noted {
                     event,
                     id,
                     at: at.and_utc(),
-                    beside: get(row, 4)?,
+                    beside: get(row, 5)?,
                 })
             })
             .collect()
@@ -345,7 +347,7 @@ where
         since: i64,
     ) -> Result<Vec<StoredEvent<E>>, EventStoreError> {
         let sql = r#"
-            SELECT id, aggregate_id, event_type, payload
+            SELECT id, aggregate_id, event_type, payload, schema_version
             FROM events AS e
             WHERE id > ? AND aggregate_type IN (SELECT value FROM json_each(?))
             AND EXISTS (
@@ -366,7 +368,7 @@ where
                     sequence: get(row, 0)?,
                     aggregate_id: get(row, 1)?,
                     event_type: get(row, 2)?,
-                    event: serde_json::from_str(&get::<String>(row, 3)?)?,
+                    event: event_from(&get::<String>(row, 3)?, get(row, 4)?)?,
                 })
             })
             .collect()
@@ -497,7 +499,7 @@ impl<E> Unsaved<'_, E> {
 }
 
 const HIS_OF_A_KIND: &str = "
-    SELECT event_id, payload
+    SELECT event_id, payload, schema_version
     FROM events AS e
     WHERE aggregate_type = ?
     AND EXISTS (
@@ -509,7 +511,7 @@ const HIS_OF_A_KIND: &str = "
 ";
 
 const EVERYBODYS_OF_A_KIND: &str = "
-    SELECT event_id, payload
+    SELECT event_id, payload, schema_version
     FROM events AS e
     WHERE aggregate_type = ?
     AND EXISTS (
@@ -524,22 +526,46 @@ const EVERYBODYS_OF_A_KIND: &str = "
 type Read<E> = (Option<Option<String>>, Vec<(E, String)>);
 
 const OF_A_STREAM: &str = "
-    SELECT event_id, payload, metadata ->> 'actor'
+    SELECT event_id, payload, schema_version, metadata ->> 'actor'
     FROM events
     WHERE aggregate_type = ? AND aggregate_id = ?
     ORDER BY id
 ";
 
-fn owner_and_events<E: DeserializeOwned>(rows: &[Row]) -> Result<Read<E>, EventStoreError> {
-    let owner = rows.first().map(|row| get(row, 2)).transpose()?;
+fn owner_and_events<E: EventType + DeserializeOwned>(
+    rows: &[Row],
+) -> Result<Read<E>, EventStoreError> {
+    let owner = rows.first().map(|row| get(row, 3)).transpose()?;
     let events = rows.iter().map(event_and_id).collect::<Result<_, _>>()?;
     Ok((owner, events))
 }
 
-/// The first two columns.
-fn event_and_id<E: DeserializeOwned>(row: &Row) -> Result<(E, String), EventStoreError> {
-    let payload: String = get(row, 1)?;
-    Ok((serde_json::from_str(&payload)?, get(row, 0)?))
+/// The first three columns.
+fn event_and_id<E: EventType + DeserializeOwned>(
+    row: &Row,
+) -> Result<(E, String), EventStoreError> {
+    let event = event_from(&get::<String>(row, 1)?, get(row, 2)?)?;
+    Ok((event, get(row, 0)?))
+}
+
+/// An event from what the log holds of it.
+///
+/// # Errors
+///
+/// When it has a form that this program does not know, as after a step back to an older release. To
+/// guess what it means could change what is decided from it.
+pub fn event_from<E: EventType + DeserializeOwned>(
+    payload: &str,
+    form: i64,
+) -> Result<E, EventStoreError> {
+    if form != E::FORM {
+        let kind = EventStoreErrorKind::UnknownForm {
+            form,
+            known: E::FORM,
+        };
+        return Err(EventStoreError::new(kind));
+    }
+    Ok(serde_json::from_str(payload)?)
 }
 
 /// Where events are written, and what is the same for all of them.
@@ -565,7 +591,7 @@ where
     let mut written = Vec::with_capacity(events.len());
     for event in events {
         let event_id = Uuid::new_v4().to_string();
-        let with: [Value; 10] = [
+        let with: [Value; 11] = [
             event_id.as_str().into(),
             to.aggregate_type.into(),
             to.stream.into(),
@@ -576,6 +602,7 @@ where
             to.person.into(),
             to.beside.into(),
             to.key.into(),
+            E::FORM.into(),
         ];
         writing.change(INSERT, with).await?;
         last = Some(event_id.clone());
@@ -586,14 +613,15 @@ where
 
 const INSERT: &str = "
     INSERT INTO events (
-        event_id, aggregate_type, aggregate_id, previous_id, event_type, payload, final, metadata
+        event_id, aggregate_type, aggregate_id, previous_id, event_type, payload, final, metadata,
+        schema_version
     )
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, CASE
         WHEN ?10 IS NOT NULL AND ?9 IS NOT NULL THEN json_object('actor', ?8, 'key', ?10, 'beside', json(?9))
         WHEN ?10 IS NOT NULL THEN json_object('actor', ?8, 'key', ?10)
         WHEN ?9 IS NOT NULL THEN json_object('actor', ?8, 'beside', json(?9))
         WHEN ?8 IS NOT NULL THEN json_object('actor', ?8)
-    END)
+    END, ?11)
 ";
 
 /// SQL migration for the events table.
@@ -644,6 +672,46 @@ mod tests {
             evolve: Box::new(|_, _| true),
             initial_state: Box::new(|| false),
         }
+    }
+
+    /// What a later release writes.
+    #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+    struct LaterSeat;
+
+    impl EventType for LaterSeat {
+        const FORM: i64 = 2;
+
+        fn event_type(&self) -> String {
+            "Seat".to_owned()
+        }
+    }
+
+    impl IsFinal for LaterSeat {
+        fn is_final(&self) -> bool {
+            false
+        }
+    }
+
+    /// After a step back to an older release nothing is guessed, and nothing decided on a guess.
+    #[tokio::test]
+    async fn an_event_of_a_form_that_is_not_known_is_refused() {
+        let log = in_memory().await;
+        let later: EventRepository<Take, LaterSeat> = EventRepository::new(log.database.clone());
+        let taken = later.decide("Seat", "1", None, |_| Ok::<_, ()>(vec![LaterSeat]));
+        taken.await.unwrap().save().await.unwrap();
+        assert_eq!(later.all("Seat").await.unwrap().len(), 1);
+
+        let refused = |e: &EventStoreError| {
+            matches!(
+                e.kind(),
+                EventStoreErrorKind::UnknownForm { form: 2, known: 1 }
+            )
+        };
+        assert!(refused(&log.all("Seat").await.unwrap_err()));
+        assert!(refused(&log.noted("Seat", "1").await.unwrap_err()));
+        assert!(refused(&log.fetch_since(&["Seat"], 0).await.unwrap_err()));
+        let given = log.give(&decider(), "1", &Take("ada")).await;
+        assert!(matches!(given, Err(GiveError::Store(e)) if refused(&e)));
     }
 
     async fn in_memory() -> EventRepository<Take, Seat> {

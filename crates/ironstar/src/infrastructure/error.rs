@@ -162,15 +162,7 @@ impl From<serde_json::Error> for InfrastructureError {
 
 impl From<ironstar_event_store::EventStoreError> for InfrastructureError {
     fn from(e: ironstar_event_store::EventStoreError) -> Self {
-        match e.kind() {
-            ironstar_event_store::EventStoreErrorKind::Database(_)
-            | ironstar_event_store::EventStoreErrorKind::DatabaseMessage(_) => {
-                Self::database(e.to_string())
-            }
-            ironstar_event_store::EventStoreErrorKind::Serialization(_) => {
-                Self::new(InfrastructureErrorKind::DatabaseMessage(e.to_string()))
-            }
-        }
+        Self::database(e.to_string())
     }
 }
 

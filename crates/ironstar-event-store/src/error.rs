@@ -26,6 +26,8 @@ pub enum EventStoreErrorKind {
     DatabaseMessage(String),
     /// JSON serialization/deserialization failed.
     Serialization(serde_json::Error),
+    /// An event has a form that this program does not know.
+    UnknownForm { form: i64, known: i64 },
 }
 
 impl EventStoreError {
@@ -57,7 +59,9 @@ impl EventStoreError {
             EventStoreErrorKind::Database(_) | EventStoreErrorKind::DatabaseMessage(_) => {
                 ErrorCode::DatabaseError
             }
-            EventStoreErrorKind::Serialization(_) => ErrorCode::InternalError,
+            EventStoreErrorKind::Serialization(_) | EventStoreErrorKind::UnknownForm { .. } => {
+                ErrorCode::InternalError
+            }
         }
     }
 
@@ -78,6 +82,10 @@ impl fmt::Display for EventStoreError {
             EventStoreErrorKind::Serialization(e) => {
                 write!(f, "event store serialization error: {e}")
             }
+            EventStoreErrorKind::UnknownForm { form, known } => write!(
+                f,
+                "an event has the form {form}, and this program knows only {known}: is it an older release?"
+            ),
         }
     }
 }

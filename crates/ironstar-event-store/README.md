@@ -48,7 +48,7 @@ The global `id` column provides monotonic ordering across all aggregates for SSE
 | `aggregate_id` | `TEXT NOT NULL` | From `Identifier` trait |
 | `previous_id` | `TEXT UNIQUE REFERENCES events(event_id)` | The event before it in the stream (NULL for the first) |
 | `event_type` | `TEXT NOT NULL` | Event variant name from `EventType` trait |
-| `schema_version` | `INTEGER NOT NULL DEFAULT 1` | For upcaster routing during schema evolution |
+| `schema_version` | `INTEGER NOT NULL DEFAULT 1` | The number of the event's form, `EventType::FORM`. A form that the program does not know is refused |
 | `payload` | `TEXT NOT NULL` | JSON event data, validated via `CHECK(json_valid(payload))` |
 | `command_id` | `TEXT` | Causation tracking (command UUID) |
 | `metadata` | `TEXT` | JSON correlation context |

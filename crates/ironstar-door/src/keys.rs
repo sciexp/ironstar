@@ -4,9 +4,9 @@ use std::fmt::Write as _;
 use std::pin::Pin;
 
 use chrono::{DateTime, Utc};
-use ironstar_core::{Decider, Identifier};
+use ironstar_core::{Decider, EventType, Identifier};
 use ironstar_database::{Database, DatabaseError, Row, Writing, get};
-use ironstar_event_store::{CameBy, EventStoreError, GiveError};
+use ironstar_event_store::{CameBy, EventStoreError, GiveError, event_from};
 use ironstar_session::{
     Account, ByKey, Key, KeyCommand, KeyEvent, KeyHash, LinkEvent, MayEnter, Right, RightEvent,
     Scope, UserId, Way, key_decider, link_decider, may, right_decider,
@@ -85,7 +85,7 @@ enum Reads<'a> {
 
 /// The door's streams are begun by the program, for nobody.
 const OF_THE_DOOR: &str = "
-    SELECT id, payload FROM events
+    SELECT id, payload, schema_version FROM events
     WHERE aggregate_type = ? AND aggregate_id = ? AND metadata ->> 'actor' IS NULL
     ORDER BY id
 ";
@@ -99,15 +99,15 @@ impl Reads<'_> {
     }
 
     /// Each event with its place in the log.
-    async fn events<E: DeserializeOwned>(
+    async fn events<E: EventType + DeserializeOwned>(
         &self,
         kind: &str,
         stream: &str,
     ) -> Result<Vec<(i64, E)>, EventStoreError> {
         let rows = self.rows(kind, stream).await?;
         let read = |row: &Row| {
-            let payload: String = get(row, 1)?;
-            Ok((get(row, 0)?, serde_json::from_str(&payload)?))
+            let event = event_from(&get::<String>(row, 1)?, get(row, 2)?)?;
+            Ok((get(row, 0)?, event))
         };
         rows.iter().map(read).collect()
     }

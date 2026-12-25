@@ -11,6 +11,10 @@ pub use fmodel_rust::Identifier;
 ///
 /// Returns the event variant name matching the serde tag for deserialization.
 pub trait EventType {
+    /// The number of the form that such events are stored in. It is raised when a program that
+    /// knows only the form before could misread one.
+    const FORM: i64 = 1;
+
     fn event_type(&self) -> String;
 }
 

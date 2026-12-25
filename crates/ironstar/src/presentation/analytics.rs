@@ -150,8 +150,18 @@ async fn analytics_feed_handler(
     .await
 }
 
+/// An event of any of these kinds, passed on as it was written.
+#[derive(Clone, serde::Deserialize)]
+struct AsWritten(serde_json::Value);
+
+impl ironstar_core::EventType for AsWritten {
+    fn event_type(&self) -> String {
+        "AsWritten".to_owned()
+    }
+}
+
 async fn events_since(
-    log: EventRepository<(), serde_json::Value>,
+    log: EventRepository<(), AsWritten>,
     known: i64,
 ) -> Result<(i64, Vec<Event>), EventStoreError> {
     let events = log.fetch_since(&KINDS, known).await?;
@@ -162,7 +172,7 @@ async fn events_since(
             Event::default()
                 .id(stored.sequence.to_string())
                 .event(stored.event_type)
-                .data(stored.event.to_string())
+                .data(stored.event.0.to_string())
         })
         .collect();
     Ok((latest, sent))
