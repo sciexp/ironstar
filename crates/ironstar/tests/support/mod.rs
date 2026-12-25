@@ -46,6 +46,8 @@ pub enum Lie {
     NoNonce,
     Expired,
     NoSubject,
+    /// Its header says that whoever does not know an extension has to refuse it.
+    UnknownExtension,
 }
 
 struct Asked {
@@ -107,6 +109,9 @@ impl Server {
     pub fn sign(&self, lie: Lie, claims: &Value) -> String {
         let mut header = Header::new(Algorithm::EdDSA);
         header.kid = Some(KEY.into());
+        if lie == Lie::UnknownExtension {
+            header.crit = Some(vec!["not-known".into()]);
+        }
         match lie {
             Lie::OtherKey => {
                 let other = Ed25519KeyPair::generate().expect("a key");

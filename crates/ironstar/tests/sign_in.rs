@@ -283,6 +283,7 @@ async fn no_lie_lets_anybody_in() {
         Lie::NoNonce,
         Lie::Expired,
         Lie::NoSubject,
+        Lie::UnknownExtension,
         Lie::None,
     ] {
         ironstar.server.say(|says| {
