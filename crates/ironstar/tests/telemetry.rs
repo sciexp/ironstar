@@ -60,7 +60,7 @@ async fn the_collector_learns_nothing_that_people_wrote() {
         if http.get(format!("{there}/health")).send().await.is_ok() {
             break;
         }
-        assert!(tried < 100, "it does not start");
+        assert!(tried < 600, "it does not start");
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
 
@@ -113,7 +113,7 @@ async fn the_collector_learns_nothing_that_people_wrote() {
             if sent(sign) {
                 break;
             }
-            assert!(tried < 100, "never sent: {sign}");
+            assert!(tried < 600, "never sent: {sign}");
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
     }

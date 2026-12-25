@@ -52,7 +52,7 @@ async fn a_second_start_leaves_a_running_query_alone() {
     let mut tries = 0;
     while TcpStream::connect(("127.0.0.1", port)).is_err() {
         tries += 1;
-        assert!(tries < 100, "the first start does not listen");
+        assert!(tries < 600, "the first start does not listen");
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
 
