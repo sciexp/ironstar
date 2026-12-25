@@ -48,6 +48,7 @@
             runtimeInputs = [
               inputs'.crate2nix.packages.default
               config.ironstar.rustToolchain
+              pkgs.coreutils
               pkgs.git
               config.treefmt.build.wrapper
             ];
@@ -67,6 +68,7 @@
               cp "$copy/Cargo.nix" Cargo.nix
               echo "Formatting Cargo.nix with treefmt..."
               treefmt ./Cargo.nix
+              sha256sum Cargo.nix Cargo.lock Cargo.toml crates/*/Cargo.toml > cargo-nix.sum
               git --no-pager diff --stat -- ./Cargo.nix || true
             '';
           }

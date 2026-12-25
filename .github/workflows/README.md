@@ -34,7 +34,7 @@ Each of our crates has three: `<crate>-tests`, `<crate>-clippy`, and `<crate>-cl
 | `lean-spec-faults` | a fault planted in the specification stays unnoticed |
 | `decisions` | [docs/decisions.md](../../docs/decisions.md) names other packages than the manifests, or a manifest one that the code does not use |
 | **The build itself** | |
-| `cargo-nix-lock-sync` | `Cargo.nix` does not match `Cargo.lock` |
+| `cargo-nix-current` | `Cargo.lock` or a manifest changed after `Cargo.nix` was made |
 | `lints-refuse` | clippy lets a planted fault pass |
 | `crate2nix-configure-calls` | crate2nix sets up a build with calls that `modules/rust.nix` does not know |
 | `structure-package-set-invariant` | a package has no check |
