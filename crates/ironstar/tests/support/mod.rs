@@ -114,7 +114,7 @@ impl Server {
             }
             Lie::PublicKeyAsSecret => {
                 header.alg = Algorithm::HS256;
-                let key = EncodingKey::from_secret(self.key.public_key().as_ref());
+                let key = EncodingKey::from_secret(self.key.public_key().as_ref()).expect("a key");
                 jsonwebtoken::encode(&header, claims, &key).expect("a token")
             }
             Lie::Unsigned => {

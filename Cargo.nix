@@ -13183,10 +13183,10 @@ let
       };
       "jsonwebtoken" = rec {
         crateName = "jsonwebtoken";
-        version = "11.1.0";
+        version = "12.0.0";
         edition = "2024";
         readme = "README.md";
-        sha256 = "1q85gr3cgqfvijqnmb5771ch95lbgnrpv69ryrd5y7nqh95f2pz7";
+        sha256 = "12yfyjw5qbgi9yv9z0yg6b7jdhqi5haw3rnwxb2gba2zxdssjizk";
         authors = [ "Vincent Prouillet <hello@vincentprouillet.com>" ];
         dependencies = [
           {
@@ -13196,11 +13196,11 @@ let
           }
           {
             name = "base64";
-            packageId = "base64 0.22.1";
+            packageId = "base64 0.23.1";
           }
           {
             name = "getrandom";
-            packageId = "getrandom 0.2.17";
+            packageId = "getrandom 0.4.4";
             target = { target, features }: ("wasm32" == target."arch" or null);
           }
           {
@@ -13217,7 +13217,10 @@ let
           {
             name = "signature";
             packageId = "signature";
-            features = [ "std" ];
+            features = [
+              "alloc"
+              "rand_core"
+            ];
           }
           {
             name = "zeroize";
@@ -13233,7 +13236,6 @@ let
             "dep:hmac"
             "dep:p256"
             "dep:p384"
-            "dep:rand"
             "dep:rsa"
             "dep:sha2"
           ];
@@ -23187,7 +23189,7 @@ let
           }
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.52.0";
+            packageId = "windows-sys 0.61.2";
             usesDefaultFeatures = false;
             target = { target, features }: (target."windows" or false);
             features = [
@@ -24410,31 +24412,26 @@ let
       };
       "signature" = rec {
         crateName = "signature";
-        version = "2.2.0";
-        edition = "2021";
+        version = "3.0.0";
+        edition = "2024";
         readme = "README.md";
-        sha256 = "1pi9hd5vqfr3q3k49k37z06p7gs5si0in32qia4mmr1dancr6m3p";
+        sha256 = "1x9pfp51h2a0xs4x768q5r0y9yazv5naf216mjw9q17hpbf6gm98";
         authors = [ "RustCrypto Developers" ];
         dependencies = [
           {
             name = "rand_core";
-            packageId = "rand_core 0.6.4";
+            packageId = "rand_core 0.10.1";
             optional = true;
             usesDefaultFeatures = false;
           }
         ];
         features = {
-          "derive" = [ "dep:derive" ];
           "digest" = [ "dep:digest" ];
           "rand_core" = [ "dep:rand_core" ];
-          "std" = [
-            "alloc"
-            "rand_core?/std"
-          ];
         };
         resolvedDefaultFeatures = [
           "alloc"
-          "std"
+          "rand_core"
         ];
       };
       "simba" = rec {
@@ -31764,8 +31761,6 @@ let
           "Win32_Foundation"
           "Win32_Networking"
           "Win32_Networking_WinSock"
-          "Win32_Security"
-          "Win32_Security_Cryptography"
           "Win32_System"
           "Win32_System_IO"
           "Win32_System_Threading"
@@ -32313,6 +32308,7 @@ let
           "Win32_Networking"
           "Win32_Networking_WinSock"
           "Win32_Security"
+          "Win32_Security_Cryptography"
           "Win32_Storage"
           "Win32_Storage_FileSystem"
           "Win32_System"
