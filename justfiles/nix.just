@@ -46,3 +46,7 @@ graph-report:
 [doc('List what the flake gives (checks, packages, apps, …) and what it takes')]
 io:
     ./scripts/nix-io.sh
+
+[doc("Raise a part of the packages to its newest version, or name the parts: `just nix update rust`, or a crate's name after `crate:`")]
+update part='list':
+    ./scripts/update.sh {{ quote(part) }}

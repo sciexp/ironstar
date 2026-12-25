@@ -15,10 +15,6 @@ install:
 outdated:
     bun outdated --recursive '!playwright' '!@playwright/test'
 
-[doc("Raise every package to its latest version, keep Playwright at the flake's, and write bun.lock and bun.nix")]
-update:
-    ./scripts/bun-update.sh
-
 [doc("Say whether the packages of Playwright have the flake's version")]
 playwright-check:
     ./scripts/playwright-version.sh check
