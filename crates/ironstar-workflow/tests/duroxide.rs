@@ -206,6 +206,7 @@ mod tests {
 
     /// A store that waited would take the 500 ms that the tests ask for. The
     /// default of 100 ms is too short on a machine that is fully loaded.
+    /// What the tests do not show with it is an answer between the two.
     const SHORT_POLL_THRESHOLD: Duration = Duration::from_millis(450);
 
     /// Each is a database of its own, on the disk, with all its connections.
