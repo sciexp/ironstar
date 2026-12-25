@@ -12,6 +12,7 @@ import Ironstar.Flow
 import Ironstar.Todo
 import Ironstar.Session
 import Ironstar.Door
+import Ironstar.Keys
 import Ironstar.Workspace
 import Ironstar.Analytics
 
@@ -185,6 +186,9 @@ def planned : List (Lean.Name × String) :=
   [ (``clearCompleted, "ironstar::presentation::todo::clear_completed"), (``QuerySession.onStart, "ironstar_analytics::QuerySessionState::on_start"), (``CatalogCommand.giver, "ironstar_analytics::CatalogCommand::giver"), (``QueryCommand.giver, "ironstar_analytics::QuerySessionCommand::giver"), (``catalogs, "ironstar_analytics::catalogs"), (``querySessions, "ironstar_analytics::query_sessions"),
     (``workspaces, "ironstar_workspace::workspaces"), (``workspacePreferences, "ironstar_workspace::workspace_preferences_area"), (``dashboards, "ironstar_workspace::dashboards"), (``savedQueries, "ironstar_workspace::saved_queries"), (``userPreferences, "ironstar_workspace::user_preferences_area"), (``WorkspacePreferencesCommand.giver, "ironstar_workspace::WorkspacePreferencesCommand::giver"), (``UserPreferencesCommand.giver, "ironstar_workspace::UserPreferencesCommand::giver"),
     (``UserId, "ironstar_core::UserId"),
+    (``Scope, "ironstar_door::Scope"), (``Scope.has, "ironstar_door::Scope::has"), (``KeyCommand, "ironstar_door::KeyCommand"), (``KeyEvent, "ironstar_door::KeyEvent"), (``KeyRefusal, "ironstar_door::KeyRefusal"), (``Key, "ironstar_door::Key"),
+    (``Key.evolve, "ironstar_door::Key::evolve"), (``Key.decide, "ironstar_door::KeyCommand::decide"), (``keys, "ironstar_door::keys"), (``Way, "ironstar_door::Way"), (``Guest, "ironstar_door::Guest::way"), (``Key.guest, "ironstar_door::Key::guest"),
+    (``Needs, "ironstar_door::Needs"), (``Guest.may, "ironstar_door::Guest::may"), (``KeyCommand.needs, "ironstar_door::KeyCommand::needs"), (``Key.takes, "ironstar_door::Key::takes"), (``Guest.asksEvery, "ironstar_door::ASKS_EVERY"),
     (``links, "ironstar_session::links"), (``rights, "ironstar_session::rights"), (``Log.begunBy, "ironstar_core::Log::begun_by"), (``Log.isHis, "ironstar_core::Log::is_his"), (``Log.mayWrite, "ironstar_core::Log::may_write"), (``Log.of, "ironstar_core::Log::of"),
     (``Session.decide, "ironstar_session::SessionCommand::decide"), (``SessionCommand.giver, "ironstar_session::SessionCommand::giver"), (``sessions, "ironstar_session::sessions"),
     (``Area, "ironstar_core::Area"), (``Answer, "ironstar_core::Answer"), (``Area.give, "ironstar_core::Area::give"), (``change, "ironstar_core::change"), (``Area.all, "ironstar_core::Area::all"), (``todos, "ironstar_todo::todos"), (``leftToDo, "ironstar_todo::left_to_do"), (``Actor, "ironstar_core::Actor"), (``CommandId.actor, "ironstar_core::CommandId::actor"),
@@ -310,6 +314,7 @@ def specOnly : List (Lean.Name × String) :=
   [ (``Deed, flow), (``Course, flow), (``Done, flow), (``Area.play, flow),
     (``isBlank, "Rust's own `char::is_whitespace`"), (``trimBlanks, "Rust's own `str::trim`"),
     (``Act, flow), (``Act.actor, flow), (``Flow, flow), (``Moment, flow), (``Played, flow), (``Moment.play, flow), (``Flow.play, flow),
+    (``KeyMoment, "what happens to one key, as a value"), (``writtenBy, "what the order in the log comes to; the Rust reads the key again in the step that writes"), (``endAll, "the program does it with one event for each key, by the command that ends sessions"),
     (``Kept, "the kept tables as a value; in Rust they are in the store of tables"),
     (``Plan.attempt, "one attempt with the store as a value; the Rust asks and awaits, and is compared by its answers"),
     (``Going, "all that lasts, as one value"),
@@ -331,7 +336,7 @@ def authored : CoreM (List Name) := do
     let some i := env.getModuleIdxFor? n | continue
     let m := env.header.moduleNames[i.toNat]!
     unless [`Ironstar.Names, `Ironstar.Decider, `Ironstar.Log, `Ironstar.Laws,
-        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Known, `Ironstar.Data, `Ironstar.Layouts, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.Area, `Ironstar.Todo, `Ironstar.Session, `Ironstar.People, `Ironstar.Door, `Ironstar.Workspace, `Ironstar.Analytics, `Ironstar.CrateGraph].contains m do continue
+        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Known, `Ironstar.Data, `Ironstar.Layouts, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.Area, `Ironstar.Todo, `Ironstar.Session, `Ironstar.People, `Ironstar.Door, `Ironstar.Keys, `Ironstar.Workspace, `Ironstar.Analytics, `Ironstar.CrateGraph].contains m do continue
     if n.isInternalDetail || isAuxRecursor env n || isNoConfusion env n || Meta.isInstanceCore env n then continue
     if (`Ironstar.Tried).isPrefixOf n || (`Ironstar.TriedRun).isPrefixOf n then continue
     -- what Lean or `deriving` made

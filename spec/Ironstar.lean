@@ -29,6 +29,9 @@ import Ironstar.People
 import Ironstar.Door
 import Ironstar.DoorLaws
 import Ironstar.DoorTried
+import Ironstar.Keys
+import Ironstar.KeysLaws
+import Ironstar.KeysTried
 import Ironstar.Workspace
 import Ironstar.WorkspaceLaws
 import Ironstar.WorkspaceTried

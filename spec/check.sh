@@ -203,6 +203,26 @@ broken "a session whose time is over is given more" SessionTried $S 'if now.mill
 broken "a refresh does nothing" SessionTried $S '| .active user account _, .refreshed expires => .active user account expires' '| .active user account old, .refreshed _ => .active user account old'
 broken "signing out leaves the session open" SessionTried $S '| .active .., .invalidated => .invalidated' '| .active user account expires, .invalidated => .active user account expires'
 broken "an ended session begins again" SessionTried $S '| .none, .created user account expires => .active user account expires' '| _, .created user account expires => .active user account expires'
+K=Ironstar/Keys.lean
+broken "an ended key opens again" KeysTried $K '  | .made person .., .ended => .ended person' '  | .made person name scope ends, .ended => .made person name scope ends'
+broken "a key opens for one moment too long" KeysTried $K 'ends.all (now.millis < ·.millis)' 'ends.all (now.millis ≤ ·.millis)'
+broken "a key opens for somebody who may not come in" KeysTried $K ' ∧ .use ∈ rightsOf person then some ⟨person' ' ∧ (rightsOf person = [] ∨ .use ∈ rightsOf person) then some ⟨person'
+broken "a key does what is not on its list" KeysTried $K '  | .only rights, right => rights.contains right' '  | .only rights, _ => !rights.isEmpty'
+broken "a key with everything makes keys" KeysTried $K '    | .page proved => proved = some command
+    | .key .. => false' '    | .page proved => proved = some command
+    | .key _ scope => match scope with | .all => true | _ => false'
+broken "a key does what belongs to the page" KeysTried $K '    | .page _ => true
+    | .key .. => false' '    | .page _ => true
+    | .key _ scope => match scope with | .all => true | _ => false'
+broken "a proof for one command serves for another" KeysTried $K 'proved = some command' 'proved.isSome ∧ command = command'
+broken "a key ends another one" KeysTried $K '| .key own _ => own = hash' '| .key own _ => !own.isEmpty ∧ hash = hash'
+broken "somebody ends the keys of another" KeysTried $K '| .page _ => guest.person = person' '| .page _ => guest.person = person ∨ person = person'
+broken "a key is made without a proof" KeysTried $K '  | .make .. => .proof' '  | .make .. => .page'
+broken "a key without any right is made" KeysTried $K '| .only [] => true' '| .only [] => false'
+broken "a key is made that is over already" KeysTried $K '(·.millis ≤ now.millis)' '(·.millis < now.millis)'
+broken "ending twice is refused" KeysTried $K '  | .end_, .ended _ => .ok []' '  | .end_, .ended _ => .error .noKey'
+broken "what was under way is written after the end" KeysTried $K '  | key, .ofKey event :: rest => writtenBy hash (key.evolve event) rest' '  | key, .ofKey _ :: rest => writtenBy hash key rest'
+broken "a key that was put back stays open" KeysTried $K 'all.map (·.evolve .ended)' 'all'
 W=Ironstar/Workspace.lean
 broken "a name of blanks is taken" WorkspaceTried $W 'if text.isEmpty ∨ longest < text.length then none' 'if longest < text.length then none'
 broken "a private workspace stays private" WorkspaceTried $W '| .active name owner _, .visibilityChanged _ new => .active name owner new' '| .active name owner old, .visibilityChanged _ _ => .active name owner old'
