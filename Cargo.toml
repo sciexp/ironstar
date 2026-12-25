@@ -120,7 +120,7 @@ aws-lc-rs = { version = "1.15" }
 
 # Session ID generation
 rand = { version = "0.10", features = ["std_rng"] }
-base64 = "0.22"
+base64 = "0.23"
 
 # Event bus (distribution-ready pub/sub)
 zenoh = { version = "1.7", default-features = false, features = [

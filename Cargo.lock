@@ -3119,7 +3119,7 @@ dependencies = [
  "aws-lc-rs",
  "axum",
  "axum-extra",
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "cookie",
  "datastar",
@@ -3281,7 +3281,7 @@ dependencies = [
 name = "ironstar-session-store"
 version = "0.1.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "ironstar-core",
  "ironstar-database",
