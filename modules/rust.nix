@@ -209,6 +209,9 @@
             # We use its Rust alone. It would also build itself as a library for
             # C, and on macOS that fails in the fixup of its debug information.
             turso_sdk_kit.overrideBuildRustCrateArgs = _: { type = [ "lib" ]; };
+            # duroxide's tests for a store allow it 200 ms here and there. All 234
+            # at once take longer on a busy machine.
+            ironstar-workflow.test.run.integration.duroxide.flags = [ "--test-threads=2" ];
             ironstar = {
               src = ironstarSrcInjected;
               workspaceMember = "crates/ironstar";
