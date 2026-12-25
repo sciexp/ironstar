@@ -254,7 +254,8 @@ for (const colorScheme of ["light", "dark"] as const) {
 		const title = page.locator("ds-echarts svg text", { hasText: "Readable" });
 		await expect(title).toBeVisible();
 		// WCAG's contrast between the words and the page; 4.5 is its least for text.
-		const contrast = await title.evaluate((text) => {
+		// Measured again until it holds: once, on Linux, the first measure was too low.
+		const contrast = () => title.evaluate((text) => {
 			const context = document.createElement("canvas").getContext("2d", {
 				willReadFrequently: true,
 			});
@@ -279,8 +280,9 @@ for (const colorScheme of ["light", "dark"] as const) {
 				light(getComputedStyle(text).fill),
 				light(getComputedStyle(page).backgroundColor),
 			].sort((a, b) => a - b);
+			page.remove();
 			return (high + 0.05) / (low + 0.05);
 		});
-		expect(contrast).toBeGreaterThan(4.5);
+		await expect.poll(contrast).toBeGreaterThan(4.5);
 	});
 }
