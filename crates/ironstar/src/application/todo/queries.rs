@@ -19,7 +19,7 @@ use crate::domain::todo::events::TodoEvent;
 use crate::domain::todo::values::TodoId;
 use crate::domain::views::{TodoViewState, todo_view};
 use crate::infrastructure::error::InfrastructureError;
-use crate::infrastructure::event_store::SqliteEventRepository;
+use crate::infrastructure::event_store::EventRepository;
 
 /// Query the complete state across all Todo aggregates.
 ///
@@ -51,7 +51,7 @@ use crate::infrastructure::event_store::SqliteEventRepository;
 /// }
 /// ```
 pub async fn query_all_todos<C>(
-    repo: &SqliteEventRepository<C, TodoEvent>,
+    repo: &EventRepository<C, TodoEvent>,
 ) -> Result<TodoViewState, InfrastructureError> {
     // Fetch all Todo events across all aggregates
     let events = repo.fetch_all_events_by_type("Todo").await?;
@@ -101,7 +101,7 @@ pub async fn query_all_todos<C>(
 /// println!("Todo count: {}", state.count);
 /// ```
 pub async fn query_todo_state<C>(
-    repo: &SqliteEventRepository<C, TodoEvent>,
+    repo: &EventRepository<C, TodoEvent>,
     todo_id: &TodoId,
 ) -> Result<TodoViewState, InfrastructureError> {
     // Fetch events by aggregate type and ID
@@ -130,22 +130,14 @@ mod tests {
     use crate::domain::todo::commands::TodoCommand;
     use crate::infrastructure::event_bus::ZenohEventBus;
     use chrono::Utc;
-    use sqlx::sqlite::SqlitePoolOptions;
+    use ironstar_database::Database;
     use std::sync::Arc;
 
-    async fn create_test_pool() -> sqlx::SqlitePool {
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .expect("Failed to create test pool");
-
-        sqlx::query(include_str!("../../../migrations/001_events.sql"))
-            .execute(&pool)
-            .await
-            .expect("Failed to run migration");
-
-        pool
+    async fn create_test_database() -> Database {
+        let database = Database::in_memory().await.expect("a database");
+        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        tables.await.expect("its tables");
+        database
     }
 
     // Type alias for None event bus to satisfy generic constraint
@@ -153,8 +145,8 @@ mod tests {
 
     #[tokio::test]
     async fn query_nonexistent_returns_empty_state() {
-        let pool = create_test_pool().await;
-        let repo: SqliteEventRepository<TodoCommand, TodoEvent> = SqliteEventRepository::new(pool);
+        let database = create_test_database().await;
+        let repo: EventRepository<TodoCommand, TodoEvent> = EventRepository::new(database);
 
         let state = query_todo_state(&repo, &TodoId::new())
             .await
@@ -167,8 +159,8 @@ mod tests {
 
     #[tokio::test]
     async fn query_after_create_returns_todo() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
 
         let id = TodoId::new();
         let command = TodoCommand::Create {
@@ -192,8 +184,8 @@ mod tests {
 
     #[tokio::test]
     async fn query_reflects_full_lifecycle() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
 
         let id = TodoId::new();
         let now = Utc::now();
@@ -244,8 +236,8 @@ mod tests {
 
     #[tokio::test]
     async fn query_after_delete_returns_empty() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
 
         let id = TodoId::new();
         let now = Utc::now();
@@ -280,8 +272,8 @@ mod tests {
 
     #[tokio::test]
     async fn query_all_empty_returns_empty_state() {
-        let pool = create_test_pool().await;
-        let repo: SqliteEventRepository<TodoCommand, TodoEvent> = SqliteEventRepository::new(pool);
+        let database = create_test_database().await;
+        let repo: EventRepository<TodoCommand, TodoEvent> = EventRepository::new(database);
 
         let state = query_all_todos(&repo).await.expect("query should succeed");
 
@@ -292,8 +284,8 @@ mod tests {
 
     #[tokio::test]
     async fn query_all_returns_todos_from_multiple_aggregates() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
         let now = Utc::now();
 
         // Create todos in different aggregates (different TodoIds)
@@ -351,8 +343,8 @@ mod tests {
 
     #[tokio::test]
     async fn query_all_excludes_deleted_todos() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
         let now = Utc::now();
 
         let id1 = TodoId::new();

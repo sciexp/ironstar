@@ -5,7 +5,7 @@ title: ironstar-event-store
 # ironstar-event-store
 
 Infrastructure crate implementing the event persistence layer for ironstar.
-It realizes `LogStore` of the [specification](../../spec/Ironstar/Log.lean) as `SqliteEventRepository`, providing an append-only log in which every command is decided on all that was written before, and the stream of an open page.
+It realizes `LogStore` of the [specification](../../spec/Ironstar/Log.lean) as `EventRepository`, providing an append-only log in which every command is decided on all that was written before, and the stream of an open page.
 See the [crate DAG](../README.md) for where this crate fits in the workspace dependency graph.
 
 ## Module structure
@@ -13,7 +13,7 @@ See the [crate DAG](../README.md) for where this crate fits in the workspace dep
 ```mermaid
 flowchart TD
     lib["lib.rs\n(re-exports)"]
-    es["event_store.rs\n(SqliteEventRepository,\nStoredEvent)"]
+    es["event_store.rs\n(EventRepository,\nStoredEvent)"]
     sse["sse_stream.rs\n(notices, follow)"]
     err["error.rs\n(EventStoreError,\nEventStoreErrorKind)"]
     sql["events_migration.sql\n(DDL schema)"]
@@ -27,7 +27,7 @@ flowchart TD
 
 ## Interface realization
 
-`LogStore` has four operations. `SqliteEventRepository` offers what serves for three of them. Reading, deciding and appending are one transaction here, so a conflict cannot arise and is not reported. What the specification says about repeated commands and a restored log is not realized yet, see `spec/Ironstar/Realization.lean`.
+`LogStore` has four operations. `EventRepository` offers what serves for three of them. Reading, deciding and appending are one transaction here, so a conflict cannot arise and is not reported. What the specification says about repeated commands and a restored log is not realized yet, see `spec/Ironstar/Realization.lean`.
 
 | `LogStore` | Rust implementation | What it does |
 |------------|---------------------|--------------|
@@ -35,7 +35,7 @@ flowchart TD
 | `read` | `fetch_events_by_aggregate` | Fetch the events of a stream, in order |
 | `after` | `fetch_since` | Fetch the events of some kinds after a place in the log, for a page that looks for what is new |
 
-`give` takes SQLite's write lock before it reads. Two commands for the same thing at the same moment are decided one after the other, also when two programs have the log open. This holds for one stream: a rule that spans two, such as "at most ten open entries", is not kept by it. Everything that can be refused is refused by the area's `Decider`; `GiveError` tells a refusal from a log that cannot be used.
+`give` takes the write lock of the database before it reads. Two commands for the same thing at the same moment are decided one after the other. Only one program has the log open. This holds for one stream: a rule that spans two, such as "at most ten open entries", is not kept by it. Everything that can be refused is refused by the area's `Decider`; `GiveError` tells a refusal from a log that cannot be used.
 
 ## Event store schema
 
@@ -72,4 +72,4 @@ Subscribe before calling `follow`. What is written between then and the first lo
 
 - [Log.lean](../../spec/Ironstar/Log.lean) -- the log, and what a program that keeps it owes.
 - [ironstar-event-bus](../ironstar-event-bus/README.md) -- Zenoh-based event distribution (realizes `EventNotifier` and `EventSubscriber`).
-- [ironstar (binary)](../ironstar/README.md) -- Composition root where `SqliteEventRepository` is instantiated and wired to handlers and SSE endpoints.
+- [ironstar (binary)](../ironstar/README.md) -- Composition root where `EventRepository` is instantiated and wired to handlers and SSE endpoints.

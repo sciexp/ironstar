@@ -11,7 +11,7 @@
 //! |----------|---------|-------------|
 //! | `IRONSTAR_HOST` | 127.0.0.1 | IPv4 address to listen on; `0.0.0.0` lets other machines in |
 //! | `IRONSTAR_PORT` | 3000 | HTTP server port |
-//! | `IRONSTAR_DATABASE_URL` | `sqlite:./data/ironstar.db?mode=rwc` | SQLite database path |
+//! | `IRONSTAR_DATABASE` | `./data/ironstar.db` | File with the log and the sign-ins |
 //! | `IRONSTAR_ENABLE_ZENOH` | true | Enable Zenoh event bus |
 //! | `IRONSTAR_DATA_DIR` | (none) | Folder with the tables; without it there are no queries and no charts |
 //! | `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` | 30 | Graceful shutdown timeout |
@@ -51,8 +51,8 @@ pub struct Config {
     /// HTTP server port.
     pub port: u16,
 
-    /// SQLite database URL (path for file database, or `:memory:` for in-memory).
-    pub database_url: String,
+    /// The file with the log and the sign-ins.
+    pub database: PathBuf,
 
     /// Whether to enable the Zenoh event bus.
     ///
@@ -150,8 +150,8 @@ impl Config {
             })
             .unwrap_or(3000);
 
-        let database_url = env::var("IRONSTAR_DATABASE_URL")
-            .unwrap_or_else(|_| "sqlite:./data/ironstar.db?mode=rwc".to_string());
+        let database = env::var_os("IRONSTAR_DATABASE")
+            .map_or_else(|| PathBuf::from("./data/ironstar.db"), PathBuf::from);
 
         let enable_zenoh = env::var("IRONSTAR_ENABLE_ZENOH")
             .map(|s| !matches!(s.to_lowercase().as_str(), "false" | "0" | "no"))
@@ -175,7 +175,7 @@ impl Config {
         Self {
             host,
             port,
-            database_url,
+            database,
             enable_zenoh,
             data_dir,
             shutdown_timeout: Duration::from_secs(shutdown_timeout_secs),
@@ -187,28 +187,6 @@ impl Config {
     pub fn socket_addr(&self) -> SocketAddr {
         SocketAddr::from((self.host, self.port))
     }
-
-    /// Get the database path for directory creation.
-    ///
-    /// Returns `None` for in-memory databases (`:memory:` or URLs starting with
-    /// `sqlite::memory:`).
-    #[must_use]
-    pub fn database_dir(&self) -> Option<PathBuf> {
-        if self.database_url == ":memory:" || self.database_url.starts_with("sqlite::memory:") {
-            return None;
-        }
-
-        // Handle sqlite:// URL scheme
-        let path_str = if let Some(stripped) = self.database_url.strip_prefix("sqlite://") {
-            stripped
-        } else if let Some(stripped) = self.database_url.strip_prefix("sqlite:") {
-            stripped
-        } else {
-            &self.database_url
-        };
-
-        PathBuf::from(path_str).parent().map(PathBuf::from)
-    }
 }
 
 impl Default for Config {
@@ -216,7 +194,7 @@ impl Default for Config {
         Self {
             host: Ipv4Addr::LOCALHOST,
             port: 3000,
-            database_url: "sqlite:./data/ironstar.db?mode=rwc".to_string(),
+            database: PathBuf::from("./data/ironstar.db"),
             enable_zenoh: true,
             data_dir: None,
             shutdown_timeout: Duration::from_secs(30),
@@ -243,7 +221,7 @@ mod tests {
     fn default_config_values() {
         let config = Config::default();
         assert_eq!(config.port, 3000);
-        assert_eq!(config.database_url, "sqlite:./data/ironstar.db?mode=rwc");
+        assert_eq!(config.database, PathBuf::from("./data/ironstar.db"));
         assert!(config.enable_zenoh);
         assert_eq!(config.shutdown_timeout, Duration::from_secs(30));
     }
@@ -306,36 +284,5 @@ mod tests {
         assert_eq!(host_from(None), Ipv4Addr::LOCALHOST);
         assert_eq!(host_from(Some("0.0.0.0")), Ipv4Addr::UNSPECIFIED);
         assert_eq!(host_from(Some("everybody")), Ipv4Addr::LOCALHOST);
-    }
-
-    #[test]
-    fn database_dir_extraction() {
-        // Relative path
-        let config = Config {
-            database_url: "./data/ironstar.db".to_string(),
-            ..Default::default()
-        };
-        assert_eq!(config.database_dir(), Some(PathBuf::from("./data")));
-
-        // In-memory (no directory)
-        let config = Config {
-            database_url: ":memory:".to_string(),
-            ..Default::default()
-        };
-        assert_eq!(config.database_dir(), None);
-
-        // sqlite::memory: URL
-        let config = Config {
-            database_url: "sqlite::memory:".to_string(),
-            ..Default::default()
-        };
-        assert_eq!(config.database_dir(), None);
-
-        // sqlite:// URL scheme
-        let config = Config {
-            database_url: "sqlite://./data/app.db".to_string(),
-            ..Default::default()
-        };
-        assert_eq!(config.database_dir(), Some(PathBuf::from("./data")));
     }
 }

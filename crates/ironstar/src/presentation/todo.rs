@@ -36,7 +36,7 @@ use crate::domain::todo::events::TodoEvent;
 use crate::domain::todo::values::TodoId;
 use crate::infrastructure::assets::AssetManifest;
 use crate::infrastructure::event_bus::ZenohEventBus;
-use crate::infrastructure::event_store::{EventStoreError, SqliteEventRepository};
+use crate::infrastructure::event_store::{EventRepository, EventStoreError};
 use crate::infrastructure::key_expr::aggregate_type_pattern;
 use crate::infrastructure::sse_stream::{follow, notices};
 use crate::presentation::door::{ForGuest, Guest, Mine};
@@ -52,7 +52,7 @@ use ironstar_todo::{TodoViewState, todo_view};
 #[derive(Clone)]
 pub struct TodoAppState {
     /// Event repository for persisting and fetching Todo events.
-    pub repo: Arc<SqliteEventRepository<TodoCommand, TodoEvent>>,
+    pub repo: Arc<EventRepository<TodoCommand, TodoEvent>>,
     /// Optional event bus for publishing events after persistence.
     ///
     /// When `None`, events are persisted but not published to subscribers.
@@ -166,7 +166,7 @@ const NOTHING_SENT: i64 = -1;
 
 /// The list as it is now, if something was written after `known`.
 async fn list_since(
-    repo: Arc<SqliteEventRepository<TodoCommand, TodoEvent>>,
+    repo: Arc<EventRepository<TodoCommand, TodoEvent>>,
     known: i64,
 ) -> Result<(i64, Vec<Event>), EventStoreError> {
     let events = repo.fetch_since(&["Todo"], 0).await?;
@@ -329,49 +329,25 @@ pub struct CommandResponse {
 async fn purge_all_todos(
     Mine(state): Mine<TodoAppState>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
-    let pool = state.repo.pool();
-
-    // Temporarily disable the immutability trigger, delete, then restore.
-    // Wrap in a transaction for atomicity.
-    let mut tx = pool.begin().await.map_err(|e| {
-        warn!(error = %e, "Failed to begin transaction for purge");
-        StatusCode::INTERNAL_SERVER_ERROR
-    })?;
-
-    sqlx::query("DROP TRIGGER IF EXISTS prevent_event_delete")
-        .execute(&mut *tx)
-        .await
-        .map_err(|e| {
-            warn!(error = %e, "Failed to drop delete trigger");
-            StatusCode::INTERNAL_SERVER_ERROR
-        })?;
-
-    let result = sqlx::query("DELETE FROM events WHERE aggregate_type = 'Todo'")
-        .execute(&mut *tx)
-        .await
-        .map_err(|e| {
-            warn!(error = %e, "Failed to delete todo events");
-            StatusCode::INTERNAL_SERVER_ERROR
-        })?;
-
-    let deleted_count = result.rows_affected();
-
-    sqlx::query(
-        "CREATE TRIGGER IF NOT EXISTS prevent_event_delete \
-         BEFORE DELETE ON events \
-         BEGIN \
-             SELECT RAISE(ABORT, 'Events are immutable: DELETE not allowed'); \
-         END",
-    )
-    .execute(&mut *tx)
-    .await
-    .map_err(|e| {
-        warn!(error = %e, "Failed to recreate delete trigger");
-        StatusCode::INTERNAL_SERVER_ERROR
-    })?;
-
-    tx.commit().await.map_err(|e| {
-        warn!(error = %e, "Failed to commit purge transaction");
+    // The trigger that keeps events is taken away for this one transaction.
+    let purge = async {
+        let writing = state.repo.database().write().await?;
+        writing
+            .script("DROP TRIGGER IF EXISTS prevent_event_delete")
+            .await?;
+        let deleted = "DELETE FROM events WHERE aggregate_type = 'Todo'";
+        let deleted = writing.change(deleted, ()).await?;
+        let trigger = "CREATE TRIGGER prevent_event_delete
+             BEFORE DELETE ON events
+             BEGIN
+                 SELECT RAISE(ABORT, 'Events are immutable: DELETE not allowed');
+             END";
+        writing.script(trigger).await?;
+        writing.commit().await?;
+        Ok(deleted)
+    };
+    let deleted_count = purge.await.map_err(|e: ironstar_database::DatabaseError| {
+        warn!(error = %e, "Failed to purge");
         StatusCode::INTERNAL_SERVER_ERROR
     })?;
 
@@ -582,25 +558,17 @@ mod tests {
     use axum::http::Request;
     use axum::routing::get;
     use chrono::Utc;
-    use sqlx::sqlite::SqlitePoolOptions;
+    use ironstar_database::Database;
     use tower::ServiceExt;
 
-    async fn create_test_pool() -> sqlx::SqlitePool {
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .expect("Failed to create test pool");
-
-        sqlx::query(include_str!("../../migrations/001_events.sql"))
-            .execute(&pool)
-            .await
-            .expect("Failed to run migration");
-
-        pool
+    async fn create_test_database() -> Database {
+        let database = Database::in_memory().await.expect("a database");
+        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        tables.await.expect("its tables");
+        database
     }
 
-    fn create_router(repo: Arc<SqliteEventRepository<TodoCommand, TodoEvent>>) -> Router {
+    fn create_router(repo: Arc<EventRepository<TodoCommand, TodoEvent>>) -> Router {
         Router::new()
             .route("/api/todos", get(list_todos))
             .route("/api/todos/{id}", get(get_todo))
@@ -616,8 +584,8 @@ mod tests {
 
     #[tokio::test]
     async fn list_todos_empty() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
         let app = create_router(repo);
 
         let response = app
@@ -645,8 +613,8 @@ mod tests {
 
     #[tokio::test]
     async fn list_todos_returns_all() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
         let now = Utc::now();
 
         // Create some todos
@@ -714,8 +682,8 @@ mod tests {
 
     #[tokio::test]
     async fn get_todo_found() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
         let now = Utc::now();
 
         let id = TodoId::new();
@@ -756,8 +724,8 @@ mod tests {
 
     #[tokio::test]
     async fn get_todo_not_found() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
         let app = create_router(repo);
 
         let nonexistent_id = Uuid::new_v4();
@@ -776,8 +744,8 @@ mod tests {
 
     #[tokio::test]
     async fn get_todo_deleted_returns_not_found() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
         let now = Utc::now();
 
         let id = TodoId::new();

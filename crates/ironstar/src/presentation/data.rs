@@ -9,8 +9,8 @@ use axum::response::Response;
 use axum::routing::get;
 use axum::{Router, http::StatusCode};
 use hypertext::prelude::*;
+use ironstar_database::Database;
 use ironstar_run::{Column, DataRef, InUnit, Kind, Licence, MayBeUsed, SourceFile};
-use sqlx::SqlitePool;
 
 use super::door::page;
 use crate::application::data::{DataLog, usable_data};
@@ -22,13 +22,15 @@ pub fn routes() -> Router<AppState> {
 }
 
 async fn data_page(
-    State(pool): State<SqlitePool>,
+    State(database): State<Database>,
     State(assets): State<AssetManifest>,
 ) -> Result<Response, StatusCode> {
-    let mut all = usable_data(&DataLog::new(pool)).await.map_err(|error| {
-        tracing::error!(%error, "Could not read which data may be used");
-        StatusCode::INTERNAL_SERVER_ERROR
-    })?;
+    let mut all = usable_data(&DataLog::new(database))
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "Could not read which data may be used");
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
     all.reverse();
     let content = maud! {
         main class="center stack" {

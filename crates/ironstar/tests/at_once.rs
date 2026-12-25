@@ -10,8 +10,8 @@ use ironstar::infrastructure::AssetManifest;
 use ironstar::infrastructure::event_store::EVENTS_MIGRATION_SQL;
 use ironstar::presentation::todo;
 use ironstar::state::AppState;
+use ironstar_database::Database;
 use serde_json::{Value, json};
-use sqlx::sqlite::SqlitePoolOptions;
 use tower::ServiceExt;
 
 async fn post(app: &Router, uri: &str, body: Value) -> Value {
@@ -36,17 +36,12 @@ async fn post(app: &Router, uri: &str, body: Value) -> Value {
 async fn the_same_wish_twenty_times_is_written_once() {
     let folder = std::env::temp_dir().join(format!("ironstar-at-once-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("a folder");
-    let database = format!("sqlite:{}?mode=rwc", folder.join("log.db").display());
-    let pool = SqlitePoolOptions::new()
-        .max_connections(5)
-        .connect(&database)
-        .await
-        .expect("a log");
-    sqlx::raw_sql(EVENTS_MIGRATION_SQL)
-        .execute(&pool)
+    let database = Database::open(&folder.join("log.db")).await.expect("a log");
+    database
+        .bring_up_to_date(&[EVENTS_MIGRATION_SQL])
         .await
         .expect("its table");
-    let state = AppState::new(pool, AssetManifest::default());
+    let state = AppState::new(database, AssetManifest::default());
     let app = Router::new()
         .nest("/todos", todo::routes())
         .layer(axum::Extension(ironstar::presentation::Guest::local()))

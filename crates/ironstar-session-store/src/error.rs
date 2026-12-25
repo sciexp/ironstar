@@ -8,6 +8,7 @@ use std::fmt;
 use uuid::Uuid;
 
 use ironstar_core::ErrorCode;
+use ironstar_database::DatabaseError;
 
 /// Session store errors from persistence operations with UUID tracking.
 #[derive(Debug)]
@@ -19,8 +20,8 @@ pub struct SessionStoreError {
 /// Specific session store failure kinds.
 #[derive(Debug)]
 pub enum SessionStoreErrorKind {
-    /// Database operation failed (sqlx error).
-    Database(sqlx::Error),
+    /// The database refused or failed.
+    Database(DatabaseError),
     /// Database operation failed (message-based).
     DatabaseMessage(String),
     /// JSON serialization/deserialization failed.
@@ -91,8 +92,8 @@ impl std::error::Error for SessionStoreError {
     }
 }
 
-impl From<sqlx::Error> for SessionStoreError {
-    fn from(e: sqlx::Error) -> Self {
+impl From<DatabaseError> for SessionStoreError {
+    fn from(e: DatabaseError) -> Self {
         Self::new(SessionStoreErrorKind::Database(e))
     }
 }

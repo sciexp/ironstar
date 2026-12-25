@@ -3,15 +3,17 @@
 //! # Module Organization
 //!
 //! - `common`: Shared types across all layers (error codes)
+//! - `commands`: What the commands do, and how they ask a server that is running
 //! - `config`: Application configuration from environment variables
 //! - `domain`: Algebraic types (aggregates, events, commands, values, signals)
 //! - `application`: Pure business logic (command/query handlers, projections)
-//! - `infrastructure`: Effect implementations (SQLite, Lance, Zenoh)
+//! - `infrastructure`: Effect implementations (Turso, Lance, Zenoh)
 //! - `pelts`: The command that makes a table of counted pelts
 //! - `presentation`: HTTP handlers and hypertext templates
 //! - `state`: Application state container with FromRef implementations
 
 pub mod application;
+pub mod commands;
 pub mod common {
     //! Common types shared across all layers.
     pub mod error_code {

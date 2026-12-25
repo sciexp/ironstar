@@ -7,14 +7,14 @@
 use crate::domain::views::{CatalogViewState, catalog_view};
 use crate::domain::{CatalogEvent, CatalogMetadata};
 use crate::infrastructure::error::InfrastructureError;
-use crate::infrastructure::event_store::SqliteEventRepository;
+use crate::infrastructure::event_store::EventRepository;
 
 /// Query the current catalog state by replaying events through the View.
 ///
 /// Returns the full `CatalogViewState` including catalog ref and metadata.
 /// Returns the View's initial state (no catalog selected) if no events exist.
 pub async fn query_catalog_state<C>(
-    repo: &SqliteEventRepository<C, CatalogEvent>,
+    repo: &EventRepository<C, CatalogEvent>,
 ) -> Result<CatalogViewState, InfrastructureError> {
     let events = repo
         .fetch_events_by_aggregate("Catalog", &repo.own("default-catalog"))
@@ -38,7 +38,7 @@ pub async fn query_catalog_state<C>(
 /// metadata. Returns `None` if no catalog is selected or metadata has not
 /// been refreshed.
 pub async fn query_catalog_metadata<C>(
-    repo: &SqliteEventRepository<C, CatalogEvent>,
+    repo: &EventRepository<C, CatalogEvent>,
 ) -> Result<Option<CatalogMetadata>, InfrastructureError> {
     let state = query_catalog_state(repo).await?;
     Ok(state.metadata)
@@ -53,31 +53,22 @@ mod tests {
     use crate::domain::{CatalogRef, DatasetInfo};
     use crate::infrastructure::event_bus::ZenohEventBus;
     use chrono::Utc;
-    use sqlx::sqlite::SqlitePoolOptions;
+    use ironstar_database::Database;
     use std::sync::Arc;
 
-    async fn create_test_pool() -> sqlx::SqlitePool {
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .expect("Failed to create test pool");
-
-        sqlx::query(include_str!("../../../migrations/001_events.sql"))
-            .execute(&pool)
-            .await
-            .expect("Failed to run migration");
-
-        pool
+    async fn create_test_database() -> Database {
+        let database = Database::in_memory().await.expect("a database");
+        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        tables.await.expect("its tables");
+        database
     }
 
     const NO_EVENT_BUS: Option<&ZenohEventBus> = None;
 
     #[tokio::test]
     async fn query_empty_returns_no_catalog() {
-        let pool = create_test_pool().await;
-        let repo: SqliteEventRepository<CatalogCommand, CatalogEvent> =
-            SqliteEventRepository::new(pool);
+        let database = create_test_database().await;
+        let repo: EventRepository<CatalogCommand, CatalogEvent> = EventRepository::new(database);
 
         let state = query_catalog_state(&repo)
             .await
@@ -89,8 +80,8 @@ mod tests {
 
     #[tokio::test]
     async fn query_after_select_returns_catalog() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
 
         let catalog_ref = CatalogRef::new("ducklake:test").unwrap();
         let command = CatalogCommand::SelectCatalog {
@@ -112,8 +103,8 @@ mod tests {
 
     #[tokio::test]
     async fn query_metadata_returns_none_before_refresh() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
 
         let command = CatalogCommand::SelectCatalog {
             catalog_ref: CatalogRef::new("ducklake:test").unwrap(),
@@ -132,8 +123,8 @@ mod tests {
 
     #[tokio::test]
     async fn query_metadata_returns_data_after_refresh() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
 
         let select = CatalogCommand::SelectCatalog {
             catalog_ref: CatalogRef::new("ducklake:test").unwrap(),

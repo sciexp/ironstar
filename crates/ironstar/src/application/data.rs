@@ -1,11 +1,11 @@
 //! The data that may be used, from the log.
 
-use ironstar_event_store::{EventStoreError, SqliteEventRepository};
+use ironstar_event_store::{EventRepository, EventStoreError};
 use ironstar_run::{Allow, DataRef, MayBeUsed, usable};
 
 use crate::infrastructure::analytics::{Readable, Tables};
 
-pub type DataLog = SqliteEventRepository<Allow, MayBeUsed>;
+pub type DataLog = EventRepository<Allow, MayBeUsed>;
 
 /// Every version that may be used, in the order in which they were let be used.
 ///

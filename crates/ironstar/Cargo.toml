@@ -24,7 +24,6 @@ cookie = { workspace = true }
 tokio = { workspace = true }
 hypertext = { workspace = true }
 datastar = { workspace = true }
-sqlx = { workspace = true }
 ts-rs = { workspace = true }
 rust-embed = { workspace = true }
 serde = { workspace = true }
@@ -46,6 +45,7 @@ url = { workspace = true }
 # Workspace-internal crates
 ironstar-analytics-infra = { workspace = true }
 ironstar-core = { workspace = true }
+ironstar-database = { workspace = true }
 ironstar-event-bus = { workspace = true }
 ironstar-event-store = { workspace = true }
 ironstar-session = { workspace = true }

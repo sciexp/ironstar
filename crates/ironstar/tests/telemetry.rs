@@ -44,7 +44,7 @@ async fn the_collector_learns_nothing_that_people_wrote() {
             .current_dir(&folder)
             .env("IRONSTAR_PORT", port.to_string())
             .env("IRONSTAR_DATA_DIR", folder.join("data"))
-            .env("IRONSTAR_DATABASE_URL", "sqlite:log.db?mode=rwc")
+            .env("IRONSTAR_DATABASE", "log.db")
             .env("OTEL_EXPORTER_OTLP_ENDPOINT", &to)
             .env("OTEL_BSP_SCHEDULE_DELAY", "100")
             .env("OTEL_METRIC_EXPORT_INTERVAL", "100")

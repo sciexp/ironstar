@@ -46,7 +46,7 @@ use crate::domain::{
 use crate::infrastructure::analytics::Tables;
 use crate::infrastructure::error::InfrastructureError;
 use crate::infrastructure::event_bus::ZenohEventBus;
-use crate::infrastructure::event_store::{EventStoreError, SqliteEventRepository};
+use crate::infrastructure::event_store::{EventRepository, EventStoreError};
 use crate::infrastructure::key_expr::aggregate_type_pattern;
 use crate::infrastructure::sse_stream::{follow, notices};
 use crate::presentation::door::{ForGuest, Guest, Mine};
@@ -59,8 +59,8 @@ use crate::state::AppState;
 /// plus the optional event bus for SSE streaming and post-persist notification.
 #[derive(Clone)]
 pub struct AnalyticsAppState {
-    pub catalog_repo: Arc<SqliteEventRepository<CatalogCommand, CatalogEvent>>,
-    pub query_session_repo: Arc<SqliteEventRepository<QuerySessionCommand, QuerySessionEvent>>,
+    pub catalog_repo: Arc<EventRepository<CatalogCommand, CatalogEvent>>,
+    pub query_session_repo: Arc<EventRepository<QuerySessionCommand, QuerySessionEvent>>,
     pub event_bus: Option<Arc<ZenohEventBus>>,
     /// Runs the queries.
     pub tables: Option<Tables>,
@@ -146,7 +146,7 @@ async fn analytics_feed_handler(
         subscribers.push(subscriber);
     }
 
-    let log = SqliteEventRepository::new(state.query_session_repo.pool().clone()).of(guest.name());
+    let log = EventRepository::new(state.query_session_repo.database().clone()).of(guest.name());
     follow(notices(subscribers), last_event_id, move |known| {
         let (log, guest) = (log.clone(), guest.clone());
         async move { guest.still(events_since(log, known)).await }
@@ -159,7 +159,7 @@ async fn analytics_feed_handler(
 }
 
 async fn events_since(
-    log: SqliteEventRepository<(), serde_json::Value>,
+    log: EventRepository<(), serde_json::Value>,
     known: i64,
 ) -> Result<(i64, Vec<Event>), EventStoreError> {
     let events = log.fetch_since(&KINDS, known).await?;
@@ -494,31 +494,23 @@ mod tests {
     use super::*;
     use axum::body::Body;
     use axum::http::Request;
-    use sqlx::sqlite::SqlitePoolOptions;
+    use ironstar_database::Database;
     use tower::ServiceExt;
 
-    async fn create_test_pool() -> sqlx::SqlitePool {
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .expect("Failed to create test pool");
-
-        sqlx::query(include_str!("../../migrations/001_events.sql"))
-            .execute(&pool)
-            .await
-            .expect("Failed to run migration");
-
-        pool
+    async fn create_test_database() -> Database {
+        let database = Database::in_memory().await.expect("a database");
+        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        tables.await.expect("its tables");
+        database
     }
 
     const NO_EVENT_BUS: Option<&ZenohEventBus> = None;
 
-    fn create_analytics_state(pool: sqlx::SqlitePool) -> AnalyticsAppState {
+    fn create_analytics_state(database: Database) -> AnalyticsAppState {
         AnalyticsAppState {
-            catalog_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
-            query_session_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
-            data_log: DataLog::new(pool),
+            catalog_repo: Arc::new(EventRepository::new(database.clone())),
+            query_session_repo: Arc::new(EventRepository::new(database.clone())),
+            data_log: DataLog::new(database),
             event_bus: None,
             tables: None,
             running_query: RunningQuery::default(),
@@ -536,8 +528,8 @@ mod tests {
 
     #[tokio::test]
     async fn get_catalog_empty_returns_no_catalog() {
-        let pool = create_test_pool().await;
-        let state = create_analytics_state(pool);
+        let database = create_test_database().await;
+        let state = create_analytics_state(database);
         let app = create_router(state);
 
         let response = app
@@ -564,8 +556,8 @@ mod tests {
 
     #[tokio::test]
     async fn get_catalog_after_select_returns_catalog() {
-        let pool = create_test_pool().await;
-        let state = create_analytics_state(pool);
+        let database = create_test_database().await;
+        let state = create_analytics_state(database);
 
         let command = CatalogCommand::SelectCatalog {
             catalog_ref: CatalogRef::new("ducklake:test").unwrap(),
@@ -600,8 +592,8 @@ mod tests {
 
     #[tokio::test]
     async fn list_queries_empty_returns_idle() {
-        let pool = create_test_pool().await;
-        let state = create_analytics_state(pool);
+        let database = create_test_database().await;
+        let state = create_analytics_state(database);
         let app = create_router(state);
 
         let response = app
@@ -627,8 +619,8 @@ mod tests {
 
     #[tokio::test]
     async fn get_query_not_found() {
-        let pool = create_test_pool().await;
-        let state = create_analytics_state(pool);
+        let database = create_test_database().await;
+        let state = create_analytics_state(database);
         let app = create_router(state);
 
         let nonexistent = Uuid::new_v4();
@@ -701,7 +693,7 @@ mod tests {
         );
         AnalyticsAppState {
             tables: Some(tables.await.expect("tables")),
-            ..create_analytics_state(create_test_pool().await)
+            ..create_analytics_state(create_test_database().await)
         }
     }
 
@@ -764,7 +756,7 @@ mod tests {
 
     #[tokio::test]
     async fn without_tables_no_query_is_accepted() {
-        let app = create_router(create_analytics_state(create_test_pool().await));
+        let app = create_router(create_analytics_state(create_test_database().await));
         assert_eq!(
             ask(&app, "POST", "select 1").await.0,
             StatusCode::SERVICE_UNAVAILABLE

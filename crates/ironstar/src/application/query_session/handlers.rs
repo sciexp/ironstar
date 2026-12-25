@@ -5,7 +5,7 @@ use crate::application::give::give;
 use crate::domain::query_session::{QuerySessionCommand, QuerySessionEvent, query_session_decider};
 use crate::infrastructure::analytics::Readable;
 use crate::infrastructure::event_bus::ZenohEventBus;
-use crate::infrastructure::event_store::SqliteEventRepository;
+use crate::infrastructure::event_store::EventRepository;
 use std::sync::Arc;
 
 use super::spawn::{QueryExecutionParams, RunningQuery, spawn_query_execution};
@@ -25,7 +25,7 @@ use super::spawn::{QueryExecutionParams, RunningQuery, spawn_query_execution};
 /// use by the spawn module itself, where subsequent commands should not trigger
 /// further spawns.
 pub async fn start_query(
-    event_repository: Arc<SqliteEventRepository<QuerySessionCommand, QuerySessionEvent>>,
+    event_repository: Arc<EventRepository<QuerySessionCommand, QuerySessionEvent>>,
     event_bus: Option<Arc<ZenohEventBus>>,
     tables: Readable,
     running_query: &RunningQuery,
@@ -54,7 +54,7 @@ pub async fn start_query(
 /// Ends a query that was cut off when the program stopped. To be called once at the
 /// start, before anybody can ask.
 pub async fn end_interrupted_query(
-    log: Arc<SqliteEventRepository<QuerySessionCommand, QuerySessionEvent>>,
+    log: Arc<EventRepository<QuerySessionCommand, QuerySessionEvent>>,
 ) -> Result<bool, CommandPipelineError> {
     let decider = query_session_decider();
     let mut ended = false;
@@ -84,21 +84,13 @@ mod tests {
     use crate::domain::query_session::{QuerySessionErrorKind, QuerySessionEvent};
     use crate::infrastructure::event_bus::ZenohEventBus;
     use chrono::Utc;
-    use sqlx::sqlite::SqlitePoolOptions;
+    use ironstar_database::Database;
 
-    async fn create_test_pool() -> sqlx::SqlitePool {
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .expect("Failed to create test pool");
-
-        sqlx::query(include_str!("../../../migrations/001_events.sql"))
-            .execute(&pool)
-            .await
-            .expect("Failed to run migration");
-
-        pool
+    async fn create_test_database() -> Database {
+        let database = Database::in_memory().await.expect("a database");
+        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        tables.await.expect("its tables");
+        database
     }
 
     // Type alias for None event bus to satisfy generic constraint
@@ -114,8 +106,8 @@ mod tests {
 
     #[tokio::test]
     async fn start_query_succeeds() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
 
         let command = QuerySessionCommand::StartQuery {
             query_id: sample_query_id(),
@@ -137,8 +129,8 @@ mod tests {
 
     #[tokio::test]
     async fn duplicate_start_fails() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
 
         let now = Utc::now();
 
@@ -174,8 +166,8 @@ mod tests {
 
     #[tokio::test]
     async fn full_query_lifecycle() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
 
         let query_id = sample_query_id();
         let now = Utc::now();
@@ -231,7 +223,7 @@ mod tests {
     #[tokio::test]
     async fn a_query_that_was_cut_off_is_ended_at_the_start() {
         for begun in [false, true] {
-            let repo = Arc::new(SqliteEventRepository::new(create_test_pool().await));
+            let repo = Arc::new(EventRepository::new(create_test_database().await));
             let start = |query_id| QuerySessionCommand::StartQuery {
                 query_id,
                 sql: sample_sql(),

@@ -206,6 +206,9 @@
               pkgs.perl
             ];
             ring.nativeBuildInputs = [ pkgs.perl ];
+            # We use its Rust alone. It would also build itself as a library for
+            # C, and on macOS that fails in the fixup of its debug information.
+            turso_sdk_kit.overrideBuildRustCrateArgs = _: { type = [ "lib" ]; };
             ironstar = {
               src = ironstarSrcInjected;
               workspaceMember = "crates/ironstar";

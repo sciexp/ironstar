@@ -1,6 +1,6 @@
 # ironstar
 
-A web application in Rust for looking at scientific data. Every change is kept as an event in SQLite, pages are rendered on the server and stay current by themselves ([Datastar](https://data-star.dev)), and tables lie in [Lance](https://lance.org) and are queried with SQL ([DataFusion](https://datafusion.apache.org)). What it decides is specified in [Lean](spec/README.md). The specification prints cases, a command and what has to follow from it, and the tests of the Rust play them.
+A web application in Rust for looking at scientific data. Every change is kept as an event in one file, by Turso, pages are rendered on the server and stay current by themselves ([Datastar](https://data-star.dev)), and tables lie in [Lance](https://lance.org) and are queried with SQL ([DataFusion](https://datafusion.apache.org)). What it decides is specified in [Lean](spec/README.md). The specification prints cases, a command and what has to follow from it, and the tests of the Rust play them.
 
 It is at its beginning. Today it shows a to-do list, which tries the way from a command to an event to the page, and a chart of a table.
 

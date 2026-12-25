@@ -19,34 +19,31 @@ use ironstar::presentation::middleware::own_pages_only;
 use ironstar::presentation::{Door, app_router};
 use ironstar::state::AppState;
 use ironstar_core::Identifier;
-use ironstar_event_store::SqliteEventRepository;
+use ironstar_database::Database;
+use ironstar_event_store::EventRepository;
 use ironstar_session::UserId;
 use ironstar_workspace::workspace::{Visibility, WorkspaceId};
 use ironstar_workspace::{WorkspaceCommand, WorkspaceEvent, workspace_decider};
 use reqwest::{Method, RequestBuilder, StatusCode};
 use serde_json::{Value, json};
-use sqlx::sqlite::SqlitePoolOptions;
 use support::{CLIENT, Lie, SECRET, Server};
 
 /// The settings name this subject.
 const FIRST: &str = "7f3a";
 
 struct Ironstar {
-    pool: sqlx::SqlitePool,
+    database: Database,
     address: String,
     server: Arc<Server>,
 }
 
 async fn ironstar() -> Ironstar {
     let server = Server::start().await;
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
+    let database = Database::in_memory().await.expect("a database");
+    database
+        .bring_up_to_date(&[EVENTS_MIGRATION_SQL, SESSIONS_MIGRATION_SQL])
         .await
-        .expect("a log");
-    for tables in [EVENTS_MIGRATION_SQL, SESSIONS_MIGRATION_SQL] {
-        sqlx::raw_sql(tables).execute(&pool).await.expect("tables");
-    }
+        .expect("tables");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("a port");
@@ -56,12 +53,12 @@ async fn ironstar() -> Ironstar {
         client: CLIENT.into(),
     };
     let door = Door {
-        people: People::new(&pool, Some(Account::new(&server.issuer, FIRST))),
+        people: People::new(&database, Some(Account::new(&server.issuer, FIRST))),
         server: SignInServer::new(trusted, SECRET.into()).expect("a client"),
         address: address.clone(),
     };
     let bus = open_embedded_session().await.expect("a bus");
-    let state = AppState::new(pool.clone(), AssetManifest::default())
+    let state = AppState::new(database.clone(), AssetManifest::default())
         .with_event_bus(Arc::new(ZenohEventBus::new(Arc::new(bus))))
         .with_door(Arc::new(door));
     let app = app_router(state).layer(axum::middleware::from_fn_with_state(
@@ -70,7 +67,7 @@ async fn ironstar() -> Ironstar {
     ));
     tokio::spawn(async move { axum::serve(listener, app).await });
     Ironstar {
-        pool,
+        database,
         address,
         server,
     }
@@ -447,7 +444,7 @@ async fn after_an_older_copy_everybody_signs_in_again() {
     let ironstar = ironstar().await;
     let mut first = first(&ironstar).await;
     assert!(first.is_in().await);
-    let people = People::new(&ironstar.pool, None);
+    let people = People::new(&ironstar.database, None);
     assert_eq!(people.end_all(Utc::now()).await.expect("ended"), 1);
     assert!(!first.is_in().await);
     assert_eq!(people.end_all(Utc::now()).await.expect("again"), 0);
@@ -654,8 +651,8 @@ async fn others_see_a_workspace_when_it_is_public_and_change_nothing() {
     let new = json!({ "name": "His", "visibility": "private" });
     let his = bob.make("/workspace/api", new).await;
     // One that was made public while nobody signed in is nobody's, and is not shown.
-    let log: SqliteEventRepository<WorkspaceCommand, WorkspaceEvent> =
-        SqliteEventRepository::new(ironstar.pool.clone());
+    let log: EventRepository<WorkspaceCommand, WorkspaceEvent> =
+        EventRepository::new(ironstar.database.clone());
     let old = WorkspaceCommand::Create {
         workspace_id: WorkspaceId::new(),
         name: "Old".into(),

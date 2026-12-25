@@ -39,5 +39,5 @@ One thing of the specification is not in this crate yet: the command that says a
 
 ## Cross-links
 
-- [ironstar-session-store](../ironstar-session-store/README.md) for SQLite persistence of session state.
+- [ironstar-session-store](../ironstar-session-store/README.md) for what is kept of it outside the log.
 - [Specification](../../spec/Ironstar/Session.lean) in Lean of this domain.

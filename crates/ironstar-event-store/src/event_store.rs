@@ -1,4 +1,4 @@
-//! The log, kept in SQLite.
+//! The log.
 //!
 //! See `EVENTS_MIGRATION_SQL` for the schema: a global `id` that only grows, a chain of
 //! `previous_id` in each stream, and triggers that keep every event as it was written.
@@ -8,11 +8,10 @@
 
 use crate::error::EventStoreError;
 use ironstar_core::{Decider, DeciderType, EventType, IsFinal};
+use ironstar_database::{Database, DatabaseError, Row, Value, Writing, get};
 use opentelemetry::metrics::Counter;
 use opentelemetry::{KeyValue, global};
 use serde::{Serialize, de::DeserializeOwned};
-use sqlx::sqlite::{SqlitePool, SqliteRow};
-use sqlx::{Row, SqliteConnection};
 use std::marker::PhantomData;
 use std::sync::{Arc, LazyLock};
 use tracing::instrument;
@@ -47,8 +46,8 @@ pub enum GiveError<W> {
     Store(#[from] EventStoreError),
 }
 
-impl<W> From<sqlx::Error> for GiveError<W> {
-    fn from(e: sqlx::Error) -> Self {
+impl<W> From<DatabaseError> for GiveError<W> {
+    fn from(e: DatabaseError) -> Self {
         Self::Store(e.into())
     }
 }
@@ -60,18 +59,18 @@ impl<W> From<sqlx::Error> for GiveError<W> {
 /// A new one is nobody's: it sees what the program has begun, and what was written while
 /// nobody signed in.
 #[derive(Debug, Clone)]
-pub struct SqliteEventRepository<C, E> {
-    pool: SqlitePool,
+pub struct EventRepository<C, E> {
+    database: Database,
     person: Option<Arc<str>>,
     _phantom: PhantomData<(C, E)>,
 }
 
-impl<C, E> SqliteEventRepository<C, E> {
-    /// Create a new event repository with the given connection pool.
+impl<C, E> EventRepository<C, E> {
+    /// Create a new event repository with the given database.
     #[must_use]
-    pub fn new(pool: SqlitePool) -> Self {
+    pub fn new(database: Database) -> Self {
         Self {
-            pool,
+            database,
             person: None,
             _phantom: PhantomData,
         }
@@ -81,7 +80,7 @@ impl<C, E> SqliteEventRepository<C, E> {
     #[must_use]
     pub fn of(&self, person: Option<Arc<str>>) -> Self {
         Self {
-            pool: self.pool.clone(),
+            database: self.database.clone(),
             person,
             _phantom: PhantomData,
         }
@@ -111,27 +110,21 @@ impl<C, E> SqliteEventRepository<C, E> {
         &self,
         aggregate_type: &str,
     ) -> Result<Vec<Option<Arc<str>>>, EventStoreError> {
-        let rows = sqlx::query(
-            "SELECT DISTINCT metadata ->> 'actor' AS person FROM events
-             WHERE aggregate_type = ? AND previous_id IS NULL",
-        )
-        .bind(aggregate_type)
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows
-            .iter()
-            .map(|row| row.get::<Option<String>, _>("person").map(Arc::from))
-            .collect())
+        let sql = "SELECT DISTINCT metadata ->> 'actor' FROM events
+             WHERE aggregate_type = ? AND previous_id IS NULL";
+        let rows = self.database.rows(sql, [aggregate_type]).await?;
+        rows.iter()
+            .map(|row| Ok(get::<Option<String>>(row, 0)?.map(Arc::from)))
+            .collect()
     }
 
-    /// Get a reference to the connection pool.
     #[must_use]
-    pub fn pool(&self) -> &SqlitePool {
-        &self.pool
+    pub fn database(&self) -> &Database {
+        &self.database
     }
 }
 
-impl<C, E> SqliteEventRepository<C, E>
+impl<C, E> EventRepository<C, E>
 where
     E: DeserializeOwned + Clone,
 {
@@ -152,10 +145,9 @@ where
         &self,
         aggregate_type: &str,
     ) -> Result<Vec<(E, String)>, EventStoreError> {
-        let rows = sqlx::query(HIS_OF_A_KIND)
-            .bind(aggregate_type)
-            .bind(self.person.as_deref())
-            .fetch_all(&self.pool)
+        let rows = self
+            .database
+            .rows(HIS_OF_A_KIND, (aggregate_type, self.person.as_deref()))
             .await?;
 
         tracing::Span::current().record("event_count", rows.len());
@@ -182,8 +174,10 @@ where
         aggregate_type: &str,
         aggregate_id: &str,
     ) -> Result<Vec<(E, String)>, EventStoreError> {
-        let mut connection = self.pool.acquire().await?;
-        let (owner, events) = events_of(&mut connection, aggregate_type, aggregate_id).await?;
+        let rows = self
+            .database
+            .rows(OF_A_STREAM, [aggregate_type, aggregate_id]);
+        let (owner, events) = owner_and_events(&rows.await?)?;
         tracing::Span::current().record("event_count", events.len());
         // To him it does not exist.
         let his = owner.is_none_or(|owner| owner.as_deref() == self.person.as_deref());
@@ -200,9 +194,9 @@ where
         &self,
         aggregate_type: &str,
     ) -> Result<Vec<(E, String)>, EventStoreError> {
-        let rows = sqlx::query(EVERYBODYS_OF_A_KIND)
-            .bind(aggregate_type)
-            .fetch_all(&self.pool)
+        let rows = self
+            .database
+            .rows(EVERYBODYS_OF_A_KIND, [aggregate_type])
             .await?;
         rows.iter().map(event_and_id).collect()
     }
@@ -214,12 +208,8 @@ where
     ///
     /// When the log cannot be read.
     pub async fn all(&self, aggregate_type: &str) -> Result<Vec<(E, String)>, EventStoreError> {
-        let rows = sqlx::query(
-            "SELECT event_id, payload FROM events WHERE aggregate_type = ? ORDER BY id",
-        )
-        .bind(aggregate_type)
-        .fetch_all(&self.pool)
-        .await?;
+        let sql = "SELECT event_id, payload FROM events WHERE aggregate_type = ? ORDER BY id";
+        let rows = self.database.rows(sql, [aggregate_type]).await?;
         rows.iter().map(event_and_id).collect()
     }
 
@@ -234,8 +224,8 @@ where
         aggregate_type: &str,
         stream: &str,
     ) -> Result<Vec<(E, String)>, EventStoreError> {
-        let mut connection = self.pool.acquire().await?;
-        Ok(events_of(&mut connection, aggregate_type, stream).await?.1)
+        let rows = self.database.rows(OF_A_STREAM, [aggregate_type, stream]);
+        Ok(owner_and_events(&rows.await?)?.1)
     }
 
     /// The events of some kinds after a place in the log, in order. The kinds are read
@@ -247,8 +237,7 @@ where
         aggregate_types: &[&str],
         since: i64,
     ) -> Result<Vec<StoredEvent<E>>, EventStoreError> {
-        let rows = sqlx::query(
-            r#"
+        let sql = r#"
             SELECT id, aggregate_id, event_type, payload
             FROM events AS e
             WHERE id > ? AND aggregate_type IN (SELECT value FROM json_each(?))
@@ -258,29 +247,26 @@ where
                 AND f.previous_id IS NULL AND f.metadata ->> 'actor' IS ?
             )
             ORDER BY id
-            "#,
-        )
-        .bind(since)
-        .bind(serde_json::to_string(aggregate_types)?)
-        .bind(self.person.as_deref())
-        .fetch_all(&self.pool)
-        .await?;
+            "#;
+        let kinds = serde_json::to_string(aggregate_types)?;
+        let with = (since, kinds, self.person.as_deref());
+        let rows = self.database.rows(sql, with).await?;
 
         tracing::Span::current().record("event_count", rows.len());
         rows.iter()
             .map(|row| {
                 Ok(StoredEvent {
-                    sequence: row.get("id"),
-                    aggregate_id: row.get("aggregate_id"),
-                    event_type: row.get("event_type"),
-                    event: serde_json::from_str(row.get("payload"))?,
+                    sequence: get(row, 0)?,
+                    aggregate_id: get(row, 1)?,
+                    event_type: get(row, 2)?,
+                    event: serde_json::from_str(&get::<String>(row, 3)?)?,
                 })
             })
             .collect()
     }
 }
 
-impl<C, E> SqliteEventRepository<C, E>
+impl<C, E> EventRepository<C, E>
 where
     C: DeciderType + Sync,
     E: EventType + IsFinal + Serialize + DeserializeOwned + Clone + Send + Sync,
@@ -304,10 +290,9 @@ where
         let span = tracing::Span::current();
         span.record("aggregate_type", aggregate_type.as_str());
 
-        // Take the write lock first. A transaction that reads and then wants to write is
-        // refused at once, without waiting, when another one holds it.
-        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
-        let (owner, before) = events_of::<E>(&mut tx, &aggregate_type, stream).await?;
+        let writing = self.database.write().await?;
+        let rows = writing.rows(OF_A_STREAM, [&aggregate_type, stream]).await?;
+        let (owner, before) = owner_and_events::<E>(&rows)?;
         if owner.is_some_and(|owner| owner.as_deref() != self.person.as_deref()) {
             return match (decider.decide)(command, &(decider.initial_state)()) {
                 Ok(events) if events.is_empty() => Ok(Vec::new()),
@@ -326,7 +311,7 @@ where
         span.record("event_count", events.len());
         let last = before.into_iter().next_back().map(|(_, id)| id);
         let written = append(
-            &mut tx,
+            &writing,
             &aggregate_type,
             stream,
             last,
@@ -334,7 +319,7 @@ where
             events,
         )
         .await?;
-        tx.commit().await?;
+        writing.commit().await?;
 
         if !written.is_empty() {
             let count = u64::try_from(written.len()).unwrap_or(u64::MAX);
@@ -371,39 +356,29 @@ const EVERYBODYS_OF_A_KIND: &str = "
 /// Who has begun a stream, if it has begun; and its events.
 type Stream<E> = (Option<Option<String>>, Vec<(E, String)>);
 
-async fn events_of<E: DeserializeOwned>(
-    connection: &mut SqliteConnection,
-    aggregate_type: &str,
-    stream: &str,
-) -> Result<Stream<E>, EventStoreError> {
-    let rows = sqlx::query(
-        r#"
-        SELECT event_id, payload, metadata ->> 'actor' AS person
-        FROM events
-        WHERE aggregate_type = ? AND aggregate_id = ?
-        ORDER BY id
-        "#,
-    )
-    .bind(aggregate_type)
-    .bind(stream)
-    .fetch_all(connection)
-    .await?;
-    let owner = rows.first().map(|row| row.get("person"));
+const OF_A_STREAM: &str = "
+    SELECT event_id, payload, metadata ->> 'actor'
+    FROM events
+    WHERE aggregate_type = ? AND aggregate_id = ?
+    ORDER BY id
+";
+
+fn owner_and_events<E: DeserializeOwned>(rows: &[Row]) -> Result<Stream<E>, EventStoreError> {
+    let owner = rows.first().map(|row| get(row, 2)).transpose()?;
     let events = rows.iter().map(event_and_id).collect::<Result<_, _>>()?;
     Ok((owner, events))
 }
 
-fn event_and_id<E: DeserializeOwned>(row: &SqliteRow) -> Result<(E, String), EventStoreError> {
-    Ok((
-        serde_json::from_str(row.get("payload"))?,
-        row.get("event_id"),
-    ))
+/// The first two columns.
+fn event_and_id<E: DeserializeOwned>(row: &Row) -> Result<(E, String), EventStoreError> {
+    let payload: String = get(row, 1)?;
+    Ok((serde_json::from_str(&payload)?, get(row, 0)?))
 }
 
 /// The kind is that of the command. Were it asked of the event, and the two differed, the next
 /// command would not find what this one has written.
 async fn append<E>(
-    connection: &mut SqliteConnection,
+    writing: &Writing<'_>,
     aggregate_type: &str,
     stream: &str,
     mut last: Option<String>,
@@ -416,30 +391,29 @@ where
     let mut written = Vec::with_capacity(events.len());
     for event in events {
         let event_id = Uuid::new_v4().to_string();
-        sqlx::query(
-            r#"
-            INSERT INTO events (
-                event_id, aggregate_type, aggregate_id, previous_id, event_type, payload, final,
-                metadata
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, iif(?8 IS NULL, NULL, json_object('actor', ?8)))
-            "#,
-        )
-        .bind(&event_id)
-        .bind(aggregate_type)
-        .bind(stream)
-        .bind(&last)
-        .bind(event.event_type())
-        .bind(serde_json::to_string(&event)?)
-        .bind(event.is_final())
-        .bind(person)
-        .execute(&mut *connection)
-        .await?;
+        let with: [Value; 8] = [
+            event_id.as_str().into(),
+            aggregate_type.into(),
+            stream.into(),
+            last.into(),
+            event.event_type().into(),
+            serde_json::to_string(&event)?.into(),
+            event.is_final().into(),
+            person.into(),
+        ];
+        writing.change(INSERT, with).await?;
         last = Some(event_id.clone());
         written.push((event, event_id));
     }
     Ok(written)
 }
+
+const INSERT: &str = "
+    INSERT INTO events (
+        event_id, aggregate_type, aggregate_id, previous_id, event_type, payload, final, metadata
+    )
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, iif(?8 IS NULL, NULL, json_object('actor', ?8)))
+";
 
 /// SQL migration for the events table.
 ///
@@ -450,7 +424,6 @@ pub const EVENTS_MIGRATION_SQL: &str = include_str!("events_migration.sql");
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sqlx::sqlite::SqlitePoolOptions;
 
     #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq)]
     enum Seat {
@@ -492,17 +465,11 @@ mod tests {
         }
     }
 
-    async fn in_memory() -> SqliteEventRepository<Take, Seat> {
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .unwrap();
-        sqlx::raw_sql(EVENTS_MIGRATION_SQL)
-            .execute(&pool)
-            .await
-            .unwrap();
-        SqliteEventRepository::new(pool)
+    async fn in_memory() -> EventRepository<Take, Seat> {
+        let database = Database::in_memory().await.unwrap();
+        let tables = database.bring_up_to_date(&[EVENTS_MIGRATION_SQL]);
+        tables.await.unwrap();
+        EventRepository::new(database)
     }
 
     #[tokio::test]
@@ -552,13 +519,10 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("ironstar-store-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let _ = std::fs::remove_file(folder.join("log.db"));
-        let url = format!("sqlite:{}?mode=rwc", folder.join("log.db").display());
-        let pool = SqlitePoolOptions::new().connect(&url).await.unwrap();
-        sqlx::raw_sql(EVENTS_MIGRATION_SQL)
-            .execute(&pool)
-            .await
-            .unwrap();
-        let log: SqliteEventRepository<Take, Seat> = SqliteEventRepository::new(pool);
+        let database = Database::open(&folder.join("log.db")).await.unwrap();
+        let tables = database.bring_up_to_date(&[EVENTS_MIGRATION_SQL]);
+        tables.await.unwrap();
+        let log: EventRepository<Take, Seat> = EventRepository::new(database);
 
         let answers = (0..40).map(|n: usize| {
             let log = &log;

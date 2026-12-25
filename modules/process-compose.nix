@@ -41,7 +41,7 @@
           };
 
           processes = {
-            # One-shot: ensure data directory exists for SQLite (rwc mode handles DB creation)
+            # One-shot: ensure data directory exists for the database, which the program makes
             db-init = {
               command = pkgs.writeShellApplication {
                 name = "db-init";
@@ -137,7 +137,7 @@
                 period_seconds = 10;
               };
               environment = {
-                IRONSTAR_DATABASE_URL = "sqlite:./data/ironstar.db?mode=rwc";
+                IRONSTAR_DATABASE = "./data/ironstar.db";
               };
             };
 

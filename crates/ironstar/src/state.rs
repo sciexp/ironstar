@@ -37,14 +37,14 @@ use crate::domain::workspace_preferences::{
     WorkspacePreferencesCommand, WorkspacePreferencesEvent,
 };
 use crate::domain::{CatalogCommand, CatalogEvent, QuerySessionCommand, QuerySessionEvent};
-use crate::infrastructure::{AssetManifest, SqliteEventRepository, Tables, ZenohEventBus};
+use crate::infrastructure::{AssetManifest, EventRepository, Tables, ZenohEventBus};
 use crate::presentation::analytics::AnalyticsAppState;
 use crate::presentation::door::Door;
 use crate::presentation::health::HealthState;
 use crate::presentation::todo::TodoAppState;
 use crate::presentation::workspace::WorkspaceAppState;
 use axum::extract::FromRef;
-use sqlx::sqlite::SqlitePool;
+use ironstar_database::Database;
 use std::sync::Arc;
 
 /// Central application state container.
@@ -53,8 +53,8 @@ use std::sync::Arc;
 /// Use `FromRef` implementations to extract domain-specific subsets of state.
 #[derive(Clone)]
 pub struct AppState {
-    /// SQLite connection pool for event store and sessions.
-    pub db_pool: SqlitePool,
+    /// The file with the log and the sign-ins.
+    pub database: Database,
 
     /// Asset manifest for static file resolution.
     pub assets: AssetManifest,
@@ -77,29 +77,29 @@ pub struct AppState {
     /// Shared Todo event repository.
     ///
     /// Cached here to avoid recreating for each request.
-    todo_repo: Arc<SqliteEventRepository<TodoCommand, TodoEvent>>,
+    todo_repo: Arc<EventRepository<TodoCommand, TodoEvent>>,
 
     /// Shared Catalog event repository.
-    catalog_repo: Arc<SqliteEventRepository<CatalogCommand, CatalogEvent>>,
+    catalog_repo: Arc<EventRepository<CatalogCommand, CatalogEvent>>,
 
     /// Shared QuerySession event repository.
-    query_session_repo: Arc<SqliteEventRepository<QuerySessionCommand, QuerySessionEvent>>,
+    query_session_repo: Arc<EventRepository<QuerySessionCommand, QuerySessionEvent>>,
 
     /// Shared Workspace event repository.
-    workspace_repo: Arc<SqliteEventRepository<WorkspaceCommand, WorkspaceEvent>>,
+    workspace_repo: Arc<EventRepository<WorkspaceCommand, WorkspaceEvent>>,
 
     /// Shared Dashboard event repository.
-    dashboard_repo: Arc<SqliteEventRepository<DashboardCommand, DashboardEvent>>,
+    dashboard_repo: Arc<EventRepository<DashboardCommand, DashboardEvent>>,
 
     /// Shared SavedQuery event repository.
-    saved_query_repo: Arc<SqliteEventRepository<SavedQueryCommand, SavedQueryEvent>>,
+    saved_query_repo: Arc<EventRepository<SavedQueryCommand, SavedQueryEvent>>,
 
     /// Shared UserPreferences event repository.
-    user_preferences_repo: Arc<SqliteEventRepository<UserPreferencesCommand, UserPreferencesEvent>>,
+    user_preferences_repo: Arc<EventRepository<UserPreferencesCommand, UserPreferencesEvent>>,
 
     /// Shared WorkspacePreferences event repository.
     workspace_preferences_repo:
-        Arc<SqliteEventRepository<WorkspacePreferencesCommand, WorkspacePreferencesEvent>>,
+        Arc<EventRepository<WorkspacePreferencesCommand, WorkspacePreferencesEvent>>,
 }
 
 impl AppState {
@@ -108,18 +108,18 @@ impl AppState {
     /// Optional capabilities (event_bus, door, tables) can be set
     /// using the builder-style methods.
     #[must_use]
-    pub fn new(db_pool: SqlitePool, assets: AssetManifest) -> Self {
-        let todo_repo = Arc::new(SqliteEventRepository::new(db_pool.clone()));
-        let catalog_repo = Arc::new(SqliteEventRepository::new(db_pool.clone()));
-        let query_session_repo = Arc::new(SqliteEventRepository::new(db_pool.clone()));
-        let workspace_repo = Arc::new(SqliteEventRepository::new(db_pool.clone()));
-        let dashboard_repo = Arc::new(SqliteEventRepository::new(db_pool.clone()));
-        let saved_query_repo = Arc::new(SqliteEventRepository::new(db_pool.clone()));
-        let user_preferences_repo = Arc::new(SqliteEventRepository::new(db_pool.clone()));
-        let workspace_preferences_repo = Arc::new(SqliteEventRepository::new(db_pool.clone()));
+    pub fn new(database: Database, assets: AssetManifest) -> Self {
+        let todo_repo = Arc::new(EventRepository::new(database.clone()));
+        let catalog_repo = Arc::new(EventRepository::new(database.clone()));
+        let query_session_repo = Arc::new(EventRepository::new(database.clone()));
+        let workspace_repo = Arc::new(EventRepository::new(database.clone()));
+        let dashboard_repo = Arc::new(EventRepository::new(database.clone()));
+        let saved_query_repo = Arc::new(EventRepository::new(database.clone()));
+        let user_preferences_repo = Arc::new(EventRepository::new(database.clone()));
+        let workspace_preferences_repo = Arc::new(EventRepository::new(database.clone()));
 
         Self {
-            db_pool,
+            database,
             assets,
             event_bus: None,
             door: None,
@@ -184,7 +184,7 @@ impl FromRef<AppState> for AnalyticsAppState {
             query_session_repo: Arc::clone(&app_state.query_session_repo),
             event_bus: app_state.event_bus.clone(),
             tables: app_state.tables.clone(),
-            data_log: DataLog::new(app_state.db_pool.clone()),
+            data_log: DataLog::new(app_state.database.clone()),
             running_query: app_state.running_query.clone(),
         }
     }
@@ -206,7 +206,7 @@ impl FromRef<AppState> for WorkspaceAppState {
 impl FromRef<AppState> for HealthState {
     fn from_ref(app_state: &AppState) -> Self {
         Self {
-            db_pool: app_state.db_pool.clone(),
+            database: app_state.database.clone(),
             live_pages: app_state.event_bus.is_some(),
             tables: app_state.tables.is_some(),
         }
@@ -225,9 +225,9 @@ impl FromRef<AppState> for AssetManifest {
     }
 }
 
-impl FromRef<AppState> for SqlitePool {
+impl FromRef<AppState> for Database {
     fn from_ref(app_state: &AppState) -> Self {
-        app_state.db_pool.clone()
+        app_state.database.clone()
     }
 }
 
@@ -241,22 +241,18 @@ impl FromRef<AppState> for Option<Tables> {
 #[allow(clippy::expect_used)]
 mod tests {
     use super::*;
-    use sqlx::sqlite::SqlitePoolOptions;
+    use ironstar_database::Database;
 
-    async fn create_test_pool() -> SqlitePool {
-        SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .expect("test pool")
+    async fn in_memory() -> Database {
+        Database::in_memory().await.expect("a database")
     }
 
     #[tokio::test]
     async fn app_state_creation() {
-        let pool = create_test_pool().await;
+        let database = in_memory().await;
         let assets = AssetManifest::default();
 
-        let state = AppState::new(pool, assets);
+        let state = AppState::new(database, assets);
 
         assert!(!state.has_event_bus());
         assert!(state.door.is_none());
@@ -265,9 +261,9 @@ mod tests {
 
     #[tokio::test]
     async fn from_ref_todo_app_state() {
-        let pool = create_test_pool().await;
+        let database = in_memory().await;
         let assets = AssetManifest::default();
-        let state = AppState::new(pool, assets);
+        let state = AppState::new(database, assets);
 
         let todo_state: TodoAppState = TodoAppState::from_ref(&state);
 
@@ -277,9 +273,9 @@ mod tests {
 
     #[tokio::test]
     async fn from_ref_health_state() {
-        let pool = create_test_pool().await;
+        let database = in_memory().await;
         let assets = AssetManifest::default();
-        let state = AppState::new(pool, assets);
+        let state = AppState::new(database, assets);
 
         let _health_state: HealthState = HealthState::from_ref(&state);
         // HealthState successfully extracted

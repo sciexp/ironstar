@@ -1,0 +1,177 @@
+//! One program has the database. A second start is refused, and the commands ask the first.
+
+#![expect(clippy::expect_used, reason = "tests")]
+
+use std::net::{TcpListener, TcpStream};
+use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
+use std::process::{Child, Command, Output, Stdio};
+use std::time::Duration;
+
+use ironstar_database::{Database, get};
+
+struct Folder(PathBuf);
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+impl Folder {
+    fn new() -> Self {
+        let name = format!("ironstar-one-{}", uuid::Uuid::new_v4());
+        let folder = std::env::temp_dir().join(name);
+        std::fs::create_dir_all(folder.join("tables")).expect("a folder");
+        Self(folder)
+    }
+
+    fn ironstar(&self, words: &[&str]) -> Command {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_ironstar"));
+        command
+            .args(words)
+            .current_dir(&self.0)
+            .env("IRONSTAR_DATABASE", "log.db")
+            .env("IRONSTAR_DATA_DIR", "tables")
+            .env("IRONSTAR_ENABLE_ZENOH", "false")
+            .stdin(Stdio::null());
+        command
+    }
+
+    fn says(&self, words: &[&str]) -> (bool, String) {
+        let Output {
+            status,
+            stdout,
+            stderr,
+        } = self.ironstar(words).output().expect("an end");
+        let said = [stdout, stderr].concat();
+        (
+            status.success(),
+            String::from_utf8_lossy(&said).into_owned(),
+        )
+    }
+}
+
+struct Server(Child, u16);
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+fn free_port() -> u16 {
+    let port = TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr());
+    port.expect("a free port").port()
+}
+
+fn start(folder: &Folder) -> Server {
+    let port = free_port();
+    let server = folder
+        .ironstar(&[])
+        .env("IRONSTAR_PORT", port.to_string())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("the program");
+    let server = Server(server, port);
+    for _ in 0..600 {
+        if TcpStream::connect(("127.0.0.1", port)).is_ok()
+            && folder.0.join("log.db.socket").exists()
+        {
+            return server;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    unreachable!("it does not listen");
+}
+
+async fn add(server: &Server, text: &str) {
+    let answer = reqwest::Client::new()
+        .post(format!("http://127.0.0.1:{}/todos/api", server.1))
+        .json(&serde_json::json!({ "text": text }))
+        .send()
+        .await
+        .expect("an answer");
+    assert!(answer.status().is_success(), "{answer:?}");
+}
+
+async fn events(folder: &Folder, copy: &str) -> i64 {
+    let copy = Database::open(&folder.0.join(copy))
+        .await
+        .expect("the copy");
+    let sql = "SELECT count(*) FROM events WHERE aggregate_type = 'Todo'";
+    let rows = copy.rows(sql, ()).await.expect("rows");
+    get(rows.first().expect("a row"), 0).expect("a number")
+}
+
+#[tokio::test]
+async fn the_commands_work_beside_a_server_and_without_one() {
+    let folder = Folder::new();
+    let (done, said) = folder.says(&["copy", "none.db"]);
+    assert!(!done && said.contains("there is no log.db"), "{said}");
+    assert!(!folder.0.join("log.db").exists() && !folder.0.join("none.db").exists());
+
+    let mut server = start(&folder);
+    add(&server, "Bread").await;
+
+    let socket = std::fs::metadata(folder.0.join("log.db.socket")).expect("the socket");
+    assert_eq!(socket.permissions().mode() & 0o777, 0o600);
+
+    let mut second = folder.ironstar(&[]);
+    second.env("IRONSTAR_PORT", free_port().to_string());
+    let second = second.output().expect("an end");
+    let said = String::from_utf8_lossy(&second.stderr);
+    assert!(!second.status.success() && said.contains("InUse"), "{said}");
+    let (done, said) = folder.says(&["end-sessions"]);
+    assert!(!done && said.contains("InUse"), "{said}");
+
+    let (done, said) = folder.says(&["copy", "first.db"]);
+    assert!(done, "{said}");
+    assert_eq!(events(&folder, "first.db").await, 1);
+    let copy = std::fs::metadata(folder.0.join("first.db")).expect("the copy");
+    assert_eq!(copy.permissions().mode() & 0o777, 0o600);
+    let (done, said) = folder.says(&["copy", "first.db"]);
+    assert!(!done && said.contains("exists already"), "{said}");
+
+    // The server reads what the command sends, and says no.
+    std::fs::write(folder.0.join("other.csv"), "Year,Lynx,Hare\n").expect("a file");
+    let (done, said) = folder.says(&["pelts", "other.csv", "ada"]);
+    assert!(!done && said.contains("other.csv is neither"), "{said}");
+
+    add(&server, "Milk").await;
+    server.0.kill().expect("killed");
+    server.0.wait().expect("its end");
+    // Its socket is still there, and nobody answers.
+    assert!(folder.0.join("log.db.socket").exists());
+    let (done, said) = folder.says(&["copy", "second.db"]);
+    assert!(done, "{said}");
+    assert_eq!(events(&folder, "second.db").await, 2);
+    let (done, said) = folder.says(&["pelts", "other.csv", "ada"]);
+    assert!(!done && said.contains("other.csv is neither"), "{said}");
+    let (done, said) = folder.says(&["end-sessions"]);
+    assert!(done, "{said}");
+
+    let server = start(&folder);
+    add(&server, "Eggs").await;
+    assert!(folder.says(&["copy", "third.db"]).0);
+    assert_eq!(events(&folder, "third.db").await, 3);
+    let left = std::fs::read_dir(&folder.0).expect("the folder");
+    let left = left.filter_map(|e| e.ok()?.file_name().into_string().ok());
+    let left: Vec<String> = left.filter(|n| n.starts_with("log.db.copy")).collect();
+    assert!(left.is_empty(), "{left:?}");
+}
+
+#[test]
+fn the_setting_of_before_is_not_ignored() {
+    let folder = Folder::new();
+    let mut old = folder.ironstar(&[]);
+    old.env("IRONSTAR_DATABASE_URL", "sqlite:other.db?mode=rwc");
+    let old = old.output().expect("an end");
+    let said = String::from_utf8_lossy(&old.stderr);
+    assert!(
+        !old.status.success() && said.contains("IRONSTAR_DATABASE,"),
+        "{said}"
+    );
+}

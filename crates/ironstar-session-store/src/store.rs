@@ -7,10 +7,9 @@
 
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{DateTime, Utc};
+use ironstar_database::{Database, get};
 use rand::RngExt;
 use sha2::{Digest, Sha256};
-use sqlx::Row;
-use sqlx::sqlite::SqlitePool;
 
 use crate::error::SessionStoreError;
 
@@ -35,13 +34,13 @@ pub struct Kept {
 
 #[derive(Debug, Clone)]
 pub struct SessionStore {
-    pool: SqlitePool,
+    database: Database,
 }
 
 impl SessionStore {
     #[must_use]
-    pub fn new(pool: SqlitePool) -> Self {
-        Self { pool }
+    pub fn new(database: Database) -> Self {
+        Self { database }
     }
 
     /// Keeps a session, and gives the text for the browser. It cannot be got again.
@@ -57,13 +56,10 @@ impl SessionStore {
     ) -> Result<String, SessionStoreError> {
         let token = random_text();
         self.forget_what_is_over(now).await?;
-        sqlx::query("INSERT INTO sessions (hash, session, there, ends) VALUES (?, ?, ?, ?)")
-            .bind(hash(&token))
-            .bind(&kept.session)
-            .bind(&kept.there)
-            .bind(ends.timestamp())
-            .execute(&self.pool)
-            .await?;
+        let sql = "INSERT INTO sessions (hash, session, there, ends) VALUES (?, ?, ?, ?)";
+        let there = kept.there.as_deref();
+        let with = (hash(&token), kept.session.as_str(), there, ends.timestamp());
+        self.database.change(sql, with).await?;
         Ok(token)
     }
 
@@ -73,37 +69,33 @@ impl SessionStore {
     ///
     /// When the database cannot be read.
     pub async fn find(&self, token: &str) -> Result<Option<String>, SessionStoreError> {
-        let row = sqlx::query("SELECT session FROM sessions WHERE hash = ?")
-            .bind(hash(token))
-            .fetch_optional(&self.pool)
-            .await?;
-        Ok(row.map(|row| row.get("session")))
+        let sql = "SELECT session FROM sessions WHERE hash = ?";
+        let rows = self.database.rows(sql, [hash(token)]).await?;
+        Ok(rows.first().map(|row| get(row, 0)).transpose()?)
     }
 
     /// # Errors
     ///
     /// When the database cannot be read.
     pub async fn all(&self) -> Result<Vec<Kept>, SessionStoreError> {
-        let rows = sqlx::query("SELECT session, there FROM sessions")
-            .fetch_all(&self.pool)
-            .await?;
-        Ok(rows
-            .iter()
-            .map(|row| Kept {
-                session: row.get("session"),
-                there: row.get("there"),
+        let sql = "SELECT session, there FROM sessions";
+        let rows = self.database.rows(sql, ()).await?;
+        rows.iter()
+            .map(|row| {
+                Ok(Kept {
+                    session: get(row, 0)?,
+                    there: get(row, 1)?,
+                })
             })
-            .collect())
+            .collect()
     }
 
     /// # Errors
     ///
     /// When the database cannot be written.
     pub async fn close(&self, session: &str) -> Result<(), SessionStoreError> {
-        sqlx::query("DELETE FROM sessions WHERE session = ?")
-            .bind(session)
-            .execute(&self.pool)
-            .await?;
+        let sql = "DELETE FROM sessions WHERE session = ?";
+        self.database.change(sql, [session]).await?;
         Ok(())
     }
 
@@ -120,12 +112,9 @@ impl SessionStore {
         ends: DateTime<Utc>,
     ) -> Result<(), SessionStoreError> {
         self.forget_what_is_over(now).await?;
-        sqlx::query("INSERT INTO asked (state, asked, ends) VALUES (?, ?, ?)")
-            .bind(state)
-            .bind(asked)
-            .bind(ends.timestamp())
-            .execute(&self.pool)
-            .await?;
+        let sql = "INSERT INTO asked (state, asked, ends) VALUES (?, ?, ?)";
+        let with = (state, asked, ends.timestamp());
+        self.database.change(sql, with).await?;
         Ok(())
     }
 
@@ -135,11 +124,9 @@ impl SessionStore {
     ///
     /// When the database cannot be written.
     pub async fn take(&self, state: &str) -> Result<Option<String>, SessionStoreError> {
-        let row = sqlx::query("DELETE FROM asked WHERE state = ? RETURNING asked")
-            .bind(state)
-            .fetch_optional(&self.pool)
-            .await?;
-        Ok(row.map(|row| row.get("asked")))
+        let sql = "DELETE FROM asked WHERE state = ? RETURNING asked";
+        let rows = self.database.rows(sql, [state]).await?;
+        Ok(rows.first().map(|row| get(row, 0)).transpose()?)
     }
 
     async fn forget_what_is_over(&self, now: DateTime<Utc>) -> Result<(), SessionStoreError> {
@@ -147,10 +134,7 @@ impl SessionStore {
             "DELETE FROM sessions WHERE ends <= ?",
             "DELETE FROM asked WHERE ends <= ?",
         ] {
-            sqlx::query(table)
-                .bind(now.timestamp())
-                .execute(&self.pool)
-                .await?;
+            self.database.change(table, [now.timestamp()]).await?;
         }
         Ok(())
     }
@@ -166,16 +150,10 @@ mod tests {
     use chrono::TimeDelta;
 
     async fn store() -> SessionStore {
-        let pool = sqlx::sqlite::SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .expect("a database");
-        sqlx::raw_sql(SESSIONS_MIGRATION_SQL)
-            .execute(&pool)
-            .await
-            .expect("its tables");
-        SessionStore::new(pool)
+        let database = Database::in_memory().await.expect("a database");
+        let tables = database.bring_up_to_date(&[SESSIONS_MIGRATION_SQL]);
+        tables.await.expect("its tables");
+        SessionStore::new(database)
     }
 
     #[tokio::test]
@@ -190,11 +168,8 @@ mod tests {
         let token = store.open(&kept, now, ends).await.expect("open");
         assert_eq!(store.find(&token).await.expect("find"), Some("s1".into()));
 
-        let row = sqlx::query("SELECT hash FROM sessions")
-            .fetch_one(&store.pool)
-            .await
-            .expect("a row");
-        let written: String = row.get("hash");
+        let rows = store.database.rows("SELECT hash FROM sessions", ()).await;
+        let written: String = get(&rows.expect("rows")[0], 0).expect("a text");
         assert_ne!(written, token);
         assert_eq!(store.find(&written).await.expect("find"), None);
 

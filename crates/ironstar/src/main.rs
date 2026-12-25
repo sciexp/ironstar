@@ -9,7 +9,7 @@
 //! 1. Load configuration from environment variables
 //! 2. Initialize tracing subscriber
 //! 3. Begin to send telemetry, if a collector is named
-//! 4. Create parent directories and SQLite pool
+//! 4. Create parent directories and open the database
 //! 5. Run database migrations
 //! 6. Load asset manifest (graceful fallback)
 //! 7. Initialize Zenoh event bus (optional, graceful fallback)
@@ -22,16 +22,17 @@ use axum::extract::FromRef;
 use axum::http::header;
 use futures::{StreamExt, stream};
 use ironstar::application::People;
+use ironstar::commands::{self, Command, Doing};
 use ironstar::config::{Config, SignIn};
 use ironstar::domain::session::{Account, Trusted};
 use ironstar::infrastructure::analytics::{Limits, Tables};
 use ironstar::infrastructure::{AssetManifest, ZenohEventBus, open_embedded_session};
-use ironstar::infrastructure::{SignInServer, Telemetry, copy_database};
+use ironstar::infrastructure::{MIGRATIONS, SignInServer, Telemetry};
 use ironstar::presentation::analytics::AnalyticsAppState;
 use ironstar::presentation::middleware::own_pages_only;
 use ironstar::presentation::{Door, app_router};
 use ironstar::state::AppState;
-use sqlx::sqlite::SqlitePoolOptions;
+use ironstar_database::{Database, DatabaseError};
 use std::future::ready;
 use std::sync::Arc;
 use tokio::net::TcpSocket;
@@ -46,11 +47,11 @@ pub enum StartupError {
     #[error("Failed to create database directory: {0}")]
     CreateDir(#[from] std::io::Error),
 
-    #[error("Failed to connect to database: {0}")]
-    Database(#[from] sqlx::Error),
+    #[error("Failed to open the database: {0}")]
+    Database(#[from] DatabaseError),
 
-    #[error("Failed to run migrations: {0}")]
-    Migration(#[from] sqlx::migrate::MigrateError),
+    #[error("{0}")]
+    Setting(String),
 
     #[error("Failed to make the table: {0}")]
     Pelts(String),
@@ -73,55 +74,87 @@ pub enum StartupError {
 
 async fn make_pelts(config: &Config) -> Result<(), StartupError> {
     let mut words = std::env::args_os().skip(2);
-    let (Some(folder), Some(file), Some(whom), None) =
-        (&config.data_dir, words.next(), words.next(), words.next())
-    else {
+    let (Some(file), Some(whom), None) = (words.next(), words.next(), words.next()) else {
         return Err(StartupError::Pelts(
-            "IRONSTAR_DATA_DIR=<folder> ironstar pelts <file> <whom to ask about the data>".into(),
+            "ironstar pelts <file> <whom to ask about the data>".into(),
         ));
     };
-    let log = ironstar_event_store::SqliteEventRepository::new(open_database(config).await?);
-    let tables = Tables::open(folder, Limits::default())
-        .await
-        .map_err(|e| StartupError::Pelts(e.to_string()))?;
-    let name = ironstar::pelts::keep(&tables, &log, file.as_ref(), &whom.to_string_lossy())
-        .await
+    let file = file.display().to_string();
+    let text =
+        std::fs::read_to_string(&file).map_err(|e| StartupError::Pelts(format!("{file}: {e}")))?;
+    let whom = whom.to_string_lossy().into_owned();
+    let command = Command::Pelts { text, file, whom };
+    let name = do_or_ask(config, command)
+        .await?
         .map_err(StartupError::Pelts)?;
     tracing::info!(name, "May be used");
     Ok(())
 }
 
+/// Has a running server do it, or does it here when there is none.
+async fn do_or_ask(
+    config: &Config,
+    command: Command,
+) -> Result<Result<String, String>, StartupError> {
+    match commands::ask(&config.database, &command).await {
+        Ok(Some(done)) => return Ok(Ok(done)),
+        Ok(None) => {}
+        Err(why) => return Ok(Err(why)),
+    }
+    if matches!(command, Command::Copy) && !config.database.exists() {
+        // Not made: an empty copy would look like a good one.
+        return Ok(Err(format!("there is no {}", config.database.display())));
+    }
+    let doing = Doing {
+        database: open_database(config).await?,
+        file: config.database.clone(),
+        tables: open_tables(config).await,
+    };
+    Ok(doing.do_it(command).await)
+}
+
 /// Opens the database, makes it if there is none, and brings its tables up to date.
-async fn open_database(config: &Config) -> Result<sqlx::SqlitePool, StartupError> {
-    if let Some(dir) = config.database_dir()
+async fn open_database(config: &Config) -> Result<Database, StartupError> {
+    if let Some(dir) = config.database.parent()
         && !dir.exists()
     {
         tracing::info!(path = %dir.display(), "Creating database directory");
-        std::fs::create_dir_all(&dir)?;
+        std::fs::create_dir_all(dir)?;
     }
-
-    tracing::debug!(url = %config.database_url, "Connecting to database");
-    let db_pool = SqlitePoolOptions::new()
-        .max_connections(5)
-        .connect(&config.database_url)
-        .await?;
-
-    tracing::info!("Running database migrations");
-    sqlx::migrate!("./migrations").run(&db_pool).await?;
-    tracing::info!("Database migrations complete");
-    Ok(db_pool)
+    let database = Database::open(&config.database).await?;
+    database.bring_up_to_date(&MIGRATIONS).await?;
+    tracing::info!(path = %config.database.display(), "Database is up to date");
+    Ok(database)
 }
 
-/// Copies the database while the program may be running. The copy is one moment of it.
+/// Opens the folder with the tables. The program also goes on without.
+async fn open_tables(config: &Config) -> Option<Tables> {
+    let Some(folder) = &config.data_dir else {
+        tracing::info!("IRONSTAR_DATA_DIR is not set, continuing without queries and charts");
+        return None;
+    };
+    let tables = Tables::open(folder, Limits::default()).await;
+    tables
+        .inspect_err(|e| tracing::warn!(error = %e, "Continuing without queries and charts"))
+        .ok()
+}
+
+/// Copies the database, while a server may be running. The copy is one moment of it.
 async fn copy_log(config: &Config) -> Result<(), StartupError> {
     let mut words = std::env::args_os().skip(2);
     let (Some(place), None) = (words.next(), words.next()) else {
         return Err(StartupError::Copy("ironstar copy <new file>".into()));
     };
-    copy_database(&config.database_url, place.as_ref())
-        .await
-        .map_err(|e| StartupError::Copy(e.to_string()))?;
-    tracing::info!(place = %place.to_string_lossy(), "Copied");
+    let place = std::path::Path::new(&place);
+    if place.exists() {
+        let place = place.display();
+        return Err(StartupError::Copy(format!("{place} exists already")));
+    }
+    let copy = do_or_ask(config, Command::Copy)
+        .await?
+        .map_err(StartupError::Copy)?;
+    commands::take(copy.as_ref(), place).map_err(|e| StartupError::Copy(e.to_string()))?;
+    tracing::info!(place = %place.display(), "Copied");
     Ok(())
 }
 
@@ -173,6 +206,12 @@ async fn run(config: &Config) -> Result<(), StartupError> {
         }
     }
 
+    if std::env::var_os("IRONSTAR_DATABASE_URL").is_some() {
+        // Without this the program would begin a new database somewhere else.
+        let instead = "IRONSTAR_DATABASE_URL is now IRONSTAR_DATABASE, and names a file";
+        return Err(StartupError::Setting(instead.into()));
+    }
+
     if let Some(command) = std::env::args_os().nth(1) {
         return match command.to_str() {
             Some("pelts") => make_pelts(config).await,
@@ -184,7 +223,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
 
     tracing::info!(
         port = config.port,
-        database_url = %config.database_url,
+        database = %config.database.display(),
         enable_zenoh = config.enable_zenoh,
         data_dir = ?config.data_dir,
         shutdown_timeout_secs = config.shutdown_timeout.as_secs(),
@@ -192,7 +231,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
     );
 
     // 4. and 5. Open the database
-    let db_pool = open_database(config).await?;
+    let database = open_database(config).await?;
 
     // 6. Load asset manifest (graceful fallback)
     let assets = AssetManifest::load();
@@ -226,22 +265,15 @@ async fn run(config: &Config) -> Result<(), StartupError> {
     };
 
     // 8. Open the folder with the tables (optional)
-    let tables = match &config.data_dir {
-        None => {
-            tracing::info!("IRONSTAR_DATA_DIR is not set, continuing without queries and charts");
-            None
-        }
-        Some(folder) => match Tables::open(folder, Limits::default()).await {
-            Ok(tables) => Some(tables),
-            Err(e) => {
-                tracing::warn!(error = %e, "Continuing without queries and charts");
-                None
-            }
-        },
+    let tables = open_tables(config).await;
+    let doing = Doing {
+        database: database.clone(),
+        file: config.database.clone(),
+        tables: tables.clone(),
     };
 
     // 9. Construct AppState
-    let mut app_state = AppState::new(db_pool.clone(), assets);
+    let mut app_state = AppState::new(database.clone(), assets);
     if let Some(bus) = event_bus {
         app_state = app_state.with_event_bus(bus);
     }
@@ -249,7 +281,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
         app_state = app_state.with_tables(tables);
     }
 
-    let door = door(config, &db_pool)?;
+    let door = door(config, &database)?;
     let own_name: Option<Arc<str>> = door
         .as_ref()
         .and_then(|door| door.address.split_once("://"))
@@ -281,9 +313,20 @@ async fn run(config: &Config) -> Result<(), StartupError> {
         Err(e) => tracing::warn!(error = %e, "Could not end a query that was cut off"),
     }
 
-    serve_until(listener, app, shutdown_signal(), config.shutdown_timeout)
-        .await
-        .map_err(StartupError::Bind)?;
+    // The commands ask here. Without it only they fail.
+    let commands = match commands::listen(&config.database) {
+        Ok(listener) => Some(tokio::spawn(commands::answer(listener, doing))),
+        Err(e) => {
+            tracing::error!(error = %e, "Commands cannot ask this server");
+            None
+        }
+    };
+
+    let served = serve_until(listener, app, shutdown_signal(), config.shutdown_timeout).await;
+    if let Some(commands) = commands {
+        commands.abort();
+    }
+    served.map_err(StartupError::Bind)?;
 
     tracing::info!("Shutdown complete");
     Ok(())
@@ -351,7 +394,7 @@ async fn end_with(
 }
 
 /// Signing in, if the settings say so.
-fn door(config: &Config, db_pool: &sqlx::SqlitePool) -> Result<Option<Door>, StartupError> {
+fn door(config: &Config, database: &Database) -> Result<Option<Door>, StartupError> {
     let settings =
         SignIn::from_env(|name| std::env::var(name).ok()).map_err(StartupError::SignIn)?;
     let Some(settings) = settings else {
@@ -381,7 +424,7 @@ fn door(config: &Config, db_pool: &sqlx::SqlitePool) -> Result<Option<Door>, Sta
     let server = SignInServer::new(trusted, secret.trim().to_owned())
         .map_err(|e| StartupError::SignIn(e.to_string()))?;
     Ok(Some(Door {
-        people: People::new(db_pool, named),
+        people: People::new(database, named),
         server,
         address: settings.address.origin().ascii_serialization(),
     }))

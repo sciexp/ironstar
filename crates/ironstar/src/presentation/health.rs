@@ -46,8 +46,8 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::routing::get;
+use ironstar_database::Database;
 use serde::Serialize;
-use sqlx::sqlite::SqlitePool;
 use tracing::instrument;
 
 use crate::state::AppState;
@@ -58,8 +58,8 @@ use crate::state::AppState;
 /// for readiness status.
 #[derive(Clone)]
 pub struct HealthState {
-    /// SQLite connection pool for database health checks.
-    pub db_pool: SqlitePool,
+    /// The database with the log.
+    pub database: Database,
     /// Whether open pages learn of what is new.
     pub live_pages: bool,
     /// Whether there are tables for queries and charts.
@@ -146,7 +146,7 @@ impl HealthResponse {
 /// ```
 #[instrument(name = "handler.health.status", skip_all)]
 pub async fn health(State(state): State<HealthState>) -> impl IntoResponse {
-    let database_status = check_database(&state.db_pool).await;
+    let database_status = check_database(&state.database).await;
 
     let part = |there| {
         if there {
@@ -189,7 +189,7 @@ pub async fn health(State(state): State<HealthState>) -> impl IntoResponse {
 /// - `503 Service Unavailable` with plain text "not ready" when not ready
 #[instrument(name = "handler.health.ready", skip_all)]
 pub async fn ready(State(state): State<HealthState>) -> impl IntoResponse {
-    let database_status = check_database(&state.db_pool).await;
+    let database_status = check_database(&state.database).await;
 
     if database_status == CheckStatus::Ok {
         (StatusCode::OK, "ready")
@@ -216,13 +216,11 @@ pub async fn live() -> impl IntoResponse {
 
 /// Check database connectivity by executing a simple query.
 ///
-/// Uses `SELECT 1` as a fast ping query that validates the connection pool
+/// Uses `SELECT 1` as a fast ping query that shows that the log can be read
 /// can acquire a connection and execute queries.
-async fn check_database(pool: &SqlitePool) -> CheckStatus {
-    match sqlx::query_scalar::<_, i32>("SELECT count(*) FROM (SELECT 1 FROM events LIMIT 1)")
-        .fetch_one(pool)
-        .await
-    {
+async fn check_database(database: &Database) -> CheckStatus {
+    let sql = "SELECT count(*) FROM (SELECT 1 FROM events LIMIT 1)";
+    match database.rows(sql, ()).await {
         Ok(_) => CheckStatus::Ok,
         Err(_) => CheckStatus::Failed,
     }
@@ -259,7 +257,7 @@ pub fn routes() -> Router<AppState> {
 /// use ironstar::presentation::health::{health_router, HealthState};
 ///
 /// let health_state = HealthState {
-///     db_pool: pool.clone(),
+///     database: database.clone(),
 /// };
 ///
 /// let app = Router::new()
@@ -281,23 +279,19 @@ mod tests {
     use crate::infrastructure::EVENTS_MIGRATION_SQL;
     use axum::body::Body;
     use axum::http::Request;
-    use sqlx::sqlite::SqlitePoolOptions;
+    use ironstar_database::Database;
     use tower::ServiceExt;
 
     async fn ask(log: bool, live_pages: bool, uri: &str) -> (StatusCode, String) {
-        let db_pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .expect("a database");
+        let database = Database::in_memory().await.expect("a database");
         if log {
-            sqlx::raw_sql(EVENTS_MIGRATION_SQL)
-                .execute(&db_pool)
+            database
+                .bring_up_to_date(&[EVENTS_MIGRATION_SQL])
                 .await
                 .expect("its table");
         }
         let app = health_router(HealthState {
-            db_pool,
+            database,
             live_pages,
             tables: false,
         });

@@ -30,7 +30,7 @@ use crate::presentation::chart_transformer::{
     ChartConfig, ChartTransformer, ChartType, QueryResult,
 };
 use crate::state::AppState;
-use sqlx::SqlitePool;
+use ironstar_database::Database;
 
 /// The table that the chart shows.
 pub const PELTS: &str = "pelts-1900-1920";
@@ -38,9 +38,9 @@ pub const PELTS: &str = "pelts-1900-1920";
 #[instrument(name = "handler.chart.pelts_data", skip_all)]
 pub async fn pelts_data(
     State(tables): State<Option<Tables>>,
-    State(pool): State<SqlitePool>,
+    State(database): State<Database>,
 ) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
-    let (chart_option, error) = match pelts_option(tables.as_ref(), &DataLog::new(pool)).await {
+    let (chart_option, error) = match pelts_option(tables.as_ref(), &DataLog::new(database)).await {
         Ok(option) => (option, None),
         Err(e) => (serde_json::json!({}), Some(e)),
     };
@@ -119,16 +119,12 @@ mod tests {
             .await
             .expect("tables");
 
-        let pool = sqlx::sqlite::SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .expect("a log");
-        sqlx::raw_sql(crate::infrastructure::EVENTS_MIGRATION_SQL)
-            .execute(&pool)
+        let database = Database::in_memory().await.expect("a database");
+        database
+            .bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL])
             .await
             .expect("its table");
-        let log = DataLog::new(pool.clone());
+        let log = DataLog::new(database.clone());
         let none = pelts_option(None, &log).await.expect_err("no folder");
         assert!(none.contains("IRONSTAR_DATA_DIR"), "{none}");
         let none = pelts_option(Some(&tables), &log)
@@ -151,26 +147,22 @@ mod tests {
         let none = pelts_option(Some(&tables), &log).await;
         none.expect_err("a table that nobody has let be used");
         // As the command writes it.
-        sqlx::query(
+        let event = json!({
+            "type": "MayBeUsed", "data": PELTS, "table": 1,
+            "description": {
+                "owner": "somebody",
+                "files": [years_21_file()],
+                "layout": pelt_layout(),
+            },
+        });
+        let insert =
             "INSERT INTO events (event_id, aggregate_type, aggregate_id, event_type, payload)
-             VALUES (?, 'Data', ?, 'MayBeUsed', ?)",
-        )
-        .bind(uuid::Uuid::new_v4().to_string())
-        .bind(PELTS)
-        .bind(
-            json!({
-                "type": "MayBeUsed", "data": PELTS, "table": 1,
-                "description": {
-                    "owner": "somebody",
-                    "files": [years_21_file()],
-                    "layout": pelt_layout(),
-                },
-            })
-            .to_string(),
-        )
-        .execute(&pool)
-        .await
-        .expect("the log");
+             VALUES (?, 'Data', ?, 'MayBeUsed', ?)";
+        let id = uuid::Uuid::new_v4().to_string();
+        database
+            .change(insert, (id, PELTS, event.to_string()))
+            .await
+            .expect("the log");
         let option = pelts_option(Some(&tables), &log).await.expect("a chart");
         assert_eq!(option["xAxis"]["data"], json!(["1900", "1901"]));
         assert_eq!(option["series"][0]["name"], "hare");

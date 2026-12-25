@@ -8,6 +8,7 @@ use std::fmt;
 use uuid::Uuid;
 
 use ironstar_core::ErrorCode;
+use ironstar_database::DatabaseError;
 
 /// Event store errors from persistence operations with UUID tracking.
 #[derive(Debug)]
@@ -19,8 +20,8 @@ pub struct EventStoreError {
 /// Specific event store failure kinds.
 #[derive(Debug)]
 pub enum EventStoreErrorKind {
-    /// Database operation failed (sqlx error).
-    Database(sqlx::Error),
+    /// The database refused or failed.
+    Database(DatabaseError),
     /// Database operation failed (message-based).
     DatabaseMessage(String),
     /// JSON serialization/deserialization failed.
@@ -91,8 +92,8 @@ impl std::error::Error for EventStoreError {
     }
 }
 
-impl From<sqlx::Error> for EventStoreError {
-    fn from(e: sqlx::Error) -> Self {
+impl From<DatabaseError> for EventStoreError {
+    fn from(e: DatabaseError) -> Self {
         Self::new(EventStoreErrorKind::Database(e))
     }
 }

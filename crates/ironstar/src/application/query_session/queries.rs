@@ -7,7 +7,7 @@
 use crate::domain::QuerySessionEvent;
 use crate::domain::views::{QueryHistoryEntry, QuerySessionViewState, query_session_view};
 use crate::infrastructure::error::InfrastructureError;
-use crate::infrastructure::event_store::SqliteEventRepository;
+use crate::infrastructure::event_store::EventRepository;
 
 /// Query the current session state by replaying events through the View.
 ///
@@ -15,7 +15,7 @@ use crate::infrastructure::event_store::SqliteEventRepository;
 /// query history, and counters. Returns the View's initial state (idle,
 /// empty history) if no events exist.
 pub async fn query_session_state<C>(
-    repo: &SqliteEventRepository<C, QuerySessionEvent>,
+    repo: &EventRepository<C, QuerySessionEvent>,
 ) -> Result<QuerySessionViewState, InfrastructureError> {
     let events = repo
         .fetch_events_by_aggregate("QuerySession", &repo.own("default-session"))
@@ -39,7 +39,7 @@ pub async fn query_session_state<C>(
 /// history entries. Returns an empty Vec if no queries have reached a
 /// terminal state.
 pub async fn query_query_history<C>(
-    repo: &SqliteEventRepository<C, QuerySessionEvent>,
+    repo: &EventRepository<C, QuerySessionEvent>,
 ) -> Result<Vec<QueryHistoryEntry>, InfrastructureError> {
     let state = query_session_state(repo).await?;
     Ok(state.query_history)
@@ -54,31 +54,23 @@ mod tests {
     use crate::domain::{QueryId, SqlQuery};
     use crate::infrastructure::event_bus::ZenohEventBus;
     use chrono::Utc;
-    use sqlx::sqlite::SqlitePoolOptions;
+    use ironstar_database::Database;
     use std::sync::Arc;
 
-    async fn create_test_pool() -> sqlx::SqlitePool {
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .expect("Failed to create test pool");
-
-        sqlx::query(include_str!("../../../migrations/001_events.sql"))
-            .execute(&pool)
-            .await
-            .expect("Failed to run migration");
-
-        pool
+    async fn create_test_database() -> Database {
+        let database = Database::in_memory().await.expect("a database");
+        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        tables.await.expect("its tables");
+        database
     }
 
     const NO_EVENT_BUS: Option<&ZenohEventBus> = None;
 
     #[tokio::test]
     async fn query_empty_returns_idle() {
-        let pool = create_test_pool().await;
-        let repo: SqliteEventRepository<QuerySessionCommand, QuerySessionEvent> =
-            SqliteEventRepository::new(pool);
+        let database = create_test_database().await;
+        let repo: EventRepository<QuerySessionCommand, QuerySessionEvent> =
+            EventRepository::new(database);
 
         let state = query_session_state(&repo)
             .await
@@ -91,8 +83,8 @@ mod tests {
 
     #[tokio::test]
     async fn query_after_start_shows_pending() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
 
         let command = QuerySessionCommand::StartQuery {
             query_id: QueryId::new(),
@@ -115,8 +107,8 @@ mod tests {
 
     #[tokio::test]
     async fn query_history_empty_before_terminal() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
 
         let command = QuerySessionCommand::StartQuery {
             query_id: QueryId::new(),
@@ -138,8 +130,8 @@ mod tests {
 
     #[tokio::test]
     async fn query_history_populated_after_completion() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
 
         let qid = QueryId::new();
 

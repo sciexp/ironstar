@@ -28,7 +28,7 @@ use crate::domain::workspace_preferences::{
 };
 use crate::infrastructure::error::InfrastructureError;
 use crate::infrastructure::event_bus::{ZenohEventBus, publish_events_fire_and_forget};
-use crate::infrastructure::event_store::{GiveError, SqliteEventRepository};
+use crate::infrastructure::event_store::{EventRepository, GiveError};
 use ironstar_core::{Decider, DeciderType, EventType, Identifier, IsFinal};
 use serde::{Serialize, de::DeserializeOwned};
 
@@ -85,7 +85,7 @@ commands! {
 ///
 /// When the command is refused, or the log cannot be read or written.
 pub async fn give<C: Command>(
-    log: &SqliteEventRepository<C, C::Event>,
+    log: &EventRepository<C, C::Event>,
     bus: Option<&ZenohEventBus>,
     command: C,
 ) -> Result<Vec<(C::Event, String)>, CommandPipelineError> {

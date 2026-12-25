@@ -16,47 +16,42 @@ use ironstar::domain::todo::commands::TodoCommand;
 use ironstar::domain::todo::events::TodoEvent;
 use ironstar::domain::todo::values::TodoId;
 use ironstar::infrastructure::event_bus::EventBus;
-use ironstar::infrastructure::event_store::{EVENTS_MIGRATION_SQL, SqliteEventRepository};
+use ironstar::infrastructure::event_store::{EVENTS_MIGRATION_SQL, EventRepository};
 use ironstar::infrastructure::{AssetManifest, ZenohEventBus, open_embedded_session};
 use ironstar::presentation::{analytics, todo};
 use ironstar::state::AppState;
 use ironstar_analytics::{QueryId, SqlQuery};
-use sqlx::SqlitePool;
-use sqlx::sqlite::SqlitePoolOptions;
+use ironstar_database::Database;
 use tower::ServiceExt;
 
 struct Program {
     app: Router,
-    pool: SqlitePool,
+    database: Database,
     bus: Arc<ZenohEventBus>,
 }
 
 impl Program {
     async fn start() -> Self {
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .expect("a log");
-        sqlx::raw_sql(EVENTS_MIGRATION_SQL)
-            .execute(&pool)
+        let database = Database::in_memory().await.expect("a database");
+        database
+            .bring_up_to_date(&[EVENTS_MIGRATION_SQL])
             .await
             .expect("its table");
         let session = open_embedded_session().await.expect("a bus");
         let bus = Arc::new(ZenohEventBus::new(Arc::new(session)));
-        let state =
-            AppState::new(pool.clone(), AssetManifest::default()).with_event_bus(Arc::clone(&bus));
+        let state = AppState::new(database.clone(), AssetManifest::default())
+            .with_event_bus(Arc::clone(&bus));
         let app = Router::new()
             .nest("/todos", todo::routes())
             .nest("/analytics", analytics::routes())
             .layer(axum::Extension(ironstar::presentation::Guest::local()))
             .with_state(state);
-        Self { app, pool, bus }
+        Self { app, database, bus }
     }
 
     async fn add(&self, text: &str) {
         give(
-            &SqliteEventRepository::new(self.pool.clone()),
+            &EventRepository::new(self.database.clone()),
             Some(&*self.bus),
             TodoCommand::Create {
                 id: TodoId::new(),
@@ -70,7 +65,7 @@ impl Program {
 
     async fn ask_a_query(&self) {
         give(
-            &SqliteEventRepository::new(self.pool.clone()),
+            &EventRepository::new(self.database.clone()),
             Some(&*self.bus),
             QuerySessionCommand::StartQuery {
                 query_id: QueryId::new(),
@@ -165,7 +160,7 @@ async fn an_event_between_listening_and_reading_counts_once() {
     for feed in [TODOS, QUERIES] {
         let program = Program::start().await;
         // The only connection to the log is held, so the feed waits where it wants to read.
-        let mut held = program.pool.acquire().await.expect("the connection");
+        let held = program.database.write().await.expect("the connection");
         let look = program.look(feed, None);
         let write = async {
             let kind = if feed == TODOS {
@@ -189,11 +184,8 @@ async fn an_event_between_listening_and_reading_counts_once() {
                 let query = r#"{"type":"QueryStarted","query_id":"8b5bd4a4-6f4f-4a7e-9a83-0d6d1f6a2c11","sql":"select 1","dataset_ref":null,"chart_config":null,"started_at":"2026-01-01T00:00:00Z"}"#;
                 (query, "QueryStarted")
             };
-            sqlx::query("INSERT INTO events (event_id, aggregate_type, aggregate_id, event_type, payload) VALUES ('8b5bd4a4-6f4f-4a7e-9a83-0d6d1f6a2c12', ?, 'x', ?, ?)")
-                .bind(kind)
-                .bind(name)
-                .bind(payload)
-                .execute(&mut *held)
+            let insert = "INSERT INTO events (event_id, aggregate_type, aggregate_id, event_type, payload) VALUES ('8b5bd4a4-6f4f-4a7e-9a83-0d6d1f6a2c12', ?, 'x', ?, ?)";
+            held.change(insert, [kind, name, payload])
                 .await
                 .expect("the event");
             if feed == TODOS {
@@ -202,7 +194,7 @@ async fn an_event_between_listening_and_reading_counts_once() {
             } else {
                 told.put(payload).await.expect("a notice");
             }
-            drop(held);
+            held.commit().await.expect("saved");
         };
         let (body, ()) = tokio::join!(look, write);
         let text = until_quiet(body).await;

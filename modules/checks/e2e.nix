@@ -56,7 +56,7 @@
           export PATH="$PWD/node_modules/.bin:$PATH"
 
           # Server env: writable database in sandbox tmpdir
-          export IRONSTAR_DATABASE_URL="sqlite:$TMPDIR/ironstar.db?mode=rwc"
+          export IRONSTAR_DATABASE="$TMPDIR/ironstar.db"
           export IRONSTAR_BINARY="${self'.packages.ironstar}/bin/ironstar"
 
           # On macOS the build shares the machine's ports, and 3000 is taken

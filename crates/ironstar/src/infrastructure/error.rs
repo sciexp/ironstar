@@ -6,11 +6,12 @@
 //!
 //! # Design notes
 //!
-//! Infrastructure errors wrap underlying library errors (sqlx, serde_json) while
+//! Infrastructure errors wrap underlying library errors (Turso, serde_json) while
 //! adding UUID tracking. The `From` implementations enable
 //! ergonomic error propagation with the `?` operator.
 
 use crate::common::ErrorCode;
+use ironstar_database::DatabaseError;
 use std::fmt;
 use uuid::Uuid;
 
@@ -23,9 +24,9 @@ use uuid::Uuid;
 /// ```rust,ignore
 /// use ironstar::infrastructure::error::{InfrastructureError, InfrastructureErrorKind};
 ///
-/// // Create from sqlx error
-/// async fn load_events(pool: &sqlx::SqlitePool) -> Result<Vec<Event>, InfrastructureError> {
-///     sqlx::query_as("SELECT * FROM events")
+/// // Create from an error of the database
+/// async fn load_events(pool: &Database) -> Result<Vec<Event>, InfrastructureError> {
+///     database.rows("SELECT * FROM events", ())
 ///         .fetch_all(pool)
 ///         .await
 ///         .map_err(InfrastructureError::from)
@@ -40,8 +41,8 @@ pub struct InfrastructureError {
 /// Specific infrastructure failure kinds.
 #[derive(Debug)]
 pub enum InfrastructureErrorKind {
-    /// Database operation failed (sqlx error).
-    Database(sqlx::Error),
+    /// The database refused or failed.
+    Database(DatabaseError),
     /// Database operation failed (message-based).
     DatabaseMessage(String),
     /// JSON serialization/deserialization failed.
@@ -143,8 +144,8 @@ impl std::error::Error for InfrastructureError {
     }
 }
 
-impl From<sqlx::Error> for InfrastructureError {
-    fn from(e: sqlx::Error) -> Self {
+impl From<DatabaseError> for InfrastructureError {
+    fn from(e: DatabaseError) -> Self {
         Self::new(InfrastructureErrorKind::Database(e))
     }
 }

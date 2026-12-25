@@ -17,14 +17,14 @@ use crate::domain::views::{
 use crate::domain::workspace::events::WorkspaceEvent;
 use crate::domain::workspace::values::Visibility;
 use crate::infrastructure::error::InfrastructureError;
-use crate::infrastructure::event_store::SqliteEventRepository;
+use crate::infrastructure::event_store::EventRepository;
 
 /// Query workspace list state by replaying all workspace events through the view.
 ///
 /// Returns the full list of workspaces. Use `state.workspaces_for_user()` to
 /// filter by owner.
 pub async fn query_workspace_list<C>(
-    repo: &SqliteEventRepository<C, WorkspaceEvent>,
+    repo: &EventRepository<C, WorkspaceEvent>,
 ) -> Result<WorkspaceListViewState, InfrastructureError> {
     let events = repo.fetch_all_events_by_type("Workspace").await?;
 
@@ -43,7 +43,7 @@ pub async fn query_workspace_list<C>(
 /// The workspaces of the person whose repository this is, and those that others have made
 /// public. One that was made while nobody signed in belongs to nobody, and is not among them.
 pub async fn query_visible_workspaces<C>(
-    repo: &SqliteEventRepository<C, WorkspaceEvent>,
+    repo: &EventRepository<C, WorkspaceEvent>,
 ) -> Result<WorkspaceListViewState, InfrastructureError> {
     let mut shown = query_workspace_list(repo).await?;
     let view = workspace_list_view();
@@ -69,7 +69,7 @@ pub async fn query_visible_workspaces<C>(
 
 /// Query the layout state for a specific dashboard by replaying its events.
 pub async fn query_dashboard_layout<C>(
-    repo: &SqliteEventRepository<C, DashboardEvent>,
+    repo: &EventRepository<C, DashboardEvent>,
     dashboard_id: DashboardId,
 ) -> Result<DashboardLayoutViewState, InfrastructureError> {
     let stream = format!("dashboard_{dashboard_id}");
@@ -92,7 +92,7 @@ pub async fn query_dashboard_layout<C>(
 /// Returns the full list. Use `state.queries_for_workspace()` to filter
 /// by workspace scope.
 pub async fn query_saved_query_list<C>(
-    repo: &SqliteEventRepository<C, SavedQueryEvent>,
+    repo: &EventRepository<C, SavedQueryEvent>,
 ) -> Result<SavedQueryListViewState, InfrastructureError> {
     let events = repo.all("SavedQuery").await?;
 
@@ -110,7 +110,7 @@ pub async fn query_saved_query_list<C>(
 
 /// Query user preferences by replaying events for the user's preferences aggregate.
 pub async fn query_user_preferences<C>(
-    repo: &SqliteEventRepository<C, UserPreferencesEvent>,
+    repo: &EventRepository<C, UserPreferencesEvent>,
     user_id: &UserId,
 ) -> Result<UserPreferencesViewState, InfrastructureError> {
     let aggregate_id = format!("user_{user_id}/preferences");
@@ -139,31 +139,23 @@ mod tests {
     use crate::domain::workspace::values::{Visibility, WorkspaceId};
     use crate::infrastructure::event_bus::ZenohEventBus;
     use chrono::Utc;
-    use sqlx::sqlite::SqlitePoolOptions;
+    use ironstar_database::Database;
     use std::sync::Arc;
 
-    async fn create_test_pool() -> sqlx::SqlitePool {
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .expect("Failed to create test pool");
-
-        sqlx::query(include_str!("../../../migrations/001_events.sql"))
-            .execute(&pool)
-            .await
-            .expect("Failed to run migration");
-
-        pool
+    async fn create_test_database() -> Database {
+        let database = Database::in_memory().await.expect("a database");
+        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        tables.await.expect("its tables");
+        database
     }
 
     const NO_EVENT_BUS: Option<&ZenohEventBus> = None;
 
     #[tokio::test]
     async fn query_empty_returns_no_workspaces() {
-        let pool = create_test_pool().await;
-        let repo: SqliteEventRepository<WorkspaceCommand, WorkspaceEvent> =
-            SqliteEventRepository::new(pool);
+        let database = create_test_database().await;
+        let repo: EventRepository<WorkspaceCommand, WorkspaceEvent> =
+            EventRepository::new(database);
 
         let state = query_workspace_list(&repo)
             .await
@@ -175,8 +167,8 @@ mod tests {
 
     #[tokio::test]
     async fn query_after_create_returns_workspace() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool));
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database));
 
         let command = WorkspaceCommand::Create {
             workspace_id: WorkspaceId::new(),

@@ -4,9 +4,8 @@
 //! The numbers are not part of ironstar, because neither file states terms for them.
 
 use std::collections::HashMap;
-use std::path::Path;
 
-use ironstar_event_store::SqliteEventRepository;
+use ironstar_event_store::EventRepository;
 use ironstar_predator_prey::{
     PeltYear, YEARS_21, YEARS_91, years_21, years_21_file, years_91, years_91_file,
 };
@@ -16,7 +15,7 @@ use ironstar_run::{
 
 use crate::infrastructure::analytics::{NewColumn, Tables, Values};
 
-/// Reads the file, checks it against the two that are known, makes its table, and lets it be
+/// Reads the text of the file, checks it against the two that are known, makes its table, and lets it be
 /// used. `whom` is asked when something is wrong with the data. Answers with its name.
 ///
 /// The table comes first and the log second. If the program ends between them, no query reads
@@ -28,11 +27,11 @@ use crate::infrastructure::analytics::{NewColumn, Tables, Values};
 /// something else is said.
 pub async fn keep(
     tables: &Tables,
-    log: &SqliteEventRepository<Allow, MayBeUsed>,
-    file: &Path,
+    log: &EventRepository<Allow, MayBeUsed>,
+    file: &str,
+    text: String,
     whom: &str,
 ) -> Result<&'static str, String> {
-    let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
     let arrived = [Download::new(text)];
     let known = [
         (YEARS_21, years_21(), years_21_file()),
@@ -43,8 +42,7 @@ pub async fn keep(
         .find(|(_, _, source)| arrived.iter().all(|a| a.checksum() == source.checksum))
     else {
         return Err(format!(
-            "{} is neither of these files: {}; {}",
-            file.display(),
+            "{file} is neither of these files: {}; {}",
             years_21_file().origin,
             years_91_file().origin
         ));
@@ -57,7 +55,7 @@ pub async fn keep(
 
 async fn let_be_used(
     tables: &Tables,
-    log: &SqliteEventRepository<Allow, MayBeUsed>,
+    log: &EventRepository<Allow, MayBeUsed>,
     name: &str,
     set: &DataSet<PeltYear>,
 ) -> Result<(), String> {
@@ -143,9 +141,9 @@ mod tests {
     use super::*;
     use crate::infrastructure::EVENTS_MIGRATION_SQL;
     use crate::infrastructure::analytics::Limits;
+    use ironstar_database::Database;
     use ironstar_predator_prey::{PeltShape, read_named};
     use ironstar_run::usable;
-    use sqlx::sqlite::SqlitePoolOptions;
 
     fn invented(whom: &str) -> DataSet<PeltYear> {
         let shape = PeltShape {
@@ -169,12 +167,8 @@ mod tests {
         let tables = Tables::open(&folder, Limits::default())
             .await
             .expect("tables");
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .expect("a log");
-        let log = SqliteEventRepository::new(pool.clone());
+        let database = Database::in_memory().await.expect("a database");
+        let log = EventRepository::new(database.clone());
         let may = async || {
             let events = log.all("Data").await.expect("the log");
             usable(events.into_iter().map(|(event, _)| event))
@@ -189,8 +183,8 @@ mod tests {
             .await
             .expect_err("no log yet");
         assert_eq!(tables.names().await.expect("names"), ["pelts"]);
-        sqlx::raw_sql(EVENTS_MIGRATION_SQL)
-            .execute(&pool)
+        database
+            .bring_up_to_date(&[EVENTS_MIGRATION_SQL])
             .await
             .expect("the log");
         assert!(may().await.is_empty());

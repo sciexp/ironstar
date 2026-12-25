@@ -3,15 +3,15 @@
 
 use chrono::{DateTime, Utc};
 use ironstar_core::{Decider, DeciderType, EventType, Identifier, IsFinal};
+use ironstar_database::Database;
 use serde::{Serialize, de::DeserializeOwned};
-use sqlx::sqlite::SqlitePool;
 
 use crate::domain::session::{
     self, Account, Asked, Entry, LinkCommand, LinkEvent, LinkRefusal, NotTaken, Purpose, Right,
     RightCommand, RightEvent, RightRefusal, SessionCommand, SessionEvent, SessionId, SessionState,
     SignedOut, Trusted, UserId, link_decider, right_decider, session_decider,
 };
-use crate::infrastructure::event_store::{EventStoreError, GiveError, SqliteEventRepository};
+use crate::infrastructure::event_store::{EventRepository, EventStoreError, GiveError};
 use crate::infrastructure::{Kept, SessionStore, SessionStoreError, random_text};
 
 #[derive(Debug, thiserror::Error)]
@@ -45,9 +45,9 @@ pub struct Known {
 }
 
 pub struct People {
-    links: SqliteEventRepository<LinkCommand, LinkEvent>,
-    rights: SqliteEventRepository<RightCommand, RightEvent>,
-    sessions: SqliteEventRepository<SessionCommand, SessionEvent>,
+    links: EventRepository<LinkCommand, LinkEvent>,
+    rights: EventRepository<RightCommand, RightEvent>,
+    sessions: EventRepository<SessionCommand, SessionEvent>,
     kept: SessionStore,
     /// The account whose owner has every right.
     named: Option<Account>,
@@ -55,12 +55,12 @@ pub struct People {
 
 impl People {
     #[must_use]
-    pub fn new(pool: &SqlitePool, named: Option<Account>) -> Self {
+    pub fn new(database: &Database, named: Option<Account>) -> Self {
         Self {
-            links: SqliteEventRepository::new(pool.clone()),
-            rights: SqliteEventRepository::new(pool.clone()),
-            sessions: SqliteEventRepository::new(pool.clone()),
-            kept: SessionStore::new(pool.clone()),
+            links: EventRepository::new(database.clone()),
+            rights: EventRepository::new(database.clone()),
+            sessions: EventRepository::new(database.clone()),
+            kept: SessionStore::new(database.clone()),
             named,
         }
     }
@@ -406,7 +406,7 @@ fn unreadable(e: serde_json::Error) -> PeopleError {
 }
 
 async fn state<C, S, E, W>(
-    log: &SqliteEventRepository<C, E>,
+    log: &EventRepository<C, E>,
     decider: &Decider<'_, C, S, E, W>,
     kind: &str,
     stream: &str,

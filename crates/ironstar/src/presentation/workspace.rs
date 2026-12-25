@@ -70,7 +70,7 @@ use crate::domain::workspace_preferences::commands::WorkspacePreferencesCommand;
 use crate::domain::workspace_preferences::events::WorkspacePreferencesEvent;
 use crate::domain::workspace_preferences::values::CatalogUri;
 use crate::infrastructure::event_bus::ZenohEventBus;
-use crate::infrastructure::event_store::SqliteEventRepository;
+use crate::infrastructure::event_store::EventRepository;
 use crate::presentation::door::{ForGuest, Guest, Mine};
 use crate::presentation::error::AppError;
 use crate::state::AppState;
@@ -81,13 +81,12 @@ use crate::state::AppState;
 /// event bus for post-persist notification.
 #[derive(Clone)]
 pub struct WorkspaceAppState {
-    pub workspace_repo: Arc<SqliteEventRepository<WorkspaceCommand, WorkspaceEvent>>,
-    pub dashboard_repo: Arc<SqliteEventRepository<DashboardCommand, DashboardEvent>>,
-    pub saved_query_repo: Arc<SqliteEventRepository<SavedQueryCommand, SavedQueryEvent>>,
-    pub user_preferences_repo:
-        Arc<SqliteEventRepository<UserPreferencesCommand, UserPreferencesEvent>>,
+    pub workspace_repo: Arc<EventRepository<WorkspaceCommand, WorkspaceEvent>>,
+    pub dashboard_repo: Arc<EventRepository<DashboardCommand, DashboardEvent>>,
+    pub saved_query_repo: Arc<EventRepository<SavedQueryCommand, SavedQueryEvent>>,
+    pub user_preferences_repo: Arc<EventRepository<UserPreferencesCommand, UserPreferencesEvent>>,
     pub workspace_preferences_repo:
-        Arc<SqliteEventRepository<WorkspacePreferencesCommand, WorkspacePreferencesEvent>>,
+        Arc<EventRepository<WorkspacePreferencesCommand, WorkspacePreferencesEvent>>,
     pub event_bus: Option<Arc<ZenohEventBus>>,
 }
 
@@ -742,44 +741,30 @@ mod tests {
     use axum::Router;
     use axum::body::Body;
     use axum::http::Request;
-    use sqlx::sqlite::SqlitePoolOptions;
+    use ironstar_database::Database;
     use tower::ServiceExt;
 
-    async fn create_test_pool() -> sqlx::SqlitePool {
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .expect("Failed to create test pool");
-
-        sqlx::query(include_str!("../../migrations/001_events.sql"))
-            .execute(&pool)
-            .await
-            .expect("Failed to run migration");
-
-        pool
+    async fn create_test_database() -> Database {
+        let database = Database::in_memory().await.expect("a database");
+        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        tables.await.expect("its tables");
+        database
     }
 
-    fn create_workspace_router(
-        workspace_repo: Arc<SqliteEventRepository<WorkspaceCommand, WorkspaceEvent>>,
-        dashboard_repo: Arc<SqliteEventRepository<DashboardCommand, DashboardEvent>>,
-        saved_query_repo: Arc<SqliteEventRepository<SavedQueryCommand, SavedQueryEvent>>,
+    async fn create_workspace_router(
+        workspace_repo: Arc<EventRepository<WorkspaceCommand, WorkspaceEvent>>,
+        dashboard_repo: Arc<EventRepository<DashboardCommand, DashboardEvent>>,
+        saved_query_repo: Arc<EventRepository<SavedQueryCommand, SavedQueryEvent>>,
     ) -> Router {
         let state = WorkspaceAppState {
             workspace_repo,
             dashboard_repo,
             saved_query_repo,
-            user_preferences_repo: Arc::new(SqliteEventRepository::new(
-                SqlitePoolOptions::new()
-                    .max_connections(1)
-                    .connect_lazy("sqlite::memory:")
-                    .expect("lazy pool"),
+            user_preferences_repo: Arc::new(EventRepository::new(
+                Database::in_memory().await.expect("a database"),
             )),
-            workspace_preferences_repo: Arc::new(SqliteEventRepository::new(
-                SqlitePoolOptions::new()
-                    .max_connections(1)
-                    .connect_lazy("sqlite::memory:")
-                    .expect("lazy pool"),
+            workspace_preferences_repo: Arc::new(EventRepository::new(
+                Database::in_memory().await.expect("a database"),
             )),
             event_bus: None,
         };
@@ -794,11 +779,11 @@ mod tests {
 
     #[tokio::test]
     async fn create_workspace_returns_accepted() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool.clone()));
-        let db_repo = Arc::new(SqliteEventRepository::new(pool.clone()));
-        let sq_repo = Arc::new(SqliteEventRepository::new(pool));
-        let app = create_workspace_router(repo, db_repo, sq_repo);
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database.clone()));
+        let db_repo = Arc::new(EventRepository::new(database.clone()));
+        let sq_repo = Arc::new(EventRepository::new(database));
+        let app = create_workspace_router(repo, db_repo, sq_repo).await;
 
         let body = serde_json::json!({
             "name": "Test Workspace",
@@ -828,11 +813,11 @@ mod tests {
 
     #[tokio::test]
     async fn rename_nonexistent_workspace_returns_error() {
-        let pool = create_test_pool().await;
-        let repo = Arc::new(SqliteEventRepository::new(pool.clone()));
-        let db_repo = Arc::new(SqliteEventRepository::new(pool.clone()));
-        let sq_repo = Arc::new(SqliteEventRepository::new(pool));
-        let app = create_workspace_router(repo, db_repo, sq_repo);
+        let database = create_test_database().await;
+        let repo = Arc::new(EventRepository::new(database.clone()));
+        let db_repo = Arc::new(EventRepository::new(database.clone()));
+        let sq_repo = Arc::new(EventRepository::new(database));
+        let app = create_workspace_router(repo, db_repo, sq_repo).await;
 
         let body = serde_json::json!({ "newName": "New Name" });
 
@@ -873,17 +858,17 @@ mod tests {
     }
 
     async fn settings_router() -> Router {
-        let pool = create_test_pool().await;
+        let database = create_test_database().await;
         Router::new()
             .route("/{id}/catalog", post(set_default_catalog))
             .route("/", post(create_workspace))
             .layer(axum::Extension(Guest::local()))
             .with_state(WorkspaceAppState {
-                workspace_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
-                dashboard_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
-                saved_query_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
-                user_preferences_repo: Arc::new(SqliteEventRepository::new(pool.clone())),
-                workspace_preferences_repo: Arc::new(SqliteEventRepository::new(pool)),
+                workspace_repo: Arc::new(EventRepository::new(database.clone())),
+                dashboard_repo: Arc::new(EventRepository::new(database.clone())),
+                saved_query_repo: Arc::new(EventRepository::new(database.clone())),
+                user_preferences_repo: Arc::new(EventRepository::new(database.clone())),
+                workspace_preferences_repo: Arc::new(EventRepository::new(database)),
                 event_bus: None,
             })
     }

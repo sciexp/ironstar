@@ -1,0 +1,17 @@
+[package]
+name = "ironstar-database"
+version.workspace = true
+edition.workspace = true
+description = "The one file with the log and the sign-ins, kept by Turso"
+license.workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+thiserror = { workspace = true }
+tokio = { workspace = true }
+turso = { workspace = true }
+
+[lints]
+workspace = true

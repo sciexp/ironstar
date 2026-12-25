@@ -19,41 +19,33 @@ use ironstar::application::give;
 use ironstar::domain::todo::commands::TodoCommand;
 use ironstar::domain::todo::events::TodoEvent;
 use ironstar::domain::todo::values::TodoId;
-use ironstar::infrastructure::event_store::SqliteEventRepository;
+use ironstar::infrastructure::event_store::EventRepository;
 use ironstar::infrastructure::{AssetManifest, ZenohEventBus, open_embedded_session};
 use ironstar::presentation::todo::routes as todo_routes;
 use ironstar::state::AppState;
-use sqlx::sqlite::SqlitePoolOptions;
+use ironstar_database::Database;
 use std::sync::Arc;
 use std::time::Duration;
 use tower::ServiceExt;
 
-/// Create an in-memory SQLite pool with event store migrations applied.
-async fn create_test_pool() -> sqlx::SqlitePool {
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .expect("Failed to create test pool");
-
-    sqlx::query(include_str!("../migrations/001_events.sql"))
-        .execute(&pool)
-        .await
-        .expect("Failed to run migration");
-
-    pool
+/// A database in memory with an empty log.
+async fn create_test_database() -> Database {
+    let database = Database::in_memory().await.expect("a database");
+    let tables = database.bring_up_to_date(&[ironstar::infrastructure::EVENTS_MIGRATION_SQL]);
+    tables.await.expect("its tables");
+    database
 }
 
 /// Create a test router with AppState configured for SSE feed testing.
 ///
 /// The router includes Zenoh event bus for live event streaming.
 async fn create_test_app_with_event_bus() -> (Router, Arc<ZenohEventBus>) {
-    let pool = create_test_pool().await;
+    let database = create_test_database().await;
     let session = Arc::new(open_embedded_session().await.expect("session should open"));
     let event_bus = Arc::new(ZenohEventBus::new(session));
 
     let state =
-        AppState::new(pool, AssetManifest::default()).with_event_bus(Arc::clone(&event_bus));
+        AppState::new(database, AssetManifest::default()).with_event_bus(Arc::clone(&event_bus));
 
     // Mount todo routes at /todos to match production
     let app = Router::new()
@@ -66,8 +58,8 @@ async fn create_test_app_with_event_bus() -> (Router, Arc<ZenohEventBus>) {
 
 /// Create a test router without event bus (for testing 503 behavior).
 async fn create_test_app_without_event_bus() -> Router {
-    let pool = create_test_pool().await;
-    let state = AppState::new(pool, AssetManifest::default());
+    let database = create_test_database().await;
+    let state = AppState::new(database, AssetManifest::default());
 
     Router::new()
         .nest("/todos", todo_routes())
@@ -173,16 +165,16 @@ async fn feed_establishes_sse_connection() {
 /// Test that SSE events use the Datastar PatchElements event type.
 #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
 async fn feed_events_use_datastar_patch_elements_type() {
-    let pool = create_test_pool().await;
+    let database = create_test_database().await;
     let session = Arc::new(open_embedded_session().await.expect("session should open"));
     let event_bus = Arc::new(ZenohEventBus::new(session));
 
-    let state = AppState::new(pool.clone(), AssetManifest::default())
+    let state = AppState::new(database.clone(), AssetManifest::default())
         .with_event_bus(Arc::clone(&event_bus));
 
     // Create a Todo event
-    let repo: Arc<SqliteEventRepository<TodoCommand, TodoEvent>> =
-        Arc::new(SqliteEventRepository::new(pool.clone()));
+    let repo: Arc<EventRepository<TodoCommand, TodoEvent>> =
+        Arc::new(EventRepository::new(database.clone()));
 
     let now = Utc::now();
     let id = TodoId::new();
@@ -233,15 +225,15 @@ async fn feed_events_use_datastar_patch_elements_type() {
 /// `data: elements <html>` lines instead of JSON payloads.
 #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
 async fn feed_events_include_html_fragments() {
-    let pool = create_test_pool().await;
+    let database = create_test_database().await;
     let session = Arc::new(open_embedded_session().await.expect("session should open"));
     let event_bus = Arc::new(ZenohEventBus::new(session));
 
-    let state = AppState::new(pool.clone(), AssetManifest::default())
+    let state = AppState::new(database.clone(), AssetManifest::default())
         .with_event_bus(Arc::clone(&event_bus));
 
-    let repo: Arc<SqliteEventRepository<TodoCommand, TodoEvent>> =
-        Arc::new(SqliteEventRepository::new(pool.clone()));
+    let repo: Arc<EventRepository<TodoCommand, TodoEvent>> =
+        Arc::new(EventRepository::new(database.clone()));
 
     let now = Utc::now();
     let id = TodoId::new();
@@ -313,15 +305,15 @@ async fn feed_events_include_html_fragments() {
 /// Datastar PatchElements. The latest sequence (2) is the SSE event ID.
 #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
 async fn feed_with_last_event_id_zero_gets_all_events() {
-    let pool = create_test_pool().await;
+    let database = create_test_database().await;
     let session = Arc::new(open_embedded_session().await.expect("session should open"));
     let event_bus = Arc::new(ZenohEventBus::new(session));
 
-    let state = AppState::new(pool.clone(), AssetManifest::default())
+    let state = AppState::new(database.clone(), AssetManifest::default())
         .with_event_bus(Arc::clone(&event_bus));
 
-    let repo: Arc<SqliteEventRepository<TodoCommand, TodoEvent>> =
-        Arc::new(SqliteEventRepository::new(pool.clone()));
+    let repo: Arc<EventRepository<TodoCommand, TodoEvent>> =
+        Arc::new(EventRepository::new(database.clone()));
 
     let now = Utc::now();
 

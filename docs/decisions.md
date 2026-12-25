@@ -9,7 +9,7 @@ The check `decisions` compares the page with `Cargo.toml`: every package from ou
 | For | Packages | Instead of what, and why |
 |---|---|---|
 | Deciding | `fmodel-rust` | A command and the state give events, without waiting and without a database, so the rules can be tested alone and compared with their Lean. `cqrs-es` changes its state in place. A refused command is an error and no event: the log holds what happened. |
-| The log | `sqlx` | SQLite in the program's own folder. A server for a database would be a second thing to run. The sessions lie in the same file, so there is one to save. |
+| The log | `turso` | One file in the program's own folder. A server for a database would be a second thing to run. The sessions lie in the same file, so there is one to save, and a run that is asked for starts in the same transaction. SQLite would do all this as well. Turso is chosen for the direction of the whole: one program, in Rust throughout, with its database inside and no database in C linked beside it, on files in SQLite's format. It is paid for: until version 0.9.0 is out it is taken from the main branch at one commit, because in the last pre-release a copy made while the program writes can be wrong. So its sources come from GitHub and not from crates.io, `Cargo.lock` and `crate-hashes.json` hold them fast, and each time the commit moves, our own tests of the log, of its copies and of the store of the runs have to pass first. If they fail and stay so, or 0.9.0 does not come, SQLite comes back: `sqlite3` reads a copy whole, and ironstar goes on with a file that `sqlite3` made; the check `sqlite` tries both. Only one program has the file open; the setting for several is experimental and not used. |
 | Waking the pages | `zenoh` | The bus only says that something was saved; the page then reads the log. A lost, late or repeated notice therefore makes no page wrong. Inside one program a channel of `tokio` could do this too. Zenoh is kept for several programs that wake each other without a server between them, which do not exist yet. |
 | Tables and SQL | `datafusion`, `lance`, `lance-namespace`, `lance-namespace-impls` | A table is a folder that keeps its versions. A query reads the tables and nothing else on the machine. With DuckDB a query could write a file, and cancelling it stopped nothing. |
 | Web server | `axum`, `axum-extra`, `cookie`, `http`, `mime_guess`, `tower`, `tower-http` | Each handler names in its signature what it needs from the request. |
@@ -31,7 +31,7 @@ Outside of Rust: styles are plain CSS with Open Props, because Tailwind has to s
 |---|---|
 | `duckdb` | See tables and SQL. |
 | `moka`, `rkyv` | They kept answers of DuckDB, which is gone. See caches. |
-| `redb` | It was meant for the sessions, for which SQLite is enough. |
+| `redb` | It was meant for the sessions, for which the file of the log is enough. |
 
 ## Caches
 

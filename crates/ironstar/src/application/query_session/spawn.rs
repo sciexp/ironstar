@@ -22,7 +22,7 @@ use crate::domain::analytics::{QueryId, SqlQuery};
 use crate::domain::query_session::{QuerySessionCommand, QuerySessionEvent};
 use crate::infrastructure::analytics::Readable;
 use crate::infrastructure::event_bus::ZenohEventBus;
-use crate::infrastructure::event_store::SqliteEventRepository;
+use crate::infrastructure::event_store::EventRepository;
 use crate::infrastructure::telemetry::measure_query;
 use chrono::Utc;
 use std::collections::HashMap;
@@ -115,12 +115,12 @@ impl RunningQuery {
 ///
 /// # Arguments
 ///
-/// * `event_repository` - Shared SQLite event repository for command handling
+/// * `event_repository` - Shared event repository for command handling
 /// * `event_bus` - Optional Zenoh event bus for post-persist notification
 /// * `tables` - The tables the query reads
 /// * `params` - Query parameters extracted from the `QueryStarted` event
 pub fn spawn_query_execution(
-    event_repository: Arc<SqliteEventRepository<QuerySessionCommand, QuerySessionEvent>>,
+    event_repository: Arc<EventRepository<QuerySessionCommand, QuerySessionEvent>>,
     event_bus: Option<Arc<ZenohEventBus>>,
     tables: Readable,
     params: QueryExecutionParams,

@@ -31,14 +31,14 @@
 //! }
 //!
 //! // Adapter (in this module)
-//! pub struct SqliteEventStore {
-//!     pool: SqlitePool,
+//! pub struct TursoEventStore {
+//!     pool: Database,
 //! }
 //!
 //! #[async_trait]
-//! impl EventStore for SqliteEventStore {
+//! impl EventStore for TursoEventStore {
 //!     async fn append(&self, events: Vec<NewEvent>) -> Result<(), EventStoreError> {
-//!         // SQLite-specific implementation
+//!         // Turso-specific implementation
 //!     }
 //!     // ...
 //! }
@@ -50,7 +50,7 @@
 //!
 //! | Category | Examples | Rust types |
 //! |----------|----------|------------|
-//! | Persistence | Event store, session store, projections | `sqlx::SqlitePool` |
+//! | Persistence | Event store, session store, projections | `Database` |
 //! | Messaging | Event bus, pub/sub | `zenoh::Publisher`, `tokio::broadcast` |
 //! | Tables | Data sets, queries | `Tables`, on Lance and DataFusion |
 //! | External APIs | OAuth providers, third-party services | `reqwest::Client` |
@@ -81,7 +81,7 @@
 //!
 //! # What belongs here
 //!
-//! - Database adapters (SQLite event store, session store, projections)
+//! - Database adapters (event store, session store, projections)
 //! - Message bus adapters (Zenoh publisher/subscriber, broadcast channels)
 //! - Tables and queries on them (Lance, DataFusion)
 //! - External service clients (OAuth, HTTP APIs)
@@ -119,7 +119,7 @@ pub mod event_store {
     //! Event store re-exports from `ironstar-event-store` crate.
     pub use ironstar_event_store::event_store::EVENTS_MIGRATION_SQL;
     pub use ironstar_event_store::{
-        EventStoreError, EventStoreErrorKind, GiveError, SqliteEventRepository, StoredEvent,
+        EventRepository, EventStoreError, EventStoreErrorKind, GiveError, StoredEvent,
     };
 }
 
@@ -151,14 +151,19 @@ pub mod sse_stream {
 
 // Original code modules kept as real files
 pub mod assets;
-pub mod copy;
 pub mod error;
 pub mod sign_in_server;
 pub mod telemetry;
 
 pub use analytics::Tables;
 pub use assets::{AssetManifest, StaticAssets, create_static_router, static_file_handler};
-pub use copy::copy_database;
+
+/// The scripts that make the tables, in the order in which they came.
+pub const MIGRATIONS: [&str; 3] = [
+    include_str!("../../migrations/001_events.sql"),
+    include_str!("../../migrations/002_sessions.sql"),
+    include_str!("../../migrations/003_sign_in.sql"),
+];
 pub use error::{InfrastructureError, InfrastructureErrorKind};
 pub use event_bus::workspace::{
     ALL_WORKSPACE_AGGREGATE_TYPES, DASHBOARD_TYPE, SAVED_QUERY_TYPE, USER_PREFERENCES_TYPE,
@@ -170,7 +175,7 @@ pub use event_bus::{
     zenoh_embedded_config,
 };
 pub use event_store::{
-    EVENTS_MIGRATION_SQL, EventStoreError, EventStoreErrorKind, SqliteEventRepository, StoredEvent,
+    EVENTS_MIGRATION_SQL, EventRepository, EventStoreError, EventStoreErrorKind, StoredEvent,
 };
 pub use key_expr::{
     ALL_EVENTS, DOUBLE_WILD, EVENTS_ROOT, EventKeyExpr, ParseError as KeyExprParseError,

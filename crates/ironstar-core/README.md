@@ -82,5 +82,5 @@ Domain crates that depend on ironstar-core:
 - [ironstar-workspace](../ironstar-workspace/README.md) (Workspace, Dashboard, SavedQuery, UserPreferences, WorkspacePreferences aggregates)
 
 Infrastructure crates that depend on ironstar-core:
-- [ironstar-event-store](../ironstar-event-store/README.md) (SqliteEventRepository)
+- [ironstar-event-store](../ironstar-event-store/README.md) (EventRepository)
 - [ironstar-event-bus](../ironstar-event-bus/README.md) (ZenohEventBus)

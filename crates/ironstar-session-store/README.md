@@ -1,6 +1,6 @@
 # ironstar-session-store
 
-What ironstar keeps of a sign-in outside the log, in two tables of the same SQLite database.
+What ironstar keeps of a sign-in outside the log, in two tables of the same database.
 
 The log says that a person has a session, from when, until when, and when it ended. It is never erased, so three things do not belong there:
 

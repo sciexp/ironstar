@@ -74,7 +74,6 @@ src/
     error.rs           InfrastructureError, InfrastructureErrorKind
     telemetry.rs       what the program tells a collector of itself
     sign_in_server.rs  talking to the sign-in server
-    copy.rs            a copy of the database, while the program runs
 
   presentation/
     mod.rs             app_router composition, middleware stack
@@ -105,8 +104,8 @@ The `main.rs` entry point follows a deterministic initialization.
 1. Load `Config` from environment variables
 2. Initialize tracing subscriber with `RUST_LOG` filter
 3. Begin to send telemetry, if a collector is named
-4. Create SQLite database directory if needed
-5. Create SQLite connection pool
+4. Create the directory of the database if needed
+5. Open the database; if another program has it open, end
 6. Run database migrations
 7. Load asset manifest (graceful fallback if frontend not built)
 8. Initialize Zenoh event bus in embedded mode (optional, graceful fallback)
@@ -134,7 +133,9 @@ To try it on your own machine, `cargo run --example sign_in_server` stands in fo
 
 ## Looking after it
 
-- **Backup:** `ironstar copy <new file>` copies the database while the program is running, and reads the copy through. Only the account that made the copy may read it, since it holds what everybody has written. The command reads the same `IRONSTAR_DATABASE_URL`. The database is all that has to be kept: the tables can be made again from their source files. To put a copy back, stop the program, put the file in the place of the database, run `ironstar end-sessions`, and start it. Without that command, whoever has signed out since the copy is signed in again. It is for a stopped program: beside a running one a page that is open keeps its stream, and the command can end half way. Given again, it does the rest. **Rights that were taken away since the copy are there again:** look at `/people`.
+- **One program has the database open,** and a second one is refused. The commands therefore ask the server over a socket beside the database, `<database>.socket`, that only the server's own account can use; without a server they open the database themselves. No other tool may open the file while ironstar runs, `sqlite3` included: both would write as if they were alone. A copy can be opened by anything that reads SQLite's format.
+- **Backup:** `ironstar copy <new file>` copies the database, and reads the copy through. A server that is running makes the copy, without stopping. Only the account that made the copy may read it, since it holds what everybody has written. The command reads the same `IRONSTAR_DATABASE`. The database is all that has to be kept: the tables can be made again from their source files. To put a copy back, stop the program, move the database away and `<database>-wal` with it, put the copy in its place, run `ironstar end-sessions`, and start the program. What was written last is in `<database>-wal` and not yet in the database; left beside the copy, it would be taken for a part of it. Without the command, whoever has signed out since the copy is signed in again. It is for a stopped program, and beside a running one it is refused. **Rights that were taken away since the copy are there again:** look at `/people`.
+- **Before the first start after SQLite:** a file that was made with SQLite is taken as it is, and brought up to date by whatever opens it first, `ironstar copy` included; copy it with `sqlite3 <database> ".backup <file>"` before. That also ends a write that was broken off when the program was killed, which only SQLite itself can do. The copy is also the way back: `sqlite3` still reads the file after ironstar has opened it, but nobody has tried to start an older ironstar on it.
 - **Is it well:** `/health` says so, with the version and what is switched off; 503 means that the log cannot be read. `/health/ready` and `/health/live` answer with the status alone. All three answer without signing in and are meant for this machine: let the proxy keep them from others.
 - **Telemetry:** `OTEL_EXPORTER_OTLP_ENDPOINT` names a collector on the same machine, `http://127.0.0.1:4318` for example. Without it nothing is sent. No identifier of a person or a thing is sent, and nothing that people wrote or asked.
 - **Stopping:** SIGTERM. The streams of open pages end at once, and the pages ask again until the program is back. Other open requests have `IRONSTAR_SHUTDOWN_TIMEOUT_SECS`, 30 if it is not set.
@@ -149,7 +150,7 @@ The chart at `/charts/pelts` shows how many pelts of hares and lynxes were trade
 IRONSTAR_DATA_DIR=<folder> ironstar pelts <file> <whom to ask about the data>
 ```
 
-The command also writes into the log, `IRONSTAR_DATABASE_URL`, that the data may be used: where they come from, under which licence, what each column means and whom to ask. `/data` lists that, and whoever may use ironstar sees there whom to ask. Queries and the chart read only what the log lets be used, in the version of the table that it names; a table put into the folder by hand stays unread. The command can run beside the server. The same command once more changes nothing.
+The command also writes into the log, `IRONSTAR_DATABASE`, that the data may be used: where they come from, under which licence, what each column means and whom to ask. `/data` lists that, and whoever may use ironstar sees there whom to ask. Queries and the chart read only what the log lets be used, in the version of the table that it names; a table put into the folder by hand stays unread. A server that is running does it itself, with its own `IRONSTAR_DATA_DIR`. The same command once more changes nothing.
 
 **After an update to this version** `ironstar pelts` has to be given once more, or the chart stays empty: the table is there, but not in the log. The command finds it and only writes into the log.
 
@@ -186,7 +187,7 @@ Domain crates:
 - [ironstar-workspace](../ironstar-workspace/README.md) (Workspace, Dashboard, SavedQuery, UserPreferences, WorkspacePreferences)
 
 Infrastructure crates:
-- [ironstar-event-store](../ironstar-event-store/README.md) (SqliteEventRepository, SSE stream composition)
+- [ironstar-event-store](../ironstar-event-store/README.md) (EventRepository, SSE stream composition)
 - [ironstar-event-bus](../ironstar-event-bus/README.md) (ZenohEventBus, key expression utilities)
 - [ironstar-analytics-infra](../ironstar-analytics-infra/README.md) (tables in Lance, queries by DataFusion)
 - [ironstar-session-store](../ironstar-session-store/README.md) (which browser has which session)
