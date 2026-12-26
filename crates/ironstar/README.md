@@ -131,6 +131,7 @@ A run is a computation that goes on when its page is closed. At `/runs` somebody
 - **Stopping** counts before the next attempt. The one that is running is not broken off.
 - **A failed attempt** is made twice more, unless it would fail the same way again. An attempt ends after 15 minutes at the latest.
 - **Two at a time:** two steps of all runs together go on at once, and the others wait.
+- **An older log:** when it holds runs of a form that this version does not know, `/runs` cannot show any run and answers with an error.
 
 One question counts the rows of a table and takes as long as is said, to try all this. The other gives them to a worker: a program of your own that computes something from them. `IRONSTAR_WORKER` names it with its full path. Without that setting the page says that no worker is configured, and nothing starts.
 
