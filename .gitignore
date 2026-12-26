@@ -65,17 +65,14 @@ coverage/
 # obsidian
 .obsidian/
 
-# bv (beads viewer) local config and caches
-.bv/
+# pages at the root
 *.html
 
 # D2 rendered output (regenerated from source)
 docs/notes/event-modeling/rendered/
 
-# Beads / Dolt files (added by bd init)
-.dolt/
+# local databases
 *.db
-.beads-credential-key
 
 # Python bytecode caches
 __pycache__/

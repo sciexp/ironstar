@@ -19,7 +19,7 @@
 # `apps.list-packages-json` output. That topology is incompatible with
 # ironstar (no list-packages-json by design) and supersedes the audit
 # trail we need: per-package effect attrs give per-package buildbot
-# evidence and isolation, matching the obh.15 deploy-sites topology.
+# evidence and isolation, as in deploy-sites.nix.
 #
 # The effect-name vocabulary is the bare directory name (`release-docs`);
 # the `apps.release-packages` and
@@ -31,7 +31,7 @@
 # Substrate exemplars:
 # `~/projects/nix-workspace/vanixiets/modules/effects/vanixiets/herculesCI/release-packages.nix`
 # (script body content: env vars, ref handling, secrets, helpers — borrowed verbatim;
-#  top-level structure: per-package fanout — adapted from obh.15 deploy-sites).
+#  top-level structure: per-package fanout — adapted from deploy-sites.nix).
 {
   config,
   inputs,

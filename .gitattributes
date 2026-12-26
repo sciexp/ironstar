@@ -4,4 +4,3 @@ scripts/** linguist-detectable=false
 justfile linguist-detectable=false
 Makefile linguist-detectable=false
 *.mdx linguist-documentation
-.beads/issues.jsonl merge=beads
