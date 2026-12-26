@@ -4,24 +4,21 @@
 //! the workflow remembers of its attempts ([`Plan::next`]). So a run can be taken up at any
 //! step, by whoever looks at it, and a step that was done is not done twice.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
 use ironstar_database::DatabaseError;
 use ironstar_event_store::{Actor, EventRepository, EventStoreError, GiveError};
-use ironstar_predator_prey::{CHAINS, DRAWS, Draw, PARAMETERS, is_a_fit};
 use ironstar_run::{
-    Analysis, Attempted, Carried, DataRef, Plan, Run, RunCommand, RunEvent, RunId, RunRefusal,
-    Step, run_decider,
+    Analysis, Attempted, Carried, DataRef, Outcome, Plan, Run, RunCommand, RunEvent, RunId,
+    RunRefusal, Step, run_decider,
 };
 use ironstar_workflow::{Workflows, start_in};
 use serde::{Deserialize, Serialize};
 
-use super::data::{DataLog, usable_data};
-use crate::infrastructure::analytics::{
-    AnalyticsInfraError, NewColumn, Readable, Tables, Values, Worker,
-};
+use super::data::{DataLog, all_rows, usable_data};
+use crate::infrastructure::analytics::{NewColumn, Readable, Rows, Tables, Worker};
 use crate::infrastructure::event_bus::{ZenohEventBus, publish_events_fire_and_forget};
 
 /// What can be asked of a data set.
@@ -31,10 +28,9 @@ pub enum Question {
     /// How many rows there are. It takes as long as is said, so that a run can be watched and
     /// interrupted.
     Count { seconds: u32 },
-    /// The predator-prey equations, fitted to the years up to this one. The years after it do
-    /// not reach the program that fits, so that they can test what it found. The same seed
-    /// gives the same draws on the same kind of machine.
-    Fit { until: u32, seed: u32 },
+    /// Whatever the worker computes from all the rows. What it is and what it means, only the
+    /// worker knows.
+    Compute,
 }
 
 impl Question {
@@ -42,7 +38,7 @@ impl Question {
     fn limit(&self) -> Duration {
         match self {
             Self::Count { seconds } => Duration::from_secs(u64::from(*seconds) + 60),
-            Self::Fit { .. } => Duration::from_secs(15 * 60),
+            Self::Compute => Duration::from_secs(15 * 60),
         }
     }
 }
@@ -53,18 +49,16 @@ pub enum Answer {
     Counted {
         rows: u64,
     },
-    /// The draws are in the table [`kept_as`] names. At `wrong_steps` of them the sampler has
-    /// gone wrong. Whether the fit can be used is not said here.
-    Fitted {
-        draws: usize,
-        wrong_steps: usize,
+    /// What the worker has brought is in the table [`kept_as`] names, as it brought it.
+    Computed {
+        rows: u64,
     },
 }
 
 /// What an attempt brings, and what is kept of it.
 pub enum Made {
     Counted(u64),
-    Fitted(Vec<Draw>),
+    Table(Vec<NewColumn>),
 }
 
 /// The table of a run that makes one. It is written once and never changed.
@@ -80,12 +74,12 @@ pub enum Failure {
     TooSlow,
     #[error("the data cannot be read")]
     Unreadable,
-    #[error("there are too few years")]
-    TooFewYears,
-    #[error("the program that fits has failed")]
+    #[error("no worker is configured")]
+    NoWorker,
+    #[error("the worker has failed")]
     WorkerFailed,
-    #[error("what the program that fits has brought is no fit")]
-    NoFit,
+    #[error("what the worker has brought is no table")]
+    NoTable,
     #[error("the result could not be kept")]
     NotKept,
 }
@@ -97,8 +91,8 @@ pub type State = Run<Input, Answer, Failure>;
 pub type Memory = Carried<Answer, Failure>;
 
 pub const LONGEST: u32 = 600;
-/// Fewer cannot say much of eight parameters.
-const FEWEST_YEARS: usize = 10;
+/// How many rows of a computed table are shown.
+pub const FIRST_ROWS: usize = 100;
 
 pub struct FirstPlan;
 
@@ -115,7 +109,7 @@ impl Plan for FirstPlan {
 
     /// The others would end the same way again.
     fn again(&self, failure: &Failure) -> bool {
-        !matches!(failure, Failure::TooFewYears | Failure::NoFit)
+        !matches!(failure, Failure::NoWorker | Failure::NoTable)
     }
 
     fn timeout(&self) -> Failure {
@@ -124,7 +118,7 @@ impl Plan for FirstPlan {
 
     fn check(&self, _: &Input, made: Made) -> Result<Made, Failure> {
         match made {
-            Made::Fitted(draws) if !is_a_fit(&draws) => Err(Failure::NoFit),
+            Made::Table(columns) if !is_a_table(&columns) => Err(Failure::NoTable),
             made => Ok(made),
         }
     }
@@ -132,10 +126,11 @@ impl Plan for FirstPlan {
     fn conclude(&self, _: &Input, table: &Made) -> Answer {
         match table {
             Made::Counted(rows) => Answer::Counted { rows: *rows },
-            Made::Fitted(draws) => Answer::Fitted {
-                draws: draws.len(),
-                wrong_steps: draws.iter().filter(|d| d.wrong_step).count(),
-            },
+            Made::Table(columns) => {
+                let rows = columns.first().map_or(0, |column| column.values.rows());
+                let rows = u64::try_from(rows).unwrap_or(u64::MAX);
+                Answer::Computed { rows }
+            }
         }
     }
 }
@@ -146,6 +141,8 @@ pub enum RunsError {
     Refused(#[from] RunRefusal),
     #[error("what you came by has ended")]
     NoMore,
+    #[error("no worker is configured")]
+    NoWorker,
     #[error(transparent)]
     Log(#[from] EventStoreError),
 }
@@ -158,13 +155,23 @@ pub struct Shown {
     pub state: State,
 }
 
+/// What a run has computed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Computed {
+    pub input: Input,
+    /// How many the table has.
+    pub rows: u64,
+    /// The first [`FIRST_ROWS`] of it, or nothing when the table cannot be read.
+    pub first: Option<Rows>,
+}
+
 /// The runs of one person. The workflow of a run works for the person who asked for it.
 #[derive(Clone)]
 pub struct Runs {
     pub log: EventRepository<Command, Event>,
     pub data: DataLog,
     pub tables: Option<Tables>,
-    pub fit: Option<Worker>,
+    pub worker: Option<Worker>,
     pub event_bus: Option<Arc<ZenohEventBus>>,
 }
 
@@ -181,8 +188,11 @@ impl Runs {
     ///
     /// # Errors
     ///
-    /// When the data may not be used, or the log cannot be written.
+    /// When the data may not be used, there is no worker for it, or the log cannot be written.
     pub async fn request(&self, input: Input) -> Result<RunId, RunsError> {
+        if input.question == Question::Compute && self.worker.is_none() {
+            return Err(RunsError::NoWorker);
+        }
         let run = RunId(uuid::Uuid::new_v4().to_string());
         let usable = usable_data(&self.data).await?;
         let usable = usable.into_iter().map(|(name, _)| name).collect();
@@ -304,68 +314,85 @@ impl Runs {
     /// what is kept.
     async fn attempt(&self, run: &RunId, input: &Input) -> Result<Answer, Failure> {
         let tables = self.tables.as_ref().ok_or(Failure::Unreadable)?;
-        let made = match &input.question {
+        match &input.question {
             Question::Count { seconds } => {
                 tokio::time::sleep(Duration::from_secs((*seconds).into())).await;
-                let sql = format!(r#"select * from "{}""#, input.data.data.0);
-                let rows = self.readable(tables, &input.data).await?.count(&sql).await;
+                let (data, all) = self.readable(tables, &input.data).await?;
+                let rows = data.count(&all).await;
                 let rows = rows.map_err(|e| said(&e, Failure::Unreadable))?;
-                Made::Counted(u64::try_from(rows).unwrap_or(u64::MAX))
+                let rows = u64::try_from(rows).unwrap_or(u64::MAX);
+                Ok(FirstPlan.conclude(input, &Made::Counted(rows)))
             }
-            Question::Fit { until, seed } => {
-                if let Some(kept) = kept(tables, run, input).await? {
-                    kept
-                } else {
-                    let draws = self.draws(tables, &input.data, *until, *seed).await?;
-                    let draws = FirstPlan.check(input, Made::Fitted(draws))?;
-                    if let Made::Fitted(draws) = draws {
-                        keep(tables, run, input, &draws).await?;
+            Question::Compute => {
+                let there = match kept(tables, run, input).await? {
+                    Some(there) => there,
+                    None => {
+                        let made = self.compute(tables, &input.data).await?;
+                        if let Made::Table(columns) = FirstPlan.check(input, made)? {
+                            let kept = tables.keep(&kept_as(run), about(input), columns).await;
+                            kept.map_err(|e| said(&e, Failure::NotKept))?;
+                        }
+                        // Another attempt may have been the first to keep one.
+                        kept(tables, run, input).await?.ok_or(Failure::NotKept)?
                     }
-                    // Another attempt may have been the first to keep one.
-                    kept(tables, run, input).await?.ok_or(Failure::NotKept)?
-                }
+                };
+                let rows = there.count(&rows_of(run)).await;
+                let rows = rows.map_err(|e| said(&e, Failure::NotKept))?;
+                let rows = u64::try_from(rows).unwrap_or(u64::MAX);
+                Ok(Answer::Computed { rows })
             }
-        };
-        Ok(FirstPlan.conclude(input, &made))
+        }
     }
 
-    /// Asks the program that fits.
-    async fn draws(
+    /// Gives the worker all rows of the data, and takes what it brings.
+    async fn compute(&self, tables: &Tables, data: &DataRef) -> Result<Made, Failure> {
+        let worker = self.worker.as_ref().ok_or(Failure::NoWorker)?;
+        let (data, all) = self.readable(tables, data).await?;
+        let rows = data.columns(&all).await;
+        let rows = rows.map_err(|e| said(&e, Failure::Unreadable))?;
+        let made = worker.work(HashMap::new(), rows).await;
+        let made = made.map_err(|e| said(&e, Failure::WorkerFailed))?;
+        Ok(Made::Table(made))
+    }
+
+    /// What a run has computed, or nothing when it has not, or not for this person.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be read.
+    pub async fn computed(&self, run: &RunId) -> Result<Option<Computed>, RunsError> {
+        let events = self.log.fetch_events_by_aggregate("Run", &run.0).await?;
+        let input = events.iter().find_map(|(event, _)| match event {
+            RunEvent::Requested { input, .. } => Some(input.clone()),
+            _ => None,
+        });
+        let state = events
+            .iter()
+            .fold(State::Absent, |state, (event, _)| state.evolve(event));
+        let (Some(input), State::Ended(Outcome::Finished(Answer::Computed { rows }))) =
+            (input, state)
+        else {
+            return Ok(None);
+        };
+        let first = match &self.tables {
+            Some(tables) => first_rows(tables, run, &input).await.ok().flatten(),
+            None => None,
+        };
+        Ok(Some(Computed { input, rows, first }))
+    }
+
+    /// The data, and the query for all their rows.
+    async fn readable(
         &self,
         tables: &Tables,
         data: &DataRef,
-        until: u32,
-        seed: u32,
-    ) -> Result<Vec<Draw>, Failure> {
-        let fit = self.fit.as_ref().ok_or(Failure::WorkerFailed)?;
-        let sql = format!(
-            r#"select year, hare, lynx from "{}" where year <= {until} order by year"#,
-            data.data.0
-        );
-        let years = self.readable(tables, data).await?.columns(&sql).await;
-        let years = years.map_err(|e| said(&e, Failure::Unreadable))?;
-        let enough = |c: &NewColumn| match &c.values {
-            Values::Whole(v) => v.len() >= FEWEST_YEARS,
-            // The model has no place for a year without a count.
-            Values::Decimal(v) => v.iter().flatten().count() >= FEWEST_YEARS && !v.contains(&None),
-            Values::Text(_) => false,
-        };
-        if !years.iter().all(enough) {
-            return Err(Failure::TooFewYears);
-        }
-        let asked = [("seed", seed), ("chains", CHAINS), ("draws", DRAWS)];
-        let asked = asked.map(|(name, value)| (name.to_owned(), value.to_string()));
-        let made = fit.work(HashMap::from(asked), years).await;
-        let made = made.map_err(|e| said(&e, Failure::WorkerFailed))?;
-        from_columns(&made).ok_or(Failure::NoFit)
-    }
-
-    async fn readable(&self, tables: &Tables, data: &DataRef) -> Result<Readable, Failure> {
+    ) -> Result<(Readable, String), Failure> {
         let usable = usable_data(&self.data).await;
         let usable = usable.map_err(|e| said(&e, Failure::Unreadable))?;
         let what = usable.into_iter().find(|(name, _)| name == data);
         let (name, what) = what.ok_or(Failure::Unreadable)?;
-        Ok(tables.only([(name.data.0, what.table)].into()))
+        let all = all_rows(&name.data, &what.description.layout);
+        Ok((tables.only([(name.data.0, what.table)].into()), all))
     }
 
     async fn give(&self, command: Command, usable: Vec<DataRef>) -> Result<(), RunsError> {
@@ -409,28 +436,18 @@ fn said(error: &dyn std::error::Error, failure: Failure) -> Failure {
     failure
 }
 
-/// The draws that are kept for this run, if there are any.
-async fn kept(tables: &Tables, run: &RunId, input: &Input) -> Result<Option<Made>, Failure> {
+/// The table that is kept for this run, if there is one.
+async fn kept(tables: &Tables, run: &RunId, input: &Input) -> Result<Option<Readable>, Failure> {
     let name = kept_as(run);
-    let failed = |e: AnalyticsInfraError| said(&e, Failure::NotKept);
-    let Some(found) = tables.find(&name).await.map_err(failed)? else {
+    let found = tables.find(&name).await;
+    let Some(found) = found.map_err(|e| said(&e, Failure::NotKept))? else {
         return Ok(None);
     };
     // After an older copy of the log was put back, a run of this name could be another one.
     if found.about != about(input) {
         return Err(Failure::NotKept);
     }
-    let all = tables.only([(name.clone(), found.version)].into());
-    let sql = format!(r#"select * from "{name}" order by chain, draw"#);
-    let columns = all.columns(&sql).await.map_err(failed)?;
-    let draws = from_columns(&columns).ok_or(Failure::NotKept)?;
-    Ok(Some(Made::Fitted(draws)))
-}
-
-async fn keep(tables: &Tables, run: &RunId, input: &Input, draws: &[Draw]) -> Result<(), Failure> {
-    let name = kept_as(run);
-    let kept = tables.keep(&name, about(input), to_columns(draws));
-    kept.await.map_err(|e| said(&e, Failure::NotKept))
+    Ok(Some(tables.only([(name, found.version)].into())))
 }
 
 /// What a table says of itself: which data in which version it was made from, and how.
@@ -439,81 +456,63 @@ fn about(input: &Input) -> HashMap<String, String> {
     HashMap::from([("made_from".to_owned(), input.to_string())])
 }
 
-fn to_columns(draws: &[Draw]) -> Vec<NewColumn> {
-    let column = |name: &str, unit: Option<&str>, values| NewColumn {
-        name: name.to_owned(),
-        about: unit
-            .map(|unit| ("unit".to_owned(), unit.to_owned()))
-            .into_iter()
-            .collect(),
-        values,
-    };
-    let whole = |of: fn(&Draw) -> u32| Values::Whole(draws.iter().map(of).collect());
-    let mut columns = vec![
-        column("chain", None, whole(|d| d.chain)),
-        column("draw", None, whole(|d| d.draw)),
-        column("wrong_step", None, whole(|d| d.wrong_step.into())),
-    ];
-    for (place, (name, unit)) in PARAMETERS.iter().enumerate() {
-        let values = draws.iter().map(|d| d.parameters.get(place).copied());
-        columns.push(column(name, Some(unit), Values::Decimal(values.collect())));
-    }
-    columns
+fn rows_of(run: &RunId) -> String {
+    format!(r#"select * from "{}""#, kept_as(run))
 }
 
-/// Nothing when a column is missing, is one too many, or is of another kind.
-fn from_columns(columns: &[NewColumn]) -> Option<Vec<Draw>> {
-    if columns.len() != 3 + PARAMETERS.len() {
-        return None;
-    }
-    let find = |name: &str| Some(&columns.iter().find(|c| c.name == name)?.values);
-    let whole = |name| match find(name)? {
-        Values::Whole(values) => Some(values),
-        _ => None,
+async fn first_rows(tables: &Tables, run: &RunId, input: &Input) -> Result<Option<Rows>, Failure> {
+    let Some(there) = kept(tables, run, input).await? else {
+        return Ok(None);
     };
-    let (chain, draw, wrong) = (whole("chain")?, whole("draw")?, whole("wrong_step")?);
-    let mut draws: Vec<Draw> = (chain.iter().zip(draw).zip(wrong))
-        .map(|((&chain, &draw), &wrong)| Draw {
-            chain,
-            draw,
-            wrong_step: wrong != 0,
-            parameters: [0.0; PARAMETERS.len()],
-        })
-        .collect();
-    for (place, (name, _)) in PARAMETERS.iter().enumerate() {
-        let Values::Decimal(values) = find(name)? else {
-            return None;
-        };
-        for (draw, value) in draws.iter_mut().zip(values) {
-            *draw.parameters.get_mut(place)? = (*value)?;
-        }
-    }
-    Some(draws)
+    let first = format!("{} limit {FIRST_ROWS}", rows_of(run));
+    let first = there.rows(&first).await;
+    first.map(Some).map_err(|e| said(&e, Failure::Unreadable))
+}
+
+/// Whether it can be kept: it has columns, each with a name of its own.
+fn is_a_table(columns: &[NewColumn]) -> bool {
+    let names: HashSet<_> = columns.iter().map(|column| &column.name).collect();
+    !columns.is_empty() && names.len() == columns.len()
 }
 
 #[cfg(test)]
 #[expect(clippy::expect_used, reason = "tests")]
 mod tests {
     use super::*;
+    use crate::application::data::days::{DAYS, days, values};
+    use crate::application::data::let_be_used;
     use crate::application::data::tests::write_into_log;
     use crate::infrastructure::EVENTS_MIGRATION_SQL;
-    use crate::infrastructure::analytics::{Limits, worker};
+    use crate::infrastructure::analytics::{Limits, Values, worker};
     use ironstar_database::Database;
-    use ironstar_run::{DataSetId, Outcome};
+    use ironstar_run::DataSetId;
     use ironstar_workflow::WORKFLOWS_MIGRATION_SQL;
+    use serde_json::json;
 
-    async fn runs(tables: Option<Tables>) -> Runs {
+    /// With the table of three days in the folder, or only in the log.
+    async fn runs(folder: Option<&Folder>) -> Runs {
         let database = Database::in_memory().await.expect("a database");
         database
             .bring_up_to_date(&[EVENTS_MIGRATION_SQL, WORKFLOWS_MIGRATION_SQL])
             .await
             .expect("its table");
-        write_into_log(&database, "years", 1).await;
+        let data = DataLog::new(database.clone());
+        let mut tables = None;
+        if let Some(folder) = folder {
+            let opened = Tables::open(&folder.0.join("tables"), Limits::default()).await;
+            let opened = opened.expect("tables");
+            let set = days("somebody").expect("a set");
+            let allowed = let_be_used(&opened, &data, DAYS, &set, values).await;
+            allowed.expect("a table");
+            tables = Some(opened);
+        } else {
+            write_into_log(&database, DAYS, 1).await;
+        }
         Runs {
-            log: EventRepository::new(database.clone()),
-            data: DataLog::new(database),
+            log: EventRepository::new(database),
+            data,
             tables,
-            fit: None,
+            worker: None,
             event_bus: None,
         }
     }
@@ -529,47 +528,19 @@ mod tests {
             Self(folder)
         }
 
-        /// The years 1900 to 1920, with invented counts.
-        async fn with_years(&self) -> Tables {
-            let tables = Tables::open(&self.0.join("tables"), Limits::default())
-                .await
-                .expect("tables");
-            let column = |name: &str, values| NewColumn {
-                name: name.into(),
-                about: HashMap::new(),
-                values,
-            };
-            let counts =
-                |by: f64| Values::Decimal((0..21).map(|y| Some(f64::from(y) + by)).collect());
-            let years = vec![
-                column("year", Values::Whole((1900..=1920).collect())),
-                column("hare", counts(1.0)),
-                column("lynx", counts(2.0)),
-            ];
-            tables
-                .create("years", HashMap::new(), years)
-                .await
-                .expect("a table");
-            tables
-        }
-
-        /// A program that writes down each time it is asked, and brings these draws.
-        fn worker(&self, draws: &[Draw]) -> Worker {
+        /// A program that writes down each time it is asked, and then does this.
+        fn worker(&self, does: &str) -> Worker {
             use std::os::unix::fs::PermissionsExt;
-            let at = |name| self.0.join(name);
-            let rows = worker::stream(HashMap::new(), to_columns(draws)).expect("a stream");
-            std::fs::write(at("rows"), rows).expect("written");
             let text = format!(
-                "#!/bin/sh\nPATH='{}'\ncat > {}\necho asked >> {}\nexec cat {}\n",
+                "#!/bin/sh\nPATH='{}'\ncd {}\necho asked >> asked\n{does}\n",
                 std::env::var("PATH").expect("a path"),
-                at("sent").display(),
-                at("asked").display(),
-                at("rows").display()
+                self.0.display(),
             );
-            std::fs::write(at("fit"), text).expect("written");
+            let program = self.0.join("worker");
+            std::fs::write(&program, text).expect("written");
             let run = std::fs::Permissions::from_mode(0o700);
-            std::fs::set_permissions(at("fit"), run).expect("a program");
-            Worker { program: at("fit") }
+            std::fs::set_permissions(&program, run).expect("a program");
+            Worker { program }
         }
 
         fn asked(&self) -> usize {
@@ -583,73 +554,93 @@ mod tests {
         }
     }
 
-    fn some_draws() -> Vec<Draw> {
-        let places = (0..CHAINS).flat_map(|chain| (0..DRAWS).map(move |draw| (chain, draw)));
-        places
-            .map(|(chain, draw)| Draw {
-                chain,
-                draw,
-                wrong_step: draw == 5,
-                parameters: [1.5; PARAMETERS.len()],
-            })
-            .collect()
-    }
-
-    fn fit(until: u32) -> Input {
+    fn compute(version: u64) -> Input {
         Analysis {
-            question: Question::Fit { until, seed: 1 },
-            ..count(1)
+            question: Question::Compute,
+            ..count(version)
         }
     }
 
     #[tokio::test]
-    async fn a_fit_is_made_once_and_gets_only_the_years_it_may_see() {
-        let folder = Folder::new("fit");
-        let mut runs = runs(Some(folder.with_years().await)).await;
-        runs.fit = Some(folder.worker(&some_draws()));
-        let run = runs.request(fit(1916)).await.expect("asked for");
+    async fn the_worker_is_asked_once_and_its_table_is_kept_as_it_is() {
+        let folder = Folder::new("compute");
+        let mut runs = runs(Some(&folder)).await;
+        // It brings back what it got.
+        runs.worker = Some(folder.worker("exec cat"));
+        let run = runs.request(compute(1)).await.expect("asked for");
+        assert!(runs.computed(&run).await.expect("the log").is_none());
         // Start and the attempt. Then it is killed, before the end is in the log.
         for _ in 0..2 {
             runs.step(&run, &Memory::fresh()).await.expect("a step");
         }
         let (state, _) = to_the_end(&runs, &run, Memory::fresh()).await;
-        let fitted = Answer::Fitted {
-            draws: 4000,
-            wrong_steps: 4,
-        };
-        assert_eq!(state, State::Ended(Outcome::Finished(fitted)));
+        let answer = Answer::Computed { rows: 3 };
+        assert_eq!(state, State::Ended(Outcome::Finished(answer)));
         assert_eq!(folder.asked(), 1);
-        let sent = std::fs::read(folder.0.join("sent")).expect("what was sent");
-        let there = |year: u32| sent.windows(4).any(|w| w == year.to_le_bytes());
-        assert!(there(1900) && there(1916) && !there(1917));
+        let computed = runs.computed(&run).await.expect("the log");
+        let computed = computed.expect("a result");
+        assert_eq!((computed.input, computed.rows), (compute(1), 3));
+        let first = computed.first.expect("its table");
+        assert_eq!(first.columns, ["day", "count"]);
+        let rows = [[1, 47], [2, 70], [3, 77]].map(|row| row.map(|cell| json!(cell)).to_vec());
+        assert_eq!(first.rows, rows);
 
+        let bob = runs.clone().of(Actor::person("bob"));
+        assert!(bob.computed(&run).await.expect("the log").is_none());
         // The same name for another question, as after an older copy of the log.
         let tables = runs.tables.as_ref().expect("tables");
-        let other = kept(tables, &run, &fit(1915)).await;
+        let other = kept(tables, &run, &compute(2)).await;
         assert!(matches!(other, Err(Failure::NotKept)));
     }
 
     #[tokio::test]
-    async fn what_is_no_fit_is_not_kept() {
-        let folder = Folder::new("no-fit");
-        let mut runs = runs(Some(folder.with_years().await)).await;
-        let mut draws = some_draws();
-        draws.pop();
-        runs.fit = Some(folder.worker(&draws));
-        for (until, why, asked) in [(1916, Failure::NoFit, 1), (1905, Failure::TooFewYears, 1)] {
-            let run = runs.request(fit(until)).await.expect("asked for");
+    async fn what_is_no_table_is_not_kept_and_a_worker_that_fails_is_asked_again() {
+        let folder = Folder::new("no-table");
+        let mut runs = runs(Some(&folder)).await;
+        let column = || NewColumn {
+            name: "twice".into(),
+            about: HashMap::new(),
+            values: Values::Whole(vec![1]),
+        };
+        let rows = worker::stream(HashMap::new(), vec![column(), column()]);
+        std::fs::write(folder.0.join("rows"), rows.expect("a stream")).expect("written");
+        for (does, why, tried) in [
+            ("cat > /dev/null; exec cat rows", Failure::NoTable, 1),
+            ("cat > /dev/null; exit 1", Failure::WorkerFailed, 3),
+        ] {
+            let before = folder.asked();
+            runs.worker = Some(folder.worker(does));
+            let run = runs.request(compute(1)).await.expect("asked for");
             let (state, memory) = to_the_end(&runs, &run, Memory::fresh()).await;
             assert_eq!(state, State::Ended(Outcome::Failed(why)));
-            assert_eq!((memory.tried, folder.asked()), (1, asked));
+            assert_eq!(memory.tried, tried);
+            assert_eq!(u32::try_from(folder.asked() - before), Ok(tried));
         }
         let tables = runs.tables.as_ref().expect("tables");
-        assert_eq!(tables.names().await.expect("names"), ["years"]);
+        assert_eq!(tables.names().await.expect("names"), [DAYS]);
+    }
+
+    #[tokio::test]
+    async fn without_a_worker_nothing_starts() {
+        let folder = Folder::new("no-worker");
+        let mut runs = runs(Some(&folder)).await;
+        let refused = runs.request(compute(1)).await;
+        assert!(matches!(refused, Err(RunsError::NoWorker)));
+        assert!(runs.all().await.expect("the runs").0.is_empty());
+
+        // Asked for while there was one, and the program is started again without.
+        runs.worker = Some(folder.worker("exec cat"));
+        let run = runs.request(compute(1)).await.expect("asked for");
+        runs.worker = None;
+        let (state, memory) = to_the_end(&runs, &run, Memory::fresh()).await;
+        assert_eq!(state, State::Ended(Outcome::Failed(Failure::NoWorker)));
+        assert_eq!((memory.tried, folder.asked()), (1, 0));
     }
 
     fn count(version: u64) -> Input {
         Analysis {
             data: DataRef {
-                data: DataSetId("years".into()),
+                data: DataSetId(DAYS.into()),
                 version,
             },
             question: Question::Count { seconds: 0 },
@@ -668,7 +659,7 @@ mod tests {
     #[tokio::test]
     async fn a_run_has_one_result_also_when_the_program_is_killed_at_any_step() {
         let folder = Folder::new("count");
-        let runs = runs(Some(folder.with_years().await)).await;
+        let runs = runs(Some(&folder)).await;
         for steps_before in 0..=4 {
             let run = runs.request(count(1)).await.expect("asked for");
             let mut memory = Memory::fresh();
@@ -680,7 +671,7 @@ mod tests {
             }
             // Killed: what the workflow remembers may be gone too.
             let (state, _) = to_the_end(&runs, &run, Memory::fresh()).await;
-            let counted = Outcome::Finished(Answer::Counted { rows: 21 });
+            let counted = Outcome::Finished(Answer::Counted { rows: 3 });
             assert_eq!(state, State::Ended(counted), "{steps_before}");
             let written = runs.log.fetch_events_by_aggregate("Run", &run.0).await;
             assert_eq!(written.expect("the log").len(), 3, "{steps_before}");

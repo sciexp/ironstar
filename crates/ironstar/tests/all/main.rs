@@ -3,6 +3,7 @@
 
 mod at_once;
 mod commands;
+mod days;
 mod feeds;
 mod layout_integration;
 mod one_program;

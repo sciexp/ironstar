@@ -129,8 +129,8 @@ mod tests {
                     values: Values::Whole((0..rows).collect()),
                 },
                 NewColumn {
-                    name: "hare".into(),
-                    about: HashMap::from([("unit".into(), "thousand pelts".into())]),
+                    name: "amount".into(),
+                    about: HashMap::from([("unit".into(), "things".into())]),
                     values: Values::Decimal((0..rows).map(|y| Some(f64::from(y))).collect()),
                 },
             ];
@@ -151,12 +151,12 @@ mod tests {
     async fn rows_go_out_and_come_back_as_they_were() {
         // More than a pipe holds, so that both sides have to go on at the same time.
         let back = Script::new("back", "exec cat").work(100_000).await.unwrap();
-        let [years, hares] = back.as_slice() else {
+        let [years, amounts] = back.as_slice() else {
             unreachable!("two columns went out")
         };
         assert!(matches!(&years.values, Values::Whole(v) if v.len() == 100_000 && v[7] == 7));
-        assert!(matches!(&hares.values, Values::Decimal(v) if v[7] == Some(7.0)));
-        assert_eq!(hares.about["unit"], "thousand pelts");
+        assert!(matches!(&amounts.values, Values::Decimal(v) if v[7] == Some(7.0)));
+        assert_eq!(amounts.about["unit"], "things");
     }
 
     #[tokio::test]

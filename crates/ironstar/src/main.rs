@@ -252,7 +252,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
     if let Some(tables) = tables {
         app_state = app_state.with_tables(tables);
     }
-    app_state.fit = config.fit.clone().map(|program| Worker { program });
+    app_state.worker = config.worker.clone().map(|program| Worker { program });
 
     let entrance = entrance(config, &database)?;
     let own_name: Option<Arc<str>> = match &entrance {

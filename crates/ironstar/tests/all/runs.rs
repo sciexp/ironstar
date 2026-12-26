@@ -2,17 +2,18 @@
 
 #![expect(clippy::expect_used, reason = "tests")]
 
-use std::collections::HashMap;
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
+use ironstar::application::data::{DataLog, let_be_used};
 use ironstar::infrastructure::MIGRATIONS;
-use ironstar::infrastructure::analytics::{Limits, NewColumn, Tables, Values, worker};
+use ironstar::infrastructure::analytics::{Limits, Tables};
 use ironstar_database::{Database, get};
-use ironstar_predator_prey::{CHAINS, DRAWS, PARAMETERS, pelt_layout, years_21_file};
 use serde_json::{Value, json};
+
+use crate::days::{DAYS, days, values};
 
 struct Folder(PathBuf);
 
@@ -22,47 +23,21 @@ impl Drop for Folder {
     }
 }
 
-fn column(name: &str, values: Values) -> NewColumn {
-    NewColumn {
-        name: name.into(),
-        about: HashMap::new(),
-        values,
-    }
-}
-
 impl Folder {
-    /// With invented counts for 1900 to 1920, and a program that fits.
+    /// With the table of three days, and a worker.
     async fn new() -> Self {
         let name = format!("ironstar-killed-{}", uuid::Uuid::new_v4());
         let folder = Self(std::env::temp_dir().join(name));
         std::fs::create_dir_all(folder.0.join("tables")).expect("a folder");
-        let counts = || Values::Decimal((1..=21).map(|n| Some(f64::from(n))).collect());
-        let years = vec![
-            column("year", Values::Whole((1900..=1920).collect())),
-            column("hare", counts()),
-            column("lynx", counts()),
-        ];
-        let tables = folder.tables().await;
-        tables
-            .create("years", HashMap::new(), years)
-            .await
-            .expect("a table");
         let database = folder.database().await;
         database
             .bring_up_to_date(&MIGRATIONS)
             .await
             .expect("tables");
-        let event = json!({
-            "type": "MayBeUsed", "data": "years", "table": 1,
-            "description": {
-                "owner": "somebody", "files": [years_21_file()], "layout": pelt_layout(),
-            },
-        });
-        let sql = "INSERT INTO events (event_id, aggregate_type, aggregate_id, event_type, payload)
-             VALUES (?, 'Data', 'years', 'MayBeUsed', ?)";
-        let id = uuid::Uuid::new_v4().to_string();
-        let wrote = database.change(sql, [id, event.to_string()]).await;
-        wrote.expect("the log");
+        let set = days("somebody").expect("a set");
+        let (tables, log) = (folder.tables().await, DataLog::new(database));
+        let allowed = let_be_used(&tables, &log, DAYS, &set, values).await;
+        allowed.expect("a table");
         folder.write_worker();
         folder
     }
@@ -77,33 +52,20 @@ impl Folder {
         database.expect("a database")
     }
 
-    /// The first time it takes long, so that it still works when the next one has ended.
+    /// It brings back what it got. The first time it takes long, so that it still works when the
+    /// next one has ended.
     fn write_worker(&self) {
-        let places: Vec<(u32, u32)> = (0..CHAINS)
-            .flat_map(|chain| (0..DRAWS).map(move |draw| (chain, draw)))
-            .collect();
-        let whole = |of: fn(&(u32, u32)) -> u32| Values::Whole(places.iter().map(of).collect());
-        let mut columns = vec![
-            column("chain", whole(|p| p.0)),
-            column("draw", whole(|p| p.1)),
-            column("wrong_step", whole(|_| 0)),
-        ];
-        for (name, _) in PARAMETERS {
-            columns.push(column(name, Values::Decimal(vec![Some(1.0); places.len()])));
-        }
-        let rows = worker::stream(HashMap::new(), columns).expect("a stream");
-        std::fs::write(self.0.join("rows"), rows).expect("written");
         let at = self.0.display();
         let path = std::env::var("PATH").expect("a path");
         let text = format!(
-            "#!/bin/sh\nPATH='{path}'\ncat > /dev/null\n\
+            "#!/bin/sh\nPATH='{path}'\ncat > {at}/got-$$\n\
              if mkdir {at}/first 2> /dev/null; then sleep 4; fi\n\
-             echo ended >> {at}/ended\nexec cat {at}/rows\n"
+             echo ended >> {at}/ended\nexec cat {at}/got-$$\n"
         );
-        let fit = self.0.join("fit");
-        std::fs::write(&fit, text).expect("written");
+        let worker = self.0.join("worker");
+        std::fs::write(&worker, text).expect("written");
         let run = std::os::unix::fs::PermissionsExt::from_mode(0o700);
-        std::fs::set_permissions(fit, run).expect("a program");
+        std::fs::set_permissions(worker, run).expect("a program");
     }
 
     fn start(&self) -> Server {
@@ -112,7 +74,7 @@ impl Folder {
         let server = Command::new(env!("CARGO_BIN_EXE_ironstar"))
             .env("IRONSTAR_DATABASE", self.0.join("log.db"))
             .env("IRONSTAR_DATA_DIR", self.0.join("tables"))
-            .env("IRONSTAR_FIT", self.0.join("fit"))
+            .env("IRONSTAR_WORKER", self.0.join("worker"))
             .env("IRONSTAR_PORT", port.to_string())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -148,19 +110,19 @@ impl Server {
         name.expect("its name").to_owned()
     }
 
-    async fn page(&self) -> String {
-        let page = reqwest::get(format!("http://127.0.0.1:{}/runs", self.1)).await;
+    async fn page(&self, path: &str) -> String {
+        let page = reqwest::get(format!("http://127.0.0.1:{}{path}", self.1)).await;
         page.expect("a page").text().await.expect("its text")
     }
 
     async fn until(&self, words: &str) {
         for _ in 0..600 {
-            if self.page().await.contains(words) {
+            if self.page("/runs").await.contains(words) {
                 return;
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
-        unreachable!("no {words:?} in {}", self.page().await);
+        unreachable!("no {words:?} in {}", self.page("/runs").await);
     }
 }
 
@@ -168,10 +130,9 @@ impl Server {
 async fn a_killed_server_takes_its_runs_up_again() {
     let folder = Folder::new().await;
     let server = folder.start();
-    let count = server.ask(json!({ "data": "years@1", "seconds": 2 })).await;
-    let fit = server
-        .ask(json!({ "data": "years@1", "until": 1916 }))
-        .await;
+    let count = server.ask(json!({ "data": "days@1", "seconds": 2 })).await;
+    let compute = json!({ "data": "days@1", "question": "compute" });
+    let compute = server.ask(compute).await;
     server.until("<span>runs</span>").await;
     while !folder.0.join("first").exists() {
         tokio::time::sleep(Duration::from_millis(20)).await;
@@ -181,19 +142,23 @@ async fn a_killed_server_takes_its_runs_up_again() {
     assert_eq!(ended(), "", "it was killed too late");
 
     let server = folder.start();
-    server.until("21 rows").await;
-    let words = format!("4000 draws, 0 wrong steps, table run-{fit}");
-    server.until(&words).await;
+    let counted = "<span>3 rows</span>";
+    server.until(counted).await;
+    let link = format!("/runs/{compute}");
+    server.until(&link).await;
     // The program that the first server had begun ends too, and nobody takes what it brings.
     while ended().lines().count() < 2 {
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
-    let page = server.page().await;
-    assert!(page.contains(&words) && page.contains("21 rows"), "{page}");
+    let page = server.page("/runs").await;
+    assert!(page.contains(&link) && page.contains(counted), "{page}");
+    let table = server.page(&link).await;
+    assert!(table.contains("All 3 rows"), "{table}");
+    assert!(table.contains("<td>2</td><td>70</td>"), "{table}");
     drop(server);
 
     let database = folder.database().await;
-    for run in [&count, &fit] {
+    for run in [&count, &compute] {
         let sql = "SELECT event_type FROM events WHERE aggregate_id = ? ORDER BY id";
         let events = database.rows(sql, [run.as_str()]).await.expect("events");
         let events: Vec<String> = events
@@ -204,5 +169,5 @@ async fn a_killed_server_takes_its_runs_up_again() {
     }
     let mut tables = folder.tables().await.names().await.expect("names");
     tables.sort();
-    assert_eq!(tables, [format!("run-{fit}"), "years".into()]);
+    assert_eq!(tables, [DAYS.to_owned(), format!("run-{compute}")]);
 }

@@ -6,7 +6,6 @@ An arrow means "uses". The names stand without `ironstar-` in front.
 flowchart LR
   workspace --> analytics & shared["shared-kernel"]
   session --> shared
-  predator["predator-prey"] --> run
   stores["event-store<br/>session-store"] --> database
   workflow --> database
   door --> session & stores
@@ -31,7 +30,6 @@ Two things are left out of the drawing, because they would hide the rest:
 | [session](ironstar-session/README.md) | signing in, people and rights | [Session.lean](../spec/Ironstar/Session.lean) |
 | [analytics](ironstar-analytics/README.md) | the catalogue in use, and queries | [Analytics.lean](../spec/Ironstar/Analytics.lean) |
 | [workspace](ironstar-workspace/README.md) | workspaces, dashboards, saved queries, settings | [Workspace.lean](../spec/Ironstar/Workspace.lean) |
-| [predator-prey](ironstar-predator-prey/src/lib.rs) | the counted pelts of hares and lynxes | [Pelts.lean](../spec/Ironstar/Pelts.lean) |
 | **What keeps, sends and computes** | | |
 | [database](ironstar-database/README.md) | the one file, kept by Turso | none: the specification says what is kept, not by what |
 | [event-store](ironstar-event-store/README.md) | the log | [Log.lean](../spec/Ironstar/Log.lean) |

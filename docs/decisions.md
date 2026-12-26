@@ -24,7 +24,7 @@ The check `decisions` compares the page with `Cargo.toml`: every package from ou
 | Running at once | `async-trait`, `futures`, `tokio` | |
 | Common ground | `chrono`, `serde`, `serde_json`, `thiserror`, `uuid` | |
 
-Outside of Rust: the fit is a program in Python, `ironstar-fit`, with NumPyro and JAX, which have the sampler, and PyArrow, which reads and writes the rows. Styles are plain CSS with Open Props, because Tailwind has to scan every template and cannot see a class name that the server puts together. The frontend is bundled with Rolldown. Everything is built with Nix, each crate on its own through crate2nix, so a changed line does not build the dependencies again.
+Outside of Rust: what a run computes comes from a program of its own, in any language that reads and writes Arrow, so whoever computes is free in what he uses, and none of it has to be in ironstar. Styles are plain CSS with Open Props, because Tailwind has to scan every template and cannot see a class name that the server puts together. The frontend is bundled with Rolldown. Everything is built with Nix, each crate on its own through crate2nix, so a changed line does not build the dependencies again.
 
 ## What is not used
 

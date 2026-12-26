@@ -27,7 +27,6 @@ Each of our crates has three: `<crate>-tests`, `<crate>-clippy`, and `<crate>-cl
 | **The program** | |
 | `ironstar` | the program does not build |
 | `ironstar-e2e` | a page does not do in a browser what it should |
-| `ironstar-fit` | the program for a fit does not find the known parameters of invented data |
 | `sqlite` | a file made with SQLite cannot be taken over, or a copy cannot be read |
 | **The specification** | |
 | `lean-spec` | the Lean does not build, or its names, cases, pictures or crates are not those of the source |

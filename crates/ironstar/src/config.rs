@@ -14,7 +14,7 @@
 //! | `IRONSTAR_DATABASE` | `./data/ironstar.db` | File with the log and the sign-ins |
 //! | `IRONSTAR_ENABLE_ZENOH` | true | Enable Zenoh event bus |
 //! | `IRONSTAR_DATA_DIR` | (none) | Folder with the tables; without it there are no queries and no charts |
-//! | `IRONSTAR_FIT` | (none) | The program that fits a model, with its full path; without it no fit can be asked for |
+//! | `IRONSTAR_WORKER` | (none) | The program that computes, with its full path; without it nothing can be computed |
 //! | `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` | 30 | Graceful shutdown timeout |
 //!
 //! Signing in. All of these are needed, or none; then nobody signs in, and ironstar listens on
@@ -63,8 +63,9 @@ pub struct Config {
     /// else on this machine. Without it, queries are answered with 503.
     pub data_dir: Option<PathBuf>,
 
-    /// The program that fits the predator-prey model, `ironstar-fit` of this flake.
-    pub fit: Option<PathBuf>,
+    /// The program that computes. It gets a table on its standard input and writes one to its
+    /// standard output, both as an Arrow stream.
+    pub worker: Option<PathBuf>,
 
     /// Graceful shutdown timeout.
     ///
@@ -103,12 +104,12 @@ impl Config {
             .unwrap_or(true);
 
         let data_dir = env::var_os("IRONSTAR_DATA_DIR").map(PathBuf::from);
-        let fit = env::var_os("IRONSTAR_FIT").map(PathBuf::from);
+        let worker = env::var_os("IRONSTAR_WORKER").map(PathBuf::from);
         // It is started without any settings, `PATH` included.
-        let fit = fit.filter(|program| {
+        let worker = worker.filter(|program| {
             let there = program.is_absolute() && program.is_file();
             if !there {
-                tracing::warn!(program = %program.display(), "IRONSTAR_FIT is not the full path of a program, continuing without fits");
+                tracing::warn!(program = %program.display(), "IRONSTAR_WORKER is not the full path of a program, continuing without a worker");
             }
             there
         });
@@ -132,7 +133,7 @@ impl Config {
             database,
             enable_zenoh,
             data_dir,
-            fit,
+            worker,
             shutdown_timeout: Duration::from_secs(shutdown_timeout_secs),
         }
     }
@@ -152,7 +153,7 @@ impl Default for Config {
             database: PathBuf::from("./data/ironstar.db"),
             enable_zenoh: true,
             data_dir: None,
-            fit: None,
+            worker: None,
             shutdown_timeout: Duration::from_secs(30),
         }
     }

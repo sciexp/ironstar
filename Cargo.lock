@@ -3132,7 +3132,6 @@ dependencies = [
  "ironstar-event-bus",
  "ironstar-event-store",
  "ironstar-live",
- "ironstar-predator-prey",
  "ironstar-run",
  "ironstar-session",
  "ironstar-session-store",
@@ -3284,15 +3283,6 @@ dependencies = [
  "ironstar-door",
  "tokio",
  "tracing",
-]
-
-[[package]]
-name = "ironstar-predator-prey"
-version = "0.0.0"
-dependencies = [
- "ironstar-run",
- "serde",
- "serde_json",
 ]
 
 [[package]]

@@ -67,8 +67,8 @@ pub struct AppState {
     /// The tables for queries and charts. When `None`, they answer that there are none.
     pub tables: Option<Tables>,
 
-    /// The program that fits a model.
-    pub fit: Option<Worker>,
+    /// The program that computes.
+    pub worker: Option<Worker>,
 
     /// The query that is being worked on.
     pub running_query: RunningQuery,
@@ -122,7 +122,7 @@ impl AppState {
             assets,
             event_bus: None,
             tables: None,
-            fit: None,
+            worker: None,
             running_query: RunningQuery::default(),
             todo_repo,
             catalog_repo,
@@ -201,7 +201,7 @@ impl FromRef<AppState> for Runs {
             log: EventRepository::new(app_state.database.clone()),
             data: DataLog::new(app_state.database.clone()),
             tables: app_state.tables.clone(),
-            fit: app_state.fit.clone(),
+            worker: app_state.worker.clone(),
             event_bus: app_state.event_bus.clone(),
         }
     }

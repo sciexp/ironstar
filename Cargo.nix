@@ -129,7 +129,6 @@ let
       "ironstar-event-bus" = "ironstar-event-bus";
       "ironstar-event-store" = "ironstar-event-store";
       "ironstar-live" = "ironstar-live";
-      "ironstar-predator-prey" = "ironstar-predator-prey";
       "ironstar-run" = "ironstar-run";
       "ironstar-session" = "ironstar-session";
       "ironstar-session-store" = "ironstar-session-store";
@@ -11126,7 +11125,6 @@ let
           "ironstar-event-bus"
           "ironstar-event-store"
           "ironstar-live"
-          "ironstar-predator-prey"
           "ironstar-run"
           "ironstar-session"
           "ironstar-session-store"
@@ -11955,67 +11953,6 @@ let
             ];
           }
           "tracing"
-        ];
-
-      };
-      "ironstar-predator-prey" = rec {
-        crateName = "ironstar-predator-prey";
-        version = "0.0.0";
-        edition = "2024";
-        cargoLints = {
-          clippy = {
-            as_conversions = "warn";
-            cloned_instead_of_copied = "warn";
-            dbg_macro = "warn";
-            expect_used = "warn";
-            indexing_slicing = "warn";
-            large_futures = "warn";
-            panic = "warn";
-            panic_in_result_fn = "warn";
-            print_stderr = "warn";
-            print_stdout = "warn";
-            todo = "warn";
-            unimplemented = "warn";
-            unwrap_in_result = "warn";
-            unwrap_used = "warn";
-            use_self = "warn";
-          };
-          rust = {
-            rust_2018_idioms = {
-              level = "warn";
-              priority = -1;
-            };
-            unsafe_code = "forbid";
-            unused_qualifications = "warn";
-          };
-        };
-        hasLib = true;
-        integrationTestNames = [ "data_cases" ];
-        testTargets = [
-          {
-            name = "data_cases";
-            path = "tests/data_cases.rs";
-            requiredFeatures = [ ];
-          }
-        ];
-        examples = [ ];
-        benches = [ ];
-        sourceRoots = [
-          "src/lib.rs"
-          "tests/data_cases.rs"
-        ];
-        localCrate = "/crates/ironstar-predator-prey";
-        libDoctest = false;
-        dependencies = [
-          "ironstar-run"
-          {
-            name = "serde";
-            packageId = "serde";
-            features = [ "derive" ];
-          }
-        ];
-        devDependencies = [
-          "serde_json"
         ];
 
       };

@@ -116,6 +116,18 @@ pub enum Values {
     Text(Vec<Option<String>>),
 }
 
+impl Values {
+    /// How many rows it goes through, missing values included.
+    #[must_use]
+    pub fn rows(&self) -> usize {
+        match self {
+            Self::Whole(values) => values.len(),
+            Self::Decimal(values) => values.len(),
+            Self::Text(values) => values.len(),
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct Tables {
     path: PathBuf,
@@ -616,7 +628,7 @@ mod tests {
         }
 
         async fn write(&self, name: &str, years: &[u32]) {
-            let hares = years
+            let days = years
                 .iter()
                 .map(|y| (y % 2 == 0).then_some(f64::from(*y) / 2.0));
             let column = |name: &str, values| NewColumn {
@@ -631,7 +643,7 @@ mod tests {
                     HashMap::new(),
                     vec![
                         column("year", Values::Whole(years.to_vec())),
-                        column("hare", Values::Decimal(hares.collect())),
+                        column("amount", Values::Decimal(days.collect())),
                         column(
                             "note",
                             Values::Text(vec![Some("invented".to_owned()); years.len()]),
@@ -673,16 +685,16 @@ mod tests {
     #[tokio::test]
     async fn a_table_is_asked_by_its_name() {
         let folder = Folder::new("name");
-        folder.write("hares", &[1900, 1901]).await;
+        folder.write("days", &[1900, 1901]).await;
         let tables = folder.open(Limits::default()).await;
 
-        assert_eq!(tables.names().await.unwrap(), ["hares"]);
-        assert_eq!(tables.count("select * from hares").await.unwrap(), 2);
+        assert_eq!(tables.names().await.unwrap(), ["days"]);
+        assert_eq!(tables.count("select * from days").await.unwrap(), 2);
         let answer = tables
-            .rows("select * from data.hares order by year")
+            .rows("select * from data.days order by year")
             .await
             .unwrap();
-        assert_eq!(answer.columns, ["year", "hare", "note"]);
+        assert_eq!(answer.columns, ["year", "amount", "note"]);
         assert_eq!(
             answer.rows,
             [
@@ -690,7 +702,7 @@ mod tests {
                 vec![json!(1901), json!(null), json!("invented")]
             ]
         );
-        assert!(tables.count("select * from lynxes").await.is_err());
+        assert!(tables.count("select * from weeks").await.is_err());
     }
 
     /// The connector of Lance 15.0.0 waits for ever at the last of these.
@@ -700,39 +712,39 @@ mod tests {
         let tables = folder.open(Limits::default()).await;
         assert_eq!(tables.names().await.unwrap(), Vec::<String>::new());
 
-        folder.write("hares", &[1900]).await;
-        assert_eq!(tables.count("select * from hares").await.unwrap(), 1);
-        let to = folder.0.join("sets/hares.lance").display().to_string();
-        let mut hares = Dataset::open(&to).await.unwrap();
-        hares.delete("year = 1900").await.unwrap();
-        assert_eq!(tables.count("select * from hares").await.unwrap(), 0);
+        folder.write("days", &[1900]).await;
+        assert_eq!(tables.count("select * from days").await.unwrap(), 1);
+        let to = folder.0.join("sets/days.lance").display().to_string();
+        let mut days = Dataset::open(&to).await.unwrap();
+        days.delete("year = 1900").await.unwrap();
+        assert_eq!(tables.count("select * from days").await.unwrap(), 0);
     }
 
     #[tokio::test]
     async fn only_what_is_named_can_be_read_and_in_that_version() {
         let folder = Folder::new("only");
-        folder.write("hares", &[1900]).await;
-        folder.write("lynxes", &[1900]).await;
+        folder.write("days", &[1900]).await;
+        folder.write("weeks", &[1900]).await;
         let tables = folder.open(Limits::default()).await;
-        let first = tables.only(HashMap::from([("hares".to_owned(), 1)]));
-        let to = folder.0.join("sets/hares.lance").display().to_string();
-        let mut hares = Dataset::open(&to).await.unwrap();
-        hares.delete("year = 1900").await.unwrap();
+        let first = tables.only(HashMap::from([("days".to_owned(), 1)]));
+        let to = folder.0.join("sets/days.lance").display().to_string();
+        let mut days = Dataset::open(&to).await.unwrap();
+        days.delete("year = 1900").await.unwrap();
 
-        assert_eq!(first.count("select * from hares").await.unwrap(), 1);
-        let second = tables.only(HashMap::from([("hares".to_owned(), 2)]));
-        assert_eq!(second.count("select * from hares").await.unwrap(), 0);
-        assert!(first.count("select * from lynxes").await.is_err());
-        let third = tables.only(HashMap::from([("hares".to_owned(), 3)]));
-        assert!(third.count("select * from hares").await.is_err());
+        assert_eq!(first.count("select * from days").await.unwrap(), 1);
+        let second = tables.only(HashMap::from([("days".to_owned(), 2)]));
+        assert_eq!(second.count("select * from days").await.unwrap(), 0);
+        assert!(first.count("select * from weeks").await.is_err());
+        let third = tables.only(HashMap::from([("days".to_owned(), 3)]));
+        assert!(third.count("select * from days").await.is_err());
         let none = tables.only(HashMap::new());
-        assert!(none.count("select * from hares").await.is_err());
+        assert!(none.count("select * from days").await.is_err());
     }
 
     #[tokio::test]
     async fn a_query_reads_the_folder_and_changes_nothing() {
         let folder = Folder::new("reads");
-        folder.write("hares", &[1900]).await;
+        folder.write("days", &[1900]).await;
         let outside = folder.0.join("outside.csv");
         std::fs::write(&outside, "a\n1\n").unwrap();
         let tables = folder.open(Limits::default()).await;
@@ -747,17 +759,17 @@ mod tests {
             format!("create external table t stored as csv location '{outside}'"),
             "set datafusion.execution.batch_size = 1".to_owned(),
             format!("select * from '{outside}'"),
-            "insert into hares values (1901, 1.0, 'x')".to_owned(),
-            "delete from hares".to_owned(),
-            "update hares set hare = 0".to_owned(),
-            "drop table hares".to_owned(),
+            "insert into days values (1901, 1.0, 'x')".to_owned(),
+            "delete from days".to_owned(),
+            "update days set amount = 0".to_owned(),
+            "drop table days".to_owned(),
             "create table mine as select 1 as a".to_owned(),
             "select 1; select 2".to_owned(),
         ] {
             assert!(tables.count(&sql).await.is_err(), "{sql}");
         }
         assert_eq!(folder.files(), before);
-        assert_eq!(tables.count("select * from hares").await.unwrap(), 1);
+        assert_eq!(tables.count("select * from days").await.unwrap(), 1);
     }
 
     #[tokio::test]
@@ -803,13 +815,13 @@ mod tests {
     #[tokio::test]
     async fn the_longest_queries_leave_the_program_alive() {
         let folder = Folder::new("deep");
-        folder.write("hares", &[1900]).await;
+        folder.write("days", &[1900]).await;
         let tables = folder.open(Limits::default()).await;
         for (start, more, times, end) in [
             // The time grows with the square of the length, so not the longest here.
             ("select 1", "+1", 1_000, ""),
             (
-                "select count(*) from hares where year=1",
+                "select count(*) from days where year=1",
                 " or year=2",
                 990,
                 "",
@@ -829,7 +841,7 @@ mod tests {
     #[tokio::test]
     async fn a_fault_in_a_query_ends_only_that_query() {
         let folder = Folder::new("fault");
-        folder.write("hares", &[1900]).await;
+        folder.write("days", &[1900]).await;
         let tables = folder.open(Limits::default()).await;
         let real = tables.path.is_absolute();
         #[expect(clippy::panic, reason = "the fault")]
@@ -846,7 +858,7 @@ mod tests {
     #[tokio::test]
     async fn a_call_that_never_pauses_is_answered_in_time() {
         let folder = Folder::new("pause");
-        folder.write("hares", &[1900]).await;
+        folder.write("days", &[1900]).await;
         let tables = folder
             .open(Limits {
                 time: Duration::from_millis(200),
@@ -866,7 +878,7 @@ mod tests {
     #[tokio::test]
     async fn a_table_is_made_once() {
         let folder = Folder::new("once");
-        folder.write("hares", &[1900]).await;
+        folder.write("days", &[1900]).await;
         let tables = folder.open(Limits::default()).await;
         let years = |n: usize| {
             vec![
@@ -884,24 +896,24 @@ mod tests {
         };
         assert!(
             tables
-                .create("hares", HashMap::new(), years(2))
+                .create("days", HashMap::new(), years(2))
                 .await
                 .is_err()
         );
         assert!(
             tables
-                .create("../lynxes", HashMap::new(), years(2))
+                .create("../weeks", HashMap::new(), years(2))
                 .await
                 .is_err()
         );
         assert!(
             tables
-                .create("lynxes", HashMap::new(), years(3))
+                .create("weeks", HashMap::new(), years(3))
                 .await
                 .is_err()
         );
-        assert_eq!(tables.names().await.unwrap(), ["hares"]);
-        assert_eq!(tables.count("select * from hares").await.unwrap(), 1);
+        assert_eq!(tables.names().await.unwrap(), ["days"]);
+        assert_eq!(tables.count("select * from days").await.unwrap(), 1);
     }
 
     #[tokio::test]

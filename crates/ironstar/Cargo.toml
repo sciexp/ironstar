@@ -16,7 +16,6 @@ doctest = false
 
 [dependencies]
 ironstar-analytics = { workspace = true }
-ironstar-predator-prey = { workspace = true }
 ironstar-run = { workspace = true }
 axum = { workspace = true }
 tokio = { workspace = true }
