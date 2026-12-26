@@ -1,7 +1,6 @@
 //! Workspace bounded context event publishing and subscription.
 //!
-//! This module provides workspace-specific Zenoh integration following the pattern
-//! established in ironstar-a9b.9. It covers four aggregate types within the Workspace
+//! This module provides workspace-specific Zenoh integration. It covers four aggregate types within the Workspace
 //! bounded context:
 //!
 //! - **Workspace**: Core workspace lifecycle (create, rename, visibility)

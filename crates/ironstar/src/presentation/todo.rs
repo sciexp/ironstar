@@ -776,7 +776,7 @@ mod tests {
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
     }
 
-    // TODO(ironstar-a9b.11): Add integration tests for command handlers
+    // TODO: Add integration tests for command handlers
     // The command handlers compile correctly but have an issue with axum's
     // Handler trait bounds in unit test context. Router-based tests will be
     // added as integration tests in crates/ironstar/tests/todo_commands.rs
