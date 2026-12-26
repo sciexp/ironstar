@@ -16,7 +16,7 @@
           }
           ''
             cd $src
-            gitleaks detect --no-git --source . --verbose
+            gitleaks detect --no-git --source . --verbose --redact
             touch $out
           '';
     };
