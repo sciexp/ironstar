@@ -6,7 +6,7 @@
 <text class="who" x="16" y="102">a person</text>
 <rect class="box" x="142" y="64" width="152" height="68" rx="5"/>
 <text x="218" y="85" text-anchor="middle">creates</text>
-<text x="218" y="103" text-anchor="middle">"Pelts"</text>
+<text x="218" y="103" text-anchor="middle">"Numbers"</text>
 <text x="218" y="121" text-anchor="middle">(d)</text>
 <rect class="box" x="306" y="64" width="152" height="68" rx="5"/>
 <text x="382" y="85" text-anchor="middle">adds the chart</text>
@@ -32,7 +32,7 @@
 <text class="who" x="16" y="186">written in the log</text>
 <line class="way" x1="218" y1="132" x2="218" y2="148"/>
 <rect class="box kept" x="142" y="148" width="152" height="68" rx="5"/>
-<text x="218" y="187" text-anchor="middle">created: Pelts</text>
+<text x="218" y="187" text-anchor="middle">created: Numbers</text>
 <line class="way" x1="382" y1="132" x2="382" y2="148"/>
 <rect class="box kept" x="306" y="148" width="152" height="68" rx="5"/>
 <text x="382" y="187" text-anchor="middle">chart added: counts</text>
@@ -70,27 +70,27 @@
 <text class="who" x="16" y="354">the page shows</text>
 <line class="way" x1="218" y1="300" x2="218" y2="316"/>
 <rect class="box" x="142" y="316" width="152" height="68" rx="5"/>
-<text x="218" y="355" text-anchor="middle">Pelts</text>
+<text x="218" y="355" text-anchor="middle">Numbers</text>
 <line class="way" x1="382" y1="300" x2="382" y2="316"/>
 <rect class="box" x="306" y="316" width="152" height="68" rx="5"/>
-<text x="382" y="346" text-anchor="middle">Pelts</text>
+<text x="382" y="346" text-anchor="middle">Numbers</text>
 <text x="382" y="364" text-anchor="middle">chart counts</text>
 <line class="way" x1="546" y1="300" x2="546" y2="316"/>
 <rect class="box" x="470" y="316" width="152" height="68" rx="5"/>
-<text x="546" y="337" text-anchor="middle">Pelts</text>
+<text x="546" y="337" text-anchor="middle">Numbers</text>
 <text x="546" y="355" text-anchor="middle">chart counts</text>
 <text x="546" y="373" text-anchor="middle">tab Counts:</text>
 <line class="way" x1="710" y1="300" x2="710" y2="316"/>
 <rect class="box" x="634" y="316" width="152" height="68" rx="5"/>
-<text x="710" y="337" text-anchor="middle">Pelts</text>
+<text x="710" y="337" text-anchor="middle">Numbers</text>
 <text x="710" y="355" text-anchor="middle">chart counts</text>
 <text x="710" y="373" text-anchor="middle">tab Counts:</text>
 <line class="way" x1="874" y1="300" x2="874" y2="316"/>
 <rect class="box" x="798" y="316" width="152" height="68" rx="5"/>
-<text x="874" y="337" text-anchor="middle">Pelts</text>
+<text x="874" y="337" text-anchor="middle">Numbers</text>
 <text x="874" y="355" text-anchor="middle">tab Counts:</text>
 <text x="874" y="373" text-anchor="middle">chart counts</text>
 <line class="way" x1="1038" y1="300" x2="1038" y2="316"/>
 <rect class="box" x="962" y="316" width="152" height="68" rx="5"/>
-<text x="1038" y="355" text-anchor="middle">Pelts</text>
+<text x="1038" y="355" text-anchor="middle">Numbers</text>
 </svg>

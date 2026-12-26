@@ -44,6 +44,6 @@ A flow is a short story that the specification plays. Its picture has a column f
 | Keys that act as their person | [Keys.lean](Ironstar/Keys.lean) | not yet |
 | Workspaces | [Workspace.lean](Ironstar/Workspace.lean) | `ironstar-workspace` |
 | Catalogues and queries | [Analytics.lean](Ironstar/Analytics.lean) | `ironstar-analytics` |
-| Data sets and runs | [Data.lean](Ironstar/Data.lean), [Known.lean](Ironstar/Known.lean), [Layouts.lean](Ironstar/Layouts.lean), [Run.lean](Ironstar/Run.lean) | `ironstar-run`, `ironstar-predator-prey` |
+| Data sets and runs | [Data.lean](Ironstar/Data.lean), [Known.lean](Ironstar/Known.lean), [Layouts.lean](Ironstar/Layouts.lean), [Run.lean](Ironstar/Run.lean) | `ironstar-run` |
 
 What each Lean name is in the Rust, and what is only planned, is listed in [Realization.lean](Ironstar/Realization.lean) and checked. The laws are in the files whose names end in `Laws`; for example, a state built in steps is the state built at once (`View.resume_replay`), and a second decision on the same events is not saved (`second_decision_not_saved`).

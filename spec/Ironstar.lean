@@ -8,7 +8,6 @@ import Ironstar.Layouts
 import Ironstar.KnownLaws
 import Ironstar.KnownTried
 import Ironstar.DataLaws
-import Ironstar.Pelts
 import Ironstar.Papers
 import Ironstar.DataTried
 import Ironstar.Laws

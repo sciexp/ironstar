@@ -2205,7 +2205,7 @@
 {"answer":"s,p not asked","facts":["x","x","601000"],"kind":"back"}
 {"answer":"/todos","facts":["/todos"],"kind":"page"}
 {"answer":"/","facts":["/"],"kind":"page"}
-{"answer":"/charts/pelts?x=1#y","facts":["/charts/pelts?x=1#y"],"kind":"page"}
+{"answer":"/charts/days?x=1#y","facts":["/charts/days?x=1#y"],"kind":"page"}
 {"answer":"/","facts":[""],"kind":"page"}
 {"answer":"/","facts":["todos"],"kind":"page"}
 {"answer":"/","facts":["//evil.example"],"kind":"page"}

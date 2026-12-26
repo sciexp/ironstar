@@ -15,7 +15,7 @@
 <text class="who" x="8" y="179">the page shows</text>
 <rect class="box" x="124" y="152" width="238" height="46" rx="5"/>
 <text x="243" y="171" text-anchor="middle">All years</text>
-<text x="243" y="189" text-anchor="middle">select * from pelts</text>
+<text x="243" y="189" text-anchor="middle">select * from numbers</text>
 <line class="rule" x1="0" y1="208" x2="370" y2="208"/>
 <text class="who" x="8" y="236">a person</text>
 <rect class="box" x="124" y="218" width="238" height="28" rx="5"/>
@@ -29,7 +29,7 @@
 <text class="who" x="8" y="347">the page shows</text>
 <rect class="box" x="124" y="320" width="238" height="46" rx="5"/>
 <text x="243" y="339" text-anchor="middle">All years</text>
-<text x="243" y="357" text-anchor="middle">select year from pelt</text>
+<text x="243" y="357" text-anchor="middle">select year from numb</text>
 <line class="rule" x1="0" y1="376" x2="370" y2="376"/>
 <text class="who" x="8" y="404">a person</text>
 <rect class="box" x="124" y="386" width="238" height="28" rx="5"/>
@@ -40,7 +40,7 @@
 <text class="who" x="8" y="481">the page shows</text>
 <rect class="box" x="124" y="454" width="238" height="46" rx="5"/>
 <text x="243" y="473" text-anchor="middle">All years</text>
-<text x="243" y="491" text-anchor="middle">select year from pelt</text>
+<text x="243" y="491" text-anchor="middle">select year from numb</text>
 <line class="rule" x1="0" y1="510" x2="370" y2="510"/>
 <text class="who" x="8" y="538">a person</text>
 <rect class="box" x="124" y="520" width="238" height="28" rx="5"/>

@@ -5,12 +5,12 @@
 <line class="rule" x1="0" y1="56" x2="972" y2="56"/>
 <text class="who" x="16" y="102">a person</text>
 <rect class="box" x="142" y="64" width="152" height="68" rx="5"/>
-<text x="218" y="85" text-anchor="middle">creates "Lynx"</text>
+<text x="218" y="85" text-anchor="middle">creates "Blue"</text>
 <text x="218" y="103" text-anchor="middle">for ada, private</text>
 <text x="218" y="121" text-anchor="middle">(w)</text>
 <rect class="box" x="306" y="64" width="152" height="68" rx="5"/>
 <text x="382" y="85" text-anchor="middle">renames it</text>
-<text x="382" y="103" text-anchor="middle">"Lynx and hare"</text>
+<text x="382" y="103" text-anchor="middle">"Blue and green"</text>
 <text x="382" y="121" text-anchor="middle">(w)</text>
 <rect class="box" x="470" y="64" width="152" height="68" rx="5"/>
 <text x="546" y="85" text-anchor="middle">renames it</text>
@@ -28,11 +28,11 @@
 <text class="who" x="16" y="186">written in the log</text>
 <line class="way" x1="218" y1="132" x2="218" y2="148"/>
 <rect class="box kept" x="142" y="148" width="152" height="68" rx="5"/>
-<text x="218" y="187" text-anchor="middle">created: Lynx</text>
+<text x="218" y="187" text-anchor="middle">created: Blue</text>
 <line class="way" x1="382" y1="132" x2="382" y2="148"/>
 <rect class="box kept" x="306" y="148" width="152" height="68" rx="5"/>
-<text x="382" y="178" text-anchor="middle">renamed: Lynx and</text>
-<text x="382" y="196" text-anchor="middle">hare</text>
+<text x="382" y="178" text-anchor="middle">renamed: Blue and</text>
+<text x="382" y="196" text-anchor="middle">green</text>
 <line class="way" x1="710" y1="132" x2="710" y2="148"/>
 <rect class="box kept" x="634" y="148" width="152" height="68" rx="5"/>
 <text x="710" y="187" text-anchor="middle">visibility: public</text>
@@ -58,22 +58,22 @@
 <text class="who" x="16" y="354">the page shows</text>
 <line class="way" x1="218" y1="300" x2="218" y2="316"/>
 <rect class="box" x="142" y="316" width="152" height="68" rx="5"/>
-<text x="218" y="346" text-anchor="middle">Lynx</text>
+<text x="218" y="346" text-anchor="middle">Blue</text>
 <text x="218" y="364" text-anchor="middle">ada, private</text>
 <line class="way" x1="382" y1="300" x2="382" y2="316"/>
 <rect class="box" x="306" y="316" width="152" height="68" rx="5"/>
-<text x="382" y="346" text-anchor="middle">Lynx and hare</text>
+<text x="382" y="346" text-anchor="middle">Blue and green</text>
 <text x="382" y="364" text-anchor="middle">ada, private</text>
 <line class="way" x1="546" y1="300" x2="546" y2="316"/>
 <rect class="box" x="470" y="316" width="152" height="68" rx="5"/>
-<text x="546" y="346" text-anchor="middle">Lynx and hare</text>
+<text x="546" y="346" text-anchor="middle">Blue and green</text>
 <text x="546" y="364" text-anchor="middle">ada, private</text>
 <line class="way" x1="710" y1="300" x2="710" y2="316"/>
 <rect class="box" x="634" y="316" width="152" height="68" rx="5"/>
-<text x="710" y="346" text-anchor="middle">Lynx and hare</text>
+<text x="710" y="346" text-anchor="middle">Blue and green</text>
 <text x="710" y="364" text-anchor="middle">ada, public</text>
 <line class="way" x1="874" y1="300" x2="874" y2="316"/>
 <rect class="box" x="798" y="316" width="152" height="68" rx="5"/>
-<text x="874" y="346" text-anchor="middle">Lynx and hare</text>
+<text x="874" y="346" text-anchor="middle">Blue and green</text>
 <text x="874" y="364" text-anchor="middle">ada, public</text>
 </svg>

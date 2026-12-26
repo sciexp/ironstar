@@ -6,14 +6,14 @@
 <text class="who" x="16" y="102">a person</text>
 <rect class="box" x="142" y="64" width="152" height="68" rx="5"/>
 <text x="218" y="85" text-anchor="middle">asks</text>
-<text x="218" y="103" text-anchor="middle">select year from pelt</text>
+<text x="218" y="103" text-anchor="middle">select year from numb</text>
 <text x="218" y="121" text-anchor="middle">(s)</text>
 <rect class="box" x="470" y="64" width="152" height="68" rx="5"/>
 <text x="546" y="94" text-anchor="middle">cancels q1</text>
 <text x="546" y="112" text-anchor="middle">(s)</text>
 <rect class="box" x="798" y="64" width="152" height="68" rx="5"/>
 <text x="874" y="85" text-anchor="middle">asks</text>
-<text x="874" y="103" text-anchor="middle">select * from pelts</text>
+<text x="874" y="103" text-anchor="middle">select * from numbers</text>
 <text x="874" y="121" text-anchor="middle">(s)</text>
 <line class="rule" x1="0" y1="140" x2="1464" y2="140"/>
 <text class="who" x="16" y="186">the program</text>

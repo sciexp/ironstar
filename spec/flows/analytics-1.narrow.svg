@@ -6,7 +6,7 @@
 <line class="rule" x1="0" y1="60" x2="370" y2="60"/>
 <text class="who" x="8" y="88">the program</text>
 <rect class="box" x="124" y="70" width="238" height="28" rx="5"/>
-<text x="243" y="89" text-anchor="middle">it holds: pelts (c)</text>
+<text x="243" y="89" text-anchor="middle">it holds: numbers (c)</text>
 <text class="who" x="8" y="122">the answer</text>
 <rect class="box" x="124" y="104" width="238" height="28" rx="5"/>
 <text x="243" y="123" text-anchor="middle">refused: none is chosen</text>
@@ -29,7 +29,7 @@
 <line class="rule" x1="0" y1="326" x2="370" y2="326"/>
 <text class="who" x="8" y="354">the program</text>
 <rect class="box" x="124" y="336" width="238" height="28" rx="5"/>
-<text x="243" y="355" text-anchor="middle">it holds: pelts (c)</text>
+<text x="243" y="355" text-anchor="middle">it holds: numbers (c)</text>
 <text class="who" x="8" y="388">written in the log</text>
 <rect class="box kept" x="124" y="370" width="238" height="28" rx="5"/>
 <text x="243" y="389" text-anchor="middle">refreshed</text>
@@ -39,7 +39,7 @@
 <text class="who" x="8" y="465">the page shows</text>
 <rect class="box" x="124" y="438" width="238" height="46" rx="5"/>
 <text x="243" y="457" text-anchor="middle">ducklake:a</text>
-<text x="243" y="475" text-anchor="middle">pelts</text>
+<text x="243" y="475" text-anchor="middle">numbers</text>
 <line class="rule" x1="0" y1="494" x2="370" y2="494"/>
 <text class="who" x="8" y="522">a person</text>
 <rect class="box" x="124" y="504" width="238" height="28" rx="5"/>
@@ -50,7 +50,7 @@
 <text class="who" x="8" y="599">the page shows</text>
 <rect class="box" x="124" y="572" width="238" height="46" rx="5"/>
 <text x="243" y="591" text-anchor="middle">ducklake:a</text>
-<text x="243" y="609" text-anchor="middle">pelts</text>
+<text x="243" y="609" text-anchor="middle">numbers</text>
 <line class="rule" x1="0" y1="628" x2="370" y2="628"/>
 <text class="who" x="8" y="656">a person</text>
 <rect class="box" x="124" y="638" width="238" height="28" rx="5"/>

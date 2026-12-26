@@ -10,7 +10,7 @@ namespace Ironstar
 
 inductive Crate where
   | core | run
-  | analytics | analysis | predatorPrey | workspace | session | todo
+  | analytics | analysis | workspace | session | todo
   | database | eventStore | sessionStore | analyticsInfra | workflow | eventBus
   | door | live
   | program
@@ -27,13 +27,13 @@ inductive Layer where
 namespace Crate
 
 def all : List Crate :=
-  [core, run, analytics, analysis, predatorPrey, workspace, session, todo,
+  [core, run, analytics, analysis, workspace, session, todo,
    database, eventStore, sessionStore, analyticsInfra, workflow, eventBus, door, live, program]
 
 def name : Crate → String
   | core => "ironstar-core" | run => "ironstar-run"
   | analytics => "ironstar-analytics" | analysis => "ironstar-analysis"
-  | predatorPrey => "ironstar-predator-prey" | workspace => "ironstar-workspace"
+  | workspace => "ironstar-workspace"
   | session => "ironstar-session" | todo => "ironstar-todo"
   | database => "ironstar-database"
   | eventStore => "ironstar-event-store" | sessionStore => "ironstar-session-store"
@@ -42,7 +42,7 @@ def name : Crate → String
 
 def layer : Crate → Layer
   | core | run => .foundation
-  | analytics | analysis | predatorPrey | workspace | session | todo => .domain
+  | analytics | analysis | workspace | session | todo => .domain
   | database | eventStore | sessionStore | analyticsInfra | workflow | eventBus => .adapter
   | door | live => .shared
   | program => .program
@@ -54,7 +54,6 @@ def uses : Crate → List Crate
   | eventStore | sessionStore => [core, database]
   | analysis | analyticsInfra => [core, run]
   | workflow => [database]
-  | predatorPrey => [core, run, analysis]
   | workspace => [core, analytics]
   | door => [core, database, session, eventStore, sessionStore]
   | live => [door]
@@ -65,7 +64,7 @@ def rank : Crate → Nat
   | core | database => 0
   | run | analytics | session | todo | eventStore | sessionStore | eventBus => 1
   | analysis | analyticsInfra | workflow | workspace | door => 2
-  | predatorPrey | live => 3
+  | live => 3
   | program => 4
 
 theorem all_listed (c : Crate) : c ∈ all := by cases c <;> decide
@@ -81,9 +80,6 @@ theorem adapters_use_foundations : ∀ c ∈ all, layer c = .adapter →
 /-- **A domain uses no adapter.** -/
 theorem domains_use_no_adapter : ∀ c ∈ all, layer c = .domain →
     ∀ d ∈ uses c, layer d = .foundation ∨ layer d = .domain := by decide
-
-/-- **The general does not know the first model.** Only the program uses it. -/
-theorem only_program_uses_the_model : ∀ c ∈ all, predatorPrey ∈ uses c → c = program := by decide
 
 /-- **A shared crate knows no program.** Of the domains it uses only that of signing in, so another
 program takes nothing of ironstar's own with it. -/
@@ -101,12 +97,12 @@ def edgeLines : List String :=
 
 /-- What each crate's manifest names now, without the prefix `ironstar-`. -/
 def today : List (String × List String) :=
-  [ ("", ["analytics", "analytics-infra", "core", "database", "door", "event-bus", "event-store", "live", "predator-prey", "run", "session",
+  [ ("", ["analytics", "analytics-infra", "core", "database", "door", "event-bus", "event-store", "live", "run", "session",
           "session-store", "todo", "workflow", "workspace"]),
     ("analytics", ["core"]), ("analytics-infra", ["core"]),
     ("door", ["core", "database", "event-store", "session", "session-store"]), ("event-bus", ["core"]), ("event-store", ["core", "database"]),
     ("live", ["door"]),
-    ("predator-prey", ["run"]), ("run", ["core"]),
+    ("run", ["core"]),
     ("session", ["core", "shared-kernel"]), ("session-store", ["core", "database"]), ("todo", ["core"]),
     ("workflow", ["database"]), ("workspace", ["analytics", "core", "shared-kernel"]) ]
 

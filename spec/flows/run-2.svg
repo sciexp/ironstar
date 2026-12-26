@@ -5,16 +5,16 @@
 <line class="rule" x1="0" y1="56" x2="808" y2="56"/>
 <text class="who" x="16" y="102">a person</text>
 <rect class="box" x="142" y="64" width="152" height="68" rx="5"/>
-<text x="218" y="85" text-anchor="middle">asks: predict</text>
+<text x="218" y="85" text-anchor="middle">asks: compute</text>
 <text x="218" y="103" text-anchor="middle">with the data</text>
-<text x="218" y="121" text-anchor="middle">pelts-1900-1920</text>
+<text x="218" y="121" text-anchor="middle">days</text>
 <rect class="box" x="306" y="64" width="152" height="68" rx="5"/>
 <text x="382" y="94" text-anchor="middle">allows the data:</text>
-<text x="382" y="112" text-anchor="middle">pelts-1900-1920</text>
+<text x="382" y="112" text-anchor="middle">days</text>
 <rect class="box" x="470" y="64" width="152" height="68" rx="5"/>
-<text x="546" y="85" text-anchor="middle">asks: predict</text>
+<text x="546" y="85" text-anchor="middle">asks: compute</text>
 <text x="546" y="103" text-anchor="middle">with the data</text>
-<text x="546" y="121" text-anchor="middle">pelts-1900-1920</text>
+<text x="546" y="121" text-anchor="middle">days</text>
 <line class="rule" x1="0" y1="140" x2="808" y2="140"/>
 <text class="who" x="16" y="186">the workflow</text>
 <rect class="box" x="634" y="148" width="152" height="68" rx="5"/>

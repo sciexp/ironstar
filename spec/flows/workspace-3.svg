@@ -56,15 +56,15 @@
 <line class="way" x1="218" y1="300" x2="218" y2="316"/>
 <rect class="box" x="142" y="316" width="152" height="68" rx="5"/>
 <text x="218" y="346" text-anchor="middle">All years</text>
-<text x="218" y="364" text-anchor="middle">select * from pelts</text>
+<text x="218" y="364" text-anchor="middle">select * from numbers</text>
 <line class="way" x1="382" y1="300" x2="382" y2="316"/>
 <rect class="box" x="306" y="316" width="152" height="68" rx="5"/>
 <text x="382" y="346" text-anchor="middle">All years</text>
-<text x="382" y="364" text-anchor="middle">select year from pelt</text>
+<text x="382" y="364" text-anchor="middle">select year from numb</text>
 <line class="way" x1="546" y1="300" x2="546" y2="316"/>
 <rect class="box" x="470" y="316" width="152" height="68" rx="5"/>
 <text x="546" y="346" text-anchor="middle">All years</text>
-<text x="546" y="364" text-anchor="middle">select year from pelt</text>
+<text x="546" y="364" text-anchor="middle">select year from numb</text>
 <line class="way" x1="710" y1="300" x2="710" y2="316"/>
 <rect class="box" x="634" y="316" width="152" height="68" rx="5"/>
 <text x="710" y="355" text-anchor="middle">no saved query</text>

@@ -6,7 +6,6 @@ import Ironstar.Feed
 import Ironstar.CrateGraph
 import Ironstar.VerdictLaws
 import Ironstar.Compare
-import Ironstar.Pelts
 import Ironstar.Papers
 import Ironstar.Flow
 import Ironstar.Todo
@@ -44,15 +43,7 @@ def inForce : List (Lean.Name × String) :=
     (``filledIn, "ironstar_run::filled_in"), (``isChecksum, "ironstar_run::is_checksum"),
     (``Day.exists_, "ironstar_run::Day::exists"), (``SourceFile.lacks, "ironstar_run::SourceFile::lacks"),
     (``Column.lacks, "ironstar_run::Column::lacks"), (``Description.lacks, "ironstar_run::Description::lacks"),
-    (``Shape.accept, "ironstar_run::accept"), (``Pelts.ThousandPelts, "ironstar_predator_prey::ThousandPelts"),
-    (``Pelts.ThousandPelts.read, "ironstar_predator_prey::ThousandPelts::read"), (``Pelts.Why, "ironstar_predator_prey::Why"),
-    (``Pelts.PeltYear, "ironstar_predator_prey::PeltYear"), (``Pelts.layout, "ironstar_predator_prey::pelt_layout"),
-    (``Pelts.readCell, "ironstar_predator_prey::read_cell"), (``Pelts.readNamed, "ironstar_predator_prey::read_named"),
-    (``Pelts.readSpaced, "ironstar_predator_prey::read_spaced"), (``Pelts.years21, "ironstar_predator_prey::years_21"),
-    (``Pelts.years91, "ironstar_predator_prey::years_91"),
-    (``Pelts.years21File, "ironstar_predator_prey::years_21_file"), (``Pelts.years91File, "ironstar_predator_prey::years_91_file"),
-    (``Pelts.years21Id, "ironstar_predator_prey::YEARS_21"), (``Pelts.years91Id, "ironstar_predator_prey::YEARS_91"),
-    (``Pelts.shape, "ironstar_predator_prey::PeltShape"),
+    (``Shape.accept, "ironstar_run::accept"),
     (``TodoCommand, "ironstar_todo::TodoCommand"),
     (``TodoEvent, "ironstar_todo::TodoEvent"),
     (``Todo, "ironstar_todo::TodoState"),
@@ -336,7 +327,7 @@ def authored : CoreM (List Name) := do
     let some i := env.getModuleIdxFor? n | continue
     let m := env.header.moduleNames[i.toNat]!
     unless [`Ironstar.Names, `Ironstar.Decider, `Ironstar.Log, `Ironstar.Laws,
-        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Known, `Ironstar.Data, `Ironstar.Layouts, `Ironstar.Pelts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.Area, `Ironstar.Todo, `Ironstar.Session, `Ironstar.People, `Ironstar.Door, `Ironstar.Keys, `Ironstar.Workspace, `Ironstar.Analytics, `Ironstar.CrateGraph].contains m do continue
+        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Known, `Ironstar.Data, `Ironstar.Layouts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.Area, `Ironstar.Todo, `Ironstar.Session, `Ironstar.People, `Ironstar.Door, `Ironstar.Keys, `Ironstar.Workspace, `Ironstar.Analytics, `Ironstar.CrateGraph].contains m do continue
     if n.isInternalDetail || isAuxRecursor env n || isNoConfusion env n || Meta.isInstanceCore env n then continue
     if (`Ironstar.Tried).isPrefixOf n || (`Ironstar.TriedRun).isPrefixOf n then continue
     -- what Lean or `deriving` made

@@ -1,13 +1,12 @@
 import Ironstar.Door
 import Ironstar
 import Lean.Data.Json
-open Ironstar Pelts Lean
+open Ironstar TriedData Lean
 
 /-! `cases data` prints data sets with the answer of `Shape.accept` for each, one JSON object in a
 line, and `cases todo`, `session`, `workspace` and `analytics` lists of commands and events
 with what comes of them, and `cases name` names. The Rust
-is given the same and must answer the same. With the paths of the two real
-files it tries those instead and prints the answers only. -/
+is given the same and must answer the same. -/
 
 namespace Sha256
 
@@ -52,11 +51,6 @@ def digest (text : String) : String := Id.run do
 
 end Sha256
 
-def cell : Cell Why ThousandPelts → String
-  | .value v => s!"{v.pelts}"
-  | .missing .notRecorded => "notRecorded"
-  | .missing .illegible => "illegible"
-
 def fact : Lacking → String
   | .owner => "owner" | .anyFile => "any file" | .anyColumn => "any column" | .key => "key"
   | .origin i => s!"origin of file {i}" | .checksum i => s!"checksum of file {i}"
@@ -65,8 +59,8 @@ def fact : Lacking → String
 
 def listed (items : List String) : String := ", ".intercalate items
 
-def answer {shape : Shape PeltYear Nat} : Except (Refused Nat) (DataSet shape) → String
-  | .ok set => "accepted: " ++ listed (set.rows.map fun r => s!"{r.year} {cell r.hare} {cell r.lynx}")
+def answer {shape : Shape DayCount Nat} : Except (Refused Nat) (DataSet shape) → String
+  | .ok set => "accepted: " ++ listed (set.rows.map fun r => s!"{r.day} {r.count}")
   | .error (.lacking facts) => "not known: " ++ listed (facts.map fact)
   | .error .otherFiles => "not the files that were described"
   | .error (.unreadable (.noColumn name)) => s!"cannot be read, no column {name}"
@@ -91,42 +85,37 @@ def columnJson (c : Column) : Json := Json.mkObj
     | none => Json.null | some .none => "none" | some (.unit u) => Json.mkObj [("unit", u)])]
 def filesJson (files : List SourceFile) : Json := Json.arr (files.map fileJson).toArray
 
-def show_ (owner : String) (files : List SourceFile) (texts : List String) (named marked : Bool) : String :=
-  let marks := if marked then [("", Why.notRecorded), ("?", Why.illegible)] else []
-  let shape := Pelts.shape 1901 1903 (if named then readNamed marks else readSpaced marks)
+def show_ (owner : String) (files : List SourceFile) (texts : List String) : String :=
   (Json.mkObj [("owner", owner), ("files", filesJson files), ("texts", Json.arr (texts.map Json.str).toArray),
-    ("named", named), ("marked", marked), ("answer", answer (shape.accept Sha256.digest owner files texts))]).compress
+    ("answer", answer (three.accept Sha256.digest owner files texts))]).compress
 
 def showLayout (l : Layout) : String :=
   (Json.mkObj [("layout", Json.mkObj [("version", l.version), ("columns", Json.arr (l.columns.map columnJson).toArray), ("key", toJson l.key)]),
-    ("answer", listed ((Description.mk "a" [years21File] l).lacks.map fact))]).compress
+    ("answer", listed ((Description.mk "a" [file] l).lacks.map fact))]).compress
 
-def good : String := "# a remark\nYear, Lynx, Hare\n1901, 6.1, 47.2\n1902, 9.8, 70.2\n1903, 35.2, 77.4\n"
-def spaced : String := "1901 47.2 6.1 \n\n1902 70.2  9.8\r\n1903 77.4 35.2"
-def of (text : String) : SourceFile := { years21File with checksum := Sha256.digest text }
+def of (text : String) : SourceFile := { file with checksum := Sha256.digest text }
 
 def nat (n : Nat) : Json := toJson n
 
 /-- One set is let be used again and again, by one or another who answers for it, with one or
 another table. The answer: what may be used in the end, or why a set was refused. -/
 def showAllowed (allowed : List (String × Nat)) : String := Id.run do
-  let shape := Pelts.shape 1901 1903 (readNamed [])
   let mut log : Log MayBeUsed := ⟨⟨"first"⟩, []⟩
   for (owner, table) in allowed do
-    if let .ok set := shape.accept Sha256.digest owner [of good] [good] then
-      if let .ok events := (Allow.decider shape).decide ⟨set, table⟩ ((log.events.map (·.event)).getLast?) then
+    if let .ok set := three.accept Sha256.digest owner [of text] [text] then
+      if let .ok events := (Allow.decider three).decide ⟨set, table⟩ ((log.events.map (·.event)).getLast?) then
         for event in events do
           let n := log.events.length + 1
-          log := { log with events := log.events ++ [⟨n, years21Id.stream, n, .given ⟨"ada"⟩ s!"{n}", ⟨0⟩, event⟩] }
+          log := { log with events := log.events ++ [⟨n, daysId.stream, n, .given ⟨"ada"⟩ s!"{n}", ⟨0⟩, event⟩] }
   return (Json.mkObj [("given", Json.arr (allowed.map fun (o, t) => Json.arr #[o, nat t]).toArray),
-    ("file", fileJson (of good)), ("text", good),
+    ("file", fileJson (of text)), ("text", text),
     ("answer", listed (log.usable.map fun d => s!"{d.data.value} {d.version}"))]).compress
 
 /-- A log as it could have been written by anybody: which of two sets, and who answers. -/
 def showLog (written : List (String × String)) : String :=
   let entry : (Nat × String × String) → Recorded MayBeUsed := fun (i, id, owner) =>
     ⟨i + 1, (DataSetId.mk id).stream, ((written.take (i + 1)).filter (·.1 = id)).length, .given ⟨"ada"⟩ s!"{i}", ⟨0⟩,
-      ⟨⟨owner, [years21File], Pelts.layout⟩, 1⟩⟩
+      ⟨⟨owner, [file], layout⟩, 1⟩⟩
   let log : Log MayBeUsed := ⟨⟨"first"⟩, (written.zipIdx.map fun ((id, owner), i) => entry (i, id, owner))⟩
   (Json.mkObj [("written", toJson (written.map fun (id, owner) => [id, owner])),
     ("answer", listed (log.usable.map fun d => s!"{d.data.value} {d.version}"))]).compress
@@ -243,7 +232,7 @@ def print : IO Unit := do
     let kept : List Asked := [⟨"s", "n", "v", ⟨1000⟩, "/", .enter⟩, ⟨"p", "n", "v", ⟨1000⟩, "/", .prove ada (.given ada "c")⟩]
     let (rest, answer) := takeBack kept browser state ⟨now⟩
     out "back" [browser, state, toString now] (names (rest.map Asked.state) ++ " " ++ match answer with | .ok a => "taken " ++ a.state | .error e => notTaken e)
-  for path in ["/todos", "/", "/charts/pelts?x=1#y", "", "todos", "//evil.example", "/\\evil.example", "https://evil.example", "/\tx", "/a\nb",
+  for path in ["/todos", "/", "/charts/days?x=1#y", "", "todos", "//evil.example", "/\\evil.example", "https://evil.example", "/\tx", "/a\nb",
       "/a//b", "/ä", " /todos", "\\/evil.example"] do out "page" [path] (ownPage path)
   for owner in [none, some ada, some bob] do for link in [none, some ada, some bob] do
     out "came" [maybe (owner.map (·.val)), maybe (link.map (·.val))]
@@ -431,23 +420,23 @@ def userPreferences : Said UserPreferencesCommand UserPreferences UserPreference
 
 def print : IO Unit := do
   let (ada, bob) : UserId × UserId := (⟨"ada"⟩, ⟨"bob"⟩)
-  printArea workspaces workspace 2 (.create " Lynx " ada .private)
-    [.create "Hare" bob .public, .rename "Lynx", .rename " Hare\n", .rename " ", .setVisibility .public, .setVisibility .private]
-    (.created "Lynx" ada .private)
-    [.created "Hare" bob .public, .renamed "Lynx" "Hare", .visibilityChanged .private .public, .visibilityChanged .public .private]
+  printArea workspaces workspace 2 (.create " Blue " ada .private)
+    [.create "Green" bob .public, .rename "Blue", .rename " Green\n", .rename " ", .setVisibility .public, .setVisibility .private]
+    (.created "Blue" ada .private)
+    [.created "Green" bob .public, .renamed "Blue" "Green", .visibilityChanged .private .public, .visibilityChanged .public .private]
   printArea Ironstar.workspacePreferences workspacePreferences 2 .initialize
     [.initialize, .setDefaultCatalog "ducklake:a", .setDefaultCatalog "ducklake:b", .clearDefaultCatalog, .updateLayoutDefaults "{\"a\":1}", .updateLayoutDefaults "{}"]
     .initialized
     [.initialized, .defaultCatalogSet "ducklake:a", .defaultCatalogSet "ducklake:b", .defaultCatalogCleared, .layoutDefaultsUpdated "{\"a\":1}"]
-  let (c1, c2) : Placement × Placement := (⟨"c1", "pelts", (0, 1), (6, 4), none⟩, ⟨"c2", "phase", (2, 3), (5, 7), some "t1"⟩)
-  printArea dashboards dashboard 2 (.create "w" "Pelts")
-    [.create "x" "Other", .rename "Years", .rename "Pelts", .addChart c1, .addChart { c1 with definition := "other" }, .addChart c2, .removeChart "c1",
+  let (c1, c2) : Placement × Placement := (⟨"c1", "numbers", (0, 1), (6, 4), none⟩, ⟨"c2", "phase", (2, 3), (5, 7), some "t1"⟩)
+  printArea dashboards dashboard 2 (.create "w" "Numbers")
+    [.create "x" "Other", .rename "Years", .rename "Numbers", .addChart c1, .addChart { c1 with definition := "other" }, .addChart c2, .removeChart "c1",
      .addTab ⟨"t1", "One"⟩, .addTab ⟨"t2", "Two"⟩, .removeTab "t1", .moveChartToTab "c1" "t1", .moveChartToTab "c2" "t2"]
-    (.created "w" "Pelts")
+    (.created "w" "Numbers")
     [.created "x" "Other", .renamed "Years", .chartAdded c1, .chartAdded c2, .chartRemoved "c1", .tabAdded ⟨"t1", "One"⟩, .tabRemoved "t1",
      .tabRemoved "t2", .chartMovedToTab "c1" "t1", .chartMovedToTab "c2" "t2"]
   for s in lists [.addChart c1, .addChart c2, .addTab ⟨"t1", "One"⟩, .removeTab "t1", .moveChartToTab "c1" "t1"] 4 do
-    IO.println (decided dashboards dashboard (.create "w" "Pelts" :: s))
+    IO.println (decided dashboards dashboard (.create "w" "Numbers" :: s))
   printArea savedQueries savedQuery 2 (.save "w" "All" "select 1" "hf://a")
     [.save "x" "Other" "select 2" "hf://b", .delete, .rename "All", .rename "Some", .updateSql "select 2", .updateDataset "hf://b"]
     (.saved "w" "All" "select 1" "hf://a")
@@ -496,9 +485,9 @@ where status : QueryStatus → List String
   | .completed i r m => ["completed", i, toString r, toString m] | .failed i e => ["failed", i, e] | .cancelled i r => ["cancelled", i] ++ r.toList
 
 def print : IO Unit := do
-  let pelts : DatasetInfo := ⟨"pelts", 1, "2"⟩
-  printArea catalogs catalog 3 (.select "ducklake:a") [.select "ducklake:a", .select "ducklake:b", .refresh [pelts], .refresh []]
-    (.selected "ducklake:a") [.selected "ducklake:b", .refreshed [pelts], .refreshed []]
+  let numbers : DatasetInfo := ⟨"numbers", 1, "2"⟩
+  printArea catalogs catalog 3 (.select "ducklake:a") [.select "ducklake:a", .select "ducklake:b", .refresh [numbers], .refresh []]
+    (.selected "ducklake:a") [.selected "ducklake:b", .refreshed [numbers], .refreshed []]
   let (q1, q2) : Question × Question := (⟨"q1", "select 1", some "hf://a"⟩, ⟨"q2", "select 2", none⟩)
   printArea querySessions query 2 (.start q1)
     [.start q2, .begin "q1", .begin "q2", .complete "q1" 21 8, .complete "q2" 3 4, .fail "q1" "no such column", .cancel "q1" none, .cancel "q1" (some "too slow")]
@@ -524,7 +513,7 @@ whatever happens to it. -/
 namespace RunCases
 
 abbrev Command := RunCommand (Analysis String) String String
-def years (v : Version) : Analysis String := ⟨⟨⟨"years"⟩, v⟩, "fit"⟩
+def years (v : Version) : Analysis String := ⟨⟨⟨"years"⟩, v⟩, "compute"⟩
 def outcome : Outcome String String → String
   | .finished t => "finished " ++ t | .failed f => "failed " ++ f | .cancelled => "cancelled"
 def command : Command → String
@@ -593,54 +582,43 @@ def main (args : List String) : IO UInt32 := do
   if args = ["workspace"] then WorkspaceCases.print; return 0
   if args = ["analytics"] then AnalyticsCases.print; AnalyticsCases.history; return 0
   if args = ["name"] then WorkspaceCases.names; return 0
-  if let [a, b] := args then
-    let mut bad := false
-    for (shape, file, path) in [(years21, years21File, a), (years91, years91File, b)] do
-      let out := answer (shape.accept Sha256.digest "somebody" [file] [← IO.FS.readFile path])
-      IO.println out
-      unless out.startsWith "accepted" do bad := true
-    return if bad then 1 else 0
   for n in [1, 2, 3] do
     for allowed in lists [("ada", 1), ("bob", 1), ("ada", 2), ("", 1)] n do IO.println (showAllowed allowed)
     for written in lists [("a", "ada"), ("a", ""), ("b", "bob")] n do IO.println (showLog written)
   -- every combination of facts, for one file and for two
-  let file := of good
+  let given := of text
   let files : List SourceFile :=
     ["here", "", " \t"].flatMap fun origin =>
-    [file.checksum, "", "66d3", String.ofList (List.replicate 64 'g')].flatMap fun checksum =>
+    [given.checksum, "", "66d3", String.ofList (List.replicate 64 'g')].flatMap fun checksum =>
     [none, some .noneStated, some (.stated "CC0"), some (.stated " ")].flatMap fun licence =>
     [none, some ⟨2026, 12, 24⟩, some ⟨2026, 2, 29⟩, some ⟨2024, 2, 29⟩].map fun downloaded =>
       ⟨origin, checksum, licence, downloaded⟩
-  for f in files do for owner in ["a", ""] do IO.println (show_ owner [f] [good] true false)
-  for f in files.take 40 do IO.println (show_ "a" [file, f] [good, good] true false)
-  for (fs, ts) in [([], []), ([], [good]), ([file], []), ([file], [good, good]), ([file], [good ++ " "]), ([file, file], [good, good])] do
-    IO.println (show_ "a" fs ts true false)
+  for f in files do for owner in ["a", ""] do IO.println (show_ owner [f] [text])
+  for f in files.take 40 do IO.println (show_ "a" [given, f] [text, text])
+  for (fs, ts) in [([], []), ([], [text]), ([given], []), ([given], [text, text]), ([given], [text ++ " "]), ([given, given], [text, text])] do
+    IO.println (show_ "a" fs ts)
   for y in [0, 1, 1900, 2000, 2023, 2024] do for m in [0, 1, 2, 4, 12, 13] do for d in [0, 1, 28, 29, 30, 31, 32] do
-    IO.println (show_ "a" [{ file with downloaded := some ⟨y, m, d⟩ }] [good] true false)
-  -- what can stand in one place, in both ways of writing
-  for text in ["70.2", "0", "007", "70", "70.", ".2", "70.2345", "70.234", "-70.2", "+70.2", "1e3", "NaN", "inf", "many", "?", "", " ",
-      "70,2", "7 0", "٣", "1.2.3", "0.001", "99999.999"] do
-    for marked in [false, true] do
-      for (named, old) in [(true, good), (false, spaced)] do
-        let t := old.replace "70.2" text
-        IO.println (show_ "a" [of t] [t] named marked)
+    IO.println (show_ "a" [{ given with downloaded := some ⟨y, m, d⟩ }] [text])
+  -- what can stand in one place
+  for new in ["70", "0", "007", "70.", "70.2", "-70", "+70", "1e3", "NaN", "many", "?", "", " ", "70,2", "7 0", "٣", "4294967295"] do
+    let t := text.replace "70" new
+    IO.println (show_ "a" [of t] [t])
   -- what can be wrong with the whole
-  for (old, new) in [("1902", "1901"), ("1902", "1903"), ("1902", "1904"), ("1902", "x"), ("1902", ""), ("1902", "19 02"), ("1902", "01902"),
-      ("1903", "1903 1"), ("1902, 9.8, 70.2\n", ""), ("1902 70.2  9.8\r\n", ""), ("Hare", "Hares"), ("Year", "year"), ("Lynx", ""),
-      ("Year, Lynx, Hare\n", ""), ("Year, Lynx, Hare", "Hare,Year,Lynx"), ("Year, Lynx, Hare", "Year, Lynx, Hare, Hare"), ("# a remark", " # a remark"),
-      ("77.4", "77.4\n1903, 1, 1\n1902, 1, 1"), ("35.2", "35.2\n1950 1 1\n1899 2 2"), ("77.4", "77.4\n1950, 1, 1"), ("\n", "\r\n"), ("\n", " \n"), ("\n", "\n\n"), ("\n", "\n#\n"), ("1901", "1900")] do
-    for (named, text) in [(true, good), (false, spaced)] do
-      let t := text.replace old new
-      IO.println (show_ "a" [of t] [t] named false)
+  for (old, new) in [("2, 70", "1, 70"), ("2, 70", "3, 70"), ("2, 70", "4, 70"), ("2, 70", "x, 70"), ("2, 70", ", 70"), ("2, 70", "2 0, 70"),
+      ("2, 70", "02, 70"), ("2, 70", "2, 70, 1"), ("2, 70", "2"), ("2, 70\n", ""), ("1, 47", "0, 47"), ("count", "counts"), ("day", "Day"), ("count", ""),
+      ("day, count\n", ""), ("day, count", "count,day"), ("day, count", "day, count, count"), ("# a remark", " # a remark"),
+      ("77", "77\n3, 1\n2, 1"), ("77", "77\n50, 1"), ("\n", "\r\n"), ("\n", " \n"), ("\n", "\n\n"), ("\n", "\n#\n")] do
+    let t := text.replace old new
+    IO.println (show_ "a" [of t] [t])
   -- columns
-  let year : Column := layout.columns.headD ⟨"year", .wholeNumber, none, ""⟩
+  let day : Column := layout.columns.headD ⟨"day", .wholeNumber, none, ""⟩
   for unit in [none, some .none, some (.unit "t"), some (.unit " ")] do for meaning in ["m", ""] do for kind in [Kind.text, .decimal] do
-    for key in [["year"], [], ["month"], ["year", "year"], ["year", "month"]] do
-      IO.println (showLayout ⟨1, [{ year with unit, meaning, kind }], key⟩)
-  IO.println (showLayout ⟨2, [], ["year"]⟩); IO.println (showLayout layout)
+    for key in [["day"], [], ["month"], ["day", "day"], ["day", "month"]] do
+      IO.println (showLayout ⟨1, [{ day with unit, meaning, kind }], key⟩)
+  IO.println (showLayout ⟨2, [], ["day"]⟩); IO.println (showLayout layout)
   -- the release that codes come from
-  let sum := years21File.checksum
-  for kind in [Kind.count, .estimate] do IO.println (showLayout ⟨1, [{ year with unit := some .none, meaning := "m", kind }], ["year"]⟩)
+  let sum := file.checksum
+  for kind in [Kind.count, .estimate] do IO.println (showLayout ⟨1, [{ day with unit := some .none, meaning := "m", kind }], ["day"]⟩)
   for ontology in ["Anatomy", " "] do for name in ["2026-11-05", ""] do for checksum in [sum, "", "66d3"] do for meaning in ["m", ""] do
-    IO.println (showLayout ⟨1, [{ year with unit := some .none, meaning, kind := .code ⟨ontology, name, checksum⟩ }], ["year"]⟩)
+    IO.println (showLayout ⟨1, [{ day with unit := some .none, meaning, kind := .code ⟨ontology, name, checksum⟩ }], ["day"]⟩)
   return 0

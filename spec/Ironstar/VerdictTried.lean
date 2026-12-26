@@ -51,31 +51,29 @@ example : judge id { good with misfit := [check .failed none] } = .revise .misfi
 
 /-- The verdict in its place on the path: a request, one attempt, and the end. The
 verdict names the data it judges. -/
-def seventeenYears : DataRef := ⟨⟨"pelts-1900-1920"⟩, 1⟩
+def judged : DataRef := ⟨⟨"days"⟩, 1⟩
 def plan : Plan (Analysis String) (Findings Rival) (Findings Rival) (Drawn (Verdict Row)) String :=
   .forAnalysis 0 (fun _ => false) "too slow" (fun _ rows => .ok rows) (fun _ table => judge id table)
 def asked : Run (Analysis String) (Drawn (Verdict Row)) String × Carried (Drawn (Verdict Row)) String :=
-  (.waiting ⟨seventeenYears, "predict"⟩ false, .fresh)
+  (.waiting ⟨judged, "predict"⟩ false, .fresh)
 example : ([.carried .timedOut, .carried (.made good), .carried .timedOut].foldl plan.happen asked).1
-    = .ended (.finished ⟨seventeenYears, .keep⟩) := by decide
+    = .ended (.finished ⟨judged, .keep⟩) := by decide
 
 /-! ## Where the text was unclear -/
 
-/-- 1. The page calls NumPyro's fit of the 73 years sound, and says that two fits of one
-model must agree. They do not. The fault is BayesFlow's, and NumPyro's fit stands. -/
+/-- 1. Two fits of one model need not agree: the one is sound, and the other is not. -/
 example : { good with misfit := [check .failed none] }.replies.sound = .yes
     ∧ (Fit.bayesflow .passed .failed).sound = .no := by decide
 
-/-- 2. The 17 years as they were when the page was accepted: no comparison with the
-autoregression, and nobody had asked whether the data determine the prediction. The page
-said "the data do not decide", the table "look at the computation". -/
-def seventeen : Findings Rival :=
+/-- 2. Nothing was compared with a simpler control, and nobody has asked whether the data determine
+the prediction. That is no "the data do not decide" yet, but "look at the computation". -/
+def halfLooked : Findings Rival :=
   { good with misfit := [check .passed (some 150)], determines := [none], controls := [.unclear, .missing] }
-example : judge id seventeen = .lookAtTheComputation .resultMissing := by decide
-/-- With both done, the page's answer comes out, whichever way the controls end. -/
-example : judge id { seventeen with determines := good.determines, controls := [.unclear, .unclear] }
+example : judge id halfLooked = .lookAtTheComputation .resultMissing := by decide
+/-- With both done, the data do not decide, whichever way the controls end. -/
+example : judge id { halfLooked with determines := good.determines, controls := [.unclear, .unclear] }
     = .theDataDoNotDecide .rivalUnnoticed .rivalUnnoticed := by decide
-example : judge id { seventeen with determines := good.determines, controls := [.clearlyBetter, .clearlyBetter] }
+example : judge id { halfLooked with determines := good.determines, controls := [.clearlyBetter, .clearlyBetter] }
     = .theDataDoNotDecide .rivalUnnoticed .rivalUnnoticed := by decide
 
 /-- 3. Checks that alarm too easily are not heard, whatever they say, and neither are

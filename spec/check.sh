@@ -46,7 +46,7 @@ print("\n".join(sorted(f"{c['package']['name']} -> {d}" for c in all_ for d in c
 P
 }
 [ -n "$(manifests)" ] || { echo "no crates were compared"; exit 1; }
-cases=../crates/ironstar-predator-prey/tests/data-cases.jsonl
+cases=../crates/ironstar-run/tests/data-cases.jsonl
 diff "$cases" <(.lake/build/bin/cases) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases > $cases"; exit 1; }
 for pair in run:run todo:todo session:session session:door session:key workspace:workspace workspace:name analytics:analytics; do
   area=${pair#*:} file=../crates/ironstar-${pair%:*}/tests/${pair#*:}-cases.jsonl
@@ -58,10 +58,6 @@ diff <(.lake/build/bin/crates now | LC_ALL=C sort) <(manifests | LC_ALL=C sort) 
 if cmp -s <(.lake/build/bin/crates) <(.lake/build/bin/crates now); then echo "the change of the crates is complete: delete the list \`today\`"; exit 1; fi
 echo "the crates of today are as listed"
 
-files=${PELTS:-$HOME/.cache/ironstar-pelts}
-if [ -f "$files/years21.csv" ] && [ -f "$files/years91.txt" ]; then
-  .lake/build/bin/cases "$files/years21.csv" "$files/years91.txt" | cut -c1-60
-else echo "NOT TRIED: the two pelt files are not in $files"; fi
 fi
 [ "$part" != source ] || exit 0
 
@@ -147,7 +143,6 @@ broken "only the first file is looked at" DataTried $D '(d.files.zipIdx.flatMap'
 broken "a column without a unit is taken" DataTried $D 'unless_ (c.unit.any fun' 'unless_ (c.unit.all fun'
 broken "a key that is no column is taken" DataTried $D ' && d.layout.key.all (d.layout.columns.map (·.name)).contains) .key' ') .key'
 broken "another file than the described one is taken" DataTried $D 'texts.map sha256 = files.map (·.checksum)' '(texts.map sha256).length = files.length'
-broken "an empty place is read as if its reason were known" DataTried Ironstar/Pelts.lean '  | none => (ThousandPelts.read text).map .value' '  | none => if text.isEmpty then some (.missing .notRecorded) else (ThousandPelts.read text).map .value'
 broken "an incomplete description counts, if it is in the log" DataTried $D ' ∧ r.event.description.lacks = [] then some' ' then some'
 broken 'a word for "not known" is taken as it stands' KnownTried Ironstar/Known.lean '  | some (_, why) => .ok (.missing why)' '  | some (_, _) => .ok (.value text)'
 broken "capital letters make another word" KnownTried Ironstar/Known.lean 'text.trimAscii.toString.toLower' 'text.trimAscii.toString'
@@ -271,8 +266,6 @@ while [ "$running" -gt 0 ]; do one_ended; done
 G=Ironstar/CrateGraph.lean
 if (change $G '| analysis | analyticsInfra => [core, run]' '| analysis | analyticsInfra => [core, run, session]'; cd "$copy" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: an adapter uses a domain"; exit 1; fi
 echo "noticed: an adapter uses a domain"
-if (change $G '  | workspace => [core, analytics]' '  | workspace => [core, predatorPrey]'; cd "$copy" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: the general uses the first model"; exit 1; fi
-echo "noticed: the general uses the first model"
 if (change $G '| door => [core, database, session,' '| door => [core, database, session, todo,'; cd "$copy" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: the door knows a program"; exit 1; fi
 echo "noticed: the door knows a program"
 broken "a name is in no list" Realization Ironstar/Names.lean 'end Ironstar' 'def extra : Nat := 0

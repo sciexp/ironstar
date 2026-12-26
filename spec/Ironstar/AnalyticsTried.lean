@@ -9,13 +9,13 @@ def nth {Command State Event Refusal : Type} (area : Area Command State Event Re
     (command : Command) : Deed Command :=
   ⟨stream, match area.giver command with | .person => .given ⟨"ada"⟩ s!"{n}" | .program => .step s!"{n}", command⟩
 
-def pelts : DatasetInfo := ⟨"pelts", 1, "1"⟩
+def numbers : DatasetInfo := ⟨"numbers", 1, "1"⟩
 def catalog : Course CatalogCommand := ⟨"A catalogue is chosen, and exchanged for another",
-  [nth catalogs "c" 1 (.refresh [pelts]), nth catalogs "c" 2 (.select "ducklake:a"), nth catalogs "c" 3 (.refresh [pelts]),
+  [nth catalogs "c" 1 (.refresh [numbers]), nth catalogs "c" 2 (.select "ducklake:a"), nth catalogs "c" 3 (.refresh [numbers]),
    nth catalogs "c" 4 (.select "ducklake:a"), nth catalogs "c" 5 (.select "ducklake:b")]⟩
 
-def years : Question := ⟨"q1", "select year from pelts", some "hf://pelts"⟩
-def all : Question := ⟨"q2", "select * from pelts", none⟩
+def years : Question := ⟨"q1", "select year from numbers", some "hf://numbers"⟩
+def all : Question := ⟨"q2", "select * from numbers", none⟩
 def q := nth querySessions "s"
 def answered : Course QueryCommand := ⟨"A query is answered, and the next one asked",
   [q 1 (.start years), q 2 (.begin "q1"), q 3 (.start all), q 4 (.complete "q1" 21 8), q 5 (.start all), q 6 (.begin "q2")]⟩
@@ -32,7 +32,7 @@ def answers (area : Area Command State Event Refusal) (c : Course Command) := (a
 def last (area : Area Command State Event Refusal) (c : Course Command) := ((area.play c).getLast?.map (·.page)).getD []
 end
 
-#guard answers catalogs catalog = [.refused .noneSelected, .wrote [.selected "ducklake:a"], .wrote [.refreshed [pelts]], .nothingToDo,
+#guard answers catalogs catalog = [.refused .noneSelected, .wrote [.selected "ducklake:a"], .wrote [.refreshed [numbers]], .nothingToDo,
   .wrote [.selected "ducklake:b"]]
 #guard last catalogs catalog = [("c", .active "ducklake:b" [])]
 #guard answers querySessions answered = [.wrote [.started years], .wrote [.began "q1"], .refused .alreadyInProgress, .wrote [.completed "q1" 21 8],

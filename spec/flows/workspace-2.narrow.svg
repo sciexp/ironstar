@@ -5,16 +5,16 @@
 <line class="rule" x1="0" y1="40" x2="370" y2="40"/>
 <text class="who" x="8" y="68">a person</text>
 <rect class="box" x="124" y="50" width="238" height="28" rx="5"/>
-<text x="243" y="69" text-anchor="middle">creates "Pelts" (d)</text>
+<text x="243" y="69" text-anchor="middle">creates "Numbers" (d)</text>
 <text class="who" x="8" y="102">written in the log</text>
 <rect class="box kept" x="124" y="84" width="238" height="28" rx="5"/>
-<text x="243" y="103" text-anchor="middle">created: Pelts</text>
+<text x="243" y="103" text-anchor="middle">created: Numbers</text>
 <text class="who" x="8" y="136">the answer</text>
 <rect class="box" x="124" y="118" width="238" height="28" rx="5"/>
 <text x="243" y="137" text-anchor="middle">done</text>
 <text class="who" x="8" y="170">the page shows</text>
 <rect class="box" x="124" y="152" width="238" height="28" rx="5"/>
-<text x="243" y="171" text-anchor="middle">Pelts</text>
+<text x="243" y="171" text-anchor="middle">Numbers</text>
 <line class="rule" x1="0" y1="190" x2="370" y2="190"/>
 <text class="who" x="8" y="218">a person</text>
 <rect class="box" x="124" y="200" width="238" height="28" rx="5"/>
@@ -27,7 +27,7 @@
 <text x="243" y="287" text-anchor="middle">done</text>
 <text class="who" x="8" y="329">the page shows</text>
 <rect class="box" x="124" y="302" width="238" height="46" rx="5"/>
-<text x="243" y="321" text-anchor="middle">Pelts</text>
+<text x="243" y="321" text-anchor="middle">Numbers</text>
 <text x="243" y="339" text-anchor="middle">chart counts</text>
 <line class="rule" x1="0" y1="358" x2="370" y2="358"/>
 <text class="who" x="8" y="386">a person</text>
@@ -41,7 +41,7 @@
 <text x="243" y="455" text-anchor="middle">done</text>
 <text class="who" x="8" y="506">the page shows</text>
 <rect class="box" x="124" y="470" width="238" height="64" rx="5"/>
-<text x="243" y="489" text-anchor="middle">Pelts</text>
+<text x="243" y="489" text-anchor="middle">Numbers</text>
 <text x="243" y="507" text-anchor="middle">chart counts</text>
 <text x="243" y="525" text-anchor="middle">tab Counts:</text>
 <line class="rule" x1="0" y1="544" x2="370" y2="544"/>
@@ -53,7 +53,7 @@
 <text x="243" y="607" text-anchor="middle">refused: no such tab</text>
 <text class="who" x="8" y="658">the page shows</text>
 <rect class="box" x="124" y="622" width="238" height="64" rx="5"/>
-<text x="243" y="641" text-anchor="middle">Pelts</text>
+<text x="243" y="641" text-anchor="middle">Numbers</text>
 <text x="243" y="659" text-anchor="middle">chart counts</text>
 <text x="243" y="677" text-anchor="middle">tab Counts:</text>
 <line class="rule" x1="0" y1="696" x2="370" y2="696"/>
@@ -68,7 +68,7 @@
 <text x="243" y="793" text-anchor="middle">done</text>
 <text class="who" x="8" y="844">the page shows</text>
 <rect class="box" x="124" y="808" width="238" height="64" rx="5"/>
-<text x="243" y="827" text-anchor="middle">Pelts</text>
+<text x="243" y="827" text-anchor="middle">Numbers</text>
 <text x="243" y="845" text-anchor="middle">tab Counts:</text>
 <text x="243" y="863" text-anchor="middle">chart counts</text>
 <line class="rule" x1="0" y1="882" x2="370" y2="882"/>
@@ -83,5 +83,5 @@
 <text x="243" y="979" text-anchor="middle">done</text>
 <text class="who" x="8" y="1012">the page shows</text>
 <rect class="box" x="124" y="994" width="238" height="28" rx="5"/>
-<text x="243" y="1013" text-anchor="middle">Pelts</text>
+<text x="243" y="1013" text-anchor="middle">Numbers</text>
 </svg>

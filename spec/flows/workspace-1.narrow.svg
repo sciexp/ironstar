@@ -6,31 +6,31 @@
 <line class="rule" x1="0" y1="60" x2="370" y2="60"/>
 <text class="who" x="8" y="97">a person</text>
 <rect class="box" x="124" y="70" width="238" height="46" rx="5"/>
-<text x="243" y="89" text-anchor="middle">creates "Lynx" for ada, private</text>
+<text x="243" y="89" text-anchor="middle">creates "Blue" for ada, private</text>
 <text x="243" y="107" text-anchor="middle">(w)</text>
 <text class="who" x="8" y="140">written in the log</text>
 <rect class="box kept" x="124" y="122" width="238" height="28" rx="5"/>
-<text x="243" y="141" text-anchor="middle">created: Lynx</text>
+<text x="243" y="141" text-anchor="middle">created: Blue</text>
 <text class="who" x="8" y="174">the answer</text>
 <rect class="box" x="124" y="156" width="238" height="28" rx="5"/>
 <text x="243" y="175" text-anchor="middle">done</text>
 <text class="who" x="8" y="217">the page shows</text>
 <rect class="box" x="124" y="190" width="238" height="46" rx="5"/>
-<text x="243" y="209" text-anchor="middle">Lynx</text>
+<text x="243" y="209" text-anchor="middle">Blue</text>
 <text x="243" y="227" text-anchor="middle">ada, private</text>
 <line class="rule" x1="0" y1="246" x2="370" y2="246"/>
 <text class="who" x="8" y="274">a person</text>
 <rect class="box" x="124" y="256" width="238" height="28" rx="5"/>
-<text x="243" y="275" text-anchor="middle">renames it "Lynx and hare" (w)</text>
+<text x="243" y="275" text-anchor="middle">renames it "Blue and green" (w)</text>
 <text class="who" x="8" y="308">written in the log</text>
 <rect class="box kept" x="124" y="290" width="238" height="28" rx="5"/>
-<text x="243" y="309" text-anchor="middle">renamed: Lynx and hare</text>
+<text x="243" y="309" text-anchor="middle">renamed: Blue and green</text>
 <text class="who" x="8" y="342">the answer</text>
 <rect class="box" x="124" y="324" width="238" height="28" rx="5"/>
 <text x="243" y="343" text-anchor="middle">done</text>
 <text class="who" x="8" y="385">the page shows</text>
 <rect class="box" x="124" y="358" width="238" height="46" rx="5"/>
-<text x="243" y="377" text-anchor="middle">Lynx and hare</text>
+<text x="243" y="377" text-anchor="middle">Blue and green</text>
 <text x="243" y="395" text-anchor="middle">ada, private</text>
 <line class="rule" x1="0" y1="414" x2="370" y2="414"/>
 <text class="who" x="8" y="442">a person</text>
@@ -41,7 +41,7 @@
 <text x="243" y="477" text-anchor="middle">refused: not a name</text>
 <text class="who" x="8" y="519">the page shows</text>
 <rect class="box" x="124" y="492" width="238" height="46" rx="5"/>
-<text x="243" y="511" text-anchor="middle">Lynx and hare</text>
+<text x="243" y="511" text-anchor="middle">Blue and green</text>
 <text x="243" y="529" text-anchor="middle">ada, private</text>
 <line class="rule" x1="0" y1="548" x2="370" y2="548"/>
 <text class="who" x="8" y="576">a person</text>
@@ -55,7 +55,7 @@
 <text x="243" y="645" text-anchor="middle">done</text>
 <text class="who" x="8" y="687">the page shows</text>
 <rect class="box" x="124" y="660" width="238" height="46" rx="5"/>
-<text x="243" y="679" text-anchor="middle">Lynx and hare</text>
+<text x="243" y="679" text-anchor="middle">Blue and green</text>
 <text x="243" y="697" text-anchor="middle">ada, public</text>
 <line class="rule" x1="0" y1="716" x2="370" y2="716"/>
 <text class="who" x="8" y="744">a person</text>
@@ -66,6 +66,6 @@
 <text x="243" y="779" text-anchor="middle">nothing to do</text>
 <text class="who" x="8" y="821">the page shows</text>
 <rect class="box" x="124" y="794" width="238" height="46" rx="5"/>
-<text x="243" y="813" text-anchor="middle">Lynx and hare</text>
+<text x="243" y="813" text-anchor="middle">Blue and green</text>
 <text x="243" y="831" text-anchor="middle">ada, public</text>
 </svg>

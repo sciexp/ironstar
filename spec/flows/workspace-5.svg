@@ -6,7 +6,7 @@
 <text class="who" x="16" y="102">a person</text>
 <rect class="box" x="306" y="64" width="152" height="68" rx="5"/>
 <text x="382" y="85" text-anchor="middle">usual catalogue:</text>
-<text x="382" y="103" text-anchor="middle">ducklake:pelts</text>
+<text x="382" y="103" text-anchor="middle">ducklake:numbers</text>
 <text x="382" y="121" text-anchor="middle">(w)</text>
 <rect class="box" x="470" y="64" width="152" height="68" rx="5"/>
 <text x="546" y="85" text-anchor="middle">changes the</text>
@@ -64,11 +64,11 @@
 <text x="218" y="448" text-anchor="middle">{}</text>
 <line class="way" x1="382" y1="384" x2="382" y2="400"/>
 <rect class="box" x="306" y="400" width="152" height="68" rx="5"/>
-<text x="382" y="430" text-anchor="middle">ducklake:pelts</text>
+<text x="382" y="430" text-anchor="middle">ducklake:numbers</text>
 <text x="382" y="448" text-anchor="middle">{}</text>
 <line class="way" x1="546" y1="384" x2="546" y2="400"/>
 <rect class="box" x="470" y="400" width="152" height="68" rx="5"/>
-<text x="546" y="430" text-anchor="middle">ducklake:pelts</text>
+<text x="546" y="430" text-anchor="middle">ducklake:numbers</text>
 <text x="546" y="448" text-anchor="middle">{"columns":2}</text>
 <line class="way" x1="710" y1="384" x2="710" y2="400"/>
 <rect class="box" x="634" y="400" width="152" height="68" rx="5"/>

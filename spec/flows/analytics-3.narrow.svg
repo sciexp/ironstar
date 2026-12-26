@@ -6,7 +6,7 @@
 <line class="rule" x1="0" y1="60" x2="370" y2="60"/>
 <text class="who" x="8" y="88">a person</text>
 <rect class="box" x="124" y="70" width="238" height="28" rx="5"/>
-<text x="243" y="89" text-anchor="middle">asks select year from pelt (s)</text>
+<text x="243" y="89" text-anchor="middle">asks select year from numb (s)</text>
 <text class="who" x="8" y="122">written in the log</text>
 <rect class="box kept" x="124" y="104" width="238" height="28" rx="5"/>
 <text x="243" y="123" text-anchor="middle">started: q1</text>
@@ -55,7 +55,7 @@
 <line class="rule" x1="0" y1="626" x2="370" y2="626"/>
 <text class="who" x="8" y="654">a person</text>
 <rect class="box" x="124" y="636" width="238" height="28" rx="5"/>
-<text x="243" y="655" text-anchor="middle">asks select * from pelts (s)</text>
+<text x="243" y="655" text-anchor="middle">asks select * from numbers (s)</text>
 <text class="who" x="8" y="688">written in the log</text>
 <rect class="box kept" x="124" y="670" width="238" height="28" rx="5"/>
 <text x="243" y="689" text-anchor="middle">started: q2</text>

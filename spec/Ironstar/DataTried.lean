@@ -1,25 +1,82 @@
 import Ironstar.Path
-import Ironstar.Pelts
 import Ironstar.Papers
 
 /-!
 # Data sets, tried
 
-On three years written like the first file. The two real files are tried by the program
-`cases`, because their numbers are not kept here.
+On a small table of our own: one row for each day, with what was counted on it. The Rust tries the
+same table, and `cases data` prints what must come of it.
 -/
 namespace Ironstar.TriedData
-open Ironstar.Pelts
 
-def text := "# a remark\nYear, Lynx, Hare\n1901, 6.1, 47.2\n1902, 9.8, 70.2\n1903, 35.2, 77.4\n"
-def three : Shape PeltYear Nat := shape 1901 1903 (readNamed [])
-def file := years21File
+structure DayCount where
+  day : Nat
+  count : Nat
+  deriving DecidableEq, Repr, BEq
+
+def layout : Layout where
+  version := 1
+  columns :=
+    [ ⟨"day", .wholeNumber, some (.unit "day of the month"), "the day that was counted on"⟩,
+      ⟨"count", .wholeNumber, some (.unit "things"), "how many there were"⟩ ]
+  key := ["day"]
+
+def number (text : String) : Option Nat :=
+  if !text.isEmpty && text.toList.all (·.isDigit) then text.toNat? else none
+
+def trimmed (text : String) : String := text.trimAscii.toString
+
+/-- The lines that hold something, with their numbers in the file. -/
+def linesOf (text : String) : List (Nat × String) :=
+  ((text.splitOn "\n").zipIdx 1).filterMap fun (line, n) =>
+    if filledIn line && !line.startsWith "#" then some (n, line) else none
+
+/-- Commas, and a line with the names of the columns, in any order. -/
+def readDays (text : String) : Except Unreadable (List DayCount) :=
+  match linesOf text with
+  | [] => .error (.noColumn "day")
+  | (_, head) :: body => do
+    let names := (head.splitOn ",").map trimmed
+    let place (name : String) : Except Unreadable Nat :=
+      match names.idxOf? name with
+      | some i => .ok i
+      | none => .error (.noColumn name)
+    let (d, c) := (← place "day", ← place "count")
+    body.mapM fun (n, line) => do
+      let cells := (line.splitOn ",").map trimmed
+      if cells.length ≠ names.length then throw (.cell n line)
+      let read (i : Nat) : Except Unreadable Nat :=
+        let text := cells.getD i ""
+        match number text with
+        | some value => .ok value
+        | none => .error (.cell n text)
+      return ⟨← read d, ← read c⟩
+
+/-- One row for every day from `first` to `last`, from one file. -/
+def days (first last : Nat) : Shape DayCount Nat where
+  layout
+  key := (·.day)
+  expected := some ((List.range (last + 1)).filter (first ≤ ·))
+  read
+    | [text] => readDays text
+    | _ => .error (.noColumn "day")
+
+def text := "# a remark\nday, count\n1, 47\n2, 70\n3, 77\n"
+def three : Shape DayCount Nat := days 1 3
+def file : SourceFile where
+  origin := "written for this test"
+  checksum := String.ofList (List.replicate 64 'a')
+  licence := some (.stated "CC0")
+  downloaded := some ⟨2026, 12, 24⟩
+def daysId : DataSetId := ⟨"days"⟩
+def otherId : DataSetId := ⟨"other days"⟩
+
 /-- Stands for SHA-256: this text has the checksum of the file, others another one. The
 program `cases` computes the real one. -/
 def sum (text : String) : String := if text.startsWith "# a remark" then file.checksum else "0"
 
 /-- What comes of it, without the proofs. -/
-def came {shape : Shape PeltYear Nat} : Except (Refused Nat) (DataSet shape) → Except (Refused Nat) (List PeltYear)
+def came {shape : Shape DayCount Nat} : Except (Refused Nat) (DataSet shape) → Except (Refused Nat) (List DayCount)
   | .ok set => .ok set.rows
   | .error why => .error why
 def owner : String := "somebody"
@@ -34,7 +91,7 @@ def lacking (owner : String) (files : List SourceFile) (why : List Lacking) : Bo
   is (came (three.accept sum owner files [text])) (.error (.lacking why))
 
 #guard is (came (three.accept sum owner [file] [text]))
-  (.ok [⟨1901, .value ⟨47200⟩, .value ⟨6100⟩⟩, ⟨1902, .value ⟨70200⟩, .value ⟨9800⟩⟩, ⟨1903, .value ⟨77400⟩, .value ⟨35200⟩⟩])
+  (.ok [⟨1, 47⟩, ⟨2, 70⟩, ⟨3, 77⟩])
 
 /-! ## A fact is lacking -/
 
@@ -42,7 +99,7 @@ def lacking (owner : String) (files : List SourceFile) (why : List Lacking) : Bo
 #guard lacking "  " [file] [.owner]
 #guard lacking owner [] [.anyFile]
 #guard lacking owner [{ file with origin := "" }] [.origin 0]
-#guard lacking owner [{ file with checksum := "66d3" }] [.checksum 0]
+#guard lacking owner [{ file with checksum := "aaaa" }] [.checksum 0]
 #guard lacking owner [{ file with licence := none }] [.licence 0]
 #guard lacking owner [{ file with licence := some (.stated "") }] [.licence 0]
 #guard lacking owner [{ file with downloaded := none }] [.downloaded 0]
@@ -55,46 +112,44 @@ def bare : SourceFile := ⟨"", "", none, none⟩
 def withLayout (layout : Layout) : Description := ⟨owner, [file], layout⟩
 #guard (withLayout { layout with key := [] }).lacks = [.key]
 #guard (withLayout { layout with key := ["month"] }).lacks = [.key]
-#guard (withLayout { layout with columns := [⟨"year", .wholeNumber, none, ""⟩] }).lacks = [.unit "year", .meaning "year"]
-#guard (withLayout { layout with columns := [⟨"year", .text, some .none, "a name"⟩] }).lacks = []
+#guard (withLayout { layout with columns := [⟨"day", .wholeNumber, none, ""⟩] }).lacks = [.unit "day", .meaning "day"]
+#guard (withLayout { layout with columns := [⟨"day", .text, some .none, "a name"⟩] }).lacks = []
 #guard (withLayout { layout with columns := [] }).lacks = [.anyColumn, .key]
 
 /-! ## The file is not right -/
 
 #guard is (came (three.accept sum owner [file] ["another file"])) (.error .otherFiles)
 #guard is (came (three.accept sum owner [file] [])) (.error .otherFiles)
-#guard refused (text.replace "70.2" "-70.2") (.unreadable (.cell 4 "-70.2"))
-#guard refused (text.replace "70.2" "many") (.unreadable (.cell 4 "many"))
-#guard refused (text.replace "Hare" "Hares") (.unreadable (.noColumn "Hare"))
-#guard refused (text.replace "1902" "1901") (.twice [1901])
-#guard refused (text.replace "1902, 9.8, 70.2\n" "") (.leftOut [1902])
-#guard refused (text ++ "1950, 1.0, 1.0\n") (.notExpected [1950])
--- An empty place, and nobody has said why. Said, it is a value with a reason.
-#guard refused (text.replace "70.2" "") (.unreadable (.cell 4 ""))
-#guard (readCell [("", .notRecorded), ("?", .illegible)] "", readCell [("", .notRecorded), ("?", .illegible)] "?")
-  = (some (.missing .notRecorded), some (.missing .illegible))
--- The other file's way of writing.
-#guard is (readSpaced [] "1902 4.73 14.86 \n") (.ok [⟨1902, .value ⟨4730⟩, .value ⟨14860⟩⟩])
+#guard refused (text.replace "70" "-70") (.unreadable (.cell 4 "-70"))
+#guard refused (text.replace "70" "many") (.unreadable (.cell 4 "many"))
+#guard refused (text.replace "count" "counts") (.unreadable (.noColumn "count"))
+#guard refused (text.replace "2, 70" "1, 70") (.twice [1])
+#guard refused (text.replace "2, 70\n" "") (.leftOut [2])
+#guard refused (text ++ "50, 1\n") (.notExpected [50])
+-- An empty place, and nobody has said why.
+#guard refused (text.replace "70" "") (.unreadable (.cell 4 ""))
+-- The columns in another order.
+#guard is (readDays "count,day\n70,2\n") (.ok [⟨2, 70⟩])
 
 /-! ## From the log to an analysis -/
 
 abbrev Q := Analysis String
 def entry : MayBeUsed := ⟨⟨owner, [file], layout⟩, 1⟩
-/-- A log in which `n` versions of the 21 years were let be used. -/
+/-- A log in which `n` versions of the table were let be used. -/
 def logOf (n : Nat) (entry := entry) : Log MayBeUsed :=
-  ⟨⟨"first"⟩, (List.range n).map fun i => { stream := years21Id.stream, version := i + 1, position := i + 1, command := .given ⟨"ada"⟩ s!"{i}", time := ⟨0⟩, event := entry }⟩
+  ⟨⟨"first"⟩, (List.range n).map fun i => { stream := daysId.stream, version := i + 1, position := i + 1, command := .given ⟨"ada"⟩ s!"{i}", time := ⟨0⟩, event := entry }⟩
 def ask (log : Log MayBeUsed) (data : DataRef) : Except RunRefusal (List (RunEvent Q String String)) :=
-  Run.decide log.usable (.request ⟨data, "fit"⟩) .absent
+  Run.decide log.usable (.request ⟨data, "compute"⟩) .absent
 
-#guard is (ask (logOf 1) ⟨years21Id, 1⟩) (.ok [RunEvent.requested ⟨⟨years21Id, 1⟩, "fit"⟩])
+#guard is (ask (logOf 1) ⟨daysId, 1⟩) (.ok [RunEvent.requested ⟨⟨daysId, 1⟩, "compute"⟩])
 -- An older version stays usable.
-#guard is (ask (logOf 2) ⟨years21Id, 1⟩) (.ok [RunEvent.requested ⟨⟨years21Id, 1⟩, "fit"⟩])
-#guard is (ask (logOf 1) ⟨years21Id, 2⟩) (.error (.dataNotUsable [⟨years21Id, 2⟩]))
-#guard is (ask (logOf 1) ⟨years91Id, 1⟩) (.error (.dataNotUsable [⟨years91Id, 1⟩]))
+#guard is (ask (logOf 2) ⟨daysId, 1⟩) (.ok [RunEvent.requested ⟨⟨daysId, 1⟩, "compute"⟩])
+#guard is (ask (logOf 1) ⟨daysId, 2⟩) (.error (.dataNotUsable [⟨daysId, 2⟩]))
+#guard is (ask (logOf 1) ⟨otherId, 1⟩) (.error (.dataNotUsable [⟨otherId, 1⟩]))
 -- Written straight into the log, without its owner: not usable.
 def ownerless : MayBeUsed := { entry with description := { entry.description with owner := "" } }
 #guard (logOf 1 ownerless).usable = []
-#guard is (ask (logOf 0) ⟨years21Id, 1⟩) (.error (.dataNotUsable [⟨years21Id, 1⟩]))
+#guard is (ask (logOf 0) ⟨daysId, 1⟩) (.error (.dataNotUsable [⟨daysId, 1⟩]))
 
 /-- Allowed once more, the same is no new version; with another table it is one. -/
 def set? := three.accept sum owner [file] [text]
@@ -106,9 +161,9 @@ def allowed (table : Nat) (newest : Option MayBeUsed) : Option Nat :=
 #guard (allowed 1 none, allowed 1 (some entry), allowed 2 (some entry)) = (some 1, some 0, some 1)
 
 /-- The result carries the name of its data. -/
-def peltPlan : Plan Q Nat Nat (Drawn String) String :=
+def plan : Plan Q Nat Nat (Drawn String) String :=
   .forAnalysis 2 (fun _ => true) "too slow" (fun _ rows => .ok rows) (fun _ table => s!"{table}")
-#guard (peltPlan.attempt ⟨"r1"⟩ ⟨⟨years21Id, 1⟩, "fit"⟩ (.made 7) []).2 = .made ⟨⟨years21Id, 1⟩, "7"⟩
+#guard (plan.attempt ⟨"r1"⟩ ⟨⟨daysId, 1⟩, "compute"⟩ (.made 7) []).2 = .made ⟨⟨daysId, 1⟩, "7"⟩
 
 /-! ## Papers -/
 

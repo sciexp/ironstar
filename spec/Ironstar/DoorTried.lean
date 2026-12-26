@@ -67,8 +67,8 @@ def lookedUp (browser state : String) (now : Nat) (kept : List Asked := [asked, 
 #guard [600999, 601000].map (lookedUp "s" "s") = [(["p"], "s"), (["p"], "too late")]
 #guard [120999, 121000].map (lookedUp "p" "p") = [(["s"], "p"), (["s"], "too late")]
 
-#guard ["/todos", "/", "/charts/pelts?x=1#y", "", "todos", "//evil.example", "/\\evil.example", "https://evil.example", "/\t/evil.example"].map ownPage
-  = ["/todos", "/", "/charts/pelts?x=1#y", "/", "/", "/", "/", "/", "/"]
+#guard ["/todos", "/", "/charts/days?x=1#y", "", "todos", "//evil.example", "/\\evil.example", "https://evil.example", "/\t/evil.example"].map ownPage
+  = ["/todos", "/", "/charts/days?x=1#y", "/", "/", "/", "/", "/", "/"]
 
 /-! ## Who it is -/
 
