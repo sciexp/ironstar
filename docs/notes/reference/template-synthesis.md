@@ -8,33 +8,10 @@ Ironstar is instantiated as a deliberate synthesis of patterns from multiple tem
 
 | Source Repository | Patterns Extracted |
 |-------------------|-------------------|
-| `~/projects/nix-workspace/typescript-nix-template` | Flake structure with `import-tree`, deferred module composition, category-based CI with content-addressed caching, om CLI instantiation, custom devShell helper scripts |
+| `~/projects/nix-workspace/typescript-nix-template` | Flake structure with `import-tree`, deferred module composition, category-based CI with content-addressed caching, custom devShell helper scripts |
 | `~/projects/rust-workspace/rust-nix-template` | rust-flake integration (crane + rust-overlay), `rust-toolchain.toml` pattern, per-crate `crane.args` configuration, layered devShell composition |
 | `~/projects/rust-workspace/rustlings-workspace` | Cargo workspace organization with `resolver = "2"`, `workspace.dependencies` for DRY, `crates/` subdirectory structure, per-crate `crate.nix` files |
 | `~/projects/lakescope-workspace/datastar-go-nats-template-northstar` | Datastar SSE architecture, web component integration, single-binary asset embedding, dev/prod mode separation, three-stage build pipeline |
-
-## Template instantiation
-
-Ironstar uses omnix `om` CLI for parameterized instantiation.
-Example from `typescript-nix-template` README adapted for ironstar:
-
-```bash
-PROJECT_DIRECTORY=my-ironstar-app && \
-PARAMS=$(cat <<EOF
-{
-  "project-name": "$PROJECT_DIRECTORY",
-  "crate-name": "my_ironstar_app",
-  "github-ci": true,
-  "example-todo": true,
-  "nix-template": false
-}
-EOF
-) && \
-om init github:user/ironstar/main \
-  -o "$PROJECT_DIRECTORY" --non-interactive --params "$PARAMS"
-```
-
-The template machinery (omnix params, path-conditional includes) follows the pattern from `typescript-nix-template/modules/template.nix`.
 
 ## Single-binary asset embedding
 
