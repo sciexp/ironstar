@@ -1,0 +1,30 @@
+{
+  "aeneas": {
+    "version": "nightly-2026.12.25-e70d34e",
+    "urlTemplate": "https://github.com/AeneasVerif/aeneas/releases/download/{version}/aeneas-{platform}.tar.gz",
+    "platforms": {
+      "aarch64-darwin": "macos-aarch64",
+      "aarch64-linux": "linux-aarch64",
+      "x86_64-linux": "linux-x86_64"
+    },
+    "hashes": {
+      "aarch64-darwin": "sha256-/2bH0jncwPIk3vP5JnsNxGFeWp3lBak1DJMefzC8p5w=",
+      "aarch64-linux": "sha256-JS5UHRrnL3koTbyor86HdLP5PrWEfEzcO+kp6gPGIJA=",
+      "x86_64-linux": "sha256-UCIpoozR/k/CccM8aNHvkiNOJ3RzI11JJdOiFDFgu2o="
+    }
+  },
+  "lean": {
+    "version": "4.36.0",
+    "urlTemplate": "https://github.com/leanprover/lean4/releases/download/v{version}/lean-{version}-{platform}.tar.zst",
+    "platforms": {
+      "aarch64-darwin": "darwin_aarch64",
+      "aarch64-linux": "linux_aarch64",
+      "x86_64-linux": "linux"
+    },
+    "hashes": {
+      "aarch64-darwin": "sha256-SaytqHSa0TQ+/xIko9JRCsYe1TNj03tec46MWH596r0=",
+      "aarch64-linux": "sha256-NUcZmBUhke+AlBjOW/Yfj8XyCeXjvgW0i9xJSf2z5yY=",
+      "x86_64-linux": "sha256-K3qx7YuS0uar+vQTRII7UQBk28nAJgysc+tJarLepus="
+    }
+  }
+}

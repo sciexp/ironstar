@@ -1,0 +1,6 @@
+{
+  lift = {
+    root = ../.;
+    crates = [ "crates" ];
+  };
+}
