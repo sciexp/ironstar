@@ -18,6 +18,9 @@
 //! 10. Compose router
 //! 11. Start server with graceful shutdown
 
+// Whether a request can move between threads is asked through all layers of the database.
+#![recursion_limit = "256"]
+
 use axum::extract::FromRef;
 use axum::http::header;
 use futures::{StreamExt, stream};

@@ -3,6 +3,9 @@
 //! This crate provides event publishing via `ZenohEventBus` implementing the `EventBus`
 //! trait, and key expression utilities for CQRS routing.
 
+// Whether a future can move between threads is asked through all layers of Zenoh.
+#![recursion_limit = "256"]
+
 pub mod error;
 pub mod event_bus;
 pub mod key_expr;

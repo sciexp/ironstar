@@ -2746,6 +2746,11 @@ let
             "prefetch"
           ];
         };
+        resolvedDefaultFeatures = [
+          "default"
+          "prefetch"
+          "std"
+        ];
       };
       "bs58" = rec {
         crateName = "bs58";
@@ -11547,6 +11552,11 @@ let
         localCrate = "/crates/ironstar-database";
         libDoctest = false;
         dependencies = [
+          {
+            name = "branches";
+            packageId = "branches";
+            features = [ "std" ];
+          }
           {
             name = "serde";
             packageId = "serde";

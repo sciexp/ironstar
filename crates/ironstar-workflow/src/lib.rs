@@ -4,6 +4,9 @@
 //! it. After a kill the workflow goes on with the step that had not ended, so a step can be
 //! done more than once. duroxide does this; what a step is, says whoever starts it here.
 
+// Whether a request can move between threads is asked through all layers of the database.
+#![recursion_limit = "256"]
+
 #[allow(
     clippy::as_conversions,
     clippy::indexing_slicing,

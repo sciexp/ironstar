@@ -4,6 +4,9 @@
 //! anything is sent it asks whether the guest may still see it. [`follow`] is the same without a
 //! guest. [`patch`] makes of a piece of the page what Datastar puts in its place.
 
+// Whether a request can move between threads is asked through all layers of the database.
+#![recursion_limit = "256"]
+
 pub mod asked;
 pub mod follow;
 

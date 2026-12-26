@@ -4,6 +4,8 @@
 //! duroxide's own tests for stores, on the store of this crate. The list of them is that of
 //! duroxide 0.2.1, `tests/sqlite_provider_validations.rs`.
 
+// Whether a request can move between threads is asked through all layers of the database.
+#![recursion_limit = "256"]
 #![allow(
     clippy::as_conversions,
     clippy::clone_on_ref_ptr,

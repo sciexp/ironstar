@@ -5,6 +5,9 @@
 //! program that has it. No other tool may open the file meanwhile, `sqlite3` included: both
 //! would write as if they were alone.
 
+// Whether a request can move between threads is asked through all layers of the database.
+#![recursion_limit = "256"]
+
 pub mod commands;
 mod copy;
 

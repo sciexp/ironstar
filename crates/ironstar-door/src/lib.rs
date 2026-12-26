@@ -10,6 +10,9 @@
 //! A program without signing in has to show that it listens on its own machine only: see
 //! [`Local`].
 
+// Whether a request can move between threads is asked through all layers of the database.
+#![recursion_limit = "256"]
+
 mod key_pages;
 mod keys;
 mod list;

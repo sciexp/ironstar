@@ -11,6 +11,9 @@
 //! - `presentation`: HTTP handlers and hypertext templates
 //! - `state`: Application state container with FromRef implementations
 
+// Whether a request can move between threads is asked through all layers of the database.
+#![recursion_limit = "256"]
+
 /// What this program calls itself. A release is built with its tag's version in
 /// `IRONSTAR_VERSION`; any other build has none.
 pub const VERSION: &str = match option_env!("IRONSTAR_VERSION") {

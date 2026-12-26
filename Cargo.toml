@@ -44,6 +44,9 @@ datastar = { version = "0.4", features = ["axum"] }
 duroxide = { version = "=0.2.1", default-features = false }
 semver = { version = "1" }
 turso = { git = "https://github.com/tursodatabase/turso", rev = "8f48234efdc304a38ef53735082b6666cbe9221c", default-features = false }
+# Turso's own dependency, and not used here: without `std` it calls an intrinsic
+# that newer nightlies have renamed. Goes when Turso takes branches 0.5.
+branches = { version = "0.4", features = ["std"] }
 
 # Tables and queries. Lance decides which DataFusion fits.
 datafusion = { version = "55.0.0", default-features = false, features = [

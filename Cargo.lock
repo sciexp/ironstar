@@ -3202,6 +3202,7 @@ dependencies = [
 name = "ironstar-database"
 version = "0.0.0"
 dependencies = [
+ "branches",
  "serde",
  "serde_json",
  "thiserror",

@@ -1,6 +1,9 @@
 //! One program for all of these tests: each program that links ironstar links the
 //! query engine again, which takes longer than all of these tests.
 
+// Whether a request can move between threads is asked through all layers of the database.
+#![recursion_limit = "256"]
+
 mod at_once;
 mod commands;
 mod days;
