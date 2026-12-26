@@ -80,6 +80,12 @@ case "$PKG_NAME" in
 esac
 
 REPO_ROOT=$(git rev-parse --show-toplevel)
+# On the target branch semantic-release fetches tags from the address in
+# package.json and can move main (see release-packages.sh).
+if [ ! -f "$REPO_ROOT/flake.nix" ] || [ ! -d "$REPO_ROOT/packages/docs" ]; then
+  echo "error: this repository lies inside a larger one, $REPO_ROOT; semantic-release would work on that one's history" >&2
+  exit 1
+fi
 WORKTREE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/semantic-release-preview.XXXXXX")
 
 ORIGINAL_TARGET_HEAD=""

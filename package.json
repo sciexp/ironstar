@@ -17,8 +17,7 @@
 		"reinstall": "rm -rf node_modules packages/docs/node_modules && bun install",
 		"test:e2e": "playwright test",
 		"test:e2e:ui": "playwright test --ui",
-		"test:e2e:list": "playwright test --list",
-		"test-release": "semantic-release --dry-run --no-ci"
+		"test:e2e:list": "playwright test --list"
 	},
 	"overrides": {
 		"ajv": "8.17.1"
