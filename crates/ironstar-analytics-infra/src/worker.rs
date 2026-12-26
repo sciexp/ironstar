@@ -9,15 +9,15 @@ use std::sync::Arc;
 use datafusion::arrow::compute::concat_batches;
 use datafusion::arrow::ipc::reader::StreamReader;
 use datafusion::arrow::ipc::writer::StreamWriter;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
 use tokio::process::Command;
 
 use crate::error::AnalyticsInfraError;
 use crate::tables::{NewColumn, from_rows, to_rows};
 
-/// More than this it may not bring, in bytes.
+/// More than this it may not bring, nor say, in bytes.
 const MOST: u64 = 256 << 20;
-/// Of what it says when it fails, the end.
+/// Of what it says when it fails, the end, in bytes.
 const SAID: usize = 2000;
 
 #[derive(Clone, Debug)]
@@ -46,12 +46,11 @@ impl Worker {
             .kill_on_drop(true)
             .spawn()
             .map_err(failed)?;
-        let (Some(mut stdin), Some(stdout), Some(mut stderr)) =
+        let (Some(mut stdin), Some(stdout), Some(stderr)) =
             (child.stdin.take(), child.stdout.take(), child.stderr.take())
         else {
             return Err(failed("no pipes to the program"));
         };
-        let mut said = Vec::new();
         // All at once: a program that waits until somebody reads what it writes does not
         // read either.
         let (written, read, heard) = tokio::join!(
@@ -62,18 +61,16 @@ impl Worker {
                 let read = stdout.take(MOST).read_to_end(&mut brought).await;
                 read.map(|_| brought)
             },
-            stderr.read_to_end(&mut said),
+            end_of(stderr),
         );
         let ended = child.wait().await.map_err(failed)?;
         if !ended.success() {
+            let said = heard.unwrap_or_default();
             let said = String::from_utf8_lossy(&said);
-            let from = said.len().saturating_sub(SAID);
-            let end = said
-                .get(said.ceil_char_boundary(from)..)
-                .unwrap_or_default();
-            return Err(failed(format!("the program ended with {ended}: {end}")));
+            return Err(failed(format!("the program ended with {ended}: {said}")));
         }
-        let brought = written.and(heard).and(read).map_err(failed)?;
+        heard.map_err(failed)?;
+        let brought = written.and(read).map_err(failed)?;
         let reader = StreamReader::try_new(brought.as_slice(), None).map_err(failed)?;
         let schema = reader.schema();
         let batches = reader.collect::<Result<Vec<_>, _>>().map_err(failed)?;
@@ -94,6 +91,16 @@ pub fn stream(
     let mut writer = StreamWriter::try_new(Vec::new(), &rows.schema()).map_err(failed)?;
     writer.write(&rows).map_err(failed)?;
     writer.into_inner().map_err(failed)
+}
+
+/// The end of what a program says. At the limit this pipe is closed, too.
+async fn end_of(said: impl AsyncRead + Unpin) -> std::io::Result<Vec<u8>> {
+    let mut said = said.take(MOST);
+    let mut end = Vec::with_capacity(64 << 10);
+    while said.read_buf(&mut end).await? > 0 {
+        end.drain(..end.len().saturating_sub(SAID));
+    }
+    Ok(end)
 }
 
 fn failed(why: impl ToString) -> AnalyticsInfraError {
@@ -161,7 +168,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_program_that_fails_brings_nothing() {
-        let said = |script| async move {
+        let said = async |script: &str| {
             let name = format!("fails-{}", uuid::Uuid::new_v4());
             Script::new(&name, script)
                 .work(1)
@@ -169,8 +176,13 @@ mod tests {
                 .unwrap_err()
                 .to_string()
         };
-        let error = said("cat; echo too bad >&2; exit 3").await;
-        assert!(error.contains("too bad"), "{error}");
+        // Of much that it says, the end.
+        let error = said("cat; yes more | head -n 100000 >&2; echo too bad >&2; exit 3").await;
+        assert!(error.ends_with("more\ntoo bad\n"), "{error}");
+        assert!(error.len() < SAID + 100, "{}", error.len());
+        // It complains for longer than anybody listens, and would bring its rows after that.
+        let most = MOST + (1 << 20);
+        said(&format!("head -c {most} /dev/zero >&2 || exit 1; exec cat")).await;
         said("echo no rows").await;
         said("exit 0").await;
         // It never stops writing.
