@@ -154,13 +154,16 @@
           CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isDarwin "-Clink-arg=-fuse-ld=${pkgs.lld}/bin/ld64.lld";
 
           shellHook = ''
-            export REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
-            set-git-env
-
-            # Generate biome.json symlink for IDE integration (mirrors pre-commit pattern)
-            if [[ ! -L "$REPO_ROOT/biome.json" ]] || [[ "$(readlink "$REPO_ROOT/biome.json")" != "${biomeConfig}" ]]; then
-              [ -e "$REPO_ROOT/biome.json" ] && rm "$REPO_ROOT/biome.json"
-              ln -s ${biomeConfig} "$REPO_ROOT/biome.json"
+            # Not git's top level: in a monorepo that is another project's directory.
+            REPO_ROOT=$PWD
+            while [[ $REPO_ROOT != / && ! -d $REPO_ROOT/crates/ironstar ]]; do
+              REPO_ROOT=$(dirname "$REPO_ROOT")
+            done
+            export REPO_ROOT
+            if [[ $REPO_ROOT != / ]]; then
+              (cd "$REPO_ROOT" && set-git-env)
+              # Generate biome.json symlink for IDE integration (mirrors pre-commit pattern)
+              ln -sfn ${biomeConfig} "$REPO_ROOT/biome.json"
             fi
 
             # Playwright browser configuration (version-locked via flake input)
