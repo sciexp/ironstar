@@ -13,6 +13,8 @@ cd "$(dirname "$0")/.."
 #   datafusion  has to be the version that Lance uses
 #   duroxide    our store is the SQL of exactly this version
 #   turso       is pinned to a commit until 0.9.0 is out
+# Rust is no part of this: rust-toolchain.toml names the nightly that the tools
+# for lifting to Lean are made for, and moves with them.
 held_crates=(datafusion duroxide turso)
 # A package of npm is taken when it is three days old, since one with something
 # bad in it passes every test and is mostly found in its first days. cargo has
@@ -41,7 +43,7 @@ newest() { curl -fsS "https://registry.npmjs.org/$1" | pkgs jq -- jq -r "$2"; }
 
 case ${1:?usage: update.sh list|<part>} in
   list)
-    printf '%s\t%s\n' rust 'Rust' crates 'the crates to their newest compatible versions'
+    printf '%s\t%s\n' crates 'the crates to their newest compatible versions'
     breaking_crates | sed '/^datastar$/d; s/.*/crate:&\t&/'
     printf '%s\t%s\n' \
       datastar "Datastar's file and its crate" \
@@ -49,11 +51,6 @@ case ${1:?usage: update.sh list|<part>} in
       tools 'the packages for tests and releases' \
       docs "the documentation site's packages" \
       playwright 'Playwright'
-    ;;
-  rust)
-    version=$(curl -fsS https://static.rust-lang.org/dist/channel-rust-stable.toml | sed -n '/^\[pkg.rust\]/,/^version/s/^version = "\([0-9.]*\).*/\1/p')
-    sed -i.old "s/^channel = .*/channel = \"$version\"/" rust-toolchain.toml
-    rm rust-toolchain.toml.old
     ;;
   crates)
     pkgs cargo -- cargo update

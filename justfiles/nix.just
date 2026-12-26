@@ -39,6 +39,6 @@ bun-nix:
 io:
     ./scripts/nix-io.sh
 
-[doc("Raise a part of the packages to its newest version, or name the parts: `just nix update rust`, or a crate's name after `crate:`")]
+[doc("Raise a part of the packages to its newest version, or name the parts: `just nix update crates`, or a crate's name after `crate:`")]
 update part='list':
     ./scripts/update.sh {{ quote(part) }}
