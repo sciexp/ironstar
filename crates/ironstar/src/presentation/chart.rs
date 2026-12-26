@@ -33,7 +33,7 @@ use crate::presentation::rights::READ;
 use crate::state::AppState;
 use ironstar_database::Database;
 use ironstar_door::List;
-use ironstar_run::Kind;
+use ironstar_run::{Kind, Layout};
 
 #[instrument(name = "handler.chart.values", skip_all)]
 async fn values(
@@ -60,6 +60,22 @@ async fn values(
     Sse::new(stream::once(async move { Ok(event) }))
 }
 
+/// The column that names the bars and those that are drawn, or what is in the way of a chart.
+pub(super) fn drawn(layout: &Layout) -> Result<(&String, Vec<String>), &'static str> {
+    let [key] = layout.key.as_slice() else {
+        return Err("a key of several columns");
+    };
+    let numbers = layout.columns.iter().filter(|column| match column.kind {
+        Kind::WholeNumber | Kind::Decimal | Kind::Count | Kind::Estimate => column.name != *key,
+        Kind::Text | Kind::Code(_) => false,
+    });
+    let numbers: Vec<String> = numbers.map(|column| column.name.clone()).collect();
+    if numbers.is_empty() {
+        return Err("no column of numbers beside its key");
+    }
+    Ok((key, numbers))
+}
+
 async fn chart_option(
     tables: Option<&Tables>,
     log: &DataLog,
@@ -73,20 +89,13 @@ async fn chart_option(
     let newest = may.rfind(|(name, _)| name.data.0 == data);
     let (name, what) = newest.ok_or_else(|| format!("The data {data} may not be used yet."))?;
     let layout = &what.description.layout;
-    let [key] = layout.key.as_slice() else {
-        return Err(format!(
-            "The rows of {data} have no single name to stand under."
-        ));
-    };
-    let numbers = layout.columns.iter().filter(|column| match column.kind {
-        Kind::WholeNumber | Kind::Decimal | Kind::Count | Kind::Estimate => column.name != *key,
-        Kind::Text | Kind::Code(_) => false,
-    });
+    let (key, numbers) =
+        drawn(layout).map_err(|why| format!("There is no chart of {data}: it has {why}."))?;
     let config = ChartConfig {
         chart_type: ChartType::Bar,
         title: None,
         category_column: key.clone(),
-        value_columns: numbers.map(|column| column.name.clone()).collect(),
+        value_columns: numbers,
     };
     let table = tables.only([(data.to_owned(), what.table)].into());
     let answer = table.rows(&all_rows(&name.data, layout)).await;
@@ -163,5 +172,21 @@ mod tests {
         assert_eq!(option["series"][0]["name"], "count");
         assert_eq!(option["series"][0]["data"], json!([0.5, null]));
         let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn without_a_column_of_numbers_it_says_so() {
+        let set = days("somebody").expect("a set");
+        let mut layout = set.description().layout.clone();
+        assert_eq!(
+            drawn(&layout),
+            Ok((&"day".to_owned(), vec!["count".to_owned()]))
+        );
+        for column in layout.columns.iter_mut().filter(|c| c.name != "day") {
+            column.kind = Kind::Text;
+        }
+        assert_eq!(drawn(&layout), Err("no column of numbers beside its key"));
+        layout.key.push("count".to_owned());
+        assert_eq!(drawn(&layout), Err("a key of several columns"));
     }
 }

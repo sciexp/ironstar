@@ -11,6 +11,7 @@ use hypertext::prelude::*;
 use ironstar_database::Database;
 use ironstar_run::{Column, DataRef, InUnit, Kind, Licence, MayBeUsed, SourceFile};
 
+use super::chart::drawn;
 use super::layout::page;
 use crate::application::data::{DataLog, usable_data};
 use crate::infrastructure::assets::AssetManifest;
@@ -32,7 +33,12 @@ async fn data_page(
             StatusCode::INTERNAL_SERVER_ERROR
         })?;
     all.reverse();
-    let content = maud! {
+    Ok(page(&assets, listed(&all)))
+}
+
+/// The newest first.
+fn listed(all: &[(DataRef, MayBeUsed)]) -> impl Renderable {
+    maud! {
         main class="center stack" {
             h1 { "Data" }
             @if all.is_empty() {
@@ -41,13 +47,13 @@ async fn data_page(
             @for (place, (name, what)) in all.iter().enumerate() {
                 (version(name, what))
                 // The chart shows the newest version, which comes first here.
-                @if !all.iter().take(place).any(|(newer, _)| newer.data == name.data) {
+                @if !all.iter().take(place).any(|(newer, _)| newer.data == name.data)
+                    && drawn(&what.description.layout).is_ok() {
                     p { a href=(format!("/charts/{}", name.data.0)) { "Chart of " (&name.data.0) } }
                 }
             }
         }
-    };
-    Ok(page(&assets, content))
+    }
 }
 
 fn version(name: &DataRef, what: &MayBeUsed) -> impl Renderable {
@@ -107,5 +113,39 @@ fn unit(column: &Column) -> &str {
         Some(InUnit::Unit(unit)) => unit,
         Some(InUnit::None) => "none",
         None => "not known",
+    }
+}
+
+#[cfg(test)]
+#[expect(clippy::expect_used, reason = "tests")]
+mod tests {
+    use super::*;
+    use crate::application::data::days::days;
+    use ironstar_run::DataSetId;
+
+    #[test]
+    fn a_chart_is_offered_only_where_there_are_numbers_to_draw() {
+        let set = days("somebody").expect("a set");
+        let of = |description| {
+            let data = DataSetId("days".to_owned());
+            let name = DataRef {
+                data: data.clone(),
+                version: 1,
+            };
+            let what = MayBeUsed {
+                data,
+                description,
+                table: 1,
+            };
+            listed(&[(name, what)]).render().into_inner()
+        };
+        let mut description = set.description().clone();
+        assert!(of(description.clone()).contains("/charts/days"));
+        for column in &mut description.layout.columns {
+            column.kind = Kind::Text;
+        }
+        let words = of(description);
+        assert!(words.contains("days, version 1"), "{words}");
+        assert!(!words.contains("/charts/"), "{words}");
     }
 }
