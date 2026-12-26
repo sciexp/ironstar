@@ -91,8 +91,8 @@ pub type State = Run<Input, Answer, Failure>;
 pub type Memory = Carried<Answer, Failure>;
 
 pub const LONGEST: u32 = 600;
-/// How many rows of a computed table are shown.
-pub const FIRST_ROWS: usize = 100;
+/// How many rows of a computed table are shown at most.
+pub const MOST_SHOWN: usize = 100;
 
 pub struct FirstPlan;
 
@@ -161,8 +161,9 @@ pub struct Computed {
     pub input: Input,
     /// How many the table has.
     pub rows: u64,
-    /// The first [`FIRST_ROWS`] of it, or nothing when the table cannot be read.
-    pub first: Option<Rows>,
+    /// At most [`MOST_SHOWN`] of them, in no promised order, or nothing when the table cannot be
+    /// read.
+    pub some: Option<Rows>,
 }
 
 /// The runs of one person. The workflow of a run works for the person who asked for it.
@@ -374,11 +375,11 @@ impl Runs {
         else {
             return Ok(None);
         };
-        let first = match &self.tables {
-            Some(tables) => first_rows(tables, run, &input).await.ok().flatten(),
+        let some = match &self.tables {
+            Some(tables) => some_rows(tables, run, &input).await.ok().flatten(),
             None => None,
         };
-        Ok(Some(Computed { input, rows, first }))
+        Ok(Some(Computed { input, rows, some }))
     }
 
     /// The data, and the query for all their rows.
@@ -460,13 +461,13 @@ fn rows_of(run: &RunId) -> String {
     format!(r#"select * from "{}""#, kept_as(run))
 }
 
-async fn first_rows(tables: &Tables, run: &RunId, input: &Input) -> Result<Option<Rows>, Failure> {
+async fn some_rows(tables: &Tables, run: &RunId, input: &Input) -> Result<Option<Rows>, Failure> {
     let Some(there) = kept(tables, run, input).await? else {
         return Ok(None);
     };
-    let first = format!("{} limit {FIRST_ROWS}", rows_of(run));
-    let first = there.rows(&first).await;
-    first.map(Some).map_err(|e| said(&e, Failure::Unreadable))
+    let some = format!("{} limit {MOST_SHOWN}", rows_of(run));
+    let some = there.rows(&some).await;
+    some.map(Some).map_err(|e| said(&e, Failure::Unreadable))
 }
 
 /// Whether it can be kept: it has columns, each with a name of its own.
@@ -580,10 +581,10 @@ mod tests {
         let computed = runs.computed(&run).await.expect("the log");
         let computed = computed.expect("a result");
         assert_eq!((computed.input, computed.rows), (compute(1), 3));
-        let first = computed.first.expect("its table");
-        assert_eq!(first.columns, ["day", "count"]);
+        let some = computed.some.expect("its table");
+        assert_eq!(some.columns, ["day", "count"]);
         let rows = [[1, 47], [2, 70], [3, 77]].map(|row| row.map(|cell| json!(cell)).to_vec());
-        assert_eq!(first.rows, rows);
+        assert_eq!(some.rows, rows);
 
         let bob = runs.clone().of(Actor::person("bob"));
         assert!(bob.computed(&run).await.expect("the log").is_none());

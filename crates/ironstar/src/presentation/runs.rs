@@ -111,18 +111,18 @@ async fn computed_page(
 ) -> Result<Response, RunsError> {
     let run = RunId(run);
     let computed = runs.computed(&run).await?;
-    let Computed { input, rows, first } = computed.ok_or(RunRefusal::NoSuchRun)?;
+    let Computed { input, rows, some } = computed.ok_or(RunRefusal::NoSuchRun)?;
     let content = maud! {
         main class="center stack" {
             h1 { "What the worker has brought" }
             p { "Computed from " (named(&input.data)) ". It is kept as the table " code { (kept_as(&run)) } "." }
-            @if let Some(first) = &first {
-                @if u64::try_from(first.rows.len()) == Ok(rows) {
+            @if let Some(some) = &some {
+                @if u64::try_from(some.rows.len()) == Ok(rows) {
                     p { "All " (rows) " rows:" }
                 } @else {
-                    p { "The first " (first.rows.len()) " of " (rows) " rows:" }
+                    p { (some.rows.len()) " of " (rows) " rows:" }
                 }
-                (table(first))
+                (table(some))
             } @else {
                 p { "The table cannot be read. Without it, ask for the run again." }
             }
