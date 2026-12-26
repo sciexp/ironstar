@@ -237,9 +237,9 @@
               # verifier, and the sandbox on Linux has no system.
               test.run."*".inputs = [ pkgs.cacert ];
               # Apple's table for unwinding has 24 bits for a place in
-              # __eh_frame, which has 49 MB here. The usual linker cuts off what
-              # does not fit, and then a panic can end the program with a
-              # segmentation fault. This one says "search" instead.
+              # __eh_frame, too few for a program of this size. The usual linker
+              # cuts off what does not fit, and then a panic can end the program
+              # with a segmentation fault. This one says "search" instead.
               extraRustcOpts = lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
                 "-Clink-arg=-fuse-ld=${pkgs.lld}/bin/ld64.lld"
               ];
