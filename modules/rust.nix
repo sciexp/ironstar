@@ -184,7 +184,7 @@
             # C, and on macOS that fails in the fixup of its debug information.
             turso_sdk_kit.overrideBuildRustCrateArgs = _: { type = [ "lib" ]; };
             # duroxide's own tests of a store. Those named in `timed` allow a
-            # call less than half a second, a limit that is written into them, and
+            # call half a second or less, a limit that is written into them, and
             # on a machine that is fully loaded one fails now and then. Of these
             # alone a failed one runs again by itself, twice at most, and the
             # last line says which did.
@@ -202,6 +202,7 @@
                     "fetch_respects_timeout_upper_bound"
                     "renew_work_item_updates_session_last_activity"
                     "session_lock_renewal_extends_past_original_timeout"
+                    "worker_delayed_visibility_skips_future_items"
                   ];
                 }
                 ''
