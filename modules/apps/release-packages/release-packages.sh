@@ -229,6 +229,15 @@ done
 repo_root="${RELEASE_REPO_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 cd "$repo_root"
 
+# semantic-release pushes a tag, and with it all the history behind the tag, to
+# the address in package.json whatever the remotes are; a dry run fetches that
+# address's tags and can move main. Inside a larger repository both are wrong.
+top=$(git rev-parse --show-toplevel 2>/dev/null || true)
+if [ -n "$top" ] && [ "$(cd "$top" && pwd -P)" != "$(pwd -P)" ]; then
+  echo "error: $repo_root lies inside the repository $top; semantic-release would work on that one's history" >&2
+  exit 1
+fi
+
 if [ ! -d "$package_path" ]; then
   printf 'error: package path %q does not exist relative to %s\n' \
     "$package_path" "$repo_root" >&2

@@ -12,6 +12,5 @@ preview target="main" package="":
     {{ nix_cmd }} run --no-warn-dirty .#preview-version -- {{ target }} {{ package }}
 
 [doc('Let semantic-release say what it would do for the documentation site')]
-[working-directory('packages/docs')]
 dry-run:
-    bun run test-release
+    {{ nix_cmd }} run --no-warn-dirty .#release-packages -- ironstar-docs --dry-run

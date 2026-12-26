@@ -343,8 +343,7 @@ cd packages/new-package
   "license": "MIT",
   "scripts": {
     "build": "...",
-    "test": "...",
-    "test-release": "semantic-release --dry-run --no-ci"
+    "test": "..."
   },
   "release": {
     "extends": "semantic-release-monorepo",
@@ -412,12 +411,7 @@ Ensure your team understands and uses [conventional commit format](/reference/ar
 ### 2. Test releases
 
 ```bash
-# Test at root
-bun run test-release
-
-# Test per package
-cd packages/my-package
-bun run test-release
+just release dry-run
 ```
 
 ### 3. Enable workflow
