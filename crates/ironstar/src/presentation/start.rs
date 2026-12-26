@@ -17,7 +17,6 @@ pub async fn start_page(
             h1 { "ironstar" }
             ul class="stack" {
                 li { a href="/todos" { "To-do list" } }
-                li { a href="/charts/pelts" { "Hares and lynxes" } }
                 li { a href="/data" { "Data" } }
                 li { a href="/runs" { "Runs" } }
                 @if let Entrance::SignIn(_) = &entrance {

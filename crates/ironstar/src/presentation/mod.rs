@@ -126,7 +126,7 @@ pub mod todo_templates;
 pub mod workspace;
 
 pub use bar_chart_transformer::BarChartTransformer;
-pub use chart::{PELTS, list as chart_list, pelts_data, pelts_page};
+pub use chart::list as chart_list;
 pub use chart_templates::{chart_page, echarts_chart_with_feedback};
 pub use chart_transformer::{
     ChartConfig, ChartTransformer, ChartType, QueryResult, TransformError,

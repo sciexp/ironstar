@@ -1,15 +1,17 @@
-//! The page with the chart of the pelts, and the values for it.
+//! A chart of a data set, and the values for it: a bar for each number of each row, under the
+//! row's key.
 //!
 //! The page holds the chart; the server sends its values as signals, with an error in words
 //! when there are none.
 //!
-//! - `GET /charts/pelts` - the page
-//! - `GET /charts/api/pelts/data` - the values, one `datastar-patch-signals` event
+//! - `GET /charts/{data}` - the page
+//! - `GET /charts/api/{data}/data` - the values, one `datastar-patch-signals` event
 
 use std::convert::Infallible;
 
 use axum::{
-    extract::State,
+    extract::{Path, State},
+    http::StatusCode,
     response::sse::{Event, Sse},
     response::{Html, IntoResponse},
 };
@@ -18,7 +20,7 @@ use futures::stream::{self, Stream};
 use hypertext::Renderable;
 use tracing::{instrument, warn};
 
-use crate::application::data::{DataLog, readable, usable_data};
+use crate::application::data::{DataLog, all_rows, usable_data};
 use crate::domain::signals::ChartSignals;
 use crate::infrastructure::analytics::Tables;
 use crate::infrastructure::assets::AssetManifest;
@@ -31,16 +33,16 @@ use crate::presentation::rights::READ;
 use crate::state::AppState;
 use ironstar_database::Database;
 use ironstar_door::List;
+use ironstar_run::Kind;
 
-/// The table that the chart shows.
-pub const PELTS: &str = "pelts-1900-1920";
-
-#[instrument(name = "handler.chart.pelts_data", skip_all)]
-pub async fn pelts_data(
+#[instrument(name = "handler.chart.values", skip_all)]
+async fn values(
     State(tables): State<Option<Tables>>,
     State(database): State<Database>,
+    Path(data): Path<String>,
 ) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
-    let (chart_option, error) = match pelts_option(tables.as_ref(), &DataLog::new(database)).await {
+    let option = chart_option(tables.as_ref(), &DataLog::new(database), &data).await;
+    let (chart_option, error) = match option {
         Ok(option) => (option, None),
         Err(e) => (serde_json::json!({}), Some(e)),
     };
@@ -58,57 +60,71 @@ pub async fn pelts_data(
     Sse::new(stream::once(async move { Ok(event) }))
 }
 
-async fn pelts_option(tables: Option<&Tables>, log: &DataLog) -> Result<serde_json::Value, String> {
+async fn chart_option(
+    tables: Option<&Tables>,
+    log: &DataLog,
+    data: &str,
+) -> Result<serde_json::Value, String> {
     let tables = tables.ok_or("There is no folder with tables: IRONSTAR_DATA_DIR names it.")?;
-    let may = usable_data(log).await.map_err(|e| e.to_string())?;
-    if !may.iter().any(|(name, _)| name.data.0 == PELTS) {
-        return Err(format!(
-            "The data {PELTS} may not be used yet: the command `ironstar pelts` brings them in."
-        ));
-    }
-    let tables = readable(tables, log).await.map_err(|e| e.to_string())?;
-    let answer = tables
-        .rows(&format!(
-            r#"select year, hare, lynx from "{PELTS}" order by year"#
-        ))
+    let mut may = usable_data(log)
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| e.to_string())?
+        .into_iter();
+    let newest = may.rfind(|(name, _)| name.data.0 == data);
+    let (name, what) = newest.ok_or_else(|| format!("The data {data} may not be used yet."))?;
+    let layout = &what.description.layout;
+    let [key] = layout.key.as_slice() else {
+        return Err(format!(
+            "The rows of {data} have no single name to stand under."
+        ));
+    };
+    let numbers = layout.columns.iter().filter(|column| match column.kind {
+        Kind::WholeNumber | Kind::Decimal | Kind::Count | Kind::Estimate => column.name != *key,
+        Kind::Text | Kind::Code(_) => false,
+    });
     let config = ChartConfig {
         chart_type: ChartType::Bar,
-        title: Some("Thousands of pelts in a year".to_string()),
-        category_column: "year".to_string(),
-        value_columns: vec!["hare".to_string(), "lynx".to_string()],
+        title: None,
+        category_column: key.clone(),
+        value_columns: numbers.map(|column| column.name.clone()).collect(),
     };
+    let table = tables.only([(data.to_owned(), what.table)].into());
+    let answer = table.rows(&all_rows(&name.data, layout)).await;
+    let answer = answer.map_err(|e| e.to_string())?;
     BarChartTransformer
         .transform(&QueryResult::new(answer.columns, answer.rows), &config)
         .map_err(|e| e.to_string())
 }
 
-#[instrument(name = "handler.chart.pelts_page", skip_all)]
-pub async fn pelts_page(State(manifest): State<AssetManifest>) -> impl IntoResponse {
-    let page = chart_page(
-        &manifest,
-        "Pelts of hare and lynx",
-        "pelts",
-        "/charts/api/pelts/data",
-    );
-    Html(page.render().into_inner())
+#[instrument(name = "handler.chart.page", skip_all)]
+async fn page(
+    State(manifest): State<AssetManifest>,
+    Path(data): Path<String>,
+) -> Result<impl IntoResponse, StatusCode> {
+    // The name goes into the script of the page.
+    if !Tables::is_a_name(&data) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    let values = format!("/charts/api/{data}/data");
+    let page = chart_page(&manifest, &data, &data, &values);
+    Ok(Html(page.render().into_inner()))
 }
 
 /// The routes, below `/charts`.
 pub fn list() -> List<AppState> {
     List::default()
-        .page("/pelts", pelts_page)
-        .read("/api/pelts/data", READ, pelts_data)
+        .page("/{data}", page)
+        .read("/api/{data}/data", READ, values)
 }
 
 #[cfg(test)]
 #[expect(clippy::expect_used, reason = "test assertions")]
 mod tests {
     use super::*;
-    use crate::infrastructure::analytics::{Limits, NewColumn, Values};
+    use crate::application::data::days::{DAYS, days};
+    use crate::application::data::let_be_used;
+    use crate::infrastructure::analytics::{Limits, Values};
     use serde_json::json;
-    use std::collections::HashMap;
 
     #[tokio::test]
     async fn the_chart_shows_the_table_or_says_what_is_missing() {
@@ -123,34 +139,29 @@ mod tests {
             .bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL])
             .await
             .expect("its table");
-        let log = DataLog::new(database.clone());
-        let none = pelts_option(None, &log).await.expect_err("no folder");
+        let log = DataLog::new(database);
+        let none = chart_option(None, &log, DAYS).await;
+        let none = none.expect_err("no folder");
         assert!(none.contains("IRONSTAR_DATA_DIR"), "{none}");
-        let none = pelts_option(Some(&tables), &log)
-            .await
-            .expect_err("no table");
-        assert!(none.contains("ironstar pelts"), "{none}");
+        let none = chart_option(Some(&tables), &log, DAYS).await;
+        let none = none.expect_err("no table");
+        assert!(none.contains("may not be used"), "{none}");
 
-        let column = |name: &str, values| NewColumn {
-            name: name.to_owned(),
-            about: HashMap::new(),
-            values,
+        // Not in the order of the days, and one was not counted.
+        let values = |column: &str, _: &[_]| match column {
+            "day" => Some(Values::Whole(vec![2, 1])),
+            _ => Some(Values::Decimal(vec![None, Some(0.5)])),
         };
-        let columns = vec![
-            column("year", Values::Whole(vec![1901, 1900])),
-            column("hare", Values::Decimal(vec![None, Some(0.5)])),
-            column("lynx", Values::Decimal(vec![Some(2.0), Some(4.0)])),
-        ];
-        let made = tables.create(PELTS, HashMap::new(), columns).await;
-        made.expect("invented numbers");
-        let none = pelts_option(Some(&tables), &log).await;
-        none.expect_err("a table that nobody has let be used");
-        crate::application::data::tests::let_be_used(&database, PELTS, 1).await;
-        let option = pelts_option(Some(&tables), &log).await.expect("a chart");
-        assert_eq!(option["xAxis"]["data"], json!(["1900", "1901"]));
-        assert_eq!(option["series"][0]["name"], "hare");
+        let set = days("somebody").expect("a set");
+        let_be_used(&tables, &log, DAYS, &set, values)
+            .await
+            .expect("a table");
+        let option = chart_option(Some(&tables), &log, DAYS).await;
+        let option = option.expect("a chart");
+        assert_eq!(option["xAxis"]["data"], json!(["1", "2"]));
+        assert_eq!(option["series"].as_array().map(Vec::len), Some(1));
+        assert_eq!(option["series"][0]["name"], "count");
         assert_eq!(option["series"][0]["data"], json!([0.5, null]));
-        assert_eq!(option["series"][1]["data"], json!([4.0, 2.0]));
         let _ = std::fs::remove_dir_all(&folder);
     }
 }

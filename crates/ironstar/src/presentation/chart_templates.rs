@@ -70,7 +70,7 @@ fn ds_echarts_element(height: &str) -> Raw<String> {
 /// * `manifest` - Asset manifest for CSS/JS paths
 /// * `title` - Page title displayed as h1
 /// * `chart_id` - ID for the chart container (used in DOM targeting)
-/// * `sse_endpoint` - SSE endpoint path (e.g., "/charts/api/pelts/data")
+/// * `sse_endpoint` - SSE endpoint path (e.g., "/charts/api/days/data")
 ///
 /// # SSE initialization
 ///
@@ -282,25 +282,23 @@ mod tests {
     #[test]
     fn chart_page_renders_with_sse_endpoint() {
         let manifest = test_manifest();
-        let raw = chart_page(&manifest, "Test Chart", "pelts", "/charts/api/pelts/data");
+        let raw = chart_page(&manifest, "Test Chart", "days", "/charts/api/days/data");
         let html = raw.render();
         let body = html.as_inner();
 
-        assert!(
-            body.contains(r#"@get('/charts/api/pelts/data',{requestCancellation:'disabled'})"#)
-        );
+        assert!(body.contains(r#"@get('/charts/api/days/data',{requestCancellation:'disabled'})"#));
         assert!(body.contains("data-init"));
     }
 
     #[test]
     fn chart_page_renders_title() {
         let manifest = test_manifest();
-        let raw = chart_page(&manifest, "Pelts of hare and lynx", "pelts", "/api/data");
+        let raw = chart_page(&manifest, "Counts of days", "days", "/api/data");
         let html = raw.render();
         let body = html.as_inner();
 
         assert!(body.contains("<h1>"));
-        assert!(body.contains("Pelts of hare and lynx"));
+        assert!(body.contains("Counts of days"));
     }
 
     #[test]

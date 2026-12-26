@@ -54,16 +54,13 @@ pub enum StartupError {
     #[error("{0}")]
     Setting(String),
 
-    #[error("Failed to make the table: {0}")]
-    Pelts(String),
-
     #[error("Failed to bind to address: {0}")]
     Bind(std::io::Error),
 
     #[error("Signing in: {0}")]
     SignIn(String),
 
-    #[error("There is no command {0:?}, only pelts, copy and end-sessions")]
+    #[error("There is no command {0:?}, only copy and end-sessions")]
     Command(std::ffi::OsString),
 
     #[error("Telemetry: {0}")]
@@ -73,45 +70,23 @@ pub enum StartupError {
     Copy(String),
 }
 
-async fn make_pelts(config: &Config) -> Result<(), StartupError> {
-    let mut words = std::env::args_os().skip(2);
-    let (Some(file), Some(whom), None) = (words.next(), words.next(), words.next()) else {
-        return Err(StartupError::Pelts(
-            "ironstar pelts <file> <whom to ask about the data>".into(),
-        ));
-    };
-    let file = file.display().to_string();
-    let text =
-        std::fs::read_to_string(&file).map_err(|e| StartupError::Pelts(format!("{file}: {e}")))?;
-    let whom = whom.to_string_lossy().into_owned();
-    let command = Command::Pelts { text, file, whom };
-    let name = do_or_ask(config, command)
-        .await?
-        .map_err(StartupError::Pelts)?;
-    tracing::info!(name, "May be used");
-    Ok(())
-}
-
-/// Has a running server do it, or does it here when there is none.
-async fn do_or_ask(
-    config: &Config,
-    command: Command,
-) -> Result<Result<String, String>, StartupError> {
-    match commands::ask(&config.database, &command).await {
-        Ok(Some(done)) => return Ok(Ok(done)),
-        Ok(None) => {}
-        Err(why) => return Ok(Err(why)),
+/// Has a running server make a copy beside the database, or makes it here when there is none.
+async fn copy_beside(config: &Config) -> Result<String, StartupError> {
+    let asked = commands::ask(&config.database, &Command::Copy).await;
+    if let Some(copy) = asked.map_err(StartupError::Copy)? {
+        return Ok(copy);
     }
-    if matches!(command, Command::Copy) && !config.database.exists() {
+    if !config.database.exists() {
         // Not made: an empty copy would look like a good one.
-        return Ok(Err(format!("there is no {}", config.database.display())));
+        let database = config.database.display();
+        return Err(StartupError::Copy(format!("there is no {database}")));
     }
     let doing = Doing {
         database: open_database(config).await?,
         file: config.database.clone(),
-        tables: open_tables(config).await,
     };
-    Ok(doing.do_it(command).await)
+    let made = doing.do_it(Command::Copy).await;
+    made.map_err(StartupError::Copy)
 }
 
 /// Opens the database, makes it if there is none, and brings its tables up to date.
@@ -151,9 +126,7 @@ async fn copy_log(config: &Config) -> Result<(), StartupError> {
         let place = place.display();
         return Err(StartupError::Copy(format!("{place} exists already")));
     }
-    let copy = do_or_ask(config, Command::Copy)
-        .await?
-        .map_err(StartupError::Copy)?;
+    let copy = copy_beside(config).await?;
     commands::take(copy.as_ref(), place).map_err(|e| StartupError::Copy(e.to_string()))?;
     tracing::info!(place = %place.display(), "Copied");
     Ok(())
@@ -215,7 +188,6 @@ async fn run(config: &Config) -> Result<(), StartupError> {
 
     if let Some(command) = std::env::args_os().nth(1) {
         return match command.to_str() {
-            Some("pelts") => make_pelts(config).await,
             Some("copy") => copy_log(config).await,
             Some("end-sessions") => end_sessions(config).await,
             _ => Err(StartupError::Command(command)),
@@ -270,7 +242,6 @@ async fn run(config: &Config) -> Result<(), StartupError> {
     let doing = Doing {
         database: database.clone(),
         file: config.database.clone(),
-        tables: tables.clone(),
     };
 
     // 9. Construct AppState

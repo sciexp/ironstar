@@ -135,11 +135,6 @@ async fn the_commands_work_beside_a_server_and_without_one() {
     let (done, said) = folder.says(&["copy", "first.db"]);
     assert!(!done && said.contains("exists already"), "{said}");
 
-    // The server reads what the command sends, and says no.
-    std::fs::write(folder.0.join("other.csv"), "Year,Lynx,Hare\n").expect("a file");
-    let (done, said) = folder.says(&["pelts", "other.csv", "ada"]);
-    assert!(!done && said.contains("other.csv is neither"), "{said}");
-
     add(&server, "Milk").await;
     server.0.kill().expect("killed");
     server.0.wait().expect("its end");
@@ -148,8 +143,6 @@ async fn the_commands_work_beside_a_server_and_without_one() {
     let (done, said) = folder.says(&["copy", "second.db"]);
     assert!(done, "{said}");
     assert_eq!(events(&folder, "second.db").await, 2);
-    let (done, said) = folder.says(&["pelts", "other.csv", "ada"]);
-    assert!(!done && said.contains("other.csv is neither"), "{said}");
     let (done, said) = folder.says(&["end-sessions"]);
     assert!(done, "{said}");
 

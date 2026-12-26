@@ -210,17 +210,17 @@ async fn nothing_is_shown_before_somebody_signs_in() {
     let ironstar = ironstar().await;
     let mut browser = Browser::new(&ironstar);
 
-    let page = browser.see("/charts/pelts?x=1").await;
+    let page = browser.see("/charts/days?x=1").await;
     assert_eq!(
         page.place.as_deref(),
-        Some("/sign-in?back=%2Fcharts%2Fpelts%3Fx%3D1")
+        Some("/sign-in?back=%2Fcharts%2Fdays%3Fx%3D1")
     );
     for place in [
         "/todos/api",
         "/todos/api/feed",
         "/analytics/api/queries",
         "/analytics/api/feed",
-        "/charts/api/pelts/data",
+        "/charts/api/days/data",
         "/data",
         "/runs",
         "/runs/api/feed",

@@ -211,6 +211,13 @@ impl Tables {
         table.display().to_string()
     }
 
+    /// Whether a table can be called this: small letters, digits, `_` and `-`.
+    #[must_use]
+    pub fn is_a_name(text: &str) -> bool {
+        let plain = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "_-".contains(c);
+        !text.is_empty() && text.chars().all(plain)
+    }
+
     /// Makes a table with what is to be said about it, and answers with its version. Whole numbers are never missing.
     ///
     /// # Errors
@@ -223,8 +230,7 @@ impl Tables {
         about: HashMap<String, String>,
         columns: Vec<NewColumn>,
     ) -> Result<u64, AnalyticsInfraError> {
-        let plain = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "_-".contains(c);
-        if name.is_empty() || !name.chars().all(plain) {
+        if !Self::is_a_name(name) {
             return Err(AnalyticsInfraError::analytics(format!(
                 "not a name for a table: {name}"
             )));

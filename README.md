@@ -29,7 +29,7 @@ Started as above it asks nobody who he is, so it listens on its own machine only
 
 - **Being open to everybody.** Signing in has not been tried in public, and nothing limits how often it is begun. Until both are done let only a network of your own reach ironstar.
 - **Working together.** A workspace has one owner; others can read it once it is public, and change nothing.
-- **Data.** The chart at `/charts/pelts` shows counted pelts of hares and lynxes. The numbers do not come with ironstar, because their file states no terms of use; [A first table](crates/ironstar/README.md#a-first-table) says how to add them.
+- **Data.** ironstar comes without any, and no page takes a file: a small program of your own brings a table in. [A first table](crates/ironstar/README.md#a-first-table) shows one.
 - **A limit on a single costly query.** Whoever asks has an answer after 60 seconds at the latest, but one call of a function can go on computing after that and use much memory. The limits do not make it safe to let strangers ask.
 - **Versions.** There are none yet. Name a commit if you build on it.
 

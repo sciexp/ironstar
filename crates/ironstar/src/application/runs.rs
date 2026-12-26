@@ -495,7 +495,7 @@ fn from_columns(columns: &[NewColumn]) -> Option<Vec<Draw>> {
 #[expect(clippy::expect_used, reason = "tests")]
 mod tests {
     use super::*;
-    use crate::application::data::tests::let_be_used;
+    use crate::application::data::tests::write_into_log;
     use crate::infrastructure::EVENTS_MIGRATION_SQL;
     use crate::infrastructure::analytics::{Limits, worker};
     use ironstar_database::Database;
@@ -508,7 +508,7 @@ mod tests {
             .bring_up_to_date(&[EVENTS_MIGRATION_SQL, WORKFLOWS_MIGRATION_SQL])
             .await
             .expect("its table");
-        let_be_used(&database, "years", 1).await;
+        write_into_log(&database, "years", 1).await;
         Runs {
             log: EventRepository::new(database.clone()),
             data: DataLog::new(database),

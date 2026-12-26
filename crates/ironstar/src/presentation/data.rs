@@ -1,8 +1,8 @@
 //! `GET /data`: the data that may be used, each version with where it comes from and who answers
 //! for it.
 //!
-//! Data belong to no person: they come in by a command, and everybody who may use ironstar sees
-//! them.
+//! Data belong to no person: whoever runs ironstar brings them in, and everybody who may use it
+//! sees them.
 
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -36,10 +36,14 @@ async fn data_page(
         main class="center stack" {
             h1 { "Data" }
             @if all.is_empty() {
-                p { "No data may be used yet. " code { "ironstar pelts <file> <whom>" } " brings the first." }
+                p { "No data may be used yet. ironstar comes without any; its description says how to bring in a first table." }
             }
-            @for (name, what) in &all {
+            @for (place, (name, what)) in all.iter().enumerate() {
                 (version(name, what))
+                // The chart shows the newest version, which comes first here.
+                @if !all.iter().take(place).any(|(newer, _)| newer.data == name.data) {
+                    p { a href=(format!("/charts/{}", name.data.0)) { "Chart of " (&name.data.0) } }
+                }
             }
         }
     };

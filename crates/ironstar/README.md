@@ -44,7 +44,7 @@ src/
     todo.rs            Todo HTTP handlers and SSE endpoints
     todo_templates.rs  hypertext templates for Todo UI
     analytics.rs       Analytics HTTP handlers
-    chart.rs           The page with the pelts and the values for it
+    chart.rs           A chart of a data set and the values for it
     data.rs            The page with the data that may be used
     chart_templates.rs ECharts template rendering
     chart_transformer.rs  QueryResult → ChartConfig transformation
@@ -108,17 +108,15 @@ All settings are listed in [src/config.rs](src/config.rs).
 
 ## A first table
 
-The chart at `/charts/pelts` shows how many pelts of hares and lynxes were traded in the years 1900 to 1920. The numbers do not come with ironstar, because their file states no terms of use. With the file on this machine, this makes the table:
+ironstar comes without data. A program of your own says how a file is read and what is known about it, and brings the table in. [examples/first_table.rs](examples/first_table.rs) is such a program, with three made-up days. While ironstar is not running:
 
 ```sh
-IRONSTAR_DATA_DIR=<folder> ironstar pelts <file> <whom to ask about the data>
+export IRONSTAR_DATA_DIR=data/tables
+cargo run --example first_table <whom to ask about the data>
+just rust serve
 ```
 
-The command also writes into the log, `IRONSTAR_DATABASE`, that the data may be used: where they come from, under which licence, what each column means and whom to ask. `/data` lists that, and whoever may use ironstar sees there whom to ask. Queries and the chart read only what the log lets be used, in the version of the table that it names; a table put into the folder by hand stays unread. A server that is running does it itself, with its own `IRONSTAR_DATA_DIR`. The same command once more changes nothing.
-
-**After an update to this version** `ironstar pelts` has to be given once more, or the chart stays empty: the table is there, but not in the log. The command finds it and only writes into the log.
-
-Where the file is found, and the one with the years 1845 to 1935, stands in [ironstar-predator-prey](../ironstar-predator-prey/src/lib.rs); any other file is refused.
+`accept` in [ironstar-run](../ironstar-run/src/data_set.rs) judges the file. It refuses one that is not the file described, one of which something is not known, such as its origin, its licence, or the unit of a column, and one with a row that is missing, there twice, or not expected. What passes becomes a table, and the log, `IRONSTAR_DATABASE`, says that it may be used, with everything known about it. `/data` lists that, and whoever may use ironstar sees there whom to ask. `/charts/<name>` draws the numbers of the newest version. Queries and the chart read only what the log lets be used, in the version of the table that it names; a table put into the folder by hand stays unread. The same once more changes nothing.
 
 ## Runs
 

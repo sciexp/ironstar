@@ -204,3 +204,31 @@ pub fn take(copy: &Path, place: &Path) -> std::io::Result<()> {
     std::fs::remove_file(copy)?;
     taken
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn whoever_asks_is_told_what_was_done_or_why_not() {
+        let folder = std::env::temp_dir().join(format!("ironstar-asked-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let database = folder.join("log.db");
+        assert_eq!(ask(&database, &"first").await, Ok(None));
+
+        let listener = listen(&database).unwrap();
+        let answering = tokio::spawn(answer(listener, |command: String| async move {
+            match command.as_str() {
+                "first" => Ok("done".to_owned()),
+                _ => Err(format!("{command} is refused")),
+            }
+        }));
+        assert_eq!(ask(&database, &"first").await, Ok(Some("done".to_owned())));
+        let refused = Err("second is refused".to_owned());
+        assert_eq!(ask(&database, &"second").await, refused);
+        let unknown = ask(&database, &7).await.unwrap_err();
+        assert!(unknown.contains("not a command"), "{unknown}");
+        answering.abort();
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+}

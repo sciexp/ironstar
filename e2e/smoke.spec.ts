@@ -113,8 +113,8 @@ test.describe("Todo page", () => {
 });
 
 test.describe("Navigation", () => {
-	test("charts page loads at /charts/pelts", async ({ page }) => {
-		const response = await page.goto("/charts/pelts");
+	test("charts page loads at /charts/days", async ({ page }) => {
+		const response = await page.goto("/charts/days");
 		expect(response?.status()).toBe(200);
 	});
 });

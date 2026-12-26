@@ -11076,6 +11076,11 @@ let
         ];
         examples = [
           {
+            name = "first_table";
+            path = "examples/first_table.rs";
+            requiredFeatures = [ ];
+          }
+          {
             name = "sign_in_server";
             path = "examples/sign_in_server.rs";
             requiredFeatures = [ ];
@@ -11083,6 +11088,7 @@ let
         ];
         benches = [ ];
         sourceRoots = [
+          "examples/first_table.rs"
           "examples/sign_in_server.rs"
           "src/lib.rs"
           "src/main.rs"

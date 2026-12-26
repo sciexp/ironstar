@@ -62,7 +62,6 @@ test("ironstar leads to the first page, and that to the others", async ({
 }) => {
 	for (const [name, path] of [
 		["To-do list", "/todos"],
-		["Hares and lynxes", "/charts/pelts"],
 		["Data", "/data"],
 		["Runs", "/runs"],
 	]) {
@@ -197,13 +196,13 @@ test("the chart page says when it gets no data", async ({ page }) => {
 	await page.route("**/charts/api/**", (route) =>
 		route.fulfill({ status: 503, json: { message: "off" } }),
 	);
-	await page.goto("/charts/pelts");
+	await page.goto("/charts/days");
 	await expect(notice(page)).toContainText("error in the server");
 });
 
 // Here the server itself answers. The browser tests run without tables.
 test("the chart page shows what the server answers", async ({ page }) => {
-	await page.goto("/charts/pelts");
+	await page.goto("/charts/days");
 	await expect(page.locator(".chart-error")).toContainText(
 		"no folder with tables",
 	);
@@ -227,7 +226,7 @@ test("a bar of the chart, the only control of its page beside the way back", asy
 			body: `event: datastar-patch-signals\ndata: signals ${JSON.stringify(signals)}\n\n`,
 		}),
 	);
-	await page.goto("/charts/pelts");
+	await page.goto("/charts/days");
 	await expect(page.locator("ds-echarts svg")).toBeVisible();
 	await page.locator("ds-echarts").click();
 	await expect(page.getByText("Only: 7")).toBeVisible();
@@ -251,7 +250,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 				body: `event: datastar-patch-signals\ndata: signals ${JSON.stringify(signals)}\n\n`,
 			}),
 		);
-		await page.goto("/charts/pelts");
+		await page.goto("/charts/days");
 		const title = page.locator("ds-echarts svg text", { hasText: "Readable" });
 		await expect(title).toBeVisible();
 		// WCAG's contrast between the words and the page; 4.5 is its least for text.
