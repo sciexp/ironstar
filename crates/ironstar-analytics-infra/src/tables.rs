@@ -628,7 +628,7 @@ mod tests {
         }
 
         async fn write(&self, name: &str, years: &[u32]) {
-            let days = years
+            let amounts = years
                 .iter()
                 .map(|y| (y % 2 == 0).then_some(f64::from(*y) / 2.0));
             let column = |name: &str, values| NewColumn {
@@ -643,7 +643,7 @@ mod tests {
                     HashMap::new(),
                     vec![
                         column("year", Values::Whole(years.to_vec())),
-                        column("amount", Values::Decimal(days.collect())),
+                        column("amount", Values::Decimal(amounts.collect())),
                         column(
                             "note",
                             Values::Text(vec![Some("invented".to_owned()); years.len()]),
