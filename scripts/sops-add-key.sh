@@ -30,7 +30,7 @@ if [[ ! "${private_key}" =~ ^AGE-SECRET-KEY-[A-Z0-9]{59}$ ]]; then
 fi
 
 # Check if key already exists
-if grep -q "${private_key}" ~/.config/sops/age/keys.txt 2>/dev/null; then
+if grep -qxFf <(printf '%s\n' "${private_key}") ~/.config/sops/age/keys.txt 2>/dev/null; then
   echo "⚠️  This private key already exists in keys.txt"
   exit 1
 fi
