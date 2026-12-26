@@ -183,7 +183,8 @@ mod tests {
         assert!(none.contains("may not be used"), "{none}");
 
         // Not in the order of the days, and one was not counted.
-        let set = accepted("2,\n1,0.5\n", Kind::Decimal, |half| half.day, Half::read);
+        let columns = [("day", Kind::WholeNumber), ("count", Kind::Decimal)];
+        let set = accepted("2,\n1,0.5\n", &columns, |half| half.day, Half::read);
         let_be_used(&tables, &log, DAYS, &set)
             .await
             .expect("a table");

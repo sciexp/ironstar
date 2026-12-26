@@ -131,7 +131,7 @@ pub mod tests {
     use crate::infrastructure::EVENTS_MIGRATION_SQL;
     use crate::infrastructure::analytics::{Limits, Take, Values};
     use ironstar_database::Database;
-    use ironstar_run::{Download, Kind, Shape, Unreadable, accept};
+    use ironstar_run::{Column, Download, Kind, Shape, Unreadable, accept};
 
     /// Writes only into the log, for a table that need not be there.
     pub async fn write_into_log(database: &Database, name: &str, table: u64) {
@@ -176,26 +176,29 @@ pub mod tests {
         }
     }
 
-    /// Another file, accepted with what is known about the days. `count` is the kind of its counts.
+    /// Another file, accepted with what is known about the days, but with these columns.
     pub fn accepted<Row>(
         text: &str,
-        count: Kind,
+        columns: &[(&str, Kind)],
         day: fn(&Row) -> u32,
         read: fn(&str) -> Option<Row>,
     ) -> DataSet<Row> {
-        let mut known = days("somebody").expect("a set").description().clone();
+        let known = days("somebody").expect("a set").description().clone();
+        let mut files = known.files;
         let arrived = Download::new(text.to_owned());
-        for file in &mut known.files {
+        for file in &mut files {
             arrived.checksum().clone_into(&mut file.checksum);
         }
-        for column in &mut known.layout.columns {
-            if column.name == "count" {
-                column.kind = count.clone();
-            }
-        }
-        let layout = known.layout;
+        let mut layout = known.layout;
+        let like = layout.columns.first().expect("a column").clone();
+        let column = |(name, kind): &(&str, Kind)| Column {
+            name: (*name).to_owned(),
+            kind: kind.clone(),
+            ..like.clone()
+        };
+        layout.columns = columns.iter().map(column).collect();
         let shape = Lines { layout, day, read };
-        let set = accept(&shape, known.owner, known.files, &[arrived]);
+        let set = accept(&shape, known.owner, files, &[arrived]);
         set.expect("a set")
     }
 
@@ -227,7 +230,7 @@ pub mod tests {
 
         let bare = accepted(
             "1\n",
-            Kind::WholeNumber,
+            &[("day", Kind::WholeNumber)],
             |Bare(day)| *day,
             |line| line.parse().ok().map(Bare),
         );
@@ -264,9 +267,10 @@ pub mod tests {
         std::fs::remove_dir_all(&folder).expect("clean");
     }
 
-    #[tokio::test]
-    async fn a_table_with_other_rows_than_the_accepted_ones_is_not_let_be_used() {
-        let folder = std::env::temp_dir().join(format!("ironstar-other-{}", std::process::id()));
+    /// A folder without tables, and a log without data.
+    async fn empty(name: &str) -> (std::path::PathBuf, Tables, DataLog) {
+        let name = format!("ironstar-{name}-{}", std::process::id());
+        let folder = std::env::temp_dir().join(name);
         std::fs::create_dir_all(&folder).expect("a folder");
         let tables = Tables::open(&folder, Limits::default())
             .await
@@ -276,7 +280,47 @@ pub mod tests {
             .bring_up_to_date(&[EVENTS_MIGRATION_SQL])
             .await
             .expect("the log");
-        let log = DataLog::new(database);
+        (folder, tables, DataLog::new(database))
+    }
+
+    struct Noted {
+        day: u32,
+        count: Option<f64>,
+        note: Option<String>,
+    }
+
+    impl Stored for Noted {
+        fn column(name: &str) -> Option<Take<Self>> {
+            match name {
+                "day" => Some(Take::Whole(|row| row.day)),
+                "count" => Some(Take::Decimal(|row| row.count)),
+                "note" => Some(Take::Text(|row| row.note.clone())),
+                _ => None,
+            }
+        }
+    }
+
+    /// Lines of a day, a count that can be missing, and a note, which is missing where `-` stands.
+    fn noted(text: &str, [day, count, note]: [Kind; 3]) -> DataSet<Noted> {
+        accepted(
+            text,
+            &[("day", day), ("count", count), ("note", note)],
+            |row| row.day,
+            |line| {
+                let (day, rest) = line.split_once(',')?;
+                let (count, note) = rest.split_once(',')?;
+                Some(Noted {
+                    day: day.parse().ok()?,
+                    count: count.parse().ok(),
+                    note: (note != "-").then(|| note.to_owned()),
+                })
+            },
+        )
+    }
+
+    #[tokio::test]
+    async fn a_table_with_other_rows_than_the_accepted_ones_is_not_let_be_used() {
+        let (folder, tables, log) = empty("other").await;
 
         // It says of itself all that is true of the accepted one.
         let set = days("ada").expect("a set");
@@ -294,6 +338,22 @@ pub mod tests {
             .expect_err("other rows");
         assert!(why.contains("other rows"), "{why}");
         assert!(usable_data(&log).await.expect("the log").is_empty());
+        std::fs::remove_dir_all(&folder).expect("clean");
+    }
+
+    #[tokio::test]
+    async fn a_table_with_missing_values_is_found_again_as_it_was_accepted() {
+        let (folder, tables, log) = empty("missing").await;
+        // Not in the order of the days; of the second neither count nor note is there, and an
+        // empty note is one. A number that is none has to be equal to itself, too.
+        let text = "3,0.1,a remark\n1,,-\n2,NaN,\n";
+        let kinds = [Kind::WholeNumber, Kind::Decimal, Kind::Text];
+        for _ in 0..2 {
+            let_be_used(&tables, &log, DAYS, &noted(text, kinds.clone()))
+                .await
+                .expect("the same once more");
+            assert_eq!(usable_data(&log).await.expect("the log").len(), 1);
+        }
         std::fs::remove_dir_all(&folder).expect("clean");
     }
 }
