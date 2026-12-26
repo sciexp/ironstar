@@ -143,7 +143,8 @@ pub mod key_expr {
 pub mod analytics {
     //! Tables and queries, from the `ironstar-analytics-infra` crate.
     pub use ironstar_analytics_infra::{
-        AnalyticsInfraError, Limits, NewColumn, Readable, Rows, Tables, Values, Worker, worker,
+        AnalyticsInfraError, Limits, NewColumn, Readable, Rows, Stored, Tables, Take, Values,
+        Worker, worker,
     };
 }
 

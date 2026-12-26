@@ -7,53 +7,45 @@ use ironstar_run::{
     Allow, DataRef, DataSet, DataSetId, InUnit, Layout, MayBeUsed, allow_decider, usable,
 };
 
-use crate::infrastructure::analytics::{NewColumn, Readable, Tables, Values};
+use crate::infrastructure::analytics::{NewColumn, Readable, Stored, Tables};
 
 pub type DataLog = EventRepository<Allow, MayBeUsed>;
 
-/// Makes the table of a data set and writes into the log that it may be used. `values` gives
-/// the values of a column by its name. `examples/first_table.rs` shows the whole way from a
-/// file to here.
+/// Makes the table of a data set and writes into the log that it may be used.
+/// `examples/first_table.rs` shows the whole way from a file to here.
 ///
 /// The table comes first and the log second. If the program ends between them, no query reads
 /// the table, and the same once more finds it and goes on.
 ///
 /// # Errors
 ///
-/// When there are no values for a column, there is a table of this name of which something else
-/// is said, or one of the two cannot be written.
-pub async fn let_be_used<Row>(
+/// When the rows have no values for a column, there is a table of this name with other rows or of
+/// which something else is said, or one of the two cannot be written.
+pub async fn let_be_used<Row: Stored>(
     tables: &Tables,
     log: &DataLog,
     name: &str,
     set: &DataSet<Row>,
-    values: impl Fn(&str, &[Row]) -> Option<Values>,
 ) -> Result<(), String> {
-    let description = set.description();
-    let said = serde_json::to_string(description).map_err(|e| e.to_string())?;
-    let about = HashMap::from([("description".to_owned(), said)]);
+    let (about, columns) = (about(set)?, columns(set)?);
     let table = match tables.find(name).await.map_err(|e| e.to_string())? {
-        Some(there) if there.about == about => there.version,
-        Some(there) => {
+        Some(there) if there.about != about => {
             return Err(format!(
                 "there is a table {name} already, and something else is said about it: {:?}",
                 there.about
             ));
         }
+        // What it says of itself does not show that it holds the rows that were accepted.
+        Some(there) => {
+            let same = tables.holds(name, there.version, columns).await;
+            if !same.map_err(|e| e.to_string())? {
+                return Err(format!(
+                    "there is a table {name} already, and it has other rows"
+                ));
+            }
+            there.version
+        }
         None => {
-            let columns = description.layout.columns.iter().map(|column| {
-                let mut about = HashMap::from([("meaning".to_owned(), column.meaning.clone())]);
-                if let Some(InUnit::Unit(unit)) = &column.unit {
-                    about.insert("unit".to_owned(), unit.clone());
-                }
-                Ok(NewColumn {
-                    name: column.name.clone(),
-                    about,
-                    values: values(&column.name, set.rows())
-                        .ok_or_else(|| format!("no values for the column {}", column.name))?,
-                })
-            });
-            let columns = columns.collect::<Result<_, String>>()?;
             let made = tables.create(name, about, columns).await;
             made.map_err(|e| e.to_string())?
         }
@@ -63,6 +55,29 @@ pub async fn let_be_used<Row>(
         .await
         .map_err(|e| format!("the table {name} is there, but not in the log: {e}"))?;
     Ok(())
+}
+
+/// What the table of a data set says of itself.
+fn about<Row>(set: &DataSet<Row>) -> Result<HashMap<String, String>, String> {
+    let said = serde_json::to_string(set.description()).map_err(|e| e.to_string())?;
+    Ok(HashMap::from([("description".to_owned(), said)]))
+}
+
+fn columns<Row: Stored>(set: &DataSet<Row>) -> Result<Vec<NewColumn>, String> {
+    let columns = set.description().layout.columns.iter().map(|column| {
+        let mut about = HashMap::from([("meaning".to_owned(), column.meaning.clone())]);
+        if let Some(InUnit::Unit(unit)) = &column.unit {
+            about.insert("unit".to_owned(), unit.clone());
+        }
+        let take = Row::column(&column.name)
+            .ok_or_else(|| format!("no values for the column {}", column.name))?;
+        Ok(NewColumn {
+            name: column.name.clone(),
+            about,
+            values: take.from(set.rows()),
+        })
+    });
+    columns.collect()
 }
 
 /// Asks for all rows of a data set, in the order of its key.
@@ -111,11 +126,12 @@ pub mod days;
 #[cfg(test)]
 #[expect(clippy::expect_used, reason = "tests")]
 pub mod tests {
-    use super::days::{DAYS, days, values};
+    use super::days::{DAYS, days};
     use super::*;
     use crate::infrastructure::EVENTS_MIGRATION_SQL;
-    use crate::infrastructure::analytics::Limits;
+    use crate::infrastructure::analytics::{Limits, Take, Values};
     use ironstar_database::Database;
+    use ironstar_run::{Download, Kind, Shape, Unreadable, accept};
 
     /// Writes only into the log, for a table that need not be there.
     pub async fn write_into_log(database: &Database, name: &str, table: u64) {
@@ -124,6 +140,72 @@ pub mod tests {
         let log = DataLog::new(database.clone());
         let wrote = log.give(&allow_decider(), name, &allow).await;
         wrote.expect("the log");
+    }
+
+    struct Lines<Row> {
+        layout: Layout,
+        day: fn(&Row) -> u32,
+        read: fn(&str) -> Option<Row>,
+    }
+
+    impl<Row> Shape for Lines<Row> {
+        type Row = Row;
+        type Key = u32;
+
+        fn layout(&self) -> Layout {
+            self.layout.clone()
+        }
+
+        fn key(&self, row: &Row) -> u32 {
+            (self.day)(row)
+        }
+
+        fn expected(&self) -> Option<Vec<u32>> {
+            None
+        }
+
+        fn read(&self, texts: &[&str]) -> Result<Vec<Row>, Unreadable> {
+            let lines = (1..).zip(texts.iter().flat_map(|text| text.lines()));
+            let read = |(line, text): (usize, &str)| {
+                (self.read)(text).ok_or_else(|| Unreadable::Cell {
+                    line,
+                    text: text.to_owned(),
+                })
+            };
+            lines.map(read).collect()
+        }
+    }
+
+    /// Another file, accepted with what is known about the days. `count` is the kind of its counts.
+    pub fn accepted<Row>(
+        text: &str,
+        count: Kind,
+        day: fn(&Row) -> u32,
+        read: fn(&str) -> Option<Row>,
+    ) -> DataSet<Row> {
+        let mut known = days("somebody").expect("a set").description().clone();
+        let arrived = Download::new(text.to_owned());
+        for file in &mut known.files {
+            arrived.checksum().clone_into(&mut file.checksum);
+        }
+        for column in &mut known.layout.columns {
+            if column.name == "count" {
+                column.kind = count.clone();
+            }
+        }
+        let layout = known.layout;
+        let shape = Lines { layout, day, read };
+        let set = accept(&shape, known.owner, known.files, &[arrived]);
+        set.expect("a set")
+    }
+
+    /// Its columns have no values.
+    struct Bare(u32);
+
+    impl Stored for Bare {
+        fn column(_: &str) -> Option<Take<Self>> {
+            None
+        }
     }
 
     #[tokio::test]
@@ -143,13 +225,20 @@ pub mod tests {
                 .collect::<Vec<_>>()
         };
 
-        let set = days("ada").expect("a set");
-        let_be_used(&tables, &log, DAYS, &set, |_, _| None)
+        let bare = accepted(
+            "1\n",
+            Kind::WholeNumber,
+            |Bare(day)| *day,
+            |line| line.parse().ok().map(Bare),
+        );
+        let why = let_be_used(&tables, &log, DAYS, &bare)
             .await
             .expect_err("no values");
+        assert!(why.contains("no values for the column"), "{why}");
         assert!(tables.names().await.expect("names").is_empty());
         // The table is made, and the log cannot be written.
-        let_be_used(&tables, &log, DAYS, &set, values)
+        let set = days("ada").expect("a set");
+        let_be_used(&tables, &log, DAYS, &set)
             .await
             .expect_err("no log yet");
         assert_eq!(tables.names().await.expect("names"), [DAYS]);
@@ -160,18 +249,51 @@ pub mod tests {
         assert!(may().await.is_empty());
 
         for _ in 0..2 {
-            let_be_used(&tables, &log, DAYS, &set, values)
+            let_be_used(&tables, &log, DAYS, &set)
                 .await
                 .expect("the same once more");
             assert_eq!(may().await, [(DAYS.to_owned(), 1, 1)]);
         }
         // Another one answers for it than the table says.
         let other = days("bob").expect("a set");
-        let why = let_be_used(&tables, &log, DAYS, &other, values)
+        let why = let_be_used(&tables, &log, DAYS, &other)
             .await
             .expect_err("something else");
         assert!(why.contains("ada"), "{why}");
         assert_eq!(may().await.len(), 1);
+        std::fs::remove_dir_all(&folder).expect("clean");
+    }
+
+    #[tokio::test]
+    async fn a_table_with_other_rows_than_the_accepted_ones_is_not_let_be_used() {
+        let folder = std::env::temp_dir().join(format!("ironstar-other-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).expect("a folder");
+        let tables = Tables::open(&folder, Limits::default())
+            .await
+            .expect("tables");
+        let database = Database::in_memory().await.expect("a database");
+        database
+            .bring_up_to_date(&[EVENTS_MIGRATION_SQL])
+            .await
+            .expect("the log");
+        let log = DataLog::new(database);
+
+        // It says of itself all that is true of the accepted one.
+        let set = days("ada").expect("a set");
+        let mut columns = columns(&set).expect("columns");
+        for column in &mut columns {
+            if column.name == "count" {
+                column.values = Values::Whole(vec![47, 70, 78]);
+            }
+        }
+        let about = about(&set).expect("words");
+        tables.create(DAYS, about, columns).await.expect("a table");
+
+        let why = let_be_used(&tables, &log, DAYS, &set)
+            .await
+            .expect_err("other rows");
+        assert!(why.contains("other rows"), "{why}");
+        assert!(usable_data(&log).await.expect("the log").is_empty());
         std::fs::remove_dir_all(&folder).expect("clean");
     }
 }

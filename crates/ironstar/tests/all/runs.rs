@@ -13,7 +13,7 @@ use ironstar::infrastructure::analytics::{Limits, Tables};
 use ironstar_database::{Database, get};
 use serde_json::{Value, json};
 
-use crate::days::{DAYS, days, values};
+use crate::days::{DAYS, days};
 
 struct Folder(PathBuf);
 
@@ -36,7 +36,7 @@ impl Folder {
             .expect("tables");
         let set = days("somebody").expect("a set");
         let (tables, log) = (folder.tables().await, DataLog::new(database));
-        let allowed = let_be_used(&tables, &log, DAYS, &set, values).await;
+        let allowed = let_be_used(&tables, &log, DAYS, &set).await;
         allowed.expect("a table");
         folder.write_worker();
         folder

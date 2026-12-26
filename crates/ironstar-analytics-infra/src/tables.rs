@@ -128,6 +128,32 @@ impl Values {
     }
 }
 
+/// How rows become the columns of a table. This belongs to the type of the row, so whoever stores
+/// rows that were judged cannot give other values with them.
+pub trait Stored: Sized {
+    /// Where the values of the column of this name come from.
+    fn column(name: &str) -> Option<Take<Self>>;
+}
+
+/// What a column takes from each row.
+#[derive(Debug)]
+pub enum Take<Row> {
+    Whole(fn(&Row) -> u32),
+    Decimal(fn(&Row) -> Option<f64>),
+    Text(fn(&Row) -> Option<String>),
+}
+
+impl<Row> Take<Row> {
+    #[must_use]
+    pub fn from(&self, rows: &[Row]) -> Values {
+        match self {
+            Self::Whole(of) => Values::Whole(rows.iter().map(of).collect()),
+            Self::Decimal(of) => Values::Decimal(rows.iter().map(of).collect()),
+            Self::Text(of) => Values::Text(rows.iter().map(of).collect()),
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct Tables {
     path: PathBuf,
@@ -293,6 +319,30 @@ impl Tables {
                 None => Err(e),
             },
         }
+    }
+
+    /// Whether this version of a table has exactly these columns with these values, in this order
+    /// of rows. The limits of queries do not count here.
+    ///
+    /// # Errors
+    ///
+    /// When it cannot be read, or the columns do not have the same length.
+    pub async fn holds(
+        &self,
+        name: &str,
+        version: u64,
+        columns: Vec<NewColumn>,
+    ) -> Result<bool, AnalyticsInfraError> {
+        let read = async {
+            let table = Dataset::open(&self.place(name)).await?;
+            let table = table.checkout_version(version).await?;
+            table.scan().try_into_batch().await
+        };
+        let there = read
+            .await
+            .map_err(|e| AnalyticsInfraError::analytics(e.to_string()))?;
+        let rows = to_rows(HashMap::new(), columns)?;
+        Ok(there.schema().fields() == rows.schema().fields() && there.columns() == rows.columns())
     }
 
     /// These tables in these versions, for queries. No other table and no other version can be

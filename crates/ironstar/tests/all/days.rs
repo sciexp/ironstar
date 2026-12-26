@@ -6,7 +6,7 @@ use ironstar_run::{
     Unreadable, accept,
 };
 
-use ironstar_analytics_infra::Values;
+use ironstar_analytics_infra::{Stored, Take};
 
 pub const DAYS: &str = "days";
 
@@ -87,11 +87,12 @@ pub fn days(whom: &str) -> Result<DataSet<DayCount>, Refused<u32>> {
     accept(&ThreeDays, whom.to_owned(), vec![source], &arrived)
 }
 
-pub fn values(column: &str, rows: &[DayCount]) -> Option<Values> {
-    let of: fn(&DayCount) -> u32 = match column {
-        "day" => |row| row.day,
-        "count" => |row| row.count,
-        _ => return None,
-    };
-    Some(Values::Whole(rows.iter().map(of).collect()))
+impl Stored for DayCount {
+    fn column(name: &str) -> Option<Take<Self>> {
+        match name {
+            "day" => Some(Take::Whole(|row| row.day)),
+            "count" => Some(Take::Whole(|row| row.count)),
+            _ => None,
+        }
+    }
 }

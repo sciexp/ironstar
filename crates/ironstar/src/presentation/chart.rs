@@ -132,8 +132,34 @@ mod tests {
     use super::*;
     use crate::application::data::days::{DAYS, days};
     use crate::application::data::let_be_used;
-    use crate::infrastructure::analytics::{Limits, Values};
+    use crate::application::data::tests::accepted;
+    use crate::infrastructure::analytics::{Limits, Stored, Take};
     use serde_json::json;
+
+    struct Half {
+        day: u32,
+        count: Option<f64>,
+    }
+
+    impl Half {
+        fn read(line: &str) -> Option<Self> {
+            let (day, count) = line.split_once(',')?;
+            Some(Self {
+                day: day.parse().ok()?,
+                count: count.parse().ok(),
+            })
+        }
+    }
+
+    impl Stored for Half {
+        fn column(name: &str) -> Option<Take<Self>> {
+            match name {
+                "day" => Some(Take::Whole(|half| half.day)),
+                "count" => Some(Take::Decimal(|half| half.count)),
+                _ => None,
+            }
+        }
+    }
 
     #[tokio::test]
     async fn the_chart_shows_the_table_or_says_what_is_missing() {
@@ -157,12 +183,8 @@ mod tests {
         assert!(none.contains("may not be used"), "{none}");
 
         // Not in the order of the days, and one was not counted.
-        let values = |column: &str, _: &[_]| match column {
-            "day" => Some(Values::Whole(vec![2, 1])),
-            _ => Some(Values::Decimal(vec![None, Some(0.5)])),
-        };
-        let set = days("somebody").expect("a set");
-        let_be_used(&tables, &log, DAYS, &set, values)
+        let set = accepted("2,\n1,0.5\n", Kind::Decimal, |half| half.day, Half::read);
+        let_be_used(&tables, &log, DAYS, &set)
             .await
             .expect("a table");
         let option = chart_option(Some(&tables), &log, DAYS).await;

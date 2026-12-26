@@ -480,7 +480,7 @@ fn is_a_table(columns: &[NewColumn]) -> bool {
 #[expect(clippy::expect_used, reason = "tests")]
 mod tests {
     use super::*;
-    use crate::application::data::days::{DAYS, days, values};
+    use crate::application::data::days::{DAYS, days};
     use crate::application::data::let_be_used;
     use crate::application::data::tests::write_into_log;
     use crate::infrastructure::EVENTS_MIGRATION_SQL;
@@ -503,7 +503,7 @@ mod tests {
             let opened = Tables::open(&folder.0.join("tables"), Limits::default()).await;
             let opened = opened.expect("tables");
             let set = days("somebody").expect("a set");
-            let allowed = let_be_used(&opened, &data, DAYS, &set, values).await;
+            let allowed = let_be_used(&opened, &data, DAYS, &set).await;
             allowed.expect("a table");
             tables = Some(opened);
         } else {

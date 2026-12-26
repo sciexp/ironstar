@@ -118,6 +118,8 @@ just rust serve
 
 `accept` in [ironstar-run](../ironstar-run/src/data_set.rs) judges the file. It refuses one that is not the file described, one of which something is not known, such as its origin, its licence, or the unit of a column, and one with a row that is missing, there twice, or not expected. What passes becomes a table, and the log, `IRONSTAR_DATABASE`, says that it may be used, with everything known about it. `/data` lists that, and whoever may use ironstar sees there whom to ask. `/charts/<name>` draws the numbers of the newest version. Queries and the chart read only what the log lets be used, in the version of the table that it names; a table put into the folder by hand stays unread. The same once more changes nothing.
 
+The type of a row says which column takes what from it (`Stored`), so the table has the rows that were accepted and no others. If a table of this name is there already, its rows are compared with them, and it is refused when they differ.
+
 ## Runs
 
 A run is a computation that goes on when its page is closed. At `/runs` somebody asks for one on data that may be used, sees how far it is, and can ask it to stop. A run is in the log, and belongs to whoever asked for it.
