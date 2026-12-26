@@ -145,7 +145,9 @@
         hooks.gitleaks = {
           enable = true;
           name = "gitleaks";
+          # The entry is the whole command; git-hooks would append arguments of its own.
           entry = "${pkgs.gitleaks}/bin/gitleaks protect --staged --verbose --redact";
+          args = [ ];
           language = "system";
           pass_filenames = false;
         };
