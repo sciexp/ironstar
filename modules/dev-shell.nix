@@ -150,6 +150,9 @@
             "${pkgs.newcomputermodern}/share/fonts"
           ];
 
+          # The same linker for cargo as rust.nix has for Nix, and for its reason.
+          CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isDarwin "-Clink-arg=-fuse-ld=${pkgs.lld}/bin/ld64.lld";
+
           shellHook = ''
             export REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
             set-git-env
