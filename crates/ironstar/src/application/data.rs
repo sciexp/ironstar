@@ -4,10 +4,10 @@ use std::collections::HashMap;
 
 use ironstar_event_store::{EventRepository, EventStoreError};
 use ironstar_run::{
-    Allow, DataRef, DataSet, DataSetId, InUnit, Layout, MayBeUsed, allow_decider, usable,
+    Allow, DataRef, DataSet, DataSetId, InUnit, Kind, Layout, MayBeUsed, allow_decider, usable,
 };
 
-use crate::infrastructure::analytics::{NewColumn, Readable, Stored, Tables};
+use crate::infrastructure::analytics::{NewColumn, Readable, Stored, Tables, Take};
 
 pub type DataLog = EventRepository<Allow, MayBeUsed>;
 
@@ -19,8 +19,9 @@ pub type DataLog = EventRepository<Allow, MayBeUsed>;
 ///
 /// # Errors
 ///
-/// When the rows have no values for a column, there is a table of this name with other rows or of
-/// which something else is said, or one of the two cannot be written.
+/// When the rows have no values for a column or others than its description says, there is a table
+/// of this name with other rows or of which something else is said, or one of the two cannot be
+/// written.
 pub async fn let_be_used<Row: Stored>(
     tables: &Tables,
     log: &DataLog,
@@ -71,6 +72,12 @@ fn columns<Row: Stored>(set: &DataSet<Row>) -> Result<Vec<NewColumn>, String> {
         }
         let take = Row::column(&column.name)
             .ok_or_else(|| format!("no values for the column {}", column.name))?;
+        if !fits(&column.kind, &take) {
+            return Err(format!(
+                "the column {} is described as {:?}, and the rows give something else",
+                column.name, column.kind
+            ));
+        }
         Ok(NewColumn {
             name: column.name.clone(),
             about,
@@ -78,6 +85,18 @@ fn columns<Row: Stored>(set: &DataSet<Row>) -> Result<Vec<NewColumn>, String> {
         })
     });
     columns.collect()
+}
+
+/// Whole numbers can also be taken as decimal ones, because only those can be missing or below
+/// zero in a table. A code is a text or a number.
+fn fits<Row>(kind: &Kind, take: &Take<Row>) -> bool {
+    match kind {
+        Kind::WholeNumber | Kind::Decimal | Kind::Count | Kind::Estimate => {
+            matches!(take, Take::Whole(_) | Take::Decimal(_))
+        }
+        Kind::Text => matches!(take, Take::Text(_)),
+        Kind::Code(_) => matches!(take, Take::Text(_) | Take::Whole(_)),
+    }
 }
 
 /// Asks for all rows of a data set, in the order of its key.
@@ -129,9 +148,9 @@ pub mod tests {
     use super::days::{DAYS, days};
     use super::*;
     use crate::infrastructure::EVENTS_MIGRATION_SQL;
-    use crate::infrastructure::analytics::{Limits, Take, Values};
+    use crate::infrastructure::analytics::{Limits, Values};
     use ironstar_database::Database;
-    use ironstar_run::{Column, Download, Kind, Shape, Unreadable, accept};
+    use ironstar_run::{Column, Download, Release, Shape, Unreadable, accept};
 
     /// Writes only into the log, for a table that need not be there.
     pub async fn write_into_log(database: &Database, name: &str, table: u64) {
@@ -355,5 +374,37 @@ pub mod tests {
             assert_eq!(usable_data(&log).await.expect("the log").len(), 1);
         }
         std::fs::remove_dir_all(&folder).expect("clean");
+    }
+
+    #[test]
+    fn a_column_takes_what_its_description_says() {
+        use Kind::{Count, Decimal, Estimate, Text, WholeNumber};
+        let code = || {
+            Kind::Code(Release {
+                ontology: "made up".to_owned(),
+                name: "1".to_owned(),
+                checksum: "0".repeat(64),
+            })
+        };
+        // The row gives a whole number, a decimal one and a text.
+        for (kinds, refused) in [
+            ([WholeNumber, Decimal, Text], None),
+            ([Decimal, WholeNumber, Text], None),
+            ([Count, Estimate, code()], None),
+            ([Estimate, Count, Text], None),
+            ([code(), Decimal, Text], None),
+            ([Text, Decimal, Text], Some("day")),
+            ([WholeNumber, Text, Text], Some("count")),
+            ([WholeNumber, code(), Text], Some("count")),
+            ([WholeNumber, Decimal, Decimal], Some("note")),
+            ([WholeNumber, Decimal, Count], Some("note")),
+        ] {
+            let set = noted("1,0.5,a remark\n", kinds);
+            let why = columns(&set).err();
+            let expected = refused.map(|name| format!("the column {name} is described as"));
+            assert_eq!(why.is_some(), expected.is_some(), "{why:?}");
+            let (why, expected) = (why.unwrap_or_default(), expected.unwrap_or_default());
+            assert!(why.starts_with(&expected), "{why}");
+        }
     }
 }
