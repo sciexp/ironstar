@@ -607,7 +607,7 @@ def main (args : List String) : IO UInt32 := do
   for (old, new) in [("2, 70", "1, 70"), ("2, 70", "3, 70"), ("2, 70", "4, 70"), ("2, 70", "x, 70"), ("2, 70", ", 70"), ("2, 70", "2 0, 70"),
       ("2, 70", "02, 70"), ("2, 70", "2, 70, 1"), ("2, 70", "2"), ("2, 70\n", ""), ("1, 47", "0, 47"), ("count", "counts"), ("day", "Day"), ("count", ""),
       ("day, count\n", ""), ("day, count", "count,day"), ("day, count", "day, count, count"), ("# a remark", " # a remark"),
-      ("77", "77\n3, 1\n2, 1"), ("77", "77\n50, 1"), ("\n", "\r\n"), ("\n", " \n"), ("\n", "\n\n"), ("\n", "\n#\n")] do
+      ("77", "77\n3, 1\n2, 1"), ("77", "77\n50, 1"), ("77", "77\n50, 1\n0, 1"), ("\n", "\r\n"), ("\n", " \n"), ("\n", "\n\n"), ("\n", "\n#\n")] do
     let t := text.replace old new
     IO.println (show_ "a" [of t] [t])
   -- columns
