@@ -2,8 +2,7 @@
 //! a computation goes from its request to its end.
 //!
 //! Follows `Data.lean`, `Run.lean`, `Workflow.lean` and `Path.lean` in `spec/Ironstar`.
-//! `tests/run_cases.rs`, and `tests/data_cases.rs` in `ironstar-predator-prey`, compare the
-//! answers.
+//! `tests/run_cases.rs` and `tests/data_cases.rs` compare the answers.
 
 mod data_set;
 mod description;

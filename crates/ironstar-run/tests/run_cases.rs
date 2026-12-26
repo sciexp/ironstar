@@ -43,7 +43,7 @@ fn years(version: &str) -> Input {
             data: DataSetId("years".into()),
             version: version.parse().unwrap(),
         },
-        question: "fit".into(),
+        question: "compute".into(),
     }
 }
 

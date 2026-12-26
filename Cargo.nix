@@ -12045,8 +12045,16 @@ let
           };
         };
         hasLib = true;
-        integrationTestNames = [ "run_cases" ];
+        integrationTestNames = [
+          "data_cases"
+          "run_cases"
+        ];
         testTargets = [
+          {
+            name = "data_cases";
+            path = "tests/data_cases.rs";
+            requiredFeatures = [ ];
+          }
           {
             name = "run_cases";
             path = "tests/run_cases.rs";
@@ -12057,6 +12065,7 @@ let
         benches = [ ];
         sourceRoots = [
           "src/lib.rs"
+          "tests/data_cases.rs"
           "tests/run_cases.rs"
         ];
         localCrate = "/crates/ironstar-run";
