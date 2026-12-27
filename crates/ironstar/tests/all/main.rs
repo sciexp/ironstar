@@ -8,6 +8,7 @@ mod at_once;
 mod commands;
 mod days;
 mod feeds;
+mod kept_file;
 mod layout_integration;
 mod one_program;
 mod runs;

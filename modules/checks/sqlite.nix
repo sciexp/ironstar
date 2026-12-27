@@ -11,7 +11,9 @@ _: {
           export IRONSTAR_DATABASE=$PWD/log.db
           {
             echo "PRAGMA journal_mode = $mode;"
-            cat ${../../crates/ironstar/migrations}/*.sql
+            cat ${../../crates/ironstar-event-store/src/events_migration.sql} \
+              ${../../crates/ironstar/src/infrastructure/unused_sessions.sql} \
+              ${../../crates/ironstar-session-store/src/sessions_migration.sql}
             echo "CREATE TABLE _sqlx_migrations (version BIGINT PRIMARY KEY);"
             echo "INSERT INTO _sqlx_migrations VALUES (1), (2), (3);"
             echo "INSERT INTO events (event_id, aggregate_type, aggregate_id, event_type, payload)

@@ -9,8 +9,8 @@ These files come from other projects, in whole or in part, and keep the licence 
 | `crates/ironstar/web/styles/components/*.css` | [Open Props UI](https://github.com/felix-bohlin/ui) | MIT |
 | `crates/ironstar/web/components/ds-echarts.ts`, in part | a fork of [Northstar](https://github.com/zangster300/northstar) | MIT |
 | `packages/docs/src/grammars/just.tmLanguage.json` | [vscode-just](https://github.com/nefrob/vscode-just) | MIT |
-| `crates/ironstar-workflow/src/store.rs`, `src/workflows_migration.sql` and `tests/duroxide.rs` of the same crate, in part | [duroxide](https://github.com/microsoft/duroxide) 0.2.1 | MIT |
-| `crates/ironstar-event-store/src/events_migration.sql` and `crates/ironstar/migrations/001_events.sql`, in part | [fstore-sql](https://github.com/fraktalio/fstore-sql) | Apache License 2.0 |
+| `crates/ironstar-workflow/src/store.rs`, `src/workflows_migration.sql` and `tests/duroxide.rs` of the same crate, and the tables of the workflows in `crates/ironstar/tests/all/kept_file.sql`, in part | [duroxide](https://github.com/microsoft/duroxide) 0.2.1 | MIT |
+| `crates/ironstar-event-store/src/events_migration.sql` and the tables of the log in `crates/ironstar/tests/all/kept_file.sql`, in part | [fstore-sql](https://github.com/fraktalio/fstore-sql) | Apache License 2.0 |
 | `modules/prose-gate/styles/Prose/*.yml` and `styles/STE/*.yml` there, changed | [vale-llm-slop](https://github.com/Syntaf/vale-llm-slop) | MIT |
 | `modules/prose-gate/styles/ai-tells/*.yml`, changed | [vale-ai-tells](https://github.com/tbhb/vale-ai-tells) | MIT |
 | `.github/CODE_OF_CONDUCT.md` | [Contributor Covenant](https://www.contributor-covenant.org) 2.1, named in the file | CC BY 4.0 |

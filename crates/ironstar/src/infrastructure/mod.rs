@@ -85,12 +85,16 @@ pub mod telemetry;
 pub use analytics::Tables;
 pub use assets::{AssetManifest, StaticAssets, create_static_router, static_file_handler};
 
-/// The scripts that make the tables, in the order in which they came.
-pub const MIGRATIONS: [&str; 4] = [
-    include_str!("../../migrations/001_events.sql"),
-    include_str!("../../migrations/002_sessions.sql"),
-    include_str!("../../migrations/003_sign_in.sql"),
+/// The scripts that make the tables, in the order in which they came. A file only knows how many
+/// of them it has seen. So a new one comes at the end, and none is taken out, moved, or changed in
+/// what it does.
+pub const MIGRATIONS: [&str; 5] = [
+    EVENTS_MIGRATION_SQL,
+    // The program never used this table, and the next script replaces it.
+    include_str!("unused_sessions.sql"),
+    SESSIONS_MIGRATION_SQL,
     ironstar_workflow::WORKFLOWS_MIGRATION_SQL,
+    KEYS_MIGRATION_SQL,
 ];
 pub use error::{InfrastructureError, InfrastructureErrorKind};
 pub use event_bus::workspace::{

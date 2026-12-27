@@ -140,10 +140,11 @@ impl SessionStore {
     }
 }
 
-/// The tables. ironstar runs the same file as a migration.
+/// The tables. A program runs them as one of its scripts, so once this was in a release, what it
+/// does never changes: something new gets a script of its own.
 pub const SESSIONS_MIGRATION_SQL: &str = include_str!("sessions_migration.sql");
 
-/// The table for a program that has keys.
+/// The table for a program that has keys, a script of its own like the one above.
 pub const KEYS_MIGRATION_SQL: &str = include_str!("keys_migration.sql");
 
 #[cfg(test)]

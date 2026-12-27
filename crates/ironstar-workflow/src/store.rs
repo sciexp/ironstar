@@ -19,7 +19,8 @@ use ironstar_database::{Database, DatabaseError, Row, Value, Writing, get};
 use std::collections::HashMap;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-/// The tables of the workflows. ironstar runs the same file as a migration.
+/// The tables of the workflows. A program runs them as one of its scripts, so once this was in a
+/// release, what it does never changes: something new gets a script of its own.
 pub const WORKFLOWS_MIGRATION_SQL: &str = include_str!("workflows_migration.sql");
 
 const DEFAULT_BULK_OPERATION_LIMIT: u32 = 1000;
