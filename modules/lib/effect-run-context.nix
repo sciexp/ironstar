@@ -1,42 +1,50 @@
 /*
   Runtime run-context resolution for the herculesCI effects.
 
-  The effects' production-versus-preview choice used to be taken at nix
-  evaluation time from `herculesCI.config.repo.branch`. A build service that
-  reports a pull request's branch as its TARGET branch makes that choice
-  unsound: a pull request against `main` evaluates with `branch == "main"` and
-  selects the production path from unmerged code. The evaluation inputs are
-  precisely what the two services disagree about, so no eval-time expression
-  can separate the two situations — the decision has to happen inside the
-  effect script, where an identity token describing the event is available.
+  The effects choose between production and preview inside the effect script,
+  not at nix evaluation. Evaluation takes the branch from
+  `herculesCI.config.repo.branch`, and a build service may report a pull
+  request's branch as its TARGET branch. A pull request against `main` then
+  evaluates with `branch == "main"`, and a choice made from that would run the
+  production path on unmerged code. Build services disagree about precisely
+  these evaluation inputs, so no eval-time expression can separate the two
+  situations. Inside the effect script an identity token that describes the
+  event is available.
 
-  Dual mode, and the fallback is not optional. When both
+  There are two modes, and the fallback is not optional. When both
   `NIXBOT_ID_TOKEN_REQUEST_URL` and `NIXBOT_ID_TOKEN_REQUEST_TOKEN` are
   present, the run context comes from the token's claims. When either is
-  absent — which is every run under the currently authoritative service — it
-  comes from the eval-time branch name and reproduces the previous behaviour
-  exactly.
+  absent, as under a build service that does not issue identity tokens, it
+  comes from the branch name known at evaluation. Where that is empty, as for a
+  tag push, the preview is named after the short revision. The second mode is
+  safe only under a service that does not report a pull request's target branch
+  as its branch, because `main` then means production.
 
   Token mechanism: POST `{"audience":"<declared audience>"}` to the request
-  URL with the request token as a bearer credential, take `.token`, read the
-  claims from the JWS payload segment. `idTokenAudiences` on the effect
-  derivation is what makes the service inject those two variables, so an
-  effect that consumes this fragment must declare
-  `idTokenAudiences = builtins.toJSON [ effectIdTokenAudience ]` — the value
-  must be the JSON-encoded string, since a bare nix list would reach the
-  derivation as the space-joined `ironstar-ci` and fail to parse.
+  URL with the request token as a bearer credential. Take `.token` from the
+  response and read the claims from the JWS payload segment.
 
-  Claim shapes this relies on: `event` is one of `push`, `pull_request`,
-  `schedule`; a push token carries `ref = refs/heads/<branch>`; a pull-request
-  token carries a numeric `pr_number` and `base_ref` (the target branch) and
-  deliberately carries no `ref`, so a pull request has no head-branch name
-  available and is identified by its number.
+  The service injects those two variables only for an effect whose derivation
+  has `idTokenAudiences`. So an effect that consumes this fragment must declare
+  `idTokenAudiences = builtins.toJSON [ effectIdTokenAudience ]`. The value must
+  be the JSON-encoded string, because a bare nix list would reach the derivation
+  as the space-joined `ironstar-ci` and fail to parse.
 
-  Two decisions worth stating. Production requires positive evidence of a
-  default-branch push, so any event kind other than `push` resolves to
-  preview. And when the token path is engaged but cannot be completed, the
-  resolver fails rather than falling back, because falling back to the branch
-  name is exactly the misclassification the token exists to prevent.
+  Claim shapes this relies on:
+
+  - `event` is one of `push`, `pull_request`, `schedule`.
+  - A push token carries `ref = refs/heads/<branch>`.
+  - A pull-request token carries a numeric `pr_number` and `base_ref`, the
+    target branch.
+
+  A pull-request token deliberately leaves out `ref`. So the name of the head
+  branch is not available, and the pull request is identified by its number.
+
+  With a token, production requires positive evidence of a default-branch push,
+  so any event kind other than `push` resolves to preview. When the token path is engaged but
+  cannot be completed, the resolver fails and does not fall back to the branch
+  name. Falling back is exactly the misclassification that the token exists to
+  prevent.
 */
 { ... }:
 let
@@ -59,8 +67,8 @@ in
       text = ''
         # usage: ironstar-effect-run-context <eval-branch> <eval-short-rev>
         #
-        # Prints shell assignments on stdout for the caller to `eval`;
-        # diagnostics go to stderr so that capture stays clean.
+        # Prints shell assignments on stdout for the caller to `eval`.
+        # Diagnostics go to stderr, so that the caller does not `eval` them.
 
         audience=${audience}
         default_branch=${defaultBranch}

@@ -20,7 +20,7 @@ let
   patchBundledWorkerd = lib.optionalString stdenv.isLinux ''
     shopt -s nullglob
     for binary in node_modules/.bun/@cloudflare+workerd-linux-64@*/node_modules/@cloudflare/workerd-linux-64/bin/workerd; do
-      # bun's isolated linker ships files r-xr-xr-x; patchelf needs u+w.
+      # bun's isolated linker leaves files r-xr-xr-x; patchelf needs u+w.
       chmod u+w "$binary"
       autoPatchelf "$binary"
     done
@@ -61,27 +61,29 @@ stdenv.mkDerivation (finalAttrs: {
   dontUseBunInstall = true;
 
   # Skip miniflare's external fetch to workers.cloudflare.com/cf.json during
-  # astro build; the placeholder fallback is sufficient for the prerender pass
-  # and avoids a TLS warning in hermetic (no-CA-bundle) sandbox builds.
+  # astro build. The placeholder that it falls back to is sufficient for the
+  # prerender pass. This also avoids a TLS warning in hermetic sandbox builds,
+  # which have no CA bundle.
   env.CLOUDFLARE_CF_FETCH_ENABLED = "false";
 
   buildPhase = ''
     runHook preBuild
     ${patchBundledWorkerd}
     cd packages/docs
-    # Use node (not bun) to invoke astro: bun's incomplete `ws` shim causes the
-    # @cloudflare/vite-plugin module-init path to hang in the nix build env
-    # (cold cache triggers warning-emitting branch that warm host-cache skips).
+    # Run astro with node, not bun. Bun's incomplete `ws` shim makes the module
+    # initialisation of @cloudflare/vite-plugin hang in the nix build. There a
+    # cold cache triggers a branch that emits warnings; the warm cache of a host
+    # skips it.
     node ./node_modules/.bin/astro build
     cd ../..
     runHook postBuild
   '';
 
-  # Ship the @astrojs/cloudflare adapter output verbatim. The deploy-authoritative
-  # config is dist/client/wrangler.json emitted by the adapter; the source
-  # wrangler.jsonc is preserved alongside for reference (its main field is a
-  # module specifier resolved at build time, not a deploy artefact path).
-  # apps.deploy-sites consumes $out and points wrangler at $out/dist/client/wrangler.json.
+  # Install the output of the @astrojs/cloudflare adapter verbatim. A deploy has to
+  # use the config that the adapter writes, dist/client/wrangler.json, and
+  # apps.deploy-sites points wrangler at that file in $out. The source
+  # wrangler.jsonc is kept beside it for reference. Its main field is a module
+  # specifier that is resolved at build time, not the path of something to deploy.
   installPhase = ''
     runHook preInstall
     mkdir -p $out
@@ -90,9 +92,9 @@ stdenv.mkDerivation (finalAttrs: {
     cp packages/docs/wrangler.jsonc $out/wrangler.jsonc
     # Reproducibility: rewrite sandbox-specific absolute paths in the emitted
     # wrangler.json to stable relative values. These fields are never dereferenced
-    # downstream — wrangler.unstable_readConfig rederives them from the file path
-    # it is handed — but stripping the build-time /nix/var/nix/builds/... strings
-    # makes the derivation output bit-identical across rebuilds.
+    # downstream, because wrangler.unstable_readConfig derives them again from the
+    # path of the file it is given. But without the build-time
+    # /nix/var/nix/builds/... strings the output is bit-identical across rebuilds.
     jq '.configPath = "./wrangler.jsonc" | .userConfigPath = "./wrangler.jsonc"' \
       $out/dist/client/wrangler.json > $out/dist/client/wrangler.json.tmp
     mv $out/dist/client/wrangler.json.tmp $out/dist/client/wrangler.json
@@ -166,19 +168,19 @@ stdenv.mkDerivation (finalAttrs: {
     buildPhase = ''
       runHook preBuild
       ${patchBundledWorkerd}
-      # Provide pre-built CF Worker bundle for the CI webServer (astro preview →
-      # miniflare/workerd). finalPackage has a nested layout ({dist/client/,
-      # .wrangler/, wrangler.jsonc}); astro preview reads
-      # .wrangler/deploy/config.json to locate dist/client/wrangler.json via
-      # @cloudflare/vite-plugin's getWorkerConfigs().
+      # Provide the pre-built CF Worker bundle for the CI webServer (astro preview →
+      # miniflare/workerd). finalPackage has a nested layout: dist/client/,
+      # .wrangler/ and wrangler.jsonc. The command astro preview reads
+      # .wrangler/deploy/config.json to locate dist/client/wrangler.json, via
+      # getWorkerConfigs() of @cloudflare/vite-plugin.
       mkdir -p packages/docs
       cp -r ${finalAttrs.finalPackage}/dist packages/docs/dist
       cp -r ${finalAttrs.finalPackage}/.wrangler packages/docs/.wrangler
       chmod -R u+w packages/docs/dist packages/docs/.wrangler
 
       cd packages/docs
-      # Run Playwright via node — bun's child_process.fork() IPC
-      # is incompatible with Playwright's worker model.
+      # Run Playwright via node, because the IPC of bun's child_process.fork() is
+      # incompatible with Playwright's worker model.
       # CI=true: chromium-only projects, playwright manages webServer lifecycle via
       # playwright.config webServer command (astro preview).
       ${nodejs-slim}/bin/node ./node_modules/@playwright/test/cli.js test

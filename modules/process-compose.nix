@@ -142,9 +142,9 @@
             };
 
             # Hot reload: watch source and static assets, trigger browser refresh
-            # via curl to the backend. The browser polls /reload with datastar retry;
-            # cargo-watch restart causes a transient connection drop that triggers
-            # the browser to reconnect, achieving live reload without a separate
+            # via curl to the backend. The browser polls /reload with datastar retry.
+            # When cargo-watch restarts the server, the connection drops for a
+            # moment and the browser reconnects. That gives live reload without a separate
             # websocket server.
             hotreload = {
               command = pkgs.writeShellApplication {

@@ -37,7 +37,6 @@
               local var_value=$2
               local file=".env"
 
-              # Create .env file if it doesn't exist
               if [ ! -f "$file" ]; then
                   touch "$file"
               fi
@@ -71,7 +70,7 @@
       };
 
       # Typst with pre-fetched packages for reproducible builds
-      # Transitive deps must be listed explicitly (typst.withPackages doesn't auto-resolve)
+      # typst.withPackages does not resolve transitive deps, so they must be listed explicitly
       typstWithPackages = pkgs.typst.withPackages (
         ps: with ps; [
           oxifmt_0_2_1 # required by cetz 0.3.4
@@ -134,7 +133,7 @@
               resvg
               oxipng
 
-              # E2E testing browsers from playwright-web-flake (pinned to 1.59.1)
+              # E2E testing browsers from playwright-web-flake (version in flake.nix)
 
               # Git environment setup
               set-git-env

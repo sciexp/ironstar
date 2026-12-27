@@ -21,10 +21,10 @@
         # TOML formatting
         programs.taplo.enable = true;
 
-        # Rust formatting - use rustfmt from project toolchain for version consistency
-        # This ensures treefmt uses the same rustfmt as cargo fmt (from rust-toolchain.toml)
-        # NOTE: edition must match workspace.package.edition in Cargo.toml
-        # treefmt-nix doesn't support auto-detection from Cargo.toml (always passes --edition)
+        # Rust formatting, with rustfmt from the project toolchain (rust-toolchain.toml),
+        # so that treefmt and cargo fmt use the same version.
+        # NOTE: edition must match workspace.package.edition in Cargo.toml, because
+        # treefmt-nix always passes --edition and does not read it from there.
         programs.rustfmt = {
           enable = true;
           package = config.ironstar.rustToolchain;
@@ -55,8 +55,9 @@
             "web-components/vendor/*"
           ];
 
-          # Biome 2.4.9 falls back to schema 2.1.2 in treefmt-nix's version mapping,
-          # causing false validation failures against the actual 2.3+ config format.
+          # Biome 2.4.9 gets schema 2.1.2 as the fallback of treefmt-nix's version mapping.
+          # Validation against that schema fails wrongly, because the config has the format
+          # of 2.3+.
           validate.enable = false;
 
           # Full biome configuration as nix attrset (replaces committed biome.json).
@@ -135,8 +136,8 @@
         };
       };
 
-      # Keep local hooks but don't inject checks.pre-commit into nix flake check —
-      # treefmt and gitleaks already run as individual checks with better cache granularity.
+      # Keep the local hooks, but do not add checks.pre-commit to nix flake check. treefmt
+      # and gitleaks already run there as individual checks, so each is cached by itself.
       pre-commit.check.enable = false;
 
       pre-commit.settings = {

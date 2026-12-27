@@ -67,7 +67,7 @@ test-ui:
 test-coverage:
     bun run test:coverage
 
-[doc('Upload a preview of the committed site to Cloudflare, under the name of the branch')]
+[doc('Upload a preview of the site to Cloudflare, with uncommitted changes to tracked files, under the name of the branch')]
 deploy-preview branch="":
     sops exec-env vars/shared.yaml 'nix run .#deploy-sites -- ironstar-docs preview {{ branch }}'
 

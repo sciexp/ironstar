@@ -14,7 +14,7 @@ flowchart TD
   program --> browser["ironstar-e2e<br/>in a browser"]
 ```
 
-So a change builds the crate it is in and those that use it, and nothing else; a new version of a dependency builds that one and whatever uses it. `web-components/` is built into the crate `ironstar` alone, which holds the finished styles and scripts.
+So a change builds the crate it is in and those that use it, and nothing else. A new version of a dependency builds that dependency and whatever uses it. `web-components/` is built into the crate `ironstar` alone, which holds the finished styles and scripts.
 
 `Cargo.nix` is made from `Cargo.lock` by `just nix cargo-nix` and committed. The build is described in [modules/rust.nix](../../modules/rust.nix).
 
@@ -30,7 +30,7 @@ Each of our crates has three: `<crate>-tests`, `<crate>-clippy`, and `<crate>-cl
 | `sqlite` | a file made with SQLite cannot be taken over, or a copy cannot be read |
 | **The specification** | |
 | `lean-spec` | the Lean does not build, or its names, cases, pictures or crates are not those of the source |
-| `lean-spec-faults` | a fault planted in the specification stays unnoticed |
+| `lean-spec-faults` | a fault planted in the specification is not noticed |
 | `decisions` | [docs/decisions.md](../../docs/decisions.md) names other packages than the manifests, or a manifest one that the code does not use |
 | **The build itself** | |
 | `cargo-nix-current` | `Cargo.lock` or a manifest changed after `Cargo.nix` was made |

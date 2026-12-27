@@ -12,11 +12,10 @@
 # preamble before the readFile'd sidecar body. The script then dispatches
 # on $1 to select which payload to deploy.
 #
-# Per-package node_modules trees are injected via runtimeEnv (vanixiets
-# modules/apps/docs/deploy.nix:49-51 pattern) so the writeShellApplication
-# wrapper guarantees they are present at script invocation time without
-# requiring re-export inside the .sh body. The deps derivations land at
-# pkgs/by-name/ironstar-docs-deps and produce
+# runtimeEnv sets IRONSTAR_DOCS_NODE_MODULES to the path of the package's
+# node_modules tree. So the writeShellApplication wrapper guarantees that the
+# variable is set whenever the script runs, and the .sh body need not export it
+# again. The tree comes from pkgs/by-name/ironstar-docs-deps, which provides
 # $out/packages/<pkg>/node_modules/.bin/wrangler.
 { ... }:
 {
@@ -34,8 +33,9 @@
         program = lib.getExe (
           pkgs.writeShellApplication {
             name = "deploy-sites";
-            # Secrets flow via inherited env (CLOUDFLARE_API_TOKEN, etc.),
-            # never via `sops exec-env` inside the script.
+            # The script inherits its secrets, CLOUDFLARE_API_TOKEN and
+            # CLOUDFLARE_ACCOUNT_ID, from the environment of its caller. It never
+            # runs `sops exec-env` itself.
             #
             # sed/awk/grep/find are explicitly declared because the
             # hercules-ci-effects bwrap sandbox PATH does not include them

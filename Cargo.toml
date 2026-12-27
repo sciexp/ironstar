@@ -20,11 +20,12 @@ members = [
 ]
 
 [workspace.package]
-# Never changed: a version is the tag of a release, and whoever builds one
-# passes it in IRONSTAR_VERSION. Nothing does yet. What will: through the
-# settings of crate2nix, since a shell's variable does not reach the build; with
-# a check that the health page of what was built says it; and only a tag that
-# has the form of a version.
+# Never changed: a version is the tag of a release, and whoever builds a release
+# passes that version in IRONSTAR_VERSION. Our builds do not pass it yet. The one
+# that will is to set it through the settings of crate2nix, because a shell's
+# variable does not reach the build. It is planned to check that the health page
+# of what was built says this version. It is also planned to accept only a tag
+# that has the form of a version.
 version = "0.0.0"
 edition = "2024"
 license = "Apache-2.0"
@@ -62,7 +63,8 @@ lance-namespace = { version = "15.0.0" }
 lance-namespace-impls = { version = "15.0.0", default-features = false }
 
 # TypeScript type generation
-# no-serde-warnings: suppress warnings for serde attrs ts-rs doesn't parse (transparent, try_from, into)
+# no-serde-warnings: turns off the warnings of ts-rs about serde attributes that it does not
+# parse (transparent, try_from, into)
 ts-rs = { version = "12.0", features = [
   "serde-compat",
   "uuid-impl",

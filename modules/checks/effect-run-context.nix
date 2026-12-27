@@ -1,16 +1,15 @@
 # Behavioural check for the effects' run-context resolution.
 #
-# The property under test is the one that motivates the resolver's existence:
-# a pull request whose reported branch is its TARGET branch must not select
-# production. That situation is indistinguishable from a default-branch push
-# by branch name alone, so the check drives the resolver against a stub
-# identity-token endpoint (effect-run-context-stub-id-token-server.py) and
-# asserts the selected mode for each combination of event kind and token
-# presence.
+# The resolver exists because of one case: a pull request whose reported branch
+# is its TARGET branch must not select production. The branch name alone does not
+# distinguish that case from a push to the default branch. So the check runs the
+# resolver against a stub identity-token endpoint
+# (effect-run-context-stub-id-token-server.py). It asserts the selected mode for
+# each combination of event kind and token presence.
 #
 # The stub rejects a wrong method, path, bearer credential, content type, or
-# audience, so the token-present cases also pin the client side of the
-# contract rather than only the decision logic.
+# audience. So the cases with a token also test the client side of the contract,
+# not only the decision.
 { self, ... }:
 {
   perSystem =

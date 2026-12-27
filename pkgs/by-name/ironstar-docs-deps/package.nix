@@ -28,8 +28,8 @@ stdenv.mkDerivation {
   };
 
   # Skip lifecycle (postinstall) scripts. wrangler and the @cloudflare/* tooling
-  # consumed at runtime are pure JS — no native build is required for the
-  # node_modules tree this derivation materialises.
+  # consumed at runtime are pure JS, so the node_modules tree of this derivation
+  # does not need a native build.
   dontRunLifecycleScripts = true;
 
   # The bun2nix hook materialises node_modules via bunNodeModulesInstallPhase

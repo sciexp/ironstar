@@ -4,10 +4,10 @@
 #   nix run .#release-packages -- ironstar-docs --dry-run
 #   nix run .#release-packages -- info ironstar-docs
 #
-# The package name is positional argv $1. The script routes to its package
-# directory using eval-time injected node_modules paths, configures git,
-# invokes semantic-release, filters @semantic-release/github when
-# --dry-run is set, and provides an `info` subcommand.
+# The package name is positional argv $1. The script configures git, goes to the
+# directory of the package, links the node_modules tree whose path was injected
+# at evaluation, and invokes semantic-release. With --dry-run it leaves out
+# @semantic-release/github. The subcommand `info` prints the latest release.
 #
 # Hermetic: semantic-release and all plugins are provided by the
 # package-specific deps derivation and linked into the package directory
@@ -23,13 +23,12 @@
 # (IRONSTAR_DOCS_PAYLOAD via config.packages.ironstar-docs) into the script
 # preamble before the readFile'd sidecar body.
 #
-# Per-package node_modules trees are injected via runtimeEnv (vanixiets
-# modules/apps/release/release.nix:61-63 pattern) so the writeShellApplication
-# wrapper guarantees they are present at script invocation time without
-# requiring re-export inside the .sh body. The deps derivations land at
-# pkgs/by-name/ironstar-docs-deps and produce
-# $out/packages/<pkg>/node_modules/.bin/semantic-release. Mirrors the
-# obh.35 IRONSTAR_*_NODE_MODULES wiring pattern in deploy-sites.nix.
+# runtimeEnv sets IRONSTAR_DOCS_NODE_MODULES to the path of the package's
+# node_modules tree. So the writeShellApplication wrapper guarantees that the
+# variable is set whenever the script runs, and the .sh body need not export it
+# again. The tree comes from pkgs/by-name/ironstar-docs-deps, which provides
+# $out/packages/<pkg>/node_modules/.bin/semantic-release. deploy-sites.nix does
+# the same.
 { ... }:
 {
   perSystem =
@@ -53,13 +52,10 @@
               pkgs.coreutils
               pkgs.git
               pkgs.gnugrep
-              # Explicitly declare every host-PATH binary that
-              # release-packages.sh OR any transitive semantic-release
-              # plugin / node_modules helper might shell out to. The
-              # buildbot-effects bwrap sandbox provides only /nix/store
-              # ro-bind + writeShellApplication runtimeInputs PATH (no
-              # host PATH binaries); a missing input surfaces only at
-              # runtime as `command not found`.
+              # Declare every program that release-packages.sh, a semantic-release
+              # plugin or a node_modules helper might run. The bwrap sandbox of
+              # the effects does not have the programs of the host on PATH. So a
+              # missing input is noticed only at runtime, as `command not found`.
               pkgs.gnused
               pkgs.gawk
               pkgs.findutils

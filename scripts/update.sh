@@ -13,14 +13,16 @@ cd "$(dirname "$0")/.."
 #   datafusion  has to be the version that Lance uses
 #   duroxide    our store is the SQL of exactly this version
 #   turso       is pinned to a commit until 0.9.0 is out
+#
 # Rust is no part of this: rust-toolchain.toml names the nightly that the tools
 # for lifting to Lean are made for, and moves with them.
 held_crates=(datafusion duroxide turso)
-# A package of npm is taken when it is three days old, since one with something
-# bad in it passes every test and is mostly found in its first days. cargo has
-# no such switch; there the commit has to be read.
+# A bad package passes every test, and is mostly found in its first days. So a
+# package of npm is taken only when it is three days old.
+# cargo has no such switch, so there the commit has to be read.
 days=3
-# Version 15 wants the deployment described for a tool that replaces wrangler.
+# Version 15 of the adapter needs the deployment described for a tool that
+# replaces wrangler.
 held_adapter=14
 
 pkgs() { # packages of the locked nixpkgs, --, command

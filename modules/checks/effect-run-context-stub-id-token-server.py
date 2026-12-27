@@ -1,18 +1,22 @@
 """Stub identity-token endpoint for the effect-run-context check.
 
-Serves the contract the effects depend on: POST /api/v1/id-token, bearer
-request token, JSON body carrying an `audience`, response `{"token": ...}`
-whose token is a JWS compact serialization whose payload segment holds the
-claims. The signature segment is a fixed placeholder because the resolver
-reads claims from the payload rather than verifying them; a request that gets
-the method, path, bearer credential, content type, or audience wrong is
-rejected here, so a passing check also exercises the client side of the
+Serves the contract the effects depend on: POST /api/v1/id-token with a bearer
+request token and a JSON body that carries an `audience`. The response is
+`{"token": ...}`, and the token is a JWS compact serialization whose payload
+segment holds the claims. The signature segment is a fixed placeholder, because
+the resolver reads the claims from the payload and does not verify them.
+
+A request with a wrong method, path, bearer credential, content type or audience
+is rejected here. So a passing check also exercises the client side of the
 contract.
 
-Configuration is by environment: STUB_TASK_TOKEN, STUB_AUDIENCE, STUB_CLAIMS
-(JSON object merged into the emitted claims), STUB_URL_FILE (the request URL
-is written there once the socket is bound, so the caller need not guess a
-port).
+Configuration is by environment:
+
+- STUB_TASK_TOKEN: the request token to accept.
+- STUB_AUDIENCE: the audience to accept.
+- STUB_CLAIMS: a JSON object merged into the emitted claims.
+- STUB_URL_FILE: the request URL is written there once the socket is bound, so
+  the caller need not guess a port.
 """
 
 import base64

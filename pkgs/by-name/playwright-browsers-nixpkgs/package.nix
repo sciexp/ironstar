@@ -11,18 +11,18 @@
 # Playwright browsers wrapped from nixpkgs chromium for nix-sandbox
 # compatibility.
 #
-# playwright-web-flake (post-PR#18) provisions chromium via pre-built
-# Chrome for Testing (CFT) glibc binaries. Inside a Linux nix build
-# sandbox those binaries crash on page.goto(): the browser process
-# launches and accepts CDP commands (viewport set, context create) but
-# the renderer dies the moment navigation begins, surfacing as
-# "Target page, context or browser has been closed".
+# playwright-web-flake (since its PR #18) provisions chromium via pre-built
+# Chrome for Testing (CFT) glibc binaries. Inside a Linux nix build sandbox those
+# binaries crash on page.goto(). The browser process launches and accepts CDP
+# commands (viewport set, context create), but the renderer crashes the moment
+# navigation begins. The error is then "Target page, context or browser has been
+# closed".
 #
-# On Linux, wrap nixpkgs chromium with the directory layout Playwright
-# expects (chrome-linux64 + chrome-headless-shell-linux64 keyed by
-# browsersJSON revision so the path matches what playwright-driver
-# advertises). On darwin, CFT works fine — passthrough the original
-# playwrightDriver.browsers.
+# On Linux, wrap nixpkgs chromium in the directory layout that Playwright expects.
+# Its directories are chrome-linux64 and chrome-headless-shell-linux64, under the
+# revision from browsersJSON, so that the path matches what playwright-driver
+# advertises. On darwin CFT works fine, so the original playwrightDriver.browsers
+# is passed through.
 #
 # Consumers set PLAYWRIGHT_BROWSERS_PATH to the result of this
 # derivation. Two call sites currently:

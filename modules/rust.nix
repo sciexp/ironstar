@@ -84,10 +84,10 @@
       });
 
       # The source of the ironstar member with the parent layout that its rust-embed
-      # read needs. Under crate2nix a member's src is its own crates/<name>, so the
-      # `$CARGO_MANIFEST_DIR/../../` in assets.rs would lead above it and silently
-      # embed nothing. The member is placed at $out/crates/ironstar here, with the
-      # assets two levels up.
+      # read needs. crate2nix takes a member's own crates/<name> as its src, so the
+      # `$CARGO_MANIFEST_DIR/../../` in assets.rs would lead above it. The assets
+      # would then be missing from the program without an error. So the member is
+      # placed at $out/crates/ironstar here, with the assets two levels up.
       #
       # Fixed derivation names keep these content-addressed: a no-op commit must not
       # rebuild them (the name="ironstar-src" stability discipline).
@@ -100,7 +100,7 @@
       # ironstar member tree: crate at $out/crates/ironstar, with $out/static/dist
       # (the built frontendAssets) two levels up so
       # `#[folder = "$CARGO_MANIFEST_DIR/../../static/dist"]` resolves. The migrations
-      # dir (crates/ironstar/migrations, include_str!) travels inside the member tree.
+      # dir (crates/ironstar/migrations, include_str!) is copied into the member tree.
       ironstarSrcInjected = pkgs.runCommand "ironstar-c2n-member-src" { } ''
         mkdir -p $out/crates $out/static
         cp -r ${ironstarMemberSrc} $out/crates/ironstar
@@ -184,10 +184,10 @@
             # C, and on macOS that fails in the fixup of its debug information.
             turso_sdk_kit.overrideBuildRustCrateArgs = _: { type = [ "lib" ]; };
             # duroxide's own tests of a store. Those named in `timed` allow a
-            # call half a second or less, a limit that is written into them, and
-            # on a machine that is fully loaded one fails now and then. Of these
-            # alone a failed one runs again by itself, twice at most, and the
-            # last line says which did.
+            # call half a second or less, a limit that is written into them. On a
+            # machine that is fully loaded one fails now and then. Of these
+            # alone, one that failed runs again by itself, twice at most, and the
+            # last line names those that did.
             ironstar-workflow.test.run.integration.duroxide.runner =
               {
                 name,
@@ -259,10 +259,10 @@
         };
       dev = importCargoNix {
         cargoProfile = "dev";
-        # Of our crates only, so no dependency is built again. A debugger shows
-        # no variables. On macOS rustc runs dsymutil after every link if it is
-        # not told otherwise. Without it a trace there names our functions and
-        # not their lines; a panic's own message still has its line.
+        # Of our crates only, so no dependency is built again. A debugger does
+        # not show variables. On macOS rustc runs dsymutil after every link if it
+        # is not told otherwise. Without dsymutil a trace there names our functions
+        # and not their lines; a panic's own message still has its line.
         # `test` has to say the same, or the tests build each crate again.
         cargoProfiles = lib.genAttrs [ "dev" "test" ] (_: {
           package = lib.genAttrs memberNames (
@@ -343,7 +343,7 @@
                 touch $out
               '';
         }
-        # Doctests are off; examples live as integration tests in crates/*/tests/.
+        # Doctests are off; examples are integration tests in crates/*/tests/.
         // dev.checks;
       };
     };

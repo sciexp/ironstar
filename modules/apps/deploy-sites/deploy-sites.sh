@@ -16,7 +16,7 @@
 #
 # Optional (env-first with git-fallback): every GIT_* consumer is
 # `${GIT_X:-$(git … 2>/dev/null || true)}` so the script runs both inside the
-# buildbot-effects bwrap sandbox (no .git bind-mounted; env pre-populated by
+# bwrap sandbox of the effects (no .git bind-mounted; env pre-populated by
 # the effect preamble) and from a live worktree (env unset; git fallback
 # resolves locally):
 #   GIT_REV, GIT_REV_SHORT, GIT_REV_SHORT12, GIT_BRANCH, GIT_COMMIT_MSG,
@@ -96,14 +96,12 @@ shift
 
 # --- per-package dispatch -------------------------------------------------
 #
-# Resolve the payload, node_modules tree, and per-package preview-URL hostname
-# fragment up front. The preview-URL fragment matches the worker `name` field
-# in each package's wrangler.jsonc:
+# Resolve the payload, the node_modules tree and the worker's part of the
+# preview URL up front. That part is the worker `name` field in the package's
+# wrangler.jsonc:
 #   - ironstar-docs           → ironstar-docs.sciexp.workers.dev
-# The Cloudflare account-subdomain (sciexp) is hardcoded to match
-# packages/docs/wrangler.jsonc and the existing justfile
-# (lines 515 and 854); ironstar shares the sciexp Cloudflare account with
-# the vanixiets reference.
+#
+# The subdomain of the Cloudflare account, sciexp, is hardcoded.
 
 case "$pkg_name" in
   ironstar-docs)
@@ -113,10 +111,10 @@ case "$pkg_name" in
     node_modules_path="$IRONSTAR_DOCS_NODE_MODULES"
     preview_host_segment="ironstar-docs"
     production_url="https://docs.ironstar.scientistexperience.net"
-    # For a static site @astrojs/cloudflare emits the deploy-authoritative wrangler config
-    # at dist/client/wrangler.json; the source wrangler.jsonc at the payload
-    # root is preserved for reference but is not the file wrangler reads.
-    # See pkgs/by-name/ironstar-docs/package.nix install phase.
+    # For a static site, @astrojs/cloudflare writes the wrangler config that a
+    # deploy has to use to dist/client/wrangler.json. The source wrangler.jsonc
+    # at the payload root is kept for reference; wrangler does not read it.
+    # See the install phase in pkgs/by-name/ironstar-docs/package.nix.
     wrangler_config_relpath="dist/client/wrangler.json"
     ;;
   *)
@@ -149,18 +147,19 @@ shift
 # WRANGLER override allows test harnesses to substitute a no-op stub.
 export WRANGLER="${WRANGLER:-$node_modules_path/.bin/wrangler}"
 
-# Invoke wrangler via real node, not the .bin/wrangler shebang: bun's .bin
-# wrappers point at bun-with-fake-node/bin/node (bun in node-compat mode),
-# but bun's fetch() on linux-x64 silently hangs on keep-alive connection
-# reuse to api.cloudflare.com — wrangler `versions upload` / `versions
-# deploy` exit 0 with no Worker Version ID produced and no error. Prefixing
-# `node` forces real-node (undici) runtime.
+# Run wrangler with real node, not through the .bin/wrangler shebang. Bun's .bin
+# wrappers point at bun-with-fake-node/bin/node, which is bun in its node-compat
+# mode. On linux-x64 bun's fetch() hangs without a sign when it reuses a
+# keep-alive connection to api.cloudflare.com. The wrangler commands `versions
+# upload` and `versions deploy` then exit 0 without a Worker Version ID and
+# without an error. The prefix `node` makes wrangler run on real node, whose
+# fetch() is undici.
 
 # --- materialise writable copy -------------------------------------------
 #
 # wrangler reads the config file at WRANGLER_CONFIG and may write state to
-# .wrangler/ during deploy, so the nix-built payload must be copied out of
-# the read-only store into a writable tmpdir before invocation.
+# .wrangler/ during a deploy. So the nix-built payload must first be copied from
+# the read-only store into a writable tmpdir.
 tmpdir=$(mktemp -d -t deploy-sites.XXXXXX)
 if [[ -n "${DEPLOY_SITES_DEBUG:-}" ]]; then
   echo "[deploy-sites] DEBUG: preserving tmpdir at $tmpdir" >&2
@@ -171,13 +170,12 @@ fi
 cp -R "$payload"/. "$tmpdir/"
 chmod -R u+w "$tmpdir"
 
-# The payload derivations emit the deploy-authoritative wrangler config at
-# a per-package relative path (see pkgs/by-name/ironstar-docs/package.nix
-# install phase):
-#   - ironstar-docs:         dist/client/wrangler.json (@astrojs/cloudflare, for a static site)
-# All paths inside that config are relative so they resolve correctly
-# against the materialised tmpdir copy when wrangler is invoked with
-# --config pointing at the file.
+# The install phase of each payload writes the wrangler config that a deploy has
+# to use to a path of its own:
+#   - ironstar-docs:         dist/client/wrangler.json (pkgs/by-name/ironstar-docs/package.nix)
+#
+# All paths inside that config are relative. So they resolve correctly against
+# the copy in the tmpdir when --config points wrangler at the file there.
 wrangler_config="$tmpdir/$wrangler_config_relpath"
 [[ -f "$wrangler_config" ]] || {
   echo "error: payload '$payload' does not contain $wrangler_config_relpath" >&2
@@ -187,17 +185,18 @@ wrangler_config="$tmpdir/$wrangler_config_relpath"
 
 # --- commit metadata ------------------------------------------------------
 #
-# Env-first with errexit-tolerant git fallback so a missing .git (bwrap
-# sandbox) surfaces as empty strings rather than aborting; the env-first
-# path supplies authoritative values in that case.
+# Take each value from the environment first, then from git. Where there is no
+# .git, as in the bwrap sandbox, the failing git gives an empty string and does
+# not abort the script. In that case the environment supplies the authoritative
+# values.
 commit_sha="${GIT_REV:-$(git rev-parse HEAD 2>/dev/null || true)}"
 commit_tag="${GIT_REV_SHORT12:-$(git rev-parse --short=12 HEAD 2>/dev/null || true)}"
 commit_short="${GIT_REV_SHORT:-$(git rev-parse --short HEAD 2>/dev/null || true)}"
 current_branch="${GIT_BRANCH:-$(git branch --show-current 2>/dev/null || true)}"
 
-# Bash builtin `$HOSTNAME` is populated from gethostname(2) at shell startup,
-# so `${HOSTNAME%%.*}` mimics `hostname -s` without shelling out — required
-# because the bwrap sandbox lacks `hostname` on PATH.
+# Bash sets `$HOSTNAME` from gethostname(2) at startup, so `${HOSTNAME%%.*}`
+# gives what `hostname -s` would. This is needed because the bwrap sandbox has no
+# `hostname` on PATH.
 deploy_host="${DEPLOY_HOST:-${HOSTNAME%%.*}}"
 deployer="${DEPLOY_DEPLOYER:-${GITHUB_ACTOR:-$(whoami 2>/dev/null || echo unknown)}}"
 
@@ -229,9 +228,9 @@ case "$mode" in
     elif git diff-index --quiet HEAD -- 2>/dev/null; then
       git_status="clean"
     else
-      # Non-zero from `git diff-index` covers both "dirty worktree" and
-      # "not a git repository" — collapse both to "dirty" so downstream
-      # version_message is always well-formed.
+      # `git diff-index` exits non-zero for a dirty worktree and also where there
+      # is no git repository. Both count as "dirty", so that version_message is
+      # always well-formed.
       git_status="dirty"
     fi
     version_message="[${branch}] ${commit_msg} (${commit_tag}, ${git_status})"
@@ -255,14 +254,15 @@ case "$mode" in
     # machine-readable output channel. For `versions upload` we look for
     # the `version-upload` event, which carries `version_id`.
     #
-    # Three post-conditions enforce the no-silent-success invariant:
-    #   (a) the NDJSON event log contains a `type == "version-upload"` entry
-    #       with a non-empty `version_id` (primary authoritative source)
+    # Three post-conditions make sure that an upload that failed without an error
+    # is not reported as a success.
+    #   (a) The NDJSON event log contains a `type == "version-upload"` entry with
+    #       a non-empty `version_id`. This is the primary, authoritative source.
     #   (b) `wrangler versions list --json` contains an entry whose
-    #       annotations["workers/tag"] matches $commit_tag (server-side
-    #       persistence cross-check)
-    #   (c) only then is the user-visible success block echoed, including
-    #       the authoritative Worker Version ID parsed from (a).
+    #       annotations["workers/tag"] matches $commit_tag. This cross-checks
+    #       that the server has stored the version.
+    #   (c) Only then is the success block echoed, with the authoritative Worker
+    #       Version ID from (a).
     wrangler_upload_ndjson="$tmpdir/wrangler-versions-upload.ndjson"
     wrangler_upload_stdout="$tmpdir/wrangler-versions-upload.stdout"
     wrangler_upload_stderr="$tmpdir/wrangler-versions-upload.stderr"
@@ -306,11 +306,10 @@ case "$mode" in
       )
     fi
     if [[ -z "$version_id" ]]; then
-      # Relax errexit for the diagnostic dump block. grep/sed/cat/head
-      # failures here (missing stdout match, empty NDJSON, nonexistent log
-      # file) must not abort before every dump section fires — the script's
-      # fail contract is satisfied by the explicit `exit 1` at the end of
-      # this block, not by intermediate pipeline exit codes.
+      # Relax errexit for this diagnostic dump. grep, sed, cat or head may fail
+      # here, on a missing match in stdout, an empty NDJSON or a missing log file.
+      # That must not abort the script before every section is printed. The script
+      # still fails, because this block ends with an explicit `exit 1`.
       set +e
       echo "" >&2
       echo "error: wrangler exited 0 but produced no Worker Version ID" >&2
@@ -358,12 +357,11 @@ case "$mode" in
       exit 1
     fi
 
-    # Post-condition (b): cross-check via versions list that the upload
-    # landed server-side with the expected commit tag annotation. The `| cat`
-    # pipe ensures wrangler's stdout is delivered through a pipe-shaped fd
-    # before being redirected to disk (observed empirically: `wrangler ...
-    # --json > file` intermittently produces zero bytes whereas `wrangler
-    # ... --json | cat > file` reliably produces the full JSON output).
+    # Post-condition (b): check in the versions list that the server has the
+    # upload, with the expected commit tag annotation. The `| cat` gives wrangler
+    # a pipe for its stdout. We have observed that `wrangler ... --json > file`
+    # intermittently leaves the file empty, whereas `wrangler ... --json | cat >
+    # file` reliably writes the full JSON output.
     wrangler_list_json="$tmpdir/wrangler-versions-list.json"
 
     node "$WRANGLER" --config "$WRANGLER_CONFIG" versions list --json \
@@ -421,11 +419,10 @@ case "$mode" in
       export DEPLOYMENT_MESSAGE="$deploy_msg"
       export EXISTING_VERSION="$existing_version"
 
-      # Post-condition verification mirrors the preview path: capture
-      # wrangler's NDJSON event log via WRANGLER_OUTPUT_FILE_PATH, assert a
-      # non-empty deployment_id on the `version-deploy` event, then
-      # cross-check via `wrangler deployments list --json` before declaring
-      # success.
+      # Verify the post-conditions as in the preview path. Capture wrangler's
+      # NDJSON event log via WRANGLER_OUTPUT_FILE_PATH and require a non-empty
+      # deployment_id on the `version-deploy` event. Then cross-check via
+      # `wrangler deployments list --json` before declaring success.
       deploy_ndjson="$tmpdir/wrangler-versions-deploy.ndjson"
       deploy_stdout="$tmpdir/wrangler-versions-deploy.stdout"
       : > "$deploy_ndjson"
@@ -566,9 +563,9 @@ case "$mode" in
         echo "      not bun-fake-node" >&2
         exit 1
       fi
-      # Reuse deployment_id slot below (it now holds the just-deployed
-      # version_id since `wrangler deploy` emits no server-assigned
-      # deployment id directly).
+      # From here on deployment_id holds the version_id that was just deployed,
+      # because `wrangler deploy` does not directly report the deployment id that
+      # the server assigns.
       deployment_id="$deploy_version_id"
 
       deployments_list_json="$tmpdir/wrangler-deployments-list.json"

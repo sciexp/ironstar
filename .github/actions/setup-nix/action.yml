@@ -86,9 +86,10 @@ runs:
     - name: install nix
       uses: cachix/install-nix-action@96951a368ba55167b55f1c916f7d416bac6505fe # v31
       with:
-        # Use install_url to pin specific Nix version
-        # Switched from nix-quick-install-action (single-user) to install-nix-action (multi-user with daemon)
-        # to get access to Nix 2.32.4 which fixes callback race condition (NixOS/nix#13484)
+        # install_url pins the version of Nix. This action installs Nix with a
+        # daemon for several users, where nix-quick-install-action installs it for
+        # a single user. We use it to get Nix 2.32.4, which fixes a race condition
+        # in callbacks (NixOS/nix#13484).
         install_url: https://releases.nixos.org/nix/nix-${{ inputs.nix-version }}/install
         # build-dir on /nix is workaround for https://github.com/wimpysworld/nothing-but-nix/issues/18
         extra_nix_config: |

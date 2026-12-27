@@ -3,35 +3,26 @@
 # Per-package fanout: `builtins.readDir ./packages` + `lib.listToAttrs`
 # generates one `effects.release-${pkgName}` attribute per directory under
 # `packages/`. Each attribute runs in its own bwrap sandbox and dispatches
-# either production semantic-release or `apps.preview-version` — both are
-# flake apps consumed via eval-time-resolved program store paths.
+# either production semantic-release or `apps.preview-version`. Both are flake
+# apps, called by the store paths of their programs, which evaluation resolves.
 #
-# The production-versus-preview choice, and the clone strategy that depends
-# on whether the run is a pull request, are taken at RUNTIME from the run
-# context resolved by `flake.lib.mkEffectRunContext` (see
-# modules/lib/effect-run-context.nix for why evaluation-time branch names
-# cannot carry those decisions). Both dispatch bodies and both clone
-# strategies are therefore present in every generated script; shell `if`
-# statements select between them.
+# The script chooses between production and preview at RUNTIME. It also chooses
+# how to clone, which depends on whether the run is a pull request. Both choices
+# are made from the run context that `flake.lib.mkEffectRunContext` resolves.
+# modules/lib/effect-run-context.nix says why branch names known at evaluation
+# cannot carry those decisions. So every generated script contains both dispatch
+# bodies and both clone strategies, and shell `if` statements select between them.
 #
-# Topology divergence from vanixiets: vanixiets's release-packages.nix uses
-# a single `effects.release-packages` attribute that loops at runtime over
-# `apps.list-packages-json` output. That topology is incompatible with
-# ironstar (no list-packages-json by design) and supersedes the audit
-# trail we need: per-package effect attrs give per-package buildbot
-# evidence and isolation, as in deploy-sites.nix.
+# Each package has an effect of its own, as in deploy-sites.nix, because that
+# gives per-package evidence in the build service and per-package isolation. A single
+# effect that loops over the packages at runtime would not give these. It would
+# also need `apps.list-packages-json`, which ironstar leaves out by design.
 #
 # The effect-name vocabulary is the bare directory name (`release-docs`);
 # the `apps.release-packages` and
 # `apps.preview-version` argv vocabularies are the `ironstar-`-prefixed
 # package name (`ironstar-docs`). The `pkgArg`
-# let-binding localises the prefix-mapping at the dispatch boundary
-# (resolution S1).
-#
-# Substrate exemplars:
-# `~/projects/nix-workspace/vanixiets/modules/effects/vanixiets/herculesCI/release-packages.nix`
-# (script body content: env vars, ref handling, secrets, helpers — borrowed verbatim;
-#  top-level structure: per-package fanout — adapted from deploy-sites.nix).
+# let-binding localises the prefix-mapping at the dispatch boundary.
 {
   config,
   inputs,
@@ -44,22 +35,21 @@
   herculesCI =
     herculesCI:
     let
-      # Nullable: null on tag pushes (no branch). Per obh.20 null-guard.
+      # Null on a tag push, which does not have a branch.
       branch = herculesCI.config.repo.branch;
       shortRev = herculesCI.config.repo.shortRev;
       rev = herculesCI.config.repo.rev;
 
-      # Eval-time fallback inputs for the run-context resolver: used verbatim
-      # when the build service issues no identity token.
+      # Fallback input for the run-context resolver, known at evaluation. It is
+      # used verbatim when the build service does not issue an identity token.
       evalBranchArg = if branch == null then "" else toString branch;
 
-      # ironstar prefix lives at the nix-derivation / app-argv vocabulary
-      # only; effect names are the bare dir name. Boundary mapping (S1).
+      # Only derivations and the arguments of the apps have the `ironstar-`
+      # prefix. An effect is named after the bare directory.
       pkgArg = pkg: "ironstar-${pkg}";
 
-      # Eval-time enumeration over packages/. Per resolution S2:
-      # readDir returns { docs = "directory"; ... };
-      # filter to dirs only and emit one effect attribute per package.
+      # One effect for each directory in packages/. readDir returns
+      # { docs = "directory"; ... }, and entries of another type are left out.
       packageNames = lib.attrNames (
         lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../../../packages)
       );
@@ -71,38 +61,36 @@
           let
             hci-effects = inputs.hercules-ci-effects.lib.withPkgs pkgs;
 
-            # Eval-time store-path resolution per obh.21 (no `nix run .#`
-            # under bwrap; no nix daemon, no network).
+            # Store paths resolved at evaluation, because the bwrap sandbox has
+            # no nix daemon for `nix run .#`.
             releasePackagesProgram = config.apps.release-packages.program;
             previewVersionProgram = config.apps.preview-version.program;
             runContextProgram = lib.getExe (self.lib.mkEffectRunContext pkgs);
 
-            # S1: prefix application at the dispatch boundary.
+            # The prefix is added here, for the argument of the apps.
             packageArg = pkgArg pkgName;
             packagePath = "packages/${pkgName}";
           in
           hci-effects.mkEffect {
             name = "release-${pkgName}";
 
-            # Why: mkEffect's defaultInputs do not include git; clone preamble
-            # below requires it (obh.18). semantic-release also shells out to
-            # git for tag/push operations.
+            # mkEffect's defaultInputs do not include git, which the clone below
+            # requires. semantic-release also shells out to git for tag/push
+            # operations.
             inputs = [ pkgs.git ];
 
-            # JSON-encoded string, not a nix list: a bare list reaches the
+            # A JSON-encoded string, not a nix list. A bare list reaches the
             # derivation as the space-joined `ironstar-ci`, which the build
-            # service rejects as unparseable before the effect starts.
-            # Declaring an audience is what makes it inject
-            # NIXBOT_ID_TOKEN_REQUEST_URL / _TOKEN.
+            # service cannot parse and rejects before the effect starts. The
+            # service injects NIXBOT_ID_TOKEN_REQUEST_URL / _TOKEN only when
+            # an audience is declared.
             idTokenAudiences = builtins.toJSON [ self.lib.effectIdTokenAudience ];
 
             # Only destinations named here are written into
-            # $HERCULES_CI_SECRETS_JSON; an omitted map grants nothing under
-            # the current build service. The previous service ignored the map
-            # and passed the whole composed secrets file, so declaring one
-            # narrows what the sandbox sees there rather than changing it.
-            # Left name is what the script reads; right name is the key in
-            # the composed secrets file.
+            # $HERCULES_CI_SECRETS_JSON. Without this map the current build
+            # service does not grant any secrets. A service that ignores the map
+            # passes the whole composed secrets file. The left name is what the
+            # script reads; the right name is the key in the composed secrets file.
             secretsMap.GITHUB_TOKEN = "GITHUB_TOKEN";
 
             effectScript = ''
@@ -135,9 +123,9 @@
                 exit 1
               fi
 
-              # Why: do not use config.repo.remoteHttpUrl — buildbot-nix bakes
-              # the App installation token into it; would leak via banner echo.
-              # Hardcoded clone URL per obh.23.
+              # Do not use config.repo.remoteHttpUrl. buildbot-nix puts the App
+              # installation token into it, and the echo of the clone URL below
+              # would leak it. So the clone URL is hardcoded.
               clone_url="https://github.com/sciexp/ironstar.git"
 
               clone_dir="$(mktemp -d -t release-${pkgName}-clone.XXXXXX)"
@@ -154,15 +142,15 @@
                 # merge-test scheduler fire; the T0 eval SHA drifts from
                 # T1 runtime content. refs/pull/<N>/head is the
                 # dev-pushed source-branch tip, stable until the next dev
-                # push (obh.22).
+                # push.
                 git clone "$clone_url" "$clone_dir"
                 git -C "$clone_dir" fetch --tags origin
 
                 # `git fetch origin refs/pull/<N>/head` alone updates
-                # FETCH_HEAD but does NOT auto-create the remote-tracking
-                # ref; the explicit `+ref:remote-tracking-ref` mapping
-                # closes that gap (idiom from buildbot-nix
-                # buildbot_nix/buildbot_nix/nix_eval.py:GitLocalPrMerge).
+                # FETCH_HEAD but does NOT create the remote-tracking ref. The
+                # explicit `+ref:remote-tracking-ref` mapping creates it, as in
+                # GitLocalPrMerge of buildbot-nix
+                # (buildbot_nix/buildbot_nix/nix_eval.py).
                 git -C "$clone_dir" fetch origin \
                   "+refs/pull/$IRONSTAR_PR_NUMBER/head:refs/remotes/origin/pr-$IRONSTAR_PR_NUMBER-head"
                 head_sha="$(git -C "$clone_dir" rev-parse "origin/pr-$IRONSTAR_PR_NUMBER-head")"
@@ -191,7 +179,7 @@
                 git -C "$clone_dir" checkout -B "$checkout_branch" "$GIT_REV"
                 echo "RELEASE-CLONE-CHECKOUT: $GIT_REV"
 
-                # Stale-rev guard (obh.25): compare clone HEAD against
+                # Stale-rev guard: compare clone HEAD against
                 # origin/$GIT_BRANCH; abort on mismatch. Skipped for
                 # tag/detached pushes where $GIT_BRANCH is empty.
                 if [ -n "$GIT_BRANCH" ]; then
@@ -209,23 +197,23 @@
 
               # semantic-release's get-git-auth-url.js treats GIT_CREDENTIALS
               # as user:password and constructs the authenticated URL
-              # in-process. The ironstar-effects-secrets PAT (Read+Write) is
-              # the canonical authority — the buildbot-nix App installation
-              # token (Read-only) is NOT reused for release mutation.
-              # Username MUST NOT be `x-access-token` here: that string is
-              # reserved for GitHub App installation tokens (ghs_*) and
-              # routes fine-grained PATs (github_pat_*) into the wrong
-              # credential validator, surfacing as "Invalid username or
-              # token. Password authentication is not supported for Git
-              # operations." at git push despite Bearer-auth (API)
-              # succeeding. `oauth2` is the conventional username for
-              # fine-grained and classic PATs over HTTPS Basic auth (obh.17).
+              # in-process. Releases use only the ironstar-effects-secrets PAT
+              # (Read+Write), NOT the buildbot-nix App installation token, which
+              # is Read-only.
+              #
+              # The username MUST NOT be `x-access-token` here. That string is
+              # reserved for GitHub App installation tokens (ghs_*) and sends
+              # fine-grained PATs (github_pat_*) to the wrong credential
+              # validator. git push then fails with "Invalid username or token.
+              # Password authentication is not supported for Git operations.",
+              # although Bearer auth succeeds for the API. `oauth2` is the
+              # conventional username for fine-grained and classic PATs over
+              # HTTPS Basic auth.
               export GIT_CREDENTIALS="oauth2:''${GITHUB_TOKEN}"
 
               # CI=true bypasses semantic-release's env-ci abort.
               # GIT_AUTHOR/COMMITTER are honoured natively without writing
-              # .git/config (which the bwrap /nix/store ro-bind would block)
-              # (obh.19).
+              # .git/config (which the bwrap /nix/store ro-bind would block).
               export CI=true
               export GIT_BRANCH
               export RELEASE_REPO_ROOT="$clone_dir"
@@ -234,8 +222,8 @@
               export GIT_COMMITTER_NAME=semantic-release
               export GIT_COMMITTER_EMAIL=semantic-release@ironstar.local
 
-              # Why: bwrap sandbox does not bind working tree; .# cannot
-              # resolve. Use eval-time /nix/store paths (obh.21).
+              # The bwrap sandbox does not bind the working tree, so `.#` cannot
+              # resolve. Use the store paths from evaluation.
               RELEASE_PACKAGES=${releasePackagesProgram}
               PREVIEW_VERSION=${previewVersionProgram}
 
@@ -264,7 +252,7 @@
                 # Preview path: apps.preview-version dispatches the
                 # parametric semantic-release dry-run wrapper for
                 # ${packageArg}. Eval-time-injected node_modules trees
-                # avoid any nix-daemon invocation under bwrap (obh.33).
+                # avoid any nix-daemon invocation under bwrap.
                 preview_log="$(mktemp -t release-${pkgName}-preview.XXXXXX.log)"
                 set +e
                 "$PREVIEW_VERSION" main ${lib.escapeShellArg packageArg} 2>&1 | tee "$preview_log"

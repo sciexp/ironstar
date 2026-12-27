@@ -1,19 +1,16 @@
 # Structural invariant: every relevant package has a corresponding check.
 #
-# This carries forward the relational invariant once expressed as the
-# TC-006 testPackagesHaveChecks structural test. The other smoke tests
-# (TC-001..TC-005) were tautologies guaranteed by import-tree and the
-# flake-parts module type system; only the package-set <-> check-set
-# coupling carries non-trivial semantic content and is preserved here.
+# Of the smoke tests of the flake's structure only this one is kept. The others
+# were tautologies, guaranteed by import-tree and the flake-parts module type
+# system, which do not guarantee that packages and checks go together.
 #
-# Implemented as runCommand JSON-diff (via flake.lib.mkStructuralCheck)
-# because the assertion target is a pure attribute-name list computed at
-# outer eval time, where an expression-evaluation harness adds no value
-# over `diff -u` while imposing a network-isolation constraint that was
-# the proximate cause of the obh.10 hercules-ci-effects input-discipline
-# failure.
+# The check compares two lists of attribute names that are known at outer eval
+# time. So a JSON diff in runCommand (flake.lib.mkStructuralCheck) is enough. A
+# harness that evaluates expressions inside the build would not add anything over
+# `diff -u`. It would also have to do without the network there, while this check
+# has both lists before the build starts.
 #
-# Exclusions (carried forward from TC-006, plus deps build intermediates):
+# Exclusions:
 #   - default: alias for ironstar
 #   - ironstar-release: expensive opt-in, not a check target
 #   - frontendAssets: build intermediate, exercised via ironstar
@@ -24,9 +21,6 @@
 #
 # Failure mode: the diff shows package names present in `actual` but
 # absent from `expected` (i.e., packages that lack a corresponding check).
-#
-# Pattern adapted from vanixiets commit 467c538ed
-# (modules/checks/structure/flake-shape.nix).
 { self, lib, ... }:
 {
   perSystem =

@@ -69,8 +69,8 @@
             });
           ')
 
-          # Run Playwright via node — bun's fork() IPC is incompatible
-          # with Playwright's worker model.
+          # Run Playwright via node, because the IPC of bun's fork() is
+          # incompatible with Playwright's worker model.
           ${nodejs-slim}/bin/node node_modules/@playwright/test/cli.js test
 
           runHook postBuild

@@ -6,21 +6,16 @@
 # `production` or `preview <slug>` to the shared parametric
 # `apps.deploy-sites` flake app.
 #
-# The production-versus-preview choice is taken at RUNTIME, from the run
-# context resolved by `apps`-independent `flake.lib.mkEffectRunContext` (see
-# modules/lib/effect-run-context.nix for why evaluation-time branch names
-# cannot carry that decision). Both dispatch bodies are therefore present in
-# every generated script; the shell `if` selects between them.
+# The script chooses production or preview at RUNTIME, from the run context that
+# `flake.lib.mkEffectRunContext` resolves. modules/lib/effect-run-context.nix
+# says why branch names known at evaluation cannot carry that decision. So every
+# generated script contains both dispatch bodies, and a shell `if` selects one.
 #
 # The effect-name vocabulary is the bare directory name (`docs`);
 # the `apps.deploy-sites` argv vocabulary is the
 # `ironstar-`-prefixed package name (`ironstar-docs`).
 # The `pkgArg` let-binding localises the
-# prefix-mapping at the dispatch boundary (see resolution S1).
-#
-# Substrate exemplar:
-# `~/projects/nix-workspace/vanixiets/modules/effects/vanixiets/herculesCI/deploy-docs.nix`
-# (single hardcoded effect → per-package fanout).
+# prefix-mapping at the dispatch boundary.
 {
   config,
   inputs,
@@ -33,22 +28,21 @@
   herculesCI =
     herculesCI:
     let
-      # Nullable: null on tag pushes (no branch). Per obh.20 null-guard.
+      # Null on a tag push, which does not have a branch.
       branch = herculesCI.config.repo.branch;
       shortRev = herculesCI.config.repo.shortRev;
       rev = herculesCI.config.repo.rev;
 
-      # Eval-time fallback inputs for the run-context resolver: used verbatim
-      # when the build service issues no identity token.
+      # Fallback input for the run-context resolver, known at evaluation. It is
+      # used verbatim when the build service does not issue an identity token.
       evalBranchArg = if branch == null then "" else toString branch;
 
-      # ironstar prefix lives at the nix-derivation / app-argv vocabulary
-      # only; effect names are the bare dir name. Boundary mapping (S1).
+      # Only derivations and the arguments of the apps have the `ironstar-`
+      # prefix. An effect is named after the bare directory.
       pkgArg = pkg: "ironstar-${pkg}";
 
-      # Eval-time enumeration over packages/. Per resolution S2:
-      # readDir returns { docs = "directory"; ... };
-      # filter to dirs only and emit one effect attribute per package.
+      # One effect for each directory in packages/. readDir returns
+      # { docs = "directory"; ... }, and entries of another type are left out.
       packageNames = lib.attrNames (
         lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../../../packages)
       );
@@ -60,31 +54,29 @@
           let
             hci-effects = inputs.hercules-ci-effects.lib.withPkgs pkgs;
 
-            # Eval-time store-path resolution per obh.21 (no `nix run .#`
-            # under bwrap; no nix daemon, no network).
+            # Store paths resolved at evaluation, because the bwrap sandbox has
+            # no nix daemon for `nix run .#`.
             deploySitesProgram = config.apps.deploy-sites.program;
             runContextProgram = lib.getExe (self.lib.mkEffectRunContext pkgs);
 
-            # S1: prefix application at the dispatch boundary.
+            # The prefix is added here, for the argument of the app.
             packageArg = pkgArg pkgName;
           in
           hci-effects.mkEffect {
             name = "deploy-${pkgName}";
 
-            # JSON-encoded string, not a nix list: a bare list reaches the
+            # A JSON-encoded string, not a nix list. A bare list reaches the
             # derivation as the space-joined `ironstar-ci`, which the build
-            # service rejects as unparseable before the effect starts.
-            # Declaring an audience is what makes it inject
-            # NIXBOT_ID_TOKEN_REQUEST_URL / _TOKEN.
+            # service cannot parse and rejects before the effect starts. The
+            # service injects NIXBOT_ID_TOKEN_REQUEST_URL / _TOKEN only when
+            # an audience is declared.
             idTokenAudiences = builtins.toJSON [ self.lib.effectIdTokenAudience ];
 
             # Only destinations named here are written into
-            # $HERCULES_CI_SECRETS_JSON; an omitted map grants nothing under
-            # the current build service. The previous service ignored the map
-            # and passed the whole composed secrets file, so declaring one
-            # narrows what the sandbox sees there rather than changing it.
-            # Left names are what the script reads; right names are keys in
-            # the composed secrets file.
+            # $HERCULES_CI_SECRETS_JSON. Without this map the current build
+            # service does not grant any secrets. A service that ignores the map
+            # passes the whole composed secrets file. Left names are what the
+            # script reads; right names are keys in the composed secrets file.
             secretsMap = {
               CLOUDFLARE_API_TOKEN = "CLOUDFLARE_API_TOKEN";
               CLOUDFLARE_ACCOUNT_ID = "CLOUDFLARE_ACCOUNT_ID";
@@ -125,7 +117,8 @@
               export GIT_COMMIT_MSG=${lib.escapeShellArg "effect deploy from rev ${toString shortRev}"}
               export GIT_WORKTREE_STATUS=clean
 
-              # Why: whoami/hostname not on bwrap PATH; hardcoded literals per obh.24.
+              # whoami and hostname are not on the PATH of the bwrap sandbox, so
+              # both values are literals.
               export DEPLOY_DEPLOYER=hercules-ci-effects
               export DEPLOY_HOST=magnetite
 
@@ -138,7 +131,8 @@
                 exit 1
               fi
 
-              # Why: bwrap sandbox does not bind working tree; .# cannot resolve. Use eval-time /nix/store path (obh.21).
+              # The bwrap sandbox does not bind the working tree, so `.#` cannot
+              # resolve. Use the store path from evaluation.
               DEPLOY_SITES=${deploySitesProgram}
 
               if [ "$IRONSTAR_IS_PRODUCTION" = true ]; then

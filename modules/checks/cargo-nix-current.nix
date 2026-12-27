@@ -1,14 +1,15 @@
 # Cargo.nix was made from the manifests and the lock as they are now. The
-# program that makes it writes down the sums of them and of Cargo.nix, which are
-# compared here: a changed feature changes no version and would otherwise go
-# unnoticed, and so would a Cargo.nix that git put together from two branches. A
-# member that is new, and so not in the list, changes Cargo.lock, which is.
+# program that makes it writes down the sums of those files and of Cargo.nix, and
+# they are compared here. Without the sums a changed feature would go unnoticed,
+# because it leaves every version as it is. So would a Cargo.nix that git put
+# together from two branches. A new member is not in the list of sums, but it
+# changes Cargo.lock, which is.
 #
 # crate2nix has a check that makes the file again. With a dependency from git it
 # needs a build during evaluation, and it does not allow the file to be formatted.
 { lib, ... }:
 let
-  # Cargo finds these by their place, so a new one changes no manifest.
+  # Cargo finds these by their place, so a new one does not change a manifest.
   targets = lib.concatMap (
     file:
     let

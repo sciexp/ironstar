@@ -27,7 +27,7 @@
 # Optional (CI-mode signalling; required by env-ci on the effect path):
 #   CI                   "true" tells semantic-release / env-ci that the
 #                        run is non-interactive CI. Required in the
-#                        buildbot-effects bwrap sandbox (not a recognised
+#                        bwrap sandbox of the effects (not a recognised
 #                        CI provider; semantic-release would otherwise
 #                        abort `running on a CI environment is required`).
 #
@@ -149,11 +149,10 @@ tag_glob="${pkg_json_name}-v*"
 
 # --- info subcommand ------------------------------------------------------
 #
-# Reads the latest git tag matching the package's tagFormat prefix and
-# emits {version, tag, released} JSON. Mirrors vanixiets emit_release_info
-# (release.sh:60-88) but with the ironstar package.json `name` substituted
-# for the basename-derived prefix, since semantic-release-monorepo uses
-# the full package.json name as the default tagFormat root.
+# Reads the latest git tag with the prefix of the package's tagFormat and prints
+# {pkgName, version, tag, released} as JSON. The prefix is the package.json
+# `name`, not the name of the directory, because semantic-release-monorepo
+# begins its default tagFormat with the full name.
 
 emit_release_info() {
   local latest_tag=""
@@ -219,9 +218,9 @@ done
 # --- repo root + cd into package -----------------------------------------
 #
 # Repo-root resolution: env-first, then error-tolerant git fallback, then
-# pwd. Required because the buildbot-effects bwrap sandbox does not bind-
-# mount the working tree's .git, so `git rev-parse --show-toplevel` would
-# fail with `fatal: not a git repository` (exit 128) and abort the script.
+# pwd. Required because the bwrap sandbox of the effects does not bind-mount
+# the working tree's .git. There `git rev-parse --show-toplevel` would fail with
+# `fatal: not a git repository` (exit 128) and abort the script.
 # The effect preamble sets RELEASE_REPO_ROOT="$clone_dir" so this branch
 # resolves without invoking git. Local-shell callers leave RELEASE_REPO_ROOT
 # unset, exercising the git fallback against the live worktree.
@@ -229,9 +228,10 @@ done
 repo_root="${RELEASE_REPO_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 cd "$repo_root"
 
-# semantic-release pushes a tag, and with it all the history behind the tag, to
-# the address in package.json whatever the remotes are; a dry run fetches that
-# address's tags and can move main. Inside a larger repository both are wrong.
+# semantic-release pushes a tag to the address in package.json, whatever the
+# remotes are, and with the tag all the history behind it. A dry run fetches the
+# tags of that address and can move main. Inside a larger repository both are
+# wrong.
 top=$(git rev-parse --show-toplevel 2>/dev/null || true)
 if [ -n "$top" ] && [ "$(cd "$top" && pwd -P)" != "$(pwd -P)" ]; then
   echo "error: $repo_root lies inside the repository $top; semantic-release would work on that one's history" >&2
@@ -245,8 +245,8 @@ if [ ! -d "$package_path" ]; then
 fi
 
 # Git identity: exported via GIT_AUTHOR_* / GIT_COMMITTER_* env vars rather
-# than written to .git/config. Required because the buildbot-effects bwrap
-# sandbox renders .git read-only (mounts /nix/store ro-bind only) and
+# than written to .git/config. Required because the bwrap sandbox of the effects
+# renders .git read-only (mounts /nix/store ro-bind only) and
 # `git config user.email "…"` would fail with `error: could not lock config
 # file .git/config`. git honours these env vars natively without any config
 # write. Each export uses parameter-expansion default chaining so a pre-set
@@ -258,26 +258,27 @@ export GIT_COMMITTER_EMAIL="${GIT_COMMITTER_EMAIL:-semantic-release@ironstar.loc
 
 cd "$package_path"
 
-# Production-path contract guard: fail fast on missing GITHUB_TOKEN
-# BEFORE any node_modules mutation so the error points at the contract
-# rather than at an opaque state-mutation side effect. Gated on dry_run.
+# For a production release, fail on a missing GITHUB_TOKEN before node_modules is
+# changed. The error then names the token that is missing, not some side effect of
+# that change. A dry run does not need the token.
 if [ "$dry_run" -ne 1 ]; then
   : "${GITHUB_TOKEN:?GITHUB_TOKEN is required for production semantic-release (see release-packages.sh header for caller mechanisms; not needed for --dry-run)}"
 fi
 
 # --- node_modules slot management ----------------------------------------
 #
-# Guard node_modules slot against clobbering a developer's real install.
-# Production (non-dry-run): strict — refuse to overwrite a real node_modules
-# directory. Only an empty slot or a pre-existing symlink is safe to clobber.
-# Dry-run: proceed safely via two strategies that NEVER mutate the
-# developer's real install in place:
-#   (b) reuse the existing node_modules directly if it already contains a
-#       usable semantic-release binary (common when the dev ran
-#       `bun install` to completion), or
-#   (a) move the existing node_modules aside to a tempdir, symlink
-#       $node_modules_path in its place for the duration of the run, and
-#       atomically restore the original on EXIT (including on error/SIGINT).
+# Do not overwrite the node_modules that a developer has installed.
+#
+# A production release refuses to replace a real node_modules directory. Only a
+# missing node_modules or a symlink is safe to replace.
+#
+# A dry run NEVER changes the developer's install in place. It follows one of two
+# strategies:
+#   (b) Reuse the existing node_modules if it already contains a usable
+#       semantic-release binary, as is common after a completed `bun install`.
+#   (a) Otherwise move it aside to a tempdir, and symlink $node_modules_path in
+#       its place for the duration of the run. On EXIT, also after an error or
+#       SIGINT, move the original back.
 
 nm_exists_real=0
 if [[ -e node_modules && ! -L node_modules ]]; then
@@ -294,7 +295,7 @@ if [ "$nm_exists_real" -eq 1 ] && [ -x node_modules/.bin/semantic-release ]; the
   echo "dry-run: reusing existing node_modules (.bin/semantic-release present)" >&2
 elif [ "$nm_exists_real" -eq 1 ]; then
   # Dry-run strategy (a): move existing node_modules aside, symlink for the
-  # duration of the run, restore atomically on exit.
+  # duration of the run, move it back on exit.
   backup_dir="$(mktemp -d)"
   echo "dry-run: moving existing node_modules to ${backup_dir} (restored on exit)" >&2
   mv node_modules "${backup_dir}/node_modules"
@@ -302,7 +303,7 @@ elif [ "$nm_exists_real" -eq 1 ]; then
   trap "rm -f '${PWD}/node_modules'; mv '${backup_dir}/node_modules' '${PWD}/node_modules' 2>/dev/null || true; rmdir '${backup_dir}' 2>/dev/null || true" EXIT
   ln -snf "$node_modules_path" node_modules
 else
-  # Slot is empty or already a symlink — safe to (re)link.
+  # node_modules is missing or already a symlink, so it is safe to link it.
   trap 'rm -f "$PWD/node_modules"' EXIT
   ln -snf "$node_modules_path" node_modules
 fi

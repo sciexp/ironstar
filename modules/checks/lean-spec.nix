@@ -1,4 +1,4 @@
-# The Lean specification builds, its Rust names, cases and crates are the ones in
+# The Lean specification builds. Its Rust names, cases and crates are the ones in
 # the source, and every fault that spec/check.sh plants is noticed.
 { ... }:
 {
@@ -86,7 +86,7 @@
       config = lib.optionalAttrs (archives ? ${system}) {
         ironstar.lean = [ lean ];
         checks.lean-spec = check "lean-spec" "source" ../../crates;
-        # Apart, because it takes minutes and reads nothing of the Rust.
+        # Apart, because it takes minutes and does not read the Rust.
         checks.lean-spec-faults = check "lean-spec-faults" "faults" (lib.fileset.unions [ ]);
       };
     };

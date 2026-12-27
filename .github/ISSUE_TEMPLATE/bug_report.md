@@ -33,7 +33,7 @@ assignees: ""
 <details>
   <summary>environment</summary>
 
-output of `nix doctor`, `nix flake metadata`, `nix flake show`, etc.
+output of `nix doctor`, `nix flake metadata` and `nix flake show`
 
 ```sh
 

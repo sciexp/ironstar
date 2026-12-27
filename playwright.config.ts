@@ -34,10 +34,10 @@ export default defineConfig({
 	retries: process.env.CI ? 2 : 0,
 
 	// Limit workers to avoid overwhelming the debug-mode Rust server with
-	// concurrent SSE connections. The server's event delivery latency increases
-	// significantly under high parallel load, causing SSE-dependent assertions
-	// to timeout. Three local workers (one per browser project) provides
-	// cross-browser parallelism without overloading SSE delivery.
+	// concurrent SSE connections. Under high parallel load the server delivers
+	// events so much later that assertions that depend on SSE time out. Three
+	// local workers (one per browser project) test the browsers in parallel
+	// without overloading SSE delivery.
 	workers: process.env.CI ? 2 : 3,
 
 	reporter: process.env.CI

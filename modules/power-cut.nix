@@ -1,9 +1,9 @@
 # Whatever ironstar has answered is there after the power went at any moment.
 #
 # dm-log-writes notes a write only once a flush that came after it has ended, or when the write itself
-# waited for the disk. So what a disk has taken and could still lose from its cache is not in the log
-# yet, and the mark of an answer stands before it. A cut is a disk with everything up to one entry of
-# that log and nothing after.
+# waited for the disk. So a write that a disk has taken and could still lose from its cache is not in
+# the log yet. If ironstar has already answered, the mark of that answer stands in the log before the
+# write. A cut is a disk with everything up to one entry of that log and nothing after.
 #
 # It needs a machine with KVM, which our build of every change does not have:
 #   nix build .#legacyPackages.x86_64-linux.power-cut
