@@ -408,8 +408,8 @@ pub struct AddChartRequest {
 pub struct SaveQueryRequest {
     pub name: String,
     pub sql: String,
-    #[serde(default)]
-    pub dataset_ref: Option<String>,
+    /// Asked for, because an event with an invented one cannot be corrected.
+    pub dataset_ref: String,
 }
 
 /// Request body for setting the default catalog.
@@ -589,16 +589,12 @@ pub async fn save_query(
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let workspace_id = state.own(workspace_id).await?;
     let query_id = SavedQueryId::new();
-    let dataset_ref = match request.dataset_ref {
-        Some(r) => DatasetRef::new(r)?,
-        None => DatasetRef::new("./local")?,
-    };
     let command = SavedQueryCommand::SaveQuery {
         query_id,
         workspace_id,
         name: QueryName::new(request.name)?,
         sql: SqlQuery::new(request.sql)?,
-        dataset_ref,
+        dataset_ref: DatasetRef::new(request.dataset_ref)?,
         saved_at: Utc::now(),
     };
 

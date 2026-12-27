@@ -619,8 +619,12 @@ async fn others_see_a_workspace_when_it_is_public_and_change_nothing() {
     let dashboard = format!("/workspace/api/{hers}/dashboard");
     let board = ada.make(&dashboard, json!({ "name": "D" })).await;
     let query = format!("/workspace/api/{hers}/query");
-    ada.make(&query, json!({ "name": "Q", "sql": "SELECT 1" }))
-        .await;
+    let mut save = json!({ "name": "Q", "sql": "SELECT 1" });
+    // Nobody has said on which data.
+    let (status, _) = ada.json(Method::POST, &query, save.clone()).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    save["datasetRef"] = "./days".into();
+    ada.make(&query, save.clone()).await;
 
     let places = [
         format!("{dashboard}/{board}"),
@@ -641,7 +645,7 @@ async fn others_see_a_workspace_when_it_is_public_and_change_nothing() {
         }
         for (what, body) in [
             ("dashboard", json!({ "name": "D" })),
-            ("query", json!({ "name": "Q", "sql": "SELECT 1" })),
+            ("query", save.clone()),
             ("rename", json!({ "newName": "His" })),
             ("visibility", json!({ "visibility": "public" })),
             ("preferences/catalog", json!({ "catalogUri": "x:y" })),
