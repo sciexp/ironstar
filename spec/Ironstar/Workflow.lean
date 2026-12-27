@@ -11,9 +11,7 @@ Nobody has to look for requests that were not started, and an older copy of the 
 brings both back together.
 
 This module says what is saved, what the workflow does and what it answers. That it
-holds in every order of events is tried in `OneFile.tla`, within small bounds, and
-not proved here. `FirstPath.tla` and `PutBack.tla` show what went wrong with two
-stores.
+holds in every order of events is not proved here.
 
 **Only the workflow writes `started` and an end.** A page can ask for a cancel, and
 the workflow answers.
@@ -123,8 +121,8 @@ def finishId : CommandId := .step "finish"
 /-! ## The data and the worker -/
 
 /-- What the store of data sets owes: the rows that were written as the table of this
-version, and no others. The table holds its own description, and it is compared with the
-one in the log whenever the table is opened. -/
+version, and no others. The table holds its own description. The Rust compares it with
+the one given when a data set is loaded, and not on every opening. -/
 structure DataStore (Effect : Type → Type) (Rows : Type) where
   rows : DataRef → Effect Rows
 

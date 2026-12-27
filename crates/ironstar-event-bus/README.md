@@ -52,7 +52,8 @@ Zenoh's `Subscriber` type ties its lifecycle to `Drop`, which does not translate
 Instead, `ZenohEventBus::session()` exposes the underlying `Arc<Session>` for direct subscription access, preserving Zenoh's zero-copy efficiency and key expression wildcards.
 
 `ZenohEventBus` runs in embedded mode by default (no network communication), configured via `zenoh_embedded_config()`.
-Switching to multi-node distribution requires only endpoint configuration changes, no code changes.
+Its endpoints are fixed as empty in `zenoh_embedded_config()`.
+Sending events to other machines would need another configuration there, and only one program can have the database open.
 
 ## Key expression utilities
 

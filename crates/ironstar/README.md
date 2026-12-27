@@ -192,7 +192,7 @@ What passes becomes a table, and the log, `IRONSTAR_DATABASE`, says that it may 
 
 `/data` lists the table with all that is known about it, and whoever may use ironstar sees there whom to ask. `/charts/<name>` draws the numbers of the newest version. Queries and the chart read only what the log lets be used, in the version of the table that it names. A table put into the folder by hand stays unread.
 
-The type of a row says which column takes what from it (`Stored`), so the table has the rows that were accepted and no others. If a table of this name is there already, its rows are compared with them, and it is refused when they differ.
+The type of a row says which column takes what from it (`Stored`), so the table has the rows that were accepted and no others. A missing value is kept without a reason. If the reason matters, give it a column of its own. If a table of this name is there already, its rows are compared with them, and it is refused when they differ.
 
 ## Runs
 
@@ -214,6 +214,8 @@ When an older log holds runs of a form that this version does not know, `/runs` 
 One question counts the rows of a table and takes as long as is said, to try all this. The other gives them to a worker: a program of your own that computes something from them. `IRONSTAR_WORKER` names it with its full path. Without that setting the page says that no worker is configured, and nothing starts.
 
 The worker is started once for each attempt. On its standard input it gets all rows of the data, 10,000 at most, as an [Arrow stream](https://arrow.apache.org/docs/format/Columnar.html#ipc-streaming-format). It writes one table to its standard output in the same way, 256 MiB at most. The columns it brings are whole numbers (`uint32`, none missing), decimal numbers (`float64`) or texts (`utf8`). An end with an error is a failed attempt. The worker is told nothing of ironstar's settings: not even `PATH` is set.
+
+Each column can say more in its metadata: `unit` and `meaning`. A column that a worker gets without `unit` has none. When a worker brings a column without `unit`, ironstar does not know whether it has none.
 
 ironstar asks only that the table has columns, each with a name of its own. It keeps the table as it is, under the name `run-<identifier of the run>`, with what it was made from. What the numbers mean, ironstar does not know. The page of the run shows at most 100 rows, in no promised order.
 

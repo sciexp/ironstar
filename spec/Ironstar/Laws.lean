@@ -5,8 +5,8 @@ import Ironstar.Path
 /-!
 # Laws
 
-What holds of the functions in `Log`, `Feed`, `Run` and `Workflow`, for every log and every request. The Rust is
-tested against each of them.
+What holds of the functions in `Log`, `Feed`, `Run` and `Workflow`, for every log and every request. What of
+it the Rust already does, and where the two are compared, stands in `Realization.lean`.
 -/
 namespace Ironstar
 
