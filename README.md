@@ -8,9 +8,9 @@ It is at an early stage. You load data by writing a small Rust program; the web 
 
 | Page | What it does |
 |---|---|
-| Data, `/data` | Lists the tables you have loaded, each with its source, license, checksum and contact person, and the unit and meaning of each column. |
+| Data, `/data` | Lists the tables you have loaded, each with its source, license, checksum and contact person, and the unit and meaning of each column. If you correct a table and load it again, it becomes a new version, and the older one stays. |
 | Chart, `/charts/<name>` | Draws the numeric columns of a table as bars. The table needs one column that identifies its rows, another column of numbers, and at most 10,000 rows. |
-| Runs, `/runs` | Hands a table of at most 10,000 rows to your program and stores the table it returns. With more rows the run fails, and the page does not name the cause. The program can be in any language that reads and writes [Arrow](https://arrow.apache.org). The setting `IRONSTAR_WORKER` names it, with its full path. Without a program you can still let ironstar count the rows of a table on this page. |
+| Runs, `/runs` | Hands a table of at most 10,000 rows to your program and stores the table it returns. With that table it keeps the version of the data it came from and the checksum of your program. With more rows the run fails, and the page does not name the cause. The program can be in any language that reads and writes [Arrow](https://arrow.apache.org). The setting `IRONSTAR_WORKER` names it, with its full path. Without a program you can still let ironstar count the rows of a table on this page. |
 | To-do list, `/todos` | A small example for developers. It uses the same event log and page updates as the runs. |
 
 The runs and the to-do list update in the open page without a reload. A run goes on when you close the page. After a restart ironstar takes the run up again, so your program can be started more than once for one run.
