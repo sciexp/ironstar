@@ -118,10 +118,7 @@ docs: update installation guide
 **Rationale:**
 - PR review catches malformed commits before merge
 - No pre-commit friction during local development
-- Clear documentation in CONTRIBUTING.md
 - Semantic-release requires proper format for version bumps
-
-See [CONTRIBUTING.md](https://github.com/sciexp/ironstar/blob/main/CONTRIBUTING.md) for detailed conventional commit guidelines.
 
 ## Workspace configuration
 
@@ -363,7 +360,6 @@ Documentation and code should:
 
 ## References
 
-- [python-nix-template](https://github.com/scientistexperience/python-nix-template) - Inspiration for patterns
 - [semantic-release](https://semantic-release.gitbook.io/) - Automated versioning
 - [Conventional Commits](https://www.conventionalcommits.org/) - Commit message format
 - [Bun workspaces](https://bun.sh/docs/install/workspaces) - Monorepo package management

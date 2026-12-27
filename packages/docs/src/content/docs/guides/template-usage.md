@@ -130,7 +130,7 @@ If your project has multiple public-facing components:
 **For ironstar:**
 - Package: `@ironstar/docs`
 - Worker: `ironstar-docs`
-- Route: `docs.ironstar.scientistexperience.net`
+- Route: `docs.ironstar.scientistexperience.net`, set in `wrangler.jsonc`; no site stands there yet
 
 **Rationale:**
 - Preserves `docs.*` for actual org documentation

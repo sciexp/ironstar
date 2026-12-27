@@ -171,11 +171,10 @@ If you're using this as a template for your project:
 
 If you're contributing to this template:
 
-1. **Read contributing guidelines** - See [CONTRIBUTING.md](https://github.com/sciexp/ironstar/blob/main/CONTRIBUTING.md)
-2. **Understand architecture** - Read [Architecture decisions](/reference/architecture)
-3. **Follow conventions** - Use conventional commits for semantic versioning
-4. **Test changes** - Run full test suite before committing
-5. **Create atomic commits** - Commit changes immediately after editing
+1. **Understand architecture** - Read [Architecture decisions](/reference/architecture)
+2. **Follow conventions** - Use conventional commits for semantic versioning
+3. **Test changes** - Run full test suite before committing
+4. **Create atomic commits** - Commit changes immediately after editing
 
 ## Common tasks
 
@@ -340,8 +339,7 @@ just docs test-e2e
 
 ### Community
 
-- [GitHub Discussions](https://github.com/sciexp/ironstar/discussions) - Ask questions
-- [GitHub Issues](https://github.com/sciexp/ironstar/issues) - Report bugs or request features
+- [GitHub Issues](https://github.com/sciexp/ironstar/issues) - Ask questions, report bugs or request features
 
 ## What's next?
 

@@ -41,7 +41,7 @@ just          # the areas; `just rust` lists the recipes of one
 just rust serve
 ```
 
-`just nix check-fast` runs every check. Each crate is a build of its own, so a change builds the crate it is in and those that use it, and no dependency: `just nix changed` shows which, and `just nix recheck` builds all of ironstar's own crates again and gives the time. The crates are described in [crates/](crates/README.md), and the [guides](https://docs.ironstar.scientistexperience.net) cover the tools around them; parts of the guides are older than the program.
+`just nix check-fast` runs every check. Each crate is a build of its own, so a change builds the crate it is in and those that use it, and no dependency: `just nix changed` shows which, and `just nix recheck` builds all of ironstar's own crates again and gives the time. The crates are described in [crates/](crates/README.md), and the [guides](packages/docs/src/content/docs/guides) cover the tools around them; parts of the guides are older than the program.
 
 This repository is published from another one, in which ironstar is developed.
 
