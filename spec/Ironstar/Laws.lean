@@ -519,15 +519,15 @@ section Path
 variable {Input Made Table Result Failure : Type} [UsesData Input] [DecidableEq Result] [DecidableEq Failure]
 
 omit [UsesData Input] [DecidableEq Result] [DecidableEq Failure] in
-/-- After an attempt there is another one only if some are left, and an end as cancelled
+/-- After an attempt there is another one only if some are left, and an end as canceled
 only if somebody asked for it. -/
 theorem afterAttempt_or (again : Failure → Bool) (timeout : Failure) (asked : Bool) (left : Nat)
     (x : Attempted Result Failure) :
     (afterAttempt again timeout asked left x = .attempt ∧ left ≠ 0) ∨
-      ∃ o, afterAttempt again timeout asked left x = .finish o ∧ (o = .cancelled → asked = true) := by
+      ∃ o, afterAttempt again timeout asked left x = .finish o ∧ (o = .canceled → asked = true) := by
   have t : ∀ (f : Failure) (w : Bool),
       (afterAttempt.ifNotMade (Table := Result) asked left f w = .attempt ∧ left ≠ 0) ∨
-        ∃ o, afterAttempt.ifNotMade (Table := Result) asked left f w = .finish o ∧ (o = .cancelled → asked = true) := by
+        ∃ o, afterAttempt.ifNotMade (Table := Result) asked left f w = .finish o ∧ (o = .canceled → asked = true) := by
     intro f w
     unfold afterAttempt.ifNotMade
     split
@@ -570,7 +570,7 @@ theorem Plan.step_nearer (plan : Plan Input Made Table Result Failure)
   | ended o => simp [happen, next, stepsLeft]
   | waiting i a => cases last <;> simp [happen, next, stepsLeft, Run.given, Run.decide, Run.evolve] <;> omega
   | running i a =>
-    have ends : ∀ o : Outcome Result Failure, (o = .cancelled → a = true) →
+    have ends : ∀ o : Outcome Result Failure, (o = .canceled → a = true) →
         (Run.running i a : Run Input Result Failure).given (.finish o) = .ended o := by
       intro o h
       cases o <;> cases a <;> simp_all [Run.given, Run.decide, Run.evolve]
@@ -579,7 +579,7 @@ theorem Plan.step_nearer (plan : Plan Input Made Table Result Failure)
       cases a
       · simp only [happen, next, beforeAttempt, stepsLeft, Carried.after, Bool.false_eq_true, ite_false]
         omega
-      · simp only [happen, next, beforeAttempt, ite_true, ends .cancelled (fun _ => rfl), stepsLeft]
+      · simp only [happen, next, beforeAttempt, ite_true, ends .canceled (fun _ => rfl), stepsLeft]
         omega
     | some x =>
       rcases afterAttempt_or plan.again plan.timeout a (plan.retries + 1 - tried) x with ⟨e, l⟩ | ⟨o, e, h⟩

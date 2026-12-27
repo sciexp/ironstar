@@ -21,9 +21,9 @@ pub enum QueryOutcome {
         error: String,
         failed_at: DateTime<Utc>,
     },
-    Cancelled {
+    Canceled {
         reason: Option<String>,
-        cancelled_at: DateTime<Utc>,
+        canceled_at: DateTime<Utc>,
     },
 }
 
@@ -45,14 +45,14 @@ pub struct QuerySessionViewState {
     pub query_history: Vec<QueryHistoryEntry>,
     pub completed_count: usize,
     pub failed_count: usize,
-    pub cancelled_count: usize,
+    pub canceled_count: usize,
 }
 
 impl QuerySessionViewState {
     /// Total number of queries that reached a terminal state.
     #[must_use]
     pub fn total_finished(&self) -> usize {
-        self.completed_count + self.failed_count + self.cancelled_count
+        self.completed_count + self.failed_count + self.canceled_count
     }
 
     /// Whether the session is currently idle.
@@ -182,28 +182,26 @@ fn evolve(state: &QuerySessionViewState, event: &QuerySessionEvent) -> QuerySess
             }
         }
 
-        QuerySessionEvent::QueryCancelled {
+        QuerySessionEvent::QueryCanceled {
             query_id,
             reason,
-            cancelled_at,
+            canceled_at,
         } => {
             let mut history = state.query_history.clone();
-            if let Some(entry) =
-                build_history_entry(state, *query_id, |_| QueryOutcome::Cancelled {
-                    reason: reason.clone(),
-                    cancelled_at: *cancelled_at,
-                })
-            {
+            if let Some(entry) = build_history_entry(state, *query_id, |_| QueryOutcome::Canceled {
+                reason: reason.clone(),
+                canceled_at: *canceled_at,
+            }) {
                 history.push(entry);
             }
             QuerySessionViewState {
-                status: QuerySessionStatus::Cancelled {
+                status: QuerySessionStatus::Canceled {
                     query_id: *query_id,
                     reason: reason.clone(),
-                    cancelled_at: *cancelled_at,
+                    canceled_at: *canceled_at,
                 },
                 query_history: history,
-                cancelled_count: state.cancelled_count + 1,
+                canceled_count: state.canceled_count + 1,
                 ..*state
             }
         }
@@ -388,7 +386,7 @@ mod tests {
     }
 
     #[test]
-    fn query_cancelled_adds_to_history() {
+    fn query_canceled_adds_to_history() {
         let view = query_session_view();
         let qid = sample_query_id();
         let events = vec![
@@ -399,18 +397,18 @@ mod tests {
                 chart_config: None,
                 started_at: Utc::now(),
             },
-            QuerySessionEvent::QueryCancelled {
+            QuerySessionEvent::QueryCanceled {
                 query_id: qid,
                 reason: Some("user requested".to_string()),
-                cancelled_at: Utc::now(),
+                canceled_at: Utc::now(),
             },
         ];
 
         let state = view.compute_new_state(None, &as_refs(&events));
 
-        assert!(matches!(state.status, QuerySessionStatus::Cancelled { .. }));
+        assert!(matches!(state.status, QuerySessionStatus::Canceled { .. }));
         assert_eq!(state.query_history.len(), 1);
-        assert_eq!(state.cancelled_count, 1);
+        assert_eq!(state.canceled_count, 1);
     }
 
     #[test]

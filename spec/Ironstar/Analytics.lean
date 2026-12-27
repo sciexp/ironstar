@@ -3,11 +3,11 @@ import Ironstar.Area
 /-!
 # Queries
 
-Which catalogue is in use, and the one query that a session has at a time.
+Which catalog is in use, and the one query that a session has at a time.
 -/
 namespace Ironstar
 
-/-! ## The catalogue in use -/
+/-! ## The catalog in use -/
 
 structure DatasetInfo where
   name : String
@@ -17,7 +17,7 @@ structure DatasetInfo where
 
 inductive CatalogCommand where
   | select (uri : String)
-  /-- What the catalogue holds, as the program has found it. -/
+  /-- What the catalog holds, as the program has found it. -/
   | refresh (datasets : List DatasetInfo)
   deriving DecidableEq, Repr
 
@@ -37,7 +37,7 @@ inductive Catalog where
 
 instance : IsFinal CatalogEvent := ⟨fun _ => false⟩
 
-/-- What another catalogue held is forgotten. -/
+/-- What another catalog held is forgotten. -/
 def Catalog.evolve : Catalog → CatalogEvent → Catalog
   | _, .selected uri => .active uri []
   | .active uri _, .refreshed datasets => .active uri datasets
@@ -82,7 +82,7 @@ inductive QueryEvent where
   | began (id : String)
   | completed (id : String) (rows millis : Nat)
   | failed (id error : String)
-  | cancelled (id : String) (reason : Option String)
+  | canceled (id : String) (reason : Option String)
   deriving DecidableEq, Repr
 
 /-- Where the query stands. -/
@@ -94,14 +94,14 @@ inductive QueryStatus where
   | executing (question : Question)
   | completed (id : String) (rows millis : Nat)
   | failed (id error : String)
-  | cancelled (id : String) (reason : Option String)
+  | canceled (id : String) (reason : Option String)
   deriving DecidableEq, Repr
 
 inductive QueryRefusal where
   | alreadyInProgress
   | noneInProgress
   | otherQuery
-  /-- It has ended, so it cannot be cancelled. -/
+  /-- It has ended, so it cannot be canceled. -/
   | ended
   | notNow
   deriving DecidableEq, Repr
@@ -119,14 +119,14 @@ instance : IsFinal QueryEvent := ⟨fun _ => false⟩
 def QuerySession.evolve (session : QuerySession) (event : QueryEvent) : QuerySession :=
   match session.status, event with
   | .idle, .started question | .completed .., .started question | .failed .., .started question
-  | .cancelled .., .started question => { session with status := .pending question }
+  | .canceled .., .started question => { session with status := .pending question }
   | .pending question, .began id => if question.id = id then { session with status := .executing question } else session
   | .executing question, .completed id rows millis =>
     if question.id = id then ⟨.completed id rows millis, session.answered + 1⟩ else session
   | .pending question, .failed id error | .executing question, .failed id error =>
     if question.id = id then ⟨.failed id error, session.answered + 1⟩ else session
-  | .pending question, .cancelled id reason | .executing question, .cancelled id reason =>
-    if question.id = id then { session with status := .cancelled id reason } else session
+  | .pending question, .canceled id reason | .executing question, .canceled id reason =>
+    if question.id = id then { session with status := .canceled id reason } else session
   | _, _ => session
 
 def QuerySession.decide (command : QueryCommand) (session : QuerySession) : Except QueryRefusal (List QueryEvent) :=
@@ -139,7 +139,7 @@ def QuerySession.decide (command : QueryCommand) (session : QuerySession) : Exce
   | .begin id, .pending question => about question id (.began id)
   | .complete id rows millis, .executing question => about question id (.completed id rows millis)
   | .fail id error, .pending question | .fail id error, .executing question => about question id (.failed id error)
-  | .cancel id reason, .pending question | .cancel id reason, .executing question => about question id (.cancelled id reason)
+  | .cancel id reason, .pending question | .cancel id reason, .executing question => about question id (.canceled id reason)
   | .cancel .., _ => .error .ended
   | _, _ => .error .notNow
 
@@ -171,8 +171,8 @@ def queryHistory : View (QuerySession × List Ended) QueryEvent where
   evolve now event :=
     let next := now.1.evolve event
     match now.1.status, next.status with
-    | .pending question, .cancelled .. | .pending question, .failed .. | .executing question, .completed .. | .executing question, .failed ..
-    | .executing question, .cancelled .. => (next, now.2 ++ [⟨question, next.status⟩])
+    | .pending question, .canceled .. | .pending question, .failed .. | .executing question, .completed .. | .executing question, .failed ..
+    | .executing question, .canceled .. => (next, now.2 ++ [⟨question, next.status⟩])
     | _, _ => (next, now.2)
   initial := (⟨.idle, 0⟩, [])
 

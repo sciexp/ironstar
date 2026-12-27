@@ -66,7 +66,7 @@ fn cut(error: String) -> String {
     }
 }
 
-/// The query that is being worked on for each person, so that cancelling it also ends the
+/// The query that is being worked on for each person, so that canceling it also ends the
 /// work, at its next pause.
 #[derive(Debug, Clone, Default)]
 pub struct RunningQuery(Arc<Mutex<HashMap<Person, (QueryId, AbortHandle)>>>);

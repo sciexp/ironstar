@@ -13,7 +13,7 @@ use super::values::{CatalogMetadata, CatalogRef};
 /// by the application layer; the decider never calls `Utc::now()`.
 ///
 /// For `RefreshCatalogMetadata`, the application layer introspects the
-/// catalogue and provides the metadata in the command.
+/// catalog and provides the metadata in the command.
 /// They are known at the effect boundary, not in the Decider.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type")]
@@ -29,7 +29,7 @@ pub enum CatalogCommand {
     /// Refresh the metadata for the active catalog.
     /// Only valid when a catalog is active.
     RefreshCatalogMetadata {
-        /// Fresh metadata from the catalogue.
+        /// Fresh metadata from the catalog.
         metadata: CatalogMetadata,
         /// Timestamp when the refresh was performed (injected by application layer).
         refreshed_at: DateTime<Utc>,

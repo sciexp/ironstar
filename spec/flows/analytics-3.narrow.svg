@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 1210" font-family="Helvetica, Arial, sans-serif" font-size="13">
 <style>.ground,.box{fill:#fdfdfc}text{fill:#1c2027}.who{fill:#565c66}.rule{stroke:#d9dadc}.box,.way{stroke:#565c66}.kept{stroke:#1c2027;stroke-width:1.8}@media (prefers-color-scheme:dark){.ground,.box{fill:#12161c}text{fill:#d9dde3}.who{fill:#9aa3af}.rule{stroke:#303844}.box,.way{stroke:#9aa3af}.kept{stroke:#d9dde3;stroke-width:1.8}}</style>
 <rect class="ground" width="370" height="1210"/>
-<text x="8" y="26" font-size="15" font-weight="bold">A query is cancelled, and its answer</text>
+<text x="8" y="26" font-size="15" font-weight="bold">A query is canceled, and its answer</text>
 <text x="8" y="46" font-size="15" font-weight="bold">comes too late</text>
 <line class="rule" x1="0" y1="60" x2="370" y2="60"/>
 <text class="who" x="8" y="88">a person</text>
@@ -35,13 +35,13 @@
 <text x="243" y="389" text-anchor="middle">cancels q1 (s)</text>
 <text class="who" x="8" y="422">written in the log</text>
 <rect class="box kept" x="124" y="404" width="238" height="28" rx="5"/>
-<text x="243" y="423" text-anchor="middle">cancelled: q1</text>
+<text x="243" y="423" text-anchor="middle">canceled: q1</text>
 <text class="who" x="8" y="456">the answer</text>
 <rect class="box" x="124" y="438" width="238" height="28" rx="5"/>
 <text x="243" y="457" text-anchor="middle">done</text>
 <text class="who" x="8" y="490">the page shows</text>
 <rect class="box" x="124" y="472" width="238" height="28" rx="5"/>
-<text x="243" y="491" text-anchor="middle">q1 cancelled</text>
+<text x="243" y="491" text-anchor="middle">q1 canceled</text>
 <line class="rule" x1="0" y1="510" x2="370" y2="510"/>
 <text class="who" x="8" y="538">the program</text>
 <rect class="box" x="124" y="520" width="238" height="28" rx="5"/>
@@ -51,7 +51,7 @@
 <text x="243" y="573" text-anchor="middle">refused: not now</text>
 <text class="who" x="8" y="606">the page shows</text>
 <rect class="box" x="124" y="588" width="238" height="28" rx="5"/>
-<text x="243" y="607" text-anchor="middle">q1 cancelled</text>
+<text x="243" y="607" text-anchor="middle">q1 canceled</text>
 <line class="rule" x1="0" y1="626" x2="370" y2="626"/>
 <text class="who" x="8" y="654">a person</text>
 <rect class="box" x="124" y="636" width="238" height="28" rx="5"/>

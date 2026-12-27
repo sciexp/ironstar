@@ -33,7 +33,7 @@ namespace Ironstar
 here only in the change that brings that comparison. Until then the older specification
 describes the Rust. -/
 def inForce : List (Lean.Name × String) :=
-  [ (``Day, "ironstar_run::Day"), (``Licence, "ironstar_run::Licence"),
+  [ (``Day, "ironstar_run::Day"), (``License, "ironstar_run::License"),
     (``SourceFile, "ironstar_run::SourceFile"), (``Kind, "ironstar_run::Kind"),
     (``InUnit, "ironstar_run::InUnit"), (``Column, "ironstar_run::Column"),
     (``Layout, "ironstar_run::Layout"), (``Description, "ironstar_run::Description"),

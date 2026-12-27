@@ -64,15 +64,15 @@ pub enum QuerySessionCommand {
         failed_at: DateTime<Utc>,
     },
 
-    /// Cancel a pending or executing query. Transitions to Cancelled.
+    /// Cancel a pending or executing query. Transitions to Canceled.
     CancelQuery {
         /// Must match the current query ID.
         query_id: QueryId,
         /// Optional reason for cancellation.
         #[serde(skip_serializing_if = "Option::is_none")]
         reason: Option<String>,
-        /// Timestamp when the query was cancelled (injected by application layer).
-        cancelled_at: DateTime<Utc>,
+        /// Timestamp when the query was canceled (injected by application layer).
+        canceled_at: DateTime<Utc>,
     },
 }
 

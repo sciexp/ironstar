@@ -5,7 +5,7 @@
 
 use ironstar_run::{
     Allow, Column, DataRef, DataSet, DataSetId, Day, Description, Download, InUnit, Kind, Lacking,
-    Layout, Licence, MayBeUsed, Refused, Shape, SourceFile, Unreadable, accept, allow_decider,
+    Layout, License, MayBeUsed, Refused, Shape, SourceFile, Unreadable, accept, allow_decider,
     filled_in, usable,
 };
 use serde::Deserialize;
@@ -98,7 +98,7 @@ fn source() -> SourceFile {
     SourceFile {
         origin: "written for this test".to_owned(),
         checksum: "a".repeat(64),
-        licence: Some(Licence::Stated("CC0".to_owned())),
+        license: Some(License::Stated("CC0".to_owned())),
         downloaded: Some(Day {
             year: 2026,
             month: 12,

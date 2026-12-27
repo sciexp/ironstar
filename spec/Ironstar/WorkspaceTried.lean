@@ -28,7 +28,7 @@ def settings : Course UserPreferencesCommand := ⟨"The settings of a user",
   [nth userPreferences "ada" 1 (.setTheme .dark), nth userPreferences "ada" 2 .initialize, nth userPreferences "ada" 3 (.setTheme .dark),
    nth userPreferences "ada" 4 .initialize, nth userPreferences "ada" 5 (.setTheme .light)]⟩
 
-def catalog : Course WorkspacePreferencesCommand := ⟨"The usual catalogue of a workspace",
+def catalog : Course WorkspacePreferencesCommand := ⟨"The usual catalog of a workspace",
   [nth workspacePreferences "w" 1 .initialize, nth workspacePreferences "w" 2 (.setDefaultCatalog "ducklake:numbers"),
    nth workspacePreferences "w" 3 (.updateLayoutDefaults "{\"columns\":2}"), nth workspacePreferences "w" 4 .clearDefaultCatalog,
    nth workspacePreferences "w" 5 .clearDefaultCatalog]⟩

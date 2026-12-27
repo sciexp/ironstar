@@ -83,7 +83,7 @@ inductive Next (Table Failure : Type) where
 /-- Before every attempt, the first included. So a cancel that was asked for before
 the run began ends it without any work. -/
 def beforeAttempt (cancelAsked : Bool) : Next Table Failure :=
-  if cancelAsked then .finish .cancelled else .attempt
+  if cancelAsked then .finish .canceled else .attempt
 
 /-- After an attempt. `left` is how many attempts remain. `again` says for which
 failures another attempt is worth it; `timeout` is the failure that stands for "too
@@ -97,7 +97,7 @@ def afterAttempt (again : Failure → Bool) (timeout : Failure) (cancelAsked : B
   | .timedOut => ifNotMade timeout (again timeout)
 where
   ifNotMade (failure : Failure) (worthIt : Bool) : Next Table Failure :=
-    if cancelAsked then .finish .cancelled
+    if cancelAsked then .finish .canceled
     else if worthIt && left != 0 then .attempt
     else .finish (.failed failure)
 

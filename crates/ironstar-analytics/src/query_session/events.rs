@@ -49,12 +49,14 @@ pub enum QuerySessionEvent {
         failed_at: DateTime<Utc>,
     },
 
-    /// Query was cancelled by user.
-    QueryCancelled {
+    /// Query was canceled by user. The first public version wrote both names with a double l.
+    #[serde(alias = "QueryCancelled")]
+    QueryCanceled {
         query_id: QueryId,
         #[serde(skip_serializing_if = "Option::is_none")]
         reason: Option<String>,
-        cancelled_at: DateTime<Utc>,
+        #[serde(alias = "cancelled_at")]
+        canceled_at: DateTime<Utc>,
     },
 }
 
@@ -67,7 +69,7 @@ impl QuerySessionEvent {
             Self::ExecutionBegan { .. } => "ExecutionBegan",
             Self::QueryCompleted { .. } => "QueryCompleted",
             Self::QueryFailed { .. } => "QueryFailed",
-            Self::QueryCancelled { .. } => "QueryCancelled",
+            Self::QueryCanceled { .. } => "QueryCanceled",
         }
     }
 
@@ -79,7 +81,7 @@ impl QuerySessionEvent {
             | Self::ExecutionBegan { query_id, .. }
             | Self::QueryCompleted { query_id, .. }
             | Self::QueryFailed { query_id, .. }
-            | Self::QueryCancelled { query_id, .. } => Some(*query_id),
+            | Self::QueryCanceled { query_id, .. } => Some(*query_id),
         }
     }
 }
@@ -98,7 +100,7 @@ impl EventType for QuerySessionEvent {
             Self::ExecutionBegan { .. } => "ExecutionBegan",
             Self::QueryCompleted { .. } => "QueryCompleted",
             Self::QueryFailed { .. } => "QueryFailed",
-            Self::QueryCancelled { .. } => "QueryCancelled",
+            Self::QueryCanceled { .. } => "QueryCanceled",
         }
         .to_string()
     }

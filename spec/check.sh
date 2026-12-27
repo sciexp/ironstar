@@ -119,11 +119,11 @@ W=Ironstar/Workflow.lean
 broken "a request is saved and its workflow is not" Tried $W '(⟨log, file.started ++ askedFor (file.log.record a now)⟩, .saved receipt)' '(⟨log, file.started⟩, .saved receipt)'
 broken "a repetition starts a second workflow" Tried $W '| (log, answer) => ({ file with log }, answer)' '| (log, answer) => (⟨log, file.started ++ askedFor (file.log.record a now)⟩, answer)'
 broken "a later end replaces the first" Tried Ironstar/Run.lean '  | .running _ _, .ended outcome => .ended outcome' '  | _, .ended outcome => .ended outcome'
-broken "a run ends as cancelled though nobody asked" Tried Ironstar/Run.lean '  | .finish .cancelled, .running _ false => .error .notAskedToCancel
+broken "a run ends as canceled though nobody asked" Tried Ironstar/Run.lean '  | .finish .canceled, .running _ false => .error .notAskedToCancel
 ' ''
 P=Ironstar/Path.lean
 broken "one attempt too many" Tried $P '(plan.retries + 1 - carried.tried)' '(plan.retries + 2 - carried.tried)'
-broken "a step that was done is done again" Tried $P '  | .waiting _ _ => .start' '  | .waiting _ _ => .finish .cancelled'
+broken "a step that was done is done again" Tried $P '  | .waiting _ _ => .start' '  | .waiting _ _ => .finish .canceled'
 broken "a page takes events of other runs" Tried $P 'if r.stream = run.stream then state.evolve r.event else state' 'if r.stream = run.stream then state else state.evolve r.event'
 V=Ironstar/Verdict.lean
 broken "a missing result hides a misfit" VerdictTried $V '.misfit, .worseThanControl, .resultMissing,' '.resultMissing, .misfit, .worseThanControl,'
@@ -137,7 +137,7 @@ broken "no difference seen, though nobody knows how closely one looked" VerdictT
 D=Ironstar/Data.lean
 broken "a data set without an owner is taken" DataTried $D 'unless_ (filledIn d.owner) .owner ++' ''
 broken "blanks count as filled in" DataTried $D 'text.toList.any (!·.isWhitespace)' '!text.isEmpty'
-broken "a missing licence is overlooked" DataTried $D 'unless_ (f.licence.any fun' 'unless_ (f.licence.all fun'
+broken "a missing license is overlooked" DataTried $D 'unless_ (f.license.any fun' 'unless_ (f.license.all fun'
 broken "a missing day is overlooked" DataTried $D 'f.downloaded.any (·.exists_)' 'f.downloaded.all (·.exists_)'
 broken "only the first file is looked at" DataTried $D '(d.files.zipIdx.flatMap' '((d.files.take 1).zipIdx.flatMap'
 broken "a column without a unit is taken" DataTried $D 'unless_ (c.unit.any fun' 'unless_ (c.unit.all fun'
@@ -248,16 +248,16 @@ broken "settings can be set up only once" WorkspaceTried $W '  | .initialize, .s
   | .setTheme' '  | .initialize, .set .. => .error .notInitialized
   | .setTheme'
 broken "a setting is changed before there are any" WorkspaceTried $W '| .setTheme new, .set theme _ _ => .ok' '| .setTheme _, .none => .ok [] | .setTheme new, .set theme _ _ => .ok'
-broken "the usual catalogue cannot be taken back" WorkspaceTried $W '| .set _ layout, .defaultCatalogCleared => .set Option.none layout' '| .set catalog layout, .defaultCatalogCleared => .set catalog layout'
+broken "the usual catalog cannot be taken back" WorkspaceTried $W '| .set _ layout, .defaultCatalogCleared => .set Option.none layout' '| .set catalog layout, .defaultCatalogCleared => .set catalog layout'
 Q=Ironstar/Analytics.lean
-broken "a chosen catalogue cannot be exchanged" AnalyticsTried $Q '.ok (if new = uri then [] else [.selected new])' '.ok (if new = uri then [] else [])'
-broken "the old catalogue's data sets stay" AnalyticsTried $Q '| _, .selected uri => .active uri []' '| .active _ datasets, .selected uri => .active uri datasets | .none, .selected uri => .active uri []'
+broken "a chosen catalog cannot be exchanged" AnalyticsTried $Q '.ok (if new = uri then [] else [.selected new])' '.ok (if new = uri then [] else [])'
+broken "the old catalog's data sets stay" AnalyticsTried $Q '| _, .selected uri => .active uri []' '| .active _ datasets, .selected uri => .active uri datasets | .none, .selected uri => .active uri []'
 broken "an ended query blocks the next" AnalyticsTried $Q '| .start question, _ => .ok [.started question]' '| .start question, .idle => .ok [.started question] | .start _, _ => .error .ended'
 broken "a second query is begun beside the first" AnalyticsTried $Q '| .start _, .pending _ | .start _, .executing _ => .error .alreadyInProgress' '| .start _, .pending _ => .error .alreadyInProgress'
 broken "an answer to another query is taken" AnalyticsTried $Q 'if question.id = id then .ok [event] else .error .otherQuery' 'if question.id = id then .ok [event] else .ok [event]'
-broken "a cancelled query counts as answered" AnalyticsTried $Q 'if question.id = id then { session with status := .cancelled id reason } else session' 'if question.id = id then ⟨.cancelled id reason, session.answered + 1⟩ else session'
-broken "a late ending of another query is kept" AnalyticsTried $Q 'if question.id = id then { session with status := .cancelled id reason } else session' 'if question.id = id then { session with status := .cancelled id reason } else ⟨.cancelled id reason, 0⟩'
-broken "a cancelled query is missing in the history" AnalyticsTried $Q '| .pending question, .cancelled .. | .pending question, .failed .. | .executing' '| .pending question, .failed .. | .executing'
+broken "a canceled query counts as answered" AnalyticsTried $Q 'if question.id = id then { session with status := .canceled id reason } else session' 'if question.id = id then ⟨.canceled id reason, session.answered + 1⟩ else session'
+broken "a late ending of another query is kept" AnalyticsTried $Q 'if question.id = id then { session with status := .canceled id reason } else session' 'if question.id = id then { session with status := .canceled id reason } else ⟨.canceled id reason, 0⟩'
+broken "a canceled query is missing in the history" AnalyticsTried $Q '| .pending question, .canceled .. | .pending question, .failed .. | .executing' '| .pending question, .failed .. | .executing'
 broken "a waiting query that was cut off stays open" AnalyticsTried $Q '| .pending question | .executing question => some' '| .executing question => some'
 broken "a person answers his own query" AnalyticsTried $Q '| .begin _ | .complete .. | .fail .. => .program' '| .complete .. => .person | .begin _ | .fail .. => .program'
 broken "a command from the wrong hand is taken" TodoTried $A 'if id.actor ≠ area.giver command then' 'if id.actor ≠ area.giver command ∧ False then'

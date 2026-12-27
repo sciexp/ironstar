@@ -5,15 +5,15 @@
 <line class="rule" x1="0" y1="56" x2="972" y2="56"/>
 <text class="who" x="16" y="102">a person</text>
 <rect class="box" x="142" y="64" width="152" height="68" rx="5"/>
-<text x="218" y="85" text-anchor="middle">colours:</text>
+<text x="218" y="85" text-anchor="middle">colors:</text>
 <text x="218" y="103" text-anchor="middle">dark</text>
 <text x="218" y="121" text-anchor="middle">(ada)</text>
 <rect class="box" x="470" y="64" width="152" height="68" rx="5"/>
-<text x="546" y="85" text-anchor="middle">colours:</text>
+<text x="546" y="85" text-anchor="middle">colors:</text>
 <text x="546" y="103" text-anchor="middle">dark</text>
 <text x="546" y="121" text-anchor="middle">(ada)</text>
 <rect class="box" x="798" y="64" width="152" height="68" rx="5"/>
-<text x="874" y="85" text-anchor="middle">colours:</text>
+<text x="874" y="85" text-anchor="middle">colors:</text>
 <text x="874" y="103" text-anchor="middle">light</text>
 <text x="874" y="121" text-anchor="middle">(ada)</text>
 <line class="rule" x1="0" y1="140" x2="972" y2="140"/>

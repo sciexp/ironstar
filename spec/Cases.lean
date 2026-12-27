@@ -54,7 +54,7 @@ end Sha256
 def fact : Lacking → String
   | .owner => "owner" | .anyFile => "any file" | .anyColumn => "any column" | .key => "key"
   | .origin i => s!"origin of file {i}" | .checksum i => s!"checksum of file {i}"
-  | .licence i => s!"licence of file {i}" | .downloaded i => s!"download day of file {i}"
+  | .license i => s!"license of file {i}" | .downloaded i => s!"download day of file {i}"
   | .unit c => s!"unit of {c}" | .meaning c => s!"meaning of {c}" | .release c => s!"release of the codes in {c}"
 
 def listed (items : List String) : String := ", ".intercalate items
@@ -72,7 +72,7 @@ def answer {shape : Shape DayCount Nat} : Except (Refused Nat) (DataSet shape) �
 def dayJson (d : Day) : Json := Json.mkObj [("year", d.year), ("month", d.month), ("day", d.day)]
 def fileJson (f : SourceFile) : Json := Json.mkObj
   [("origin", f.origin), ("checksum", f.checksum),
-   ("licence", match f.licence with
+   ("license", match f.license with
     | none => Json.null | some .noneStated => "noneStated" | some (.stated t) => Json.mkObj [("stated", t)]),
    ("downloaded", (f.downloaded.map dayJson).getD Json.null)]
 def columnJson (c : Column) : Json := Json.mkObj
@@ -475,14 +475,14 @@ def query : Said QueryCommand QuerySession QueryEvent QueryRefusal where
     | .fail i e => ["fail", i, e] | .cancel i r => ["cancel", i] ++ r.toList
   event
     | .started q => "started" :: question q | .began i => ["began", i] | .completed i r m => ["completed", i, toString r, toString m]
-    | .failed i e => ["failed", i, e] | .cancelled i r => ["cancelled", i] ++ r.toList
+    | .failed i e => ["failed", i, e] | .canceled i r => ["canceled", i] ++ r.toList
   refusal
     | .alreadyInProgress => "QueryAlreadyInProgress" | .noneInProgress => "NoQueryInProgress" | .otherQuery => "QueryIdMismatch"
     | .ended => "TerminalState" | .notNow => "InvalidTransition"
   state s := [status s.status, [toString s.answered]]
 where status : QueryStatus → List String
   | .idle => ["idle"] | .pending q => "pending" :: question q | .executing q => "executing" :: question q
-  | .completed i r m => ["completed", i, toString r, toString m] | .failed i e => ["failed", i, e] | .cancelled i r => ["cancelled", i] ++ r.toList
+  | .completed i r m => ["completed", i, toString r, toString m] | .failed i e => ["failed", i, e] | .canceled i r => ["canceled", i] ++ r.toList
 
 def print : IO Unit := do
   let numbers : DatasetInfo := ⟨"numbers", 1, "2"⟩
@@ -492,16 +492,16 @@ def print : IO Unit := do
   printArea querySessions query 2 (.start q1)
     [.start q2, .begin "q1", .begin "q2", .complete "q1" 21 8, .complete "q2" 3 4, .fail "q1" "no such column", .cancel "q1" none, .cancel "q1" (some "too slow")]
     (.started q1)
-    [.started q2, .began "q1", .began "q2", .completed "q1" 21 8, .completed "q2" 3 4, .failed "q1" "no such column", .cancelled "q1" none,
-     .cancelled "q2" (some "too slow")]
+    [.started q2, .began "q1", .began "q2", .completed "q1" 21 8, .completed "q2" 3 4, .failed "q1" "no such column", .canceled "q1" none,
+     .canceled "q2" (some "too slow")]
   for s in lists [.begin "q1", .complete "q1" 21 8, .cancel "q1" none, .start q2, .begin "q2"] 4 do IO.println (decided querySessions query (.start q1 :: s))
-  for s in lists [.began "q1", .completed "q1" 21 8, .started q2, .cancelled "q2" none] 4 do IO.println (evolved querySessions query (.started q1 :: s))
+  for s in lists [.began "q1", .completed "q1" 21 8, .started q2, .canceled "q2" none] 4 do IO.println (evolved querySessions query (.started q1 :: s))
 
 /-- What a page that follows the queries shows of those that have ended. -/
 def history : IO Unit := do
   let (q1, q2) : Question × Question := (⟨"q1", "select 1", some "hf://a"⟩, ⟨"q2", "select 2", none⟩)
-  for tail in lists [.began "q2", .completed "q2" 3 4, .failed "q2" "no", .cancelled "q2" none, .cancelled "q1" none, .completed "q1" 21 8] 2 do
-    for middle in [[], [.began "q1", .completed "q1" 21 8], [.cancelled "q1" none]] do
+  for tail in lists [.began "q2", .completed "q2" 3 4, .failed "q2" "no", .canceled "q2" none, .canceled "q1" none, .completed "q1" 21 8] 2 do
+    for middle in [[], [.began "q1", .completed "q1" 21 8], [.canceled "q1" none]] do
       let events : List QueryEvent := .started q1 :: middle ++ .started q2 :: tail
       let ended := (queryHistory.replay events).2
       IO.println (Json.mkObj [("kind", "history"), ("events", toJson (events.map query.event)),
@@ -515,7 +515,7 @@ namespace RunCases
 abbrev Command := RunCommand (Analysis String) String String
 def years (v : Version) : Analysis String := ⟨⟨⟨"years"⟩, v⟩, "compute"⟩
 def outcome : Outcome String String → String
-  | .finished t => "finished " ++ t | .failed f => "failed " ++ f | .cancelled => "cancelled"
+  | .finished t => "finished " ++ t | .failed f => "failed " ++ f | .canceled => "canceled"
 def command : Command → String
   | .request i => s!"request {i.data.version}" | .start => "start" | .askCancel => "cancel" | .finish o => outcome o
 def event : RunEvent (Analysis String) String String → String
@@ -563,9 +563,9 @@ def carried (all : List (Happens Nat String)) : String := Id.run do
 
 def print : IO Unit := do
   for n in [1, 2, 3, 4] do
-    for cs in lists [.request (years 1), .start, .askCancel, .finish (.finished "7"), .finish (.failed "bad"), .finish .cancelled] n do
+    for cs in lists [.request (years 1), .start, .askCancel, .finish (.finished "7"), .finish (.failed "bad"), .finish .canceled] n do
       IO.println (decided cs)
-    for es in lists [.requested (years 1), .started, .cancelAsked, .ended (.finished "7"), .ended .cancelled] n do IO.println (evolved es)
+    for es in lists [.requested (years 1), .started, .cancelAsked, .ended (.finished "7"), .ended .canceled] n do IO.println (evolved es)
   IO.println (decided [.request (years 2), .request (years 1), .request (years 2)])
   for n in [1, 2, 3, 4, 5] do
     for hs in lists [.carried (.made 7), .carried (.made 0), .carried (.failed "hopeless"), .carried .timedOut, .cancelAsked] n do
@@ -590,9 +590,9 @@ def main (args : List String) : IO UInt32 := do
   let files : List SourceFile :=
     ["here", "", " \t"].flatMap fun origin =>
     [given.checksum, "", "66d3", String.ofList (List.replicate 64 'g')].flatMap fun checksum =>
-    [none, some .noneStated, some (.stated "CC0"), some (.stated " ")].flatMap fun licence =>
+    [none, some .noneStated, some (.stated "CC0"), some (.stated " ")].flatMap fun license =>
     [none, some ⟨2026, 12, 24⟩, some ⟨2026, 2, 29⟩, some ⟨2024, 2, 29⟩].map fun downloaded =>
-      ⟨origin, checksum, licence, downloaded⟩
+      ⟨origin, checksum, license, downloaded⟩
   for f in files do for owner in ["a", ""] do IO.println (show_ owner [f] [text])
   for f in files.take 40 do IO.println (show_ "a" [given, f] [text, text])
   for (fs, ts) in [([], []), ([], [text]), ([given], []), ([given], [text, text]), ([given], [text ++ " "]), ([given, given], [text, text])] do

@@ -679,7 +679,7 @@ async fn others_see_a_workspace_when_it_is_public_and_change_nothing() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn everybody_has_his_own_settings_and_catalogue() {
+async fn everybody_has_his_own_settings_and_catalog() {
     let ironstar = ironstar().await;
     let (mut ada, mut bob) = two(&ironstar).await;
     let preferences = "/workspace/api/user/preferences";
@@ -693,9 +693,9 @@ async fn everybody_has_his_own_settings_and_catalogue() {
     let select = json!({ "catalogRef": "ducklake:hers" });
     ada.json(Method::POST, "/analytics/api/catalog/select", select)
         .await;
-    let catalogue = "/analytics/api/catalog";
-    assert_eq!(ada.get(catalogue).await["catalogRef"], "ducklake:hers");
-    assert_eq!(bob.get(catalogue).await["hasCatalog"], false);
+    let catalog = "/analytics/api/catalog";
+    assert_eq!(ada.get(catalog).await["catalogRef"], "ducklake:hers");
+    assert_eq!(bob.get(catalog).await["hasCatalog"], false);
 }
 
 /// Reads an open stream until it breaks.
@@ -752,8 +752,8 @@ async fn an_open_page_shows_only_what_is_his_and_only_while_he_may() {
     );
     ada.make("/todos/api", json!({ "text": "Hers" })).await;
     bob.make("/todos/api", json!({ "text": "His" })).await;
-    for (browser, catalogue) in [(&mut ada, "ducklake:hers"), (&mut bob, "ducklake:his")] {
-        let select = json!({ "catalogRef": catalogue });
+    for (browser, catalog) in [(&mut ada, "ducklake:hers"), (&mut bob, "ducklake:his")] {
+        let select = json!({ "catalogRef": catalog });
         browser
             .json(Method::POST, "/analytics/api/catalog/select", select)
             .await;

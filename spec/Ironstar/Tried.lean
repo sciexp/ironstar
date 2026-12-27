@@ -120,10 +120,10 @@ example : ended.log.run id = .ended (.finished "table") := by decide
 /-- Every command once more, and another end: nothing is added. -/
 example : send (send (send (send ended (.given ⟨"ada"⟩ "page 1") (.request "input")) startId .start)
     finishId (.finish (.finished "table"))) (.given ⟨"ada"⟩ "other") (.finish (.failed "late")) = ended := by decide
-example : Run.decide [] (.finish .cancelled) (.running "input" false : Run String String String)
+example : Run.decide [] (.finish .canceled) (.running "input" false : Run String String String)
     = .error .notAskedToCancel := rfl
 /-- Asked to stop before it began: no attempt is made. -/
-example : (beforeAttempt true : Next String String) = .finish .cancelled := rfl
+example : (beforeAttempt true : Next String String) = .finish .canceled := rfl
 /-- The state alone: the first end stands. -/
 example : Run.evolve (.ended (.finished "table") : Run String String String) (.ended (.failed "late"))
     = .ended (.finished "table") := by decide
@@ -131,7 +131,7 @@ example : Run.evolve (.ended (.finished "table") : Run String String String) (.e
 example : Run.decide [] .start (.running "input" false : Run String String String) = .ok [] := rfl
 example : Run.decide [] (.finish (.failed "late")) (.ended (.finished "table") : Run String String String)
     = .error .hasEnded := rfl
-example : Run.decide [] (.finish .cancelled) (.waiting "input" true : Run String String String)
+example : Run.decide [] (.finish .canceled) (.waiting "input" true : Run String String String)
     = .error .notStarted := rfl
 /-- A cancel that is asked for between reading and writing makes the end wait for a
 second look; the table still counts. -/
@@ -140,7 +140,7 @@ example : (send (send started (.given ⟨"ada"⟩ "page 2") .askCancel) finishId
 example : afterAttempt (fun _ => true) "too slow" false 2 (.timedOut : Attempted String String) = .attempt := by decide
 /-- The one rule holds for "too slow" as well. -/
 example : afterAttempt (fun f => f != "too slow") "too slow" false 2 (.timedOut : Attempted String String) = .finish (.failed "too slow") := by decide
-example : afterAttempt (fun _ => true) "too slow" true 2 (.timedOut : Attempted String String) = .finish .cancelled := by decide
+example : afterAttempt (fun _ => true) "too slow" true 2 (.timedOut : Attempted String String) = .finish .canceled := by decide
 example : afterAttempt (fun _ => false) "too slow" false 2 (.failed "bad" : Attempted String String) = .finish (.failed "bad") := by decide
 
 /-! ## The whole path -/
@@ -174,7 +174,7 @@ example : outcome [.carried .timedOut, .carried (.failed "hopeless"), .carried (
 example : outcome [.carried .timedOut, .carried (.made 0), .carried (.made 7), .carried .timedOut]
     = .ended (.finished "input: 7") := by decide
 /-- A cancel before the first attempt, and one while the table is being made. -/
-example : outcome [.carried .timedOut, .cancelAsked, .carried (.made 7)] = .ended .cancelled := by decide
+example : outcome [.carried .timedOut, .cancelAsked, .carried (.made 7)] = .ended .canceled := by decide
 example : outcome [.carried .timedOut, .carried (.made 7), .cancelAsked, .carried .timedOut]
     = .ended (.finished "input: 7") := by decide
 

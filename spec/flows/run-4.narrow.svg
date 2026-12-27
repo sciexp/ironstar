@@ -59,10 +59,10 @@
 <text x="243" y="667" text-anchor="middle">ends the run</text>
 <text class="who" x="8" y="700">written in the log</text>
 <rect class="box kept" x="124" y="682" width="238" height="28" rx="5"/>
-<text x="243" y="701" text-anchor="middle">cancelled</text>
+<text x="243" y="701" text-anchor="middle">canceled</text>
 <text class="who" x="8" y="734">the page shows</text>
 <rect class="box" x="124" y="716" width="238" height="28" rx="5"/>
-<text x="243" y="735" text-anchor="middle">cancelled</text>
+<text x="243" y="735" text-anchor="middle">canceled</text>
 <line class="rule" x1="0" y1="754" x2="370" y2="754"/>
 <text class="who" x="8" y="782">a person</text>
 <rect class="box" x="124" y="764" width="238" height="28" rx="5"/>

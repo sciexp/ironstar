@@ -37,7 +37,7 @@ thing went wrong; neither is fixed here. -/
 inductive Outcome (Table Failure : Type) where
   | finished (table : Table)
   | failed (failure : Failure)
-  | cancelled
+  | canceled
   deriving DecidableEq, Repr
 
 inductive RunEvent (Input Table Failure : Type) where
@@ -75,7 +75,7 @@ inductive RunRefusal where
   | existsAlready
   | notStarted
   | hasEnded
-  /-- It cannot end as cancelled when nobody has asked for that. -/
+  /-- It cannot end as canceled when nobody has asked for that. -/
   | notAskedToCancel
   deriving DecidableEq, Repr
 
@@ -105,7 +105,7 @@ def Run.decide [UsesData Input] (usable : List DataRef) [DecidableEq Table] [Dec
   | .start, .running _ _ => .ok []
   | .askCancel, .waiting _ false | .askCancel, .running _ false => .ok [.cancelAsked]
   | .askCancel, .waiting _ true | .askCancel, .running _ true => .ok []
-  | .finish .cancelled, .running _ false => .error .notAskedToCancel
+  | .finish .canceled, .running _ false => .error .notAskedToCancel
   | .finish outcome, .running _ _ => .ok [.ended outcome]
   | .finish _, .waiting _ _ => .error .notStarted
   /- The same end again is a success, another end is refused. -/

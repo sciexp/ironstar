@@ -2,7 +2,7 @@
 //! of three days. The tests use it, and `examples/first_table.rs`.
 
 use ironstar_run::{
-    Column, DataSet, Day, Download, InUnit, Kind, Layout, Licence, Refused, Shape, SourceFile,
+    Column, DataSet, Day, Download, InUnit, Kind, Layout, License, Refused, Shape, SourceFile,
     Unreadable, accept,
 };
 
@@ -76,7 +76,7 @@ pub fn days(whom: &str) -> Result<DataSet<DayCount>, Refused<u32>> {
     let source = SourceFile {
         origin: "made up for ironstar".to_owned(),
         checksum: "9eb1eb22c501cee77363e4e285e87106223a3ce0c9cf92c6284a1b2efbe08c2b".to_owned(),
-        licence: Some(Licence::Stated("CC0".to_owned())),
+        license: Some(License::Stated("CC0".to_owned())),
         downloaded: Some(Day {
             year: 2026,
             month: 12,

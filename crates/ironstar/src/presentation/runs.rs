@@ -194,7 +194,7 @@ fn state_of(shown: &Shown) -> String {
             format!("a table with {rows} rows")
         }
         Run::Ended(Outcome::Failed(why)) => format!("failed: {why}"),
-        Run::Ended(Outcome::Cancelled) => "stopped".to_owned(),
+        Run::Ended(Outcome::Canceled) => "stopped".to_owned(),
     }
 }
 

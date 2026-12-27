@@ -55,7 +55,7 @@ pub trait Plan {
         let left = (self.retries() + 1).saturating_sub(carried.tried);
         let not_made = |failure: Self::Failure| {
             if asked {
-                Some(Outcome::Cancelled)
+                Some(Outcome::Canceled)
             } else if self.again(&failure) && left != 0 {
                 None
             } else {
@@ -64,7 +64,7 @@ pub trait Plan {
         };
         let ends = match &carried.last {
             // A cancel that was asked for before the run began ends it without any work.
-            None => asked.then_some(Outcome::Cancelled),
+            None => asked.then_some(Outcome::Canceled),
             // A table that was made counts, also when a cancel was asked for meanwhile.
             Some(Attempted::Made(result)) => Some(Outcome::Finished(result.clone())),
             Some(Attempted::Failed(failure)) => not_made(failure.clone()),

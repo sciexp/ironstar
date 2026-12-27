@@ -42,7 +42,7 @@ def again : F := ⟨"Too slow, then bad rows, then done",
 
 def stopped : F := ⟨"Somebody stops it",
   [.allows daysId table, .asks analysis, .goesOn .timedOut, .goesOn .timedOut, .cancels, .goesOn (.made "table A"), .cancels]⟩
-#guard wrote stopped = [.requested analysis, .started, .cancelAsked, .ended .cancelled]
+#guard wrote stopped = [.requested analysis, .started, .cancelAsked, .ended .canceled]
 #guard (play stopped).getLast?.map (·.refused) = some (some .hasEnded)
 
 def killed : F := ⟨"The program is killed after the table was kept",

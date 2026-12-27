@@ -5,7 +5,7 @@
 <line class="rule" x1="0" y1="40" x2="370" y2="40"/>
 <text class="who" x="8" y="68">a person</text>
 <rect class="box" x="124" y="50" width="238" height="28" rx="5"/>
-<text x="243" y="69" text-anchor="middle">colours: dark (ada)</text>
+<text x="243" y="69" text-anchor="middle">colors: dark (ada)</text>
 <text class="who" x="8" y="102">the answer</text>
 <rect class="box" x="124" y="84" width="238" height="28" rx="5"/>
 <text x="243" y="103" text-anchor="middle">refused: not set up</text>
@@ -29,7 +29,7 @@
 <line class="rule" x1="0" y1="324" x2="370" y2="324"/>
 <text class="who" x="8" y="352">a person</text>
 <rect class="box" x="124" y="334" width="238" height="28" rx="5"/>
-<text x="243" y="353" text-anchor="middle">colours: dark (ada)</text>
+<text x="243" y="353" text-anchor="middle">colors: dark (ada)</text>
 <text class="who" x="8" y="386">written in the log</text>
 <rect class="box kept" x="124" y="368" width="238" height="28" rx="5"/>
 <text x="243" y="387" text-anchor="middle">theme: dark</text>
@@ -54,7 +54,7 @@
 <line class="rule" x1="0" y1="626" x2="370" y2="626"/>
 <text class="who" x="8" y="654">a person</text>
 <rect class="box" x="124" y="636" width="238" height="28" rx="5"/>
-<text x="243" y="655" text-anchor="middle">colours: light (ada)</text>
+<text x="243" y="655" text-anchor="middle">colors: light (ada)</text>
 <text class="who" x="8" y="688">written in the log</text>
 <rect class="box kept" x="124" y="670" width="238" height="28" rx="5"/>
 <text x="243" y="689" text-anchor="middle">theme: light</text>

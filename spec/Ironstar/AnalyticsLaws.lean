@@ -36,21 +36,21 @@ theorem QuerySession.start_frees (session : QuerySession) (next : Question) :
   | executing q => exact ⟨[.failed q.id "the program stopped"], by simp [onStart, decide], by simp [decide, evolve]⟩
   | _ => exact ⟨[], rfl, rfl⟩
 
-/-- **A catalogue can always be exchanged,** and nothing of the old one is left. -/
+/-- **A catalog can always be exchanged,** and nothing of the old one is left. -/
 theorem Catalog.exchanged (uri new : String) (datasets : List DatasetInfo) (h : new ≠ uri) :
     Catalog.decide (.select new) (.active uri datasets) = .ok [.selected new] ∧
     (Catalog.active uri datasets).evolve (.selected new) = .active new [] := by
   simp [Catalog.decide, Catalog.evolve, h]
 
 /-- **An answer to another query changes nothing.** So one that comes too late, for a
-query that was cancelled, is not shown as the answer to the next. -/
+query that was canceled, is not shown as the answer to the next. -/
 theorem QuerySession.other_answer_nothing (question : Question) (n rows millis : Nat) (id : String) (h : question.id ≠ id) :
     QuerySession.evolve ⟨.executing question, n⟩ (.completed id rows millis) = ⟨.executing question, n⟩ ∧
     QuerySession.decide (.complete id rows millis) ⟨.executing question, n⟩ = .error .otherQuery := by
   simp [evolve, decide, h]
 
 def QueryStatus.id? : QueryStatus → Option String
-  | .completed id _ _ | .failed id _ | .cancelled id _ => some id
+  | .completed id _ _ | .failed id _ | .canceled id _ => some id
   | _ => none
 
 theorem QuerySession.own_ending (status : QueryStatus) (n : Nat) (question : Question) (event : QueryEvent) (id : String)

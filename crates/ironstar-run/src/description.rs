@@ -27,7 +27,7 @@ impl Day {
 /// That no terms are stated is an answer. Nothing written is none.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum Licence {
+pub enum License {
     Stated(String),
     NoneStated,
 }
@@ -39,7 +39,7 @@ pub struct SourceFile {
     pub origin: String,
     /// SHA-256, as 64 hexadecimal digits.
     pub checksum: String,
-    pub licence: Option<Licence>,
+    pub license: Option<License>,
     pub downloaded: Option<Day>,
 }
 
@@ -106,7 +106,7 @@ pub enum Lacking {
     AnyFile,
     Origin(usize),
     Checksum(usize),
-    Licence(usize),
+    License(usize),
     Downloaded(usize),
     AnyColumn,
     Key,
@@ -123,7 +123,7 @@ impl fmt::Display for Lacking {
             Self::AnyFile => write!(f, "any file"),
             Self::Origin(i) => write!(f, "origin of file {i}"),
             Self::Checksum(i) => write!(f, "checksum of file {i}"),
-            Self::Licence(i) => write!(f, "licence of file {i}"),
+            Self::License(i) => write!(f, "license of file {i}"),
             Self::Downloaded(i) => write!(f, "download day of file {i}"),
             Self::AnyColumn => write!(f, "any column"),
             Self::Key => write!(f, "key"),
@@ -155,15 +155,15 @@ fn unless(known: bool, what: impl FnOnce() -> Lacking) -> Option<Lacking> {
 
 impl SourceFile {
     pub fn lacks(&self, i: usize) -> impl Iterator<Item = Lacking> {
-        let licence = match &self.licence {
-            Some(Licence::Stated(terms)) => filled_in(terms),
-            Some(Licence::NoneStated) => true,
+        let license = match &self.license {
+            Some(License::Stated(terms)) => filled_in(terms),
+            Some(License::NoneStated) => true,
             None => false,
         };
         [
             unless(filled_in(&self.origin), || Lacking::Origin(i)),
             unless(is_checksum(&self.checksum), || Lacking::Checksum(i)),
-            unless(licence, || Lacking::Licence(i)),
+            unless(license, || Lacking::License(i)),
             unless(self.downloaded.is_some_and(Day::exists), || {
                 Lacking::Downloaded(i)
             }),

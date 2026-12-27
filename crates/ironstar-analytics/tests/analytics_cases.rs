@@ -193,7 +193,7 @@ fn query_command(w: &[&str]) -> QuerySessionCommand {
         ["cancel", q, reason @ ..] => C::CancelQuery {
             query_id: id(q),
             reason: reason.first().map(|r| (*r).to_owned()),
-            cancelled_at: at(),
+            canceled_at: at(),
         },
         _ => panic!("{w:?}"),
     }
@@ -224,10 +224,10 @@ fn query_event(w: &[&str]) -> QuerySessionEvent {
             error: (*error).to_owned(),
             failed_at: at(),
         },
-        ["cancelled", q, reason @ ..] => E::QueryCancelled {
+        ["canceled", q, reason @ ..] => E::QueryCanceled {
             query_id: id(q),
             reason: reason.first().map(|r| (*r).to_owned()),
-            cancelled_at: at(),
+            canceled_at: at(),
         },
         _ => panic!("{w:?}"),
     }
@@ -248,8 +248,8 @@ fn say_completed(query_id: QueryId, rows: usize, millis: u64) -> Words {
     ])
 }
 
-fn say_cancelled(query_id: QueryId, reason: Option<&String>) -> Words {
-    let mut said = words(["cancelled", &name(query_id)]);
+fn say_canceled(query_id: QueryId, reason: Option<&String>) -> Words {
+    let mut said = words(["canceled", &name(query_id)]);
     said.extend(reason.cloned());
     said
 }
@@ -286,9 +286,9 @@ fn say_query(state: &QuerySessionState) -> Vec<Words> {
         S::Failed {
             query_id, error, ..
         } => words(["failed", &name(*query_id), error]),
-        S::Cancelled {
+        S::Canceled {
             query_id, reason, ..
-        } => say_cancelled(*query_id, reason.as_ref()),
+        } => say_canceled(*query_id, reason.as_ref()),
     };
     vec![status, words([&state.query_count.to_string()])]
 }
@@ -306,7 +306,7 @@ fn same_history(case: &Case) -> bool {
     };
     page.completed_count == count("completed")
         && page.failed_count == count("failed")
-        && page.cancelled_count == count("cancelled")
+        && page.canceled_count == count("canceled")
         && page
             .query_history
             .iter()
@@ -320,8 +320,8 @@ fn same_history(case: &Case) -> bool {
                     QueryOutcome::Failed { error, .. } => {
                         words(["failed", &name(e.query_id), error])
                     }
-                    QueryOutcome::Cancelled { reason, .. } => {
-                        say_cancelled(e.query_id, reason.as_ref())
+                    QueryOutcome::Canceled { reason, .. } => {
+                        say_canceled(e.query_id, reason.as_ref())
                     }
                 };
                 [

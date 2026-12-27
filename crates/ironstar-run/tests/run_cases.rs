@@ -51,7 +51,7 @@ fn outcome(text: &str) -> Outcome<String, String> {
     match text.split_once(' ') {
         Some(("finished", table)) => Outcome::Finished(table.into()),
         Some(("failed", why)) => Outcome::Failed(why.into()),
-        _ => Outcome::Cancelled,
+        _ => Outcome::Canceled,
     }
 }
 
@@ -59,7 +59,7 @@ fn outcome_text(outcome: &Outcome<String, String>) -> String {
     match outcome {
         Outcome::Finished(table) => format!("finished {table}"),
         Outcome::Failed(why) => format!("failed {why}"),
-        Outcome::Cancelled => "cancelled".into(),
+        Outcome::Canceled => "canceled".into(),
     }
 }
 

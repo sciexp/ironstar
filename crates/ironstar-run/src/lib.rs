@@ -12,7 +12,7 @@ mod usable;
 
 pub use data_set::{Cell, DataSet, Download, Refused, Shape, Unreadable, accept};
 pub use description::{
-    Column, Day, Description, InUnit, Kind, Lacking, Layout, Licence, Release, SourceFile,
+    Column, Day, Description, InUnit, Kind, Lacking, Layout, License, Release, SourceFile,
     filled_in, is_checksum,
 };
 pub use plan::{Attempted, Carried, Plan, Step};

@@ -35,7 +35,7 @@ pub async fn query_session_state<C>(
     Ok(state)
 }
 
-/// Query the history of completed, failed, and cancelled queries.
+/// Query the history of completed, failed, and canceled queries.
 ///
 /// Convenience wrapper over `query_session_state` that extracts just the
 /// history entries. Returns an empty Vec if no queries have reached a
@@ -175,5 +175,27 @@ mod tests {
 
         assert_eq!(history.len(), 1);
         assert_eq!(history[0].query_id, qid);
+    }
+
+    #[tokio::test]
+    async fn a_canceled_query_of_the_first_public_version_is_read() {
+        let database = create_test_database().await;
+        let stored = r#"
+            INSERT INTO events (event_id, aggregate_type, aggregate_id, previous_id, event_type, payload)
+            VALUES
+            ('b5a4f5a2-3a5c-4be5-9f0e-3f1c6f1d0a01', 'QuerySession', 'default-session', NULL, 'QueryStarted',
+             '{"type":"QueryStarted","query_id":"0d11828d-de6f-4366-9d1a-922b3c0206c6","sql":"SELECT 1","started_at":"2026-08-28T20:36:37Z"}'),
+            ('b5a4f5a2-3a5c-4be5-9f0e-3f1c6f1d0a02', 'QuerySession', 'default-session',
+             'b5a4f5a2-3a5c-4be5-9f0e-3f1c6f1d0a01', 'QueryCancelled',
+             '{"type":"QueryCancelled","query_id":"0d11828d-de6f-4366-9d1a-922b3c0206c6","reason":"too slow","cancelled_at":"2026-08-28T20:36:38Z"}');
+        "#;
+        let writing = database.write().await.expect("to write");
+        writing.script(stored).await.expect("its events");
+        writing.commit().await.expect("kept");
+
+        let repo = EventRepository::<QuerySessionCommand, QuerySessionEvent>::new(database);
+        let state = query_session_state(&repo).await.expect("the queries");
+        assert_eq!(state.canceled_count, 1);
+        assert_eq!(state.query_history.len(), 1);
     }
 }

@@ -44,7 +44,7 @@
 <text x="874" y="355" text-anchor="middle">cancel asked</text>
 <line class="way" x1="1038" y1="216" x2="1038" y2="316"/>
 <rect class="box kept" x="962" y="316" width="152" height="68" rx="5"/>
-<text x="1038" y="355" text-anchor="middle">cancelled</text>
+<text x="1038" y="355" text-anchor="middle">canceled</text>
 <line class="rule" x1="0" y1="392" x2="1300" y2="392"/>
 <text class="who" x="16" y="438">the page shows</text>
 <line class="way" x1="218" y1="384" x2="218" y2="400"/>
@@ -65,7 +65,7 @@
 <text x="874" y="448" text-anchor="middle">asked to stop</text>
 <line class="way" x1="1038" y1="384" x2="1038" y2="400"/>
 <rect class="box" x="962" y="400" width="152" height="68" rx="5"/>
-<text x="1038" y="439" text-anchor="middle">cancelled</text>
+<text x="1038" y="439" text-anchor="middle">canceled</text>
 <line class="way" x1="1202" y1="132" x2="1202" y2="400"/>
 <rect class="box" x="1126" y="400" width="152" height="68" rx="5"/>
 <text x="1202" y="430" text-anchor="middle">refused:</text>

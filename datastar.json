@@ -4,7 +4,7 @@
   "copies": [
     "crates/ironstar/web/vendor/datastar.js"
   ],
-  "licence": "THIRD-PARTY.md",
+  "license": "THIRD-PARTY.md",
   "pages": [
     "crates/ironstar/src/**/*.rs"
   ]

@@ -66,7 +66,7 @@ def three : Shape DayCount Nat := days 1 3
 def file : SourceFile where
   origin := "written for this test"
   checksum := String.ofList (List.replicate 64 'a')
-  licence := some (.stated "CC0")
+  license := some (.stated "CC0")
   downloaded := some ⟨2026, 12, 24⟩
 def daysId : DataSetId := ⟨"days"⟩
 def otherId : DataSetId := ⟨"other days"⟩
@@ -100,15 +100,15 @@ def lacking (owner : String) (files : List SourceFile) (why : List Lacking) : Bo
 #guard lacking owner [] [.anyFile]
 #guard lacking owner [{ file with origin := "" }] [.origin 0]
 #guard lacking owner [{ file with checksum := "aaaa" }] [.checksum 0]
-#guard lacking owner [{ file with licence := none }] [.licence 0]
-#guard lacking owner [{ file with licence := some (.stated "") }] [.licence 0]
+#guard lacking owner [{ file with license := none }] [.license 0]
+#guard lacking owner [{ file with license := some (.stated "") }] [.license 0]
 #guard lacking owner [{ file with downloaded := none }] [.downloaded 0]
 #guard [(2026, 2, 29), (2026, 4, 31), (2026, 13, 1), (2026, 0, 1), (2026, 1, 0), (0, 1, 1), (1900, 2, 29)].all fun (y, m, d) =>
   !(Day.mk y m d).exists_
 #guard [(2024, 2, 29), (2000, 2, 29), (2026, 12, 31), (2026, 4, 30)].all fun (y, m, d) => (Day.mk y m d).exists_
 /-- All that is lacking is said at once, for every file. -/
 def bare : SourceFile := ⟨"", "", none, none⟩
-#guard lacking "" [file, bare] [.owner, .origin 1, .checksum 1, .licence 1, .downloaded 1]
+#guard lacking "" [file, bare] [.owner, .origin 1, .checksum 1, .license 1, .downloaded 1]
 def withLayout (layout : Layout) : Description := ⟨owner, [file], layout⟩
 #guard (withLayout { layout with key := [] }).lacks = [.key]
 #guard (withLayout { layout with key := ["month"] }).lacks = [.key]

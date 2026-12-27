@@ -694,7 +694,7 @@ mod tests {
         let run = runs.request(count(1)).await.expect("asked for");
         runs.ask_cancel(&run).await.expect("asked to stop");
         let (state, memory) = to_the_end(&runs, &run, Memory::fresh()).await;
-        assert_eq!(state, State::Ended(Outcome::Cancelled));
+        assert_eq!(state, State::Ended(Outcome::Canceled));
         assert_eq!(memory.tried, 0);
         let again = runs.ask_cancel(&run).await;
         assert!(matches!(

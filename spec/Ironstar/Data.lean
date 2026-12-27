@@ -21,19 +21,19 @@ structure Day where
   deriving DecidableEq, Repr
 
 /-- That no terms are stated is an answer. Nothing written is none. -/
-inductive Licence where
+inductive License where
   | stated (terms : String)
   | noneStated
   deriving DecidableEq, Repr
 
-/-- One downloaded file. Each has its own checksum, licence and day, because a data set
+/-- One downloaded file. Each has its own checksum, license and day, because a data set
 can be put together from several. An empty text means that nobody has filled it in. -/
 structure SourceFile where
   /-- Where exactly it comes from, so that it can be fetched again. -/
   origin : String
   /-- SHA-256, as 64 hexadecimal digits. -/
   checksum : String
-  licence : Option Licence
+  license : Option License
   downloaded : Option Day
   deriving DecidableEq, Repr
 
@@ -80,7 +80,7 @@ inductive Lacking where
   | anyFile
   | origin (file : Nat)
   | checksum (file : Nat)
-  | licence (file : Nat)
+  | license (file : Nat)
   | downloaded (file : Nat)
   | anyColumn
   | key
@@ -109,7 +109,7 @@ private def unless_ (known : Bool) (what : Lacking) : List Lacking := if known t
 def SourceFile.lacks (f : SourceFile) (i : Nat) : List Lacking :=
   unless_ (filledIn f.origin) (.origin i) ++
   unless_ (isChecksum f.checksum) (.checksum i) ++
-  unless_ (f.licence.any fun | .stated terms => filledIn terms | .noneStated => true) (.licence i) ++
+  unless_ (f.license.any fun | .stated terms => filledIn terms | .noneStated => true) (.license i) ++
   unless_ (f.downloaded.any (·.exists_)) (.downloaded i)
 
 def Column.lacks (c : Column) : List Lacking :=

@@ -52,11 +52,11 @@ pub enum QuerySessionStatus {
         failed_at: DateTime<Utc>,
     },
 
-    /// Query was cancelled.
-    Cancelled {
+    /// Query was canceled.
+    Canceled {
         query_id: QueryId,
         reason: Option<String>,
-        cancelled_at: DateTime<Utc>,
+        canceled_at: DateTime<Utc>,
     },
 }
 
@@ -67,7 +67,7 @@ impl QuerySessionStatus {
         use QuerySessionEvent as E;
         match (self, event) {
             (
-                Self::Idle | Self::Completed { .. } | Self::Failed { .. } | Self::Cancelled { .. },
+                Self::Idle | Self::Completed { .. } | Self::Failed { .. } | Self::Canceled { .. },
                 E::QueryStarted { .. },
             ) => true,
             (
@@ -87,7 +87,7 @@ impl QuerySessionStatus {
                 E::QueryFailed {
                     query_id: other, ..
                 }
-                | E::QueryCancelled {
+                | E::QueryCanceled {
                     query_id: other, ..
                 },
             ) => query_id == other,
@@ -107,12 +107,12 @@ impl QuerySessionStatus {
         matches!(self, Self::Pending { .. } | Self::Executing { .. })
     }
 
-    /// Check if this is a terminal state (completed, failed, or cancelled).
+    /// Check if this is a terminal state (completed, failed, or canceled).
     #[must_use]
     pub fn is_terminal(&self) -> bool {
         matches!(
             self,
-            Self::Completed { .. } | Self::Failed { .. } | Self::Cancelled { .. }
+            Self::Completed { .. } | Self::Failed { .. } | Self::Canceled { .. }
         )
     }
 
@@ -125,7 +125,7 @@ impl QuerySessionStatus {
             | Self::Executing { query_id, .. }
             | Self::Completed { query_id, .. }
             | Self::Failed { query_id, .. }
-            | Self::Cancelled { query_id, .. } => Some(*query_id),
+            | Self::Canceled { query_id, .. } => Some(*query_id),
         }
     }
 
@@ -138,7 +138,7 @@ impl QuerySessionStatus {
             Self::Executing { .. } => "executing",
             Self::Completed { .. } => "completed",
             Self::Failed { .. } => "failed",
-            Self::Cancelled { .. } => "cancelled",
+            Self::Canceled { .. } => "canceled",
         }
     }
 }

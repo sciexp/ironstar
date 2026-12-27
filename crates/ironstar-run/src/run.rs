@@ -32,7 +32,7 @@ pub struct RunId(pub String);
 pub enum Outcome<T, F> {
     Finished(T),
     Failed(F),
-    Cancelled,
+    Canceled,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -199,7 +199,7 @@ impl<I: Clone, T: Clone, F: Clone> Run<I, T, F> {
             (Finish { .. }, Self::Waiting { .. }) => Err(RunRefusal::NotStarted),
             (
                 Finish {
-                    outcome: Outcome::Cancelled,
+                    outcome: Outcome::Canceled,
                     ..
                 },
                 Self::Running {

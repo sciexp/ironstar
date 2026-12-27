@@ -18,7 +18,7 @@ let
       map below (
         [
           "datastar.json"
-          pin.licence
+          pin.license
         ]
         ++ pin.copies
         ++ map (glob: lib.removeSuffix "/" (lib.head (lib.splitString "*" glob))) pin.pages

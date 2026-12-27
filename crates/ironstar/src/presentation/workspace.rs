@@ -901,7 +901,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_usual_catalogue_can_be_set_again() {
+    async fn the_usual_catalog_can_be_set_again() {
         let app = settings_router().await;
         let new = serde_json::json!({ "name": "W", "visibility": "private" });
         let (_, made) = ask(&app, "POST", "/", new).await;

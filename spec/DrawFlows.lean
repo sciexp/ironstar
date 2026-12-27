@@ -12,7 +12,7 @@ def refusal : RunRefusal → List String
 
 def outcome : Outcome (Drawn String) String → List String
   | .finished r => ["finished:", r.result, s!"data: version {r.data.version}"]
-  | .failed f => ["failed:", f] | .cancelled => ["cancelled"]
+  | .failed f => ["failed:", f] | .canceled => ["canceled"]
 
 def attempt : Attempted String String → List String
   | .made "" => ["gives bad rows"] | .made t => ["gives rows:", t] | .failed f => ["fails:", f] | .timedOut => ["too slow"]
@@ -38,7 +38,7 @@ def worker (p : P) : List String := match p.step, p.act with
 def log (p : P) : List String :=
   (p.allowed.map fun _ => "data may be used") ++ (p.wrote.flatMap fun
     | .requested _ => ["requested"] | .started => ["started"] | .cancelAsked => ["cancel asked"]
-    | .ended (.finished _) => ["finished"] | .ended (.failed _) => ["failed"] | .ended .cancelled => ["cancelled"])
+    | .ended (.finished _) => ["finished"] | .ended (.failed _) => ["failed"] | .ended .canceled => ["canceled"])
 
 def pageShows (p : P) : List String :=
   (p.refused.map refusal).getD <| match p.page with
@@ -68,12 +68,12 @@ def wrapped (most : Nat) (s : String) : List String :=
     | none => [word]
 
 /-- A picture in a page is a document of its own and sees nothing of the page's style, so the
-colours stand here, for a light and for a dark page. -/
+colors stand here, for a light and for a dark page. -/
 def style : String :=
-  let colours (ground text muted rule : String) :=
+  let colors (ground text muted rule : String) :=
     s!".ground,.box\{fill:{ground}}text\{fill:{text}}.who\{fill:{muted}}.rule\{stroke:{rule}}.box,.way\{stroke:{muted}}.kept\{stroke:{text};stroke-width:1.8}"
-  "<style>" ++ colours "#fdfdfc" "#1c2027" "#565c66" "#d9dadc" ++
-    "@media (prefers-color-scheme:dark){" ++ colours "#12161c" "#d9dde3" "#9aa3af" "#303844" ++ "}</style>\n"
+  "<style>" ++ colors "#fdfdfc" "#1c2027" "#565c66" "#d9dadc" ++
+    "@media (prefers-color-scheme:dark){" ++ colors "#12161c" "#d9dde3" "#9aa3af" "#303844" ++ "}</style>\n"
 
 def svg (width height : Nat) (inside : String) : String :=
   s!"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {height}\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\">\n" ++
@@ -239,7 +239,7 @@ def preferencesWord : PreferencesRefusal → String
 
 def userPreferencesWords : Words UserPreferencesCommand UserPreferences UserPreferencesEvent PreferencesRefusal where
   command
-    | .initialize => ["sets them up"] | .setTheme t => ["colours:", themeWord t] | .setLocale l => ["language:", l] | .updateUiState _ => ["changes the view"]
+    | .initialize => ["sets them up"] | .setTheme t => ["colors:", themeWord t] | .setLocale l => ["language:", l] | .updateUiState _ => ["changes the view"]
   event
     | .initialized => "initialized" | .themeSet t => s!"theme: {themeWord t}" | .localeSet l => s!"locale: {l}" | .uiStateUpdated _ => "view updated"
   refusal := preferencesWord
@@ -248,14 +248,14 @@ def userPreferencesWords : Words UserPreferencesCommand UserPreferences UserPref
 
 def workspacePreferencesWords : Words WorkspacePreferencesCommand WorkspacePreferences WorkspacePreferencesEvent PreferencesRefusal where
   command
-    | .initialize => ["sets them up"] | .setDefaultCatalog c => ["usual catalogue:", c] | .clearDefaultCatalog => ["no usual", "catalogue"]
+    | .initialize => ["sets them up"] | .setDefaultCatalog c => ["usual catalog:", c] | .clearDefaultCatalog => ["no usual", "catalog"]
     | .updateLayoutDefaults _ => ["changes the", "usual layout"]
   event
     | .initialized => "initialized" | .defaultCatalogSet _ => "default catalog set" | .defaultCatalogCleared => "catalog cleared"
     | .layoutDefaultsUpdated _ => "layout updated"
   refusal := preferencesWord
   page all := match all with
-    | [(_, .set c l)] => [c.getD "no catalogue", l] | _ => ["not set up"]
+    | [(_, .set c l)] => [c.getD "no catalog", l] | _ => ["not set up"]
 
 def catalogWords : Words CatalogCommand Catalog CatalogEvent CatalogRefusal where
   command
@@ -265,7 +265,7 @@ def catalogWords : Words CatalogCommand Catalog CatalogEvent CatalogRefusal wher
   refusal
     | .noneSelected => "none is chosen"
   page all := match all with
-    | [(_, .active u d)] => u :: d.map (·.name) | _ => ["no catalogue"]
+    | [(_, .active u d)] => u :: d.map (·.name) | _ => ["no catalog"]
 
 def queryWords : Words QueryCommand QuerySession QueryEvent QueryRefusal where
   command
@@ -273,14 +273,14 @@ def queryWords : Words QueryCommand QuerySession QueryEvent QueryRefusal where
     | .fail i e => [s!"{i} failed:", e] | .cancel i _ => [s!"cancels {i}"]
   event
     | .started x => s!"started: {x.id}" | .began i => s!"began: {i}" | .completed i _ _ => s!"completed: {i}" | .failed i _ => s!"failed: {i}"
-    | .cancelled i _ => s!"cancelled: {i}"
+    | .canceled i _ => s!"canceled: {i}"
   refusal
     | .alreadyInProgress => "one is under way" | .noneInProgress => "there is none" | .otherQuery => "it is another"
     | .ended => "it has ended" | .notNow => "not now"
   page all := match all with
     | [(_, s)] => match s.status with
       | .idle => ["no query"] | .pending x => [s!"{x.id} waits"] | .executing x => [s!"{x.id} runs"] | .completed i r _ => [s!"{i}: {r} rows"]
-      | .failed i e => [s!"{i} failed:", e] | .cancelled i _ => [s!"{i} cancelled"]
+      | .failed i e => [s!"{i} failed:", e] | .canceled i _ => [s!"{i} canceled"]
     | _ => ["no query"]
 
 def main (args : List String) : IO Unit := do

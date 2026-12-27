@@ -6,7 +6,7 @@
                                and the pin with the source of the Rust crate
 
 `datastar.json`, in the directory where this runs, holds the pin and says where
-the copies, the licence and the pages are. A copy is the built file of the
+the copies, the license and the pages are. A copy is the built file of the
 release without its last line, which names a source map that is not served.
 """
 
@@ -117,8 +117,8 @@ def check(pin, crate):
         whole = copy.removesuffix(b"\n") + SOURCE_MAP
         if pin["hash"] not in (digest(whole), digest(whole + b"\n")):
             faults.append(f"{path} is not the file of {pin['version']}; `datastar fetch` writes it")
-    if "Copyright © Star Federation" not in Path(pin["licence"]).read_text():
-        faults.append(f"{pin['licence']} does not hold Datastar's licence")
+    if "Copyright © Star Federation" not in Path(pin["license"]).read_text():
+        faults.append(f"{pin['license']} does not hold Datastar's license")
     if crate:
         named = re.search(r"Datastar\s+(\d+)\.(\d+)\.(\d+)", (Path(crate) / "src/lib.rs").read_text())
         if not named:

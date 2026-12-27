@@ -144,11 +144,11 @@ fn decide(
             )),
         },
 
-        // CancelQuery: Pending/Executing -> Cancelled
+        // CancelQuery: Pending/Executing -> Canceled
         QuerySessionCommand::CancelQuery {
             query_id,
             reason,
-            cancelled_at,
+            canceled_at,
         } => match &state.status {
             QuerySessionStatus::Pending {
                 query_id: pending_id,
@@ -161,10 +161,10 @@ fn decide(
                 if *pending_id != *query_id {
                     return Err(QuerySessionError::query_id_mismatch(*pending_id, *query_id));
                 }
-                Ok(vec![QuerySessionEvent::QueryCancelled {
+                Ok(vec![QuerySessionEvent::QueryCanceled {
                     query_id: *query_id,
                     reason: reason.clone(),
-                    cancelled_at: *cancelled_at,
+                    canceled_at: *canceled_at,
                 }])
             }
             QuerySessionStatus::Idle => Err(QuerySessionError::no_query_in_progress()),
@@ -259,15 +259,15 @@ fn evolve(state: &QuerySessionState, event: &QuerySessionEvent) -> QuerySessionS
             query_count: state.query_count + 1,
         },
 
-        QuerySessionEvent::QueryCancelled {
+        QuerySessionEvent::QueryCanceled {
             query_id,
             reason,
-            cancelled_at,
+            canceled_at,
         } => QuerySessionState {
-            status: QuerySessionStatus::Cancelled {
+            status: QuerySessionStatus::Canceled {
                 query_id: *query_id,
                 reason: reason.clone(),
-                cancelled_at: *cancelled_at,
+                canceled_at: *canceled_at,
             },
             query_count: state.query_count,
         },
@@ -624,13 +624,13 @@ mod tests {
             }])
             .when(QuerySessionCommand::CancelQuery {
                 query_id,
-                reason: Some("User cancelled".to_string()),
-                cancelled_at: ts,
+                reason: Some("User canceled".to_string()),
+                canceled_at: ts,
             })
-            .then(vec![QuerySessionEvent::QueryCancelled {
+            .then(vec![QuerySessionEvent::QueryCanceled {
                 query_id,
-                reason: Some("User cancelled".to_string()),
-                cancelled_at: ts,
+                reason: Some("User canceled".to_string()),
+                canceled_at: ts,
             }]);
     }
 
@@ -657,12 +657,12 @@ mod tests {
             .when(QuerySessionCommand::CancelQuery {
                 query_id,
                 reason: None,
-                cancelled_at: ts,
+                canceled_at: ts,
             })
-            .then(vec![QuerySessionEvent::QueryCancelled {
+            .then(vec![QuerySessionEvent::QueryCanceled {
                 query_id,
                 reason: None,
-                cancelled_at: ts,
+                canceled_at: ts,
             }]);
     }
 
@@ -684,7 +684,7 @@ mod tests {
             .when(QuerySessionCommand::CancelQuery {
                 query_id: wrong_id,
                 reason: None,
-                cancelled_at: ts,
+                canceled_at: ts,
             })
             .then_error(QuerySessionError::query_id_mismatch(query_id, wrong_id));
     }
@@ -699,7 +699,7 @@ mod tests {
             .when(QuerySessionCommand::CancelQuery {
                 query_id: sample_query_id(),
                 reason: None,
-                cancelled_at: ts,
+                canceled_at: ts,
             })
             .then_error(QuerySessionError::no_query_in_progress());
     }
@@ -733,7 +733,7 @@ mod tests {
             .when(QuerySessionCommand::CancelQuery {
                 query_id,
                 reason: None,
-                cancelled_at: ts,
+                canceled_at: ts,
             })
             .then_error(QuerySessionError::terminal_state("completed"));
     }
@@ -881,13 +881,13 @@ mod tests {
             query_count: 3,
         };
 
-        // Apply QueryCancelled - should NOT increment
+        // Apply QueryCanceled - should NOT increment
         let state = evolve(
             &state,
-            &QuerySessionEvent::QueryCancelled {
+            &QuerySessionEvent::QueryCanceled {
                 query_id,
                 reason: None,
-                cancelled_at: ts,
+                canceled_at: ts,
             },
         );
         assert_eq!(state.query_count, 3);
@@ -968,14 +968,14 @@ mod tests {
             &QuerySessionCommand::CancelQuery {
                 query_id,
                 reason: Some("Changed my mind".to_string()),
-                cancelled_at: ts,
+                canceled_at: ts,
             },
             &state,
         )
         .unwrap();
         state = evolve(&state, &events[0]);
 
-        assert!(matches!(state.status, QuerySessionStatus::Cancelled { .. }));
+        assert!(matches!(state.status, QuerySessionStatus::Canceled { .. }));
         assert_eq!(state.query_count, 0); // Not incremented for cancel
     }
 }

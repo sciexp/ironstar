@@ -9,7 +9,7 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use hypertext::prelude::*;
 use ironstar_database::Database;
-use ironstar_run::{Column, DataRef, InUnit, Kind, Licence, MayBeUsed, SourceFile};
+use ironstar_run::{Column, DataRef, InUnit, Kind, License, MayBeUsed, SourceFile};
 
 use super::chart::drawn;
 use super::layout::page;
@@ -83,16 +83,16 @@ fn version(name: &DataRef, what: &MayBeUsed) -> impl Renderable {
 }
 
 fn source(file: &SourceFile) -> impl Renderable {
-    let licence = match &file.licence {
-        Some(Licence::Stated(terms)) => terms.as_str(),
-        Some(Licence::NoneStated) => "none stated",
+    let license = match &file.license {
+        Some(License::Stated(terms)) => terms.as_str(),
+        Some(License::NoneStated) => "none stated",
         None => "not looked at",
     };
     let day = file.downloaded.map_or_else(String::new, |d| {
         format!(", fetched on {:04}-{:02}-{:02}", d.year, d.month, d.day)
     });
     maud! {
-        p { "From " (&file.origin) (day) ". Licence: " (licence) "." }
+        p { "From " (&file.origin) (day) ". License: " (license) "." }
         p { "SHA-256 " code { (&file.checksum) } }
     }
 }

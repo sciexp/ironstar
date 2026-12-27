@@ -123,7 +123,7 @@ pub fn list() -> List<AppState> {
 /// The kinds of events that the feed sends.
 const KINDS: [&str; 2] = ["Catalog", "QuerySession"];
 
-/// GET /api/feed - the events of the catalogue and of the queries, each once and in order.
+/// GET /api/feed - the events of the catalog and of the queries, each once and in order.
 ///
 /// Each event has the name of its kind, its place in the log as `id`, and itself as JSON. A
 /// page that comes back with `Last-Event-ID` gets what is after it.
@@ -306,7 +306,7 @@ pub struct SessionStateResponse {
     pub status: String,
     pub completed_count: usize,
     pub failed_count: usize,
-    pub cancelled_count: usize,
+    pub canceled_count: usize,
     pub total_finished: usize,
 }
 
@@ -318,7 +318,7 @@ impl From<&QuerySessionViewState> for SessionStateResponse {
             status: format!("{:?}", state.status),
             completed_count: state.completed_count,
             failed_count: state.failed_count,
-            cancelled_count: state.cancelled_count,
+            canceled_count: state.canceled_count,
             total_finished: state.total_finished(),
         }
     }
@@ -457,7 +457,7 @@ pub struct StartQueryResponse {
     pub events_count: usize,
 }
 
-/// Request body for cancelling a query.
+/// Request body for canceling a query.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CancelQueryRequest {
@@ -477,7 +477,7 @@ pub async fn cancel_query(
     let command = QuerySessionCommand::CancelQuery {
         query_id,
         reason,
-        cancelled_at: Utc::now(),
+        canceled_at: Utc::now(),
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
@@ -725,7 +725,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn cancelling_ends_the_work() {
+    async fn canceling_ends_the_work() {
         let folder = Folder::new("cancel");
         let state = state_with_tables(&folder).await;
         let running = state.running_query.clone();
