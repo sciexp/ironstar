@@ -12,4 +12,6 @@ A workflow is a sequence of steps, and the caller of `carry_on` says what a step
 
 `tests/duroxide.rs` runs duroxide's 234 tests for stores on `WorkflowStore`. A new version of duroxide can bring other tables; they come as a new migration.
 
+Seven of these tests have limits of time that duroxide has written into them. When the machine is overloaded or stands still for some seconds, `cargo test` can report one of them as failed. Run that one again by itself: `cargo test -p ironstar-workflow --test duroxide -- --exact <its name>`. The check in Nix does this without being asked.
+
 When the program starts it frees everything that is locked: only one program has the database open, so whoever held it is gone.

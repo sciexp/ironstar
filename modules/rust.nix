@@ -156,9 +156,10 @@
             # We use its Rust alone. It would also build itself as a library for
             # C, and on macOS that fails in the fixup of its debug information.
             turso_sdk_kit.overrideBuildRustCrateArgs = _: { type = [ "lib" ]; };
-            # duroxide's own tests of a store. Those named in `timed` allow a
-            # call half a second or less, a limit that is written into them. On a
-            # machine that is fully loaded one fails now and then. Of these
+            # duroxide's own tests of a store. Those named in `timed` have limits
+            # that are written into them. A call may take half a second or less,
+            # or a workflow ten seconds. When the machine is fully loaded or
+            # stands still for some seconds, one fails now and then. Of these
             # alone, one that failed runs again by itself, twice at most, and the
             # last line names those that did.
             ironstar-workflow.test.run.integration.duroxide.runner =
@@ -170,12 +171,14 @@
               }:
               pkgs.runCommand name
                 {
-                  timed = map (test: "tests::test_sqlite_${test}") [
-                    "ack_updates_session_last_activity"
-                    "fetch_respects_timeout_upper_bound"
-                    "renew_work_item_updates_session_last_activity"
-                    "session_lock_renewal_extends_past_original_timeout"
-                    "worker_delayed_visibility_skips_future_items"
+                  timed = map (test: "tests::${test}") [
+                    "continue_as_new_transition_delivery_legacy_stamp"
+                    "continue_as_new_transition_delivery_new_stamp"
+                    "test_sqlite_ack_updates_session_last_activity"
+                    "test_sqlite_fetch_respects_timeout_upper_bound"
+                    "test_sqlite_renew_work_item_updates_session_last_activity"
+                    "test_sqlite_session_lock_renewal_extends_past_original_timeout"
+                    "test_sqlite_worker_delayed_visibility_skips_future_items"
                   ];
                 }
                 ''
