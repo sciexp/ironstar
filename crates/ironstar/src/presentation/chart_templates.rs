@@ -158,7 +158,7 @@ pub fn echarts_chart_with_feedback(
             (ds_echarts_element(height))
             div
                 class="selection-feedback"
-                style="margin-top: var(--size-3); padding: var(--size-3); background: var(--surface-2); border-radius: var(--radius-2);"
+                style="margin-top: var(--size-3); padding: var(--size-3); background: var(--surface-elevated); border-radius: var(--radius-2);"
                 "data-show"="$selected"
             {
                 p {
