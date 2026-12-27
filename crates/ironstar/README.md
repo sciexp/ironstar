@@ -108,9 +108,10 @@ All settings are listed in [src/config.rs](src/config.rs).
 
 ## A first table
 
-ironstar comes without data. A program of your own says how a file is read and what is known about it, and brings the table in. [examples/first_table.rs](examples/first_table.rs) is such a program, with three made-up days. While ironstar is not running:
+ironstar comes without data. A program of your own says how a file is read and what is known about it, and brings the table in. [examples/first_table.rs](examples/first_table.rs) is such a program, with three made-up days. While ironstar is not running, in `nix develop` at the top of the repository:
 
 ```sh
+(cd web-components && pnpm install --frozen-lockfile && pnpm build)   # the pages' scripts and styles, which the program embeds
 export IRONSTAR_DATA_DIR=data/tables
 cargo run --example first_table <whom to ask about the data>
 just rust serve
