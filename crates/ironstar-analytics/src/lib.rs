@@ -3,6 +3,9 @@
 //! This crate contains the analytics bounded context for ironstar, including
 //! value objects (QueryId, DatasetRef, SqlQuery, ChartConfig), the Catalog and
 //! QuerySession aggregates, workflow pipeline, and read-side views.
+//!
+//! The choice of a catalogue is stored, and no query uses it: it is left from a
+//! version that asked DuckLake catalogues.
 
 pub mod catalog;
 pub mod errors;

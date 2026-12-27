@@ -5,7 +5,7 @@
 //!
 //! # Routes
 //!
-//! Catalog:
+//! Catalog, whose choice is stored and used by no query:
 //! - `POST /api/catalog/select` - Select a DuckLake catalog
 //! - `POST /api/catalog/refresh` - Refresh catalog metadata
 //! - `GET /api/catalog` - Query current catalog state
