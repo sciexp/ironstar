@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "The log: every command is decided on all that was written before, and what follows is appended"
 license.workspace = true
+publish.workspace = true
 
 [lib]
 doctest = false

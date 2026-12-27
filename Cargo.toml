@@ -29,6 +29,8 @@ members = [
 version = "0.0.0"
 edition = "2024"
 license = "Apache-2.0"
+# They belong to this repository, and nobody can take back what a registry has.
+publish = false
 
 [workspace.dependencies]
 # Web framework and async runtime

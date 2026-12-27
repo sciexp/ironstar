@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "Web application that keeps scientific tables with their origin and runs programs on them"
 license.workspace = true
+publish.workspace = true
 
 [[bin]]
 name = "ironstar"

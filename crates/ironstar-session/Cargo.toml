@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "Session domain aggregate: commands, events, state, decider, values, errors"
 license.workspace = true
+publish.workspace = true
 
 [lib]
 doctest = false

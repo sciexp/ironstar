@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "Todo domain aggregate: commands, events, state, decider, values, errors, view"
 license.workspace = true
+publish.workspace = true
 
 [lib]
 doctest = false

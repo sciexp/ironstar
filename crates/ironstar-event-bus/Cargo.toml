@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "Zenoh event bus and key expressions, by which open pages learn when to look"
 license.workspace = true
+publish.workspace = true
 
 [lib]
 doctest = false

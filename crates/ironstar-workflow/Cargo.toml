@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "Carries workflows on, also after the program was killed"
 license.workspace = true
+publish.workspace = true
 
 [lib]
 doctest = false

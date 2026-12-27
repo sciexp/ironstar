@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "The one file with the log and the sign-ins, kept by Turso"
 license.workspace = true
+publish.workspace = true
 
 [lib]
 doctest = false

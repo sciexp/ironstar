@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 description = "Analytics domain: Catalog aggregate, QuerySession aggregate, Chart values"
 license.workspace = true
+publish.workspace = true
 
 [lib]
 doctest = false
