@@ -28,6 +28,6 @@ async fn main() -> std::io::Result<()> {
     println!("export IRONSTAR_SIGN_IN_SERVER={}", server.issuer);
     println!("export IRONSTAR_SIGN_IN_CLIENT={}", support::CLIENT);
     println!("export IRONSTAR_SIGN_IN_SECRET_FILE={}", secret.display());
-    println!("export IRONSTAR_SIGN_IN_FIRST=me");
+    println!("export IRONSTAR_SIGN_IN_ADMIN=me");
     tokio::signal::ctrl_c().await
 }

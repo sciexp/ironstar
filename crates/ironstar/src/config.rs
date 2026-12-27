@@ -26,7 +26,7 @@
 //! | `IRONSTAR_SIGN_IN_SERVER` | The issuer of the OpenID Connect server, exactly as it calls itself |
 //! | `IRONSTAR_SIGN_IN_CLIENT` | ironstar's name at that server |
 //! | `IRONSTAR_SIGN_IN_SECRET_FILE` | File with the secret that belongs to that name |
-//! | `IRONSTAR_SIGN_IN_FIRST` | Subject of the account that may always do everything. Only this one can be left out |
+//! | `IRONSTAR_SIGN_IN_ADMIN` | Subject of the account that may always do everything. Only this one can be left out |
 //!
 //! Standard variables (no prefix):
 //!

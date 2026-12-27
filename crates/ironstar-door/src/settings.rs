@@ -12,14 +12,14 @@ use crate::people::People;
 use crate::server::SignInServer;
 
 /// What is needed for signing in: `…_ADDRESS`, `…_SIGN_IN_SERVER`, `…_SIGN_IN_CLIENT`,
-/// `…_SIGN_IN_SECRET_FILE` and, for whoever always has every right, `…_SIGN_IN_FIRST`.
+/// `…_SIGN_IN_SECRET_FILE` and, for whoever always has every right, `…_SIGN_IN_ADMIN`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SignIn {
     pub address: Url,
     pub issuer: String,
     pub client: String,
     pub secret_file: PathBuf,
-    pub first: Option<String>,
+    pub admin: Option<String>,
 }
 
 impl SignIn {
@@ -42,9 +42,9 @@ impl SignIn {
             "SIGN_IN_SECRET_FILE",
         ]
         .map(|name| format!("{begins}_{name}"));
-        let first = get(&format!("{begins}_SIGN_IN_FIRST"));
+        let admin = get(&format!("{begins}_SIGN_IN_ADMIN"));
         let [address, issuer, client, secret_file] = all.each_ref().map(get);
-        if let (None, None, None, None, None) = (&address, &issuer, &client, &secret_file, &first) {
+        if let (None, None, None, None, None) = (&address, &issuer, &client, &secret_file, &admin) {
             return Ok(None);
         }
         let (Some(address), Some(issuer), Some(client), Some(secret_file)) =
@@ -75,7 +75,7 @@ impl SignIn {
             issuer,
             client,
             secret_file: secret_file.into(),
-            first,
+            admin,
         }))
     }
     /// The door of the program with this name.
@@ -92,11 +92,13 @@ impl SignIn {
     ) -> Result<Door, String> {
         let secret = std::fs::read_to_string(&self.secret_file)
             .map_err(|e| format!("{}: {e}", self.secret_file.display()))?;
-        if self.first.is_none() {
-            tracing::warn!("No first account is named: only who has a right already comes in");
+        if self.admin.is_none() {
+            tracing::warn!(
+                "No account of an admin is named: only who has a right already comes in"
+            );
         }
         let named = self
-            .first
+            .admin
             .map(|subject| Account::new(&self.issuer, subject));
         let trusted = Trusted {
             issuer: self.issuer,
@@ -139,7 +141,7 @@ mod tests {
             })
         };
         assert_eq!(SignIn::read("IRONSTAR", |_| None), Ok(None));
-        assert!(read("", &[]).unwrap().unwrap().first.is_none());
+        assert!(read("", &[]).unwrap().unwrap().admin.is_none());
         for (missing, _) in all {
             assert!(read(missing, &[]).is_err(), "{missing}");
         }
