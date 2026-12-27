@@ -1,0 +1,5 @@
+{
+  proseGate = {
+    projectHas = "crates/ironstar";
+  };
+}

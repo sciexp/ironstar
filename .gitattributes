@@ -4,3 +4,20 @@ scripts/** linguist-detectable=false
 justfile linguist-detectable=false
 Makefile linguist-detectable=false
 *.mdx linguist-documentation
+
+# Not judged by the prose gate (modules/prose-gate).
+Cargo.nix linguist-generated
+bun.nix linguist-generated
+web-components/vendor/** linguist-vendored
+web-components/styles/components/*.css linguist-vendored
+.github/CODE_OF_CONDUCT.md linguist-vendored
+# Copies that are changed at their origin, not here.
+modules/checks/justfile/** linguist-vendored
+modules/apps/recheck/** linguist-vendored
+modules/datastar/** linguist-vendored
+modules/lift/** linguist-vendored
+modules/prose-gate/** linguist-vendored
+# Old plans and closed changes, which nobody rewrites.
+docs/notes/** -prose-gate
+openspec/changes/archive/** -prose-gate
+.github/deprecated/** -prose-gate
