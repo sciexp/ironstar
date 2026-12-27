@@ -51,7 +51,9 @@ One test runs in no check, because it needs a machine with KVM: it cuts the powe
 nix build .#legacyPackages.x86_64-linux.power-cut
 ```
 
-Last run: 25 December 2026, Turso 0.9.0-pre.10. 100 cuts, nothing lost. Both controls lost something in 20 of 20 cuts, as they have to.
+Last run: 25 December 2026, Turso 0.9.0-pre.10. 100 cuts, nothing lost. Both controls lost something in 20 of 20 cuts, as they have to. The commit "say when to run the power-cut test, and how it ended last" of that day wrote this down.
+
+**That was before two changes to what it tests, so it says nothing about the present state:** "refuse an event of a form that the program does not know" (25 December) changed the log, and "compile on the pinned nightly" (26 December) the database.
 
 ## Licence
 
