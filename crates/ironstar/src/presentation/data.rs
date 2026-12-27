@@ -102,7 +102,7 @@ fn source(file: &SourceFile) -> impl Renderable {
     });
     maud! {
         p { "Origin: " (&file.origin) "." (day) " License: " (license) "." }
-        p { "SHA-256 " code { (&file.checksum) } }
+        p { "SHA-256 of the file: " code { (&file.checksum) } }
     }
 }
 
