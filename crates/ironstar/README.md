@@ -188,11 +188,17 @@ just rust serve
 - Something about it is not known, such as its origin, its license, or the unit of a column.
 - A row is missing, there twice, or not expected.
 
-What passes becomes a table, and the log, `IRONSTAR_DATABASE`, says that it may be used, with everything known about it. If you load the same file with the same details once more, the table and the log stay as they are.
+What passes becomes a table, and the log, `IRONSTAR_DATABASE`, says that it may be used, with everything known about it. If you load the same rows with the same details once more, the table and the log stay as they are.
 
-`/data` lists the table with all that is known about it, and whoever may use ironstar sees there whom to ask. `/charts/<name>` draws the numbers of the newest version. Queries and the chart read only what the log lets be used, in the version of the table that it names. A table put into the folder by hand stays unread.
+**To correct data, load them again under the same name,** from a corrected file or with a corrected program. If the rows or the details differ, that makes version 2. Version 1 keeps its table, and a run on it still reads its rows. Each version is a full copy in `IRONSTAR_DATA_DIR`, in a folder with its number, such as `days-2.lance`. ironstar never removes one. If you remove one by hand, that version cannot be read any more, and no other rows take its place.
 
-The type of a row says which column takes what from it (`Stored`), so the table has the rows that were accepted and no others. A missing value is kept without a reason. If the reason matters, give it a column of its own. If a table of this name is there already, its rows are compared with them, and it is refused when they differ.
+If the program is killed between the table and the log, load the same data once more, and it goes on. With other data it stops and tells you which folder to move away. No version uses that folder.
+
+`/data` lists each version with all that is known about it, and whoever may use ironstar sees there whom to ask. `/charts/<name>` draws the numbers of the newest version. Queries and the chart read only what the log lets be used, in the version of the table that it names. A table put into the folder by hand stays unread.
+
+`/data` also shows the SHA-256 checksum of the program that read the file. When the same file has two versions, the checksum tells whether that program had changed. It covers the program's own file, but not a library that is loaded when it starts or a second file that it reads.
+
+The type of a row says which column takes what from it (`Stored`), so the table has the rows that were accepted and no others. A missing value is kept without a reason. If the reason matters, give it a column of its own.
 
 ## Runs
 

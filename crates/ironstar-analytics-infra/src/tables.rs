@@ -79,11 +79,43 @@ impl Default for Limits {
     }
 }
 
+/// What a table has to say of itself.
+type Meant = dyn Fn(&HashMap<String, String>) -> bool + Send + Sync;
+
+/// Where a query finds a table.
+#[derive(Clone)]
+pub struct Named {
+    /// The name that it has in the folder.
+    pub table: String,
+    pub version: u64,
+    /// Whether it is the one that is meant, by what it says of itself. It is looked at whenever the
+    /// table is opened, because somebody can have put another one in its place.
+    pub is_meant: Arc<Meant>,
+}
+
+impl Named {
+    /// One that was looked at already.
+    #[must_use]
+    pub fn known(table: String, version: u64) -> Self {
+        Self {
+            table,
+            version,
+            is_meant: Arc::new(|_| true),
+        }
+    }
+}
+
+impl fmt::Debug for Named {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} in version {}", self.table, self.version)
+    }
+}
+
 /// What queries may read, see [`Tables::only`].
 #[derive(Clone, Debug)]
 pub struct Readable {
     tables: Tables,
-    versions: Arc<HashMap<String, u64>>,
+    named: Arc<HashMap<String, Named>>,
 }
 
 /// An answer: the names of its columns, and its rows.
@@ -345,16 +377,16 @@ impl Tables {
         Ok(there.schema().fields() == rows.schema().fields() && there.columns() == rows.columns())
     }
 
-    /// These tables in these versions, for queries. No other table and no other version can be
-    /// read, whatever lies in the folder. Whoever calls this answers for where the versions
-    /// come from. In ironstar the log says them, for what people ask (`application::data::readable`)
-    /// and for what a run reads (`application::runs`). Only a run's own table is taken as the folder
-    /// has it: no event names it before it is whole, and it has to say itself what it was made from.
+    /// These tables, each under the name that a query says. No other table and no other version can
+    /// be read, whatever lies in the folder. Whoever calls this answers for where they come from. In
+    /// ironstar the log says them, for what people ask (`application::data::readable`) and for what
+    /// a run reads (`application::runs`). Only a run's own table is taken as the folder has it: no
+    /// event names it before it is whole, and it has to say itself what it was made from.
     #[must_use]
-    pub fn only(&self, versions: HashMap<String, u64>) -> Readable {
+    pub fn only(&self, tables: HashMap<String, Named>) -> Readable {
         Readable {
             tables: self.clone(),
-            versions: Arc::new(versions),
+            named: Arc::new(tables),
         }
     }
 
@@ -463,7 +495,7 @@ impl Readable {
 
     async fn ask(&self, sql: &str) -> Result<SendableRecordBatchStream, DataFusionError> {
         let tables = Arc::new(NamedTables {
-            versions: Arc::clone(&self.versions),
+            named: Arc::clone(&self.named),
             folder: Arc::clone(&self.tables.folder),
         });
         let catalog = MemoryCatalogProvider::new();
@@ -557,7 +589,8 @@ async fn names(folder: &dyn LanceNamespace) -> Result<Vec<String>, DataFusionErr
     Ok(folder.list_tables(all).await.map_err(outside)?.tables)
 }
 
-/// The tables that a query may read. Each is opened when it is asked for, in its version.
+/// The tables that a query may read. Each is opened when it is asked for, in its version, and only
+/// if it is the one that is meant.
 ///
 /// `lance-namespace-datafusion` offers the same and keeps the opened tables. Its version
 /// 15.0.0 waits for ever when a kept table has got a new version, because it changes its list
@@ -567,30 +600,37 @@ async fn names(folder: &dyn LanceNamespace) -> Result<Vec<String>, DataFusionErr
 #[derive(Debug)]
 struct NamedTables {
     folder: Arc<dyn LanceNamespace>,
-    versions: Arc<HashMap<String, u64>>,
+    named: Arc<HashMap<String, Named>>,
 }
 
 #[async_trait::async_trait]
 impl SchemaProvider for NamedTables {
     fn table_names(&self) -> Vec<String> {
-        self.versions.keys().cloned().collect()
+        self.named.keys().cloned().collect()
     }
 
     fn table_exist(&self, name: &str) -> bool {
-        self.versions.contains_key(name)
+        self.named.contains_key(name)
     }
 
     async fn table(&self, name: &str) -> Result<Option<Arc<dyn TableProvider>>, DataFusionError> {
-        let Some(version) = self.versions.get(name) else {
+        let Some(named) = self.named.get(name) else {
             return Ok(None);
         };
-        let table = DatasetBuilder::from_namespace(Arc::clone(&self.folder), vec![name.to_owned()])
+        let place = vec![named.table.clone()];
+        let table = DatasetBuilder::from_namespace(Arc::clone(&self.folder), place)
             .await
             .map_err(outside)?
-            .with_version(*version)
+            .with_version(named.version)
             .load()
             .await
             .map_err(outside)?;
+        if !(named.is_meant)(&Schema::from(table.schema()).metadata) {
+            return Err(DataFusionError::Plan(format!(
+                "the table {} is not the one that was let be used",
+                named.table
+            )));
+        }
         Ok(Some(Arc::new(LanceTableProvider::new(
             Arc::new(table),
             false,
@@ -649,12 +689,12 @@ mod tests {
     /// For these tests everything may be read as it is now.
     impl Tables {
         async fn as_it_is(&self) -> Readable {
-            let mut versions = HashMap::new();
+            let mut all = HashMap::new();
             for name in self.names().await.unwrap() {
                 let version = self.find(&name).await.unwrap().unwrap().version;
-                versions.insert(name, version);
+                all.insert(name.clone(), Named::known(name, version));
             }
-            self.only(versions)
+            self.only(all)
         }
 
         async fn count(&self, sql: &str) -> Result<usize, AnalyticsInfraError> {
@@ -770,23 +810,40 @@ mod tests {
         assert_eq!(tables.count("select * from days").await.unwrap(), 0);
     }
 
+    fn days_in(version: u64) -> HashMap<String, Named> {
+        HashMap::from([("days".into(), Named::known("days".into(), version))])
+    }
+
     #[tokio::test]
     async fn only_what_is_named_can_be_read_and_in_that_version() {
         let folder = Folder::new("only");
         folder.write("days", &[1900]).await;
         folder.write("weeks", &[1900]).await;
         let tables = folder.open(Limits::default()).await;
-        let first = tables.only(HashMap::from([("days".to_owned(), 1)]));
+        let first = tables.only(days_in(1));
         let to = folder.0.join("sets/days.lance").display().to_string();
         let mut days = Dataset::open(&to).await.unwrap();
         days.delete("year = 1900").await.unwrap();
 
         assert_eq!(first.count("select * from days").await.unwrap(), 1);
-        let second = tables.only(HashMap::from([("days".to_owned(), 2)]));
+        let second = tables.only(days_in(2));
         assert_eq!(second.count("select * from days").await.unwrap(), 0);
         assert!(first.count("select * from weeks").await.is_err());
-        let third = tables.only(HashMap::from([("days".to_owned(), 3)]));
+        let third = tables.only(days_in(3));
         assert!(third.count("select * from days").await.is_err());
+        // Another name in the query than in the folder, and a table that is not the one meant.
+        let mut other = days_in(1);
+        let named = other.remove("days").unwrap();
+        other.insert("of_1900".into(), named.clone());
+        let renamed = tables.only(other);
+        assert_eq!(renamed.count("select * from of_1900").await.unwrap(), 1);
+        assert!(renamed.count("select * from days").await.is_err());
+        let is_meant =
+            Arc::new(|about: &HashMap<String, String>| about.contains_key("description"));
+        let other = Named { is_meant, ..named };
+        let other = tables.only([("days".into(), other)].into());
+        let why = other.count("select * from days").await.unwrap_err();
+        assert!(why.to_string().contains("not the one"), "{why}");
         let none = tables.only(HashMap::new());
         assert!(none.count("select * from days").await.is_err());
     }

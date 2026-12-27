@@ -5,7 +5,7 @@
 //! when there are none.
 //!
 //! - `GET /charts/{data}` - the page
-//! - `GET /charts/api/{data}/data` - the values, one `datastar-patch-signals` event
+//! - `GET /charts/api/{data}/{version}/data` - the values, one `datastar-patch-signals` event
 
 use std::convert::Infallible;
 
@@ -20,7 +20,7 @@ use futures::stream::{self, Stream};
 use hypertext::Renderable;
 use tracing::{instrument, warn};
 
-use crate::application::data::{DataLog, all_rows, usable_data};
+use crate::application::data::{DataLog, all_rows, found_at, usable_data};
 use crate::infrastructure::assets::AssetManifest;
 use crate::presentation::bar_chart_transformer::BarChartTransformer;
 use crate::presentation::chart_templates::chart_page;
@@ -40,9 +40,9 @@ use ironstar_run::{Column, InUnit, Kind, Layout};
 async fn values(
     State(tables): State<Option<Tables>>,
     State(database): State<Database>,
-    Path(data): Path<String>,
+    Path((data, version)): Path<(String, u64)>,
 ) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
-    let option = chart_option(tables.as_ref(), &DataLog::new(database), &data).await;
+    let option = chart_option(tables.as_ref(), &DataLog::new(database), &data, version).await;
     let (chart_option, error) = match option {
         Ok(option) => (option, None),
         Err(e) => (serde_json::json!({}), Some(e)),
@@ -81,14 +81,16 @@ async fn chart_option(
     tables: Option<&Tables>,
     log: &DataLog,
     data: &str,
+    version: u64,
 ) -> Result<serde_json::Value, String> {
     let tables = tables.ok_or("There is no folder with tables: IRONSTAR_DATA_DIR names it.")?;
     let mut may = usable_data(log)
         .await
         .map_err(|e| e.to_string())?
         .into_iter();
-    let newest = may.rfind(|(name, _)| name.data.0 == data);
-    let (name, what) = newest.ok_or_else(|| format!("The data {data} may not be used yet."))?;
+    let asked = may.find(|(name, _)| name.data.0 == data && name.version == version);
+    let (name, what) = asked.ok_or_else(|| format!("The data {data} may not be used yet."))?;
+    let table = tables.only([found_at(what.clone())].into());
     let layout = &what.description.layout;
     let (key, numbers) =
         drawn(layout).map_err(|why| format!("There is no chart of {data}: it has {why}."))?;
@@ -98,7 +100,6 @@ async fn chart_option(
         category_column: key.clone(),
         value_columns: numbers,
     };
-    let table = tables.only([(data.to_owned(), what.table)].into());
     let answer = table.rows(&all_rows(&name.data, layout)).await;
     let answer = answer.map_err(|e| e.to_string())?;
     let mut option = BarChartTransformer
@@ -184,7 +185,6 @@ async fn page(
     if !Tables::is_a_name(&data) {
         return Err(StatusCode::NOT_FOUND);
     }
-    let values = format!("/charts/api/{data}/data");
     let mut may = usable_data(&DataLog::new(database))
         .await
         .map_err(|error| {
@@ -193,8 +193,16 @@ async fn page(
         })?
         .into_iter();
     let newest = may.rfind(|(name, _)| name.data.0 == data);
+    // The values are asked for in the version whose origin is shown, also when a newer one comes in
+    // the meantime. No data set has a version 0, so then the answer says that there is none.
+    let version = newest.as_ref().map_or(0, |(name, _)| name.version);
+    let title = match version {
+        0 => data.clone(),
+        version => format!("{data}, version {version}"),
+    };
+    let values = format!("/charts/api/{data}/{version}/data");
     let from = newest.as_ref().map(|(_, what)| origin(what));
-    let page = chart_page(&manifest, &data, &data, &values, from);
+    let page = chart_page(&manifest, &title, &data, &values, from);
     Ok(Html(page.render().into_inner()))
 }
 
@@ -202,7 +210,7 @@ async fn page(
 pub fn list() -> List<AppState> {
     List::default()
         .page("/{data}", page)
-        .read("/api/{data}/data", READ, values)
+        .read("/api/{data}/{version}/data", READ, values)
 }
 
 #[cfg(test)]
@@ -254,10 +262,10 @@ mod tests {
             .await
             .expect("its table");
         let log = DataLog::new(database);
-        let none = chart_option(None, &log, DAYS).await;
+        let none = chart_option(None, &log, DAYS, 1).await;
         let none = none.expect_err("no folder");
         assert!(none.contains("IRONSTAR_DATA_DIR"), "{none}");
-        let none = chart_option(Some(&tables), &log, DAYS).await;
+        let none = chart_option(Some(&tables), &log, DAYS, 1).await;
         let none = none.expect_err("no table");
         assert!(none.contains("may not be used"), "{none}");
 
@@ -267,12 +275,20 @@ mod tests {
         let_be_used(&tables, &log, DAYS, &set)
             .await
             .expect("a table");
-        let option = chart_option(Some(&tables), &log, DAYS).await;
+        let option = chart_option(Some(&tables), &log, DAYS, 1).await;
         let option = option.expect("a chart");
         assert_eq!(option["xAxis"]["data"], json!(["1", "2"]));
         assert_eq!(option["series"].as_array().map(Vec::len), Some(1));
         assert_eq!(option["series"][0]["name"], "count");
         assert_eq!(option["series"][0]["data"], json!([0.5, null]));
+        // A corrected file. A page that shows where version 1 comes from still gets its values.
+        let set = accepted("2,7\n1,0.5\n", &columns, |half| half.day, Half::read);
+        let second = let_be_used(&tables, &log, DAYS, &set).await;
+        assert_eq!(second.expect("a table").version, 2);
+        for (version, values) in [(1, json!([0.5, null])), (2, json!([0.5, 7.0]))] {
+            let option = chart_option(Some(&tables), &log, DAYS, version).await;
+            assert_eq!(option.expect("a chart")["series"][0]["data"], values);
+        }
         let _ = std::fs::remove_dir_all(&folder);
     }
 

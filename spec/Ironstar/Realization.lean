@@ -166,7 +166,7 @@ def realized : List (Lean.Name × String) :=
     (``Run.decider, "ironstar_run::run_decider"), (``Attempted, "ironstar_run::Attempted"),
     (``Kept.find, "ironstar_analytics_infra::Tables::find"), (``Kept.keep, "ironstar_analytics_infra::Tables::keep"),
     (``Worker, "ironstar_analytics_infra::Worker"), (``WorkflowRunner, "ironstar_workflow::Workflows"), (``askedFor, "ironstar_workflow::start_in"),
-    (``DataSetId, "ironstar_run::DataSetId"), (``DataRef, "ironstar_run::DataRef"), (``MayBeUsed, "ironstar_run::MayBeUsed"),
+    (``DataSetId, "ironstar_run::DataSetId"), (``DataRef, "ironstar_run::DataRef"), (``MayBeUsed, "ironstar_run::MayBeUsed"), (``TableRef, "ironstar_run::TableRef"), (``AllowRefusal, "ironstar_run::AllowRefusal"), (``DataRef.tableName, "ironstar_run::DataRef::table_name"),
     (``Allow, "ironstar_run::Allow"), (``Allow.decider, "ironstar_run::allow_decider"), (``Log.usable, "ironstar_run::usable"),
     (``SessionCommand, "ironstar_session::SessionCommand"), (``SessionRefusal, "ironstar_session::SessionErrorKind"),
     (``Decider, "ironstar_core::Decider"),

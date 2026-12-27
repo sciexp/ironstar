@@ -1,18 +1,33 @@
 //! How data come in, and which may be used, from the log.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use ironstar_event_store::{EventRepository, EventStoreError};
 use ironstar_run::{
-    Allow, DataRef, DataSet, DataSetId, InUnit, Kind, Layout, MayBeUsed, allow_decider, usable,
+    Allow, DataRef, DataSet, DataSetId, Description, InUnit, Kind, Layout, MayBeUsed, TableRef,
+    allow_decider, usable,
 };
+use tokio::sync::OnceCell;
 
-use ironstar_analytics_infra::{NewColumn, Readable, Stored, Tables, Take};
+use super::checksum_of;
+use ironstar_analytics_infra::{Named, NewColumn, Readable, Stored, Tables, Take};
 
 pub type DataLog = EventRepository<Allow, MayBeUsed>;
 
-/// Makes the table of a data set and writes into the log that it may be used.
+/// The names under which the table of a data set says what is known of it, and which program read
+/// its files.
+const DESCRIPTION: &str = "description";
+const READ_BY: &str = "read_by";
+
+/// Makes the table of a data set and writes into the log that it may be used. Answers with the
+/// version by which it is known from then on.
+///
 /// `examples/first_table.rs` shows the whole way from a file to here.
+///
+/// Every version has a table of its own, so an older one and what was made from it stay as they
+/// are. When the newest version has this description and these rows, it is the answer, and nothing
+/// is written.
 ///
 /// The table comes first and the log second. If the program ends between them, no query reads
 /// the table, and the same once more finds it and goes on.
@@ -20,48 +35,102 @@ pub type DataLog = EventRepository<Allow, MayBeUsed>;
 /// # Errors
 ///
 /// When the rows have no values for a column or others than its description says, there is a table
-/// of this name with other rows or of which something else is said, or one of the two cannot be
-/// written.
+/// that no version uses with something else in it, or one of the two cannot be written.
 pub async fn let_be_used<Row: Stored>(
     tables: &Tables,
     log: &DataLog,
     name: &str,
     set: &DataSet<Row>,
-) -> Result<(), String> {
-    let (about, columns) = (about(set)?, columns(set)?);
-    let table = match tables.find(name).await.map_err(|e| e.to_string())? {
-        Some(there) if there.about != about => {
-            return Err(format!(
-                "there is a table {name} already, and something else is said about it: {:?}",
-                there.about
-            ));
-        }
-        // What it says of itself does not show that it holds the rows that were accepted.
-        Some(there) => {
-            let same = tables.holds(name, there.version, columns).await;
-            if !same.map_err(|e| e.to_string())? {
-                return Err(format!(
-                    "there is a table {name} already, and it has other rows"
-                ));
-            }
-            there.version
-        }
-        None => {
-            let made = tables.create(name, about, columns).await;
-            made.map_err(|e| e.to_string())?
-        }
+) -> Result<DataRef, String> {
+    let events = log.fetch_events_by_aggregate("Data", name).await;
+    let events = events.map_err(|e| e.to_string())?;
+    let many = u64::try_from(events.len()).map_err(|e| e.to_string())?;
+    let named = |version| DataRef {
+        data: DataSetId(name.to_owned()),
+        version,
     };
-    let allow = Allow::new(DataSetId(name.to_owned()), set, table);
+    if let Some((newest, _)) = events.last()
+        && newest.description == *set.description()
+        && holds(tables, &newest.table.name, set).await?.is_some()
+    {
+        return Ok(named(many));
+    }
+    let next = named(many + 1);
+    let table = next.table_name();
+    let found = tables.find(&table).await.map_err(|e| e.to_string())?;
+    let (version, read_by) = match found {
+        None => {
+            let read_by = this_program().await?;
+            let about = about(set, &read_by)?;
+            let made = tables.create(&table, about, columns(set)?).await;
+            (made.map_err(|e| e.to_string())?, read_by)
+        }
+        // By then this program may be another one than the one that made it.
+        Some(_) => holds(tables, &table, set).await?.ok_or_else(|| {
+            format!(
+                "there is a table {table} with something else in it, and no version of {name} \
+                 uses it: move the folder {table}.lance away and try again"
+            )
+        })?,
+    };
+    let table = TableRef {
+        name: table,
+        version,
+    };
+    let allow = Allow::new(next.data.clone(), set, table, read_by);
     log.give(&allow_decider(), name, &allow)
         .await
-        .map_err(|e| format!("the table {name} is there, but not in the log: {e}"))?;
-    Ok(())
+        .map_err(|e| format!("the table of {name} is there, but not in the log: {e}"))?;
+    Ok(next)
+}
+
+/// The version of a table and the program that read its rows, if it is there and has the
+/// description and the rows of this set.
+async fn holds<Row: Stored>(
+    tables: &Tables,
+    table: &str,
+    set: &DataSet<Row>,
+) -> Result<Option<(u64, String)>, String> {
+    let Some(there) = tables.find(table).await.map_err(|e| e.to_string())? else {
+        return Ok(None);
+    };
+    let Some(read_by) = there.about.get(READ_BY) else {
+        return Ok(None);
+    };
+    if !describes(&there.about, set.description()) {
+        return Ok(None);
+    }
+    // What it says of itself does not show that it holds the rows that were accepted.
+    let same = tables.holds(table, there.version, columns(set)?).await;
+    let same = same.map_err(|e| e.to_string())?;
+    Ok(same.then(|| (there.version, read_by.clone())))
+}
+
+/// Whether a table says of itself what is known of the data.
+fn describes(about: &HashMap<String, String>, description: &Description) -> bool {
+    let said = about
+        .get(DESCRIPTION)
+        .map(|said| serde_json::from_str(said));
+    said.is_some_and(|said| said.is_ok_and(|said: Description| said == *description))
+}
+
+/// The checksum of the program that runs now. Its file does not change while it runs.
+async fn this_program() -> Result<String, String> {
+    static CHECKSUM: OnceCell<String> = OnceCell::const_new();
+    let read = CHECKSUM.get_or_try_init(async || checksum_of(std::env::current_exe()?).await);
+    let checksum = read
+        .await
+        .map_err(|e| format!("this program's file: {e}"))?;
+    Ok(checksum.clone())
 }
 
 /// What the table of a data set says of itself.
-fn about<Row>(set: &DataSet<Row>) -> Result<HashMap<String, String>, String> {
+fn about<Row>(set: &DataSet<Row>, read_by: &str) -> Result<HashMap<String, String>, String> {
     let said = serde_json::to_string(set.description()).map_err(|e| e.to_string())?;
-    Ok(HashMap::from([("description".to_owned(), said)]))
+    Ok(HashMap::from([
+        (DESCRIPTION.to_owned(), said),
+        (READ_BY.to_owned(), read_by.to_owned()),
+    ]))
 }
 
 fn columns<Row: Stored>(set: &DataSet<Row>) -> Result<Vec<NewColumn>, String> {
@@ -122,20 +191,32 @@ pub async fn usable_data(log: &DataLog) -> Result<Vec<(DataRef, MayBeUsed)>, Eve
     Ok(usable(events.into_iter().map(|(event, _)| event)))
 }
 
-/// What a query may read: of each data set the newest version that may be used. The table has
-/// the name of its data set, and the log says which version of the table it is.
+/// What a query may read: of each data set the newest version that may be used, under the name of
+/// the data set.
 ///
 /// # Errors
 ///
 /// When the log cannot be read.
 pub async fn readable(tables: &Tables, log: &DataLog) -> Result<Readable, EventStoreError> {
     let newest = usable_data(log).await?;
-    Ok(tables.only(
-        newest
-            .into_iter()
-            .map(|(name, what)| (name.data.0, what.table))
-            .collect(),
-    ))
+    Ok(tables.only(newest.into_iter().map(|(_, what)| found_at(what)).collect()))
+}
+
+/// Under which name a query reads this version, and where.
+#[must_use]
+pub fn found_at(what: MayBeUsed) -> (String, Named) {
+    let MayBeUsed {
+        data,
+        description,
+        table,
+        ..
+    } = what;
+    let named = Named {
+        table: table.name,
+        version: table.version,
+        is_meant: Arc::new(move |about| describes(about, &description)),
+    };
+    (data.0, named)
 }
 
 #[cfg(test)]
@@ -153,9 +234,14 @@ pub mod tests {
     use ironstar_run::{Column, Download, Release, Shape, Unreadable, accept};
 
     /// Writes only into the log, for a table that need not be there.
-    pub async fn write_into_log(database: &Database, name: &str, table: u64) {
+    pub async fn write_into_log(database: &Database, name: &str, version: u64) {
         let set = days("somebody").expect("a set");
-        let allow = Allow::new(DataSetId(name.to_owned()), &set, table);
+        let data = DataSetId(name.to_owned());
+        let table = TableRef {
+            name: format!("{name}-1"),
+            version,
+        };
+        let allow = Allow::new(data, &set, table, "nobody".to_owned());
         let log = DataLog::new(database.clone());
         let wrote = log.give(&allow_decider(), name, &allow).await;
         wrote.expect("the log");
@@ -232,18 +318,12 @@ pub mod tests {
 
     #[tokio::test]
     async fn a_table_is_let_be_used_once_and_after_a_crash() {
-        let folder = std::env::temp_dir().join(format!("ironstar-data-{}", std::process::id()));
-        std::fs::create_dir_all(&folder).expect("a folder");
-        let tables = Tables::open(&folder, Limits::default())
-            .await
-            .expect("tables");
-        let database = Database::in_memory().await.expect("a database");
-        let log = DataLog::new(database.clone());
+        let (folder, tables, log) = empty("data").await;
         let may = async || {
             let usable = usable_data(&log).await.expect("the log");
             usable
                 .into_iter()
-                .map(|(name, what)| (name.data.0, name.version, what.table))
+                .map(|(name, what)| (name.version, what.table.name, what.table.version))
                 .collect::<Vec<_>>()
         };
 
@@ -258,31 +338,75 @@ pub mod tests {
             .expect_err("no values");
         assert!(why.contains("no values for the column"), "{why}");
         assert!(tables.names().await.expect("names").is_empty());
-        // The table is made, and the log cannot be written.
+        // The table is made, and the program ends before the log says so.
         let set = days("ada").expect("a set");
-        let_be_used(&tables, &log, DAYS, &set)
-            .await
-            .expect_err("no log yet");
-        assert_eq!(tables.names().await.expect("names"), [DAYS]);
-        database
-            .bring_up_to_date(&[EVENTS_MIGRATION_SQL])
-            .await
-            .expect("the log");
+        let made = about(&set, "a program").expect("words");
+        let made = tables.create("days-1", made, columns(&set).expect("columns"));
+        made.await.expect("a table");
         assert!(may().await.is_empty());
 
-        for _ in 0..2 {
-            let_be_used(&tables, &log, DAYS, &set)
-                .await
-                .expect("the same once more");
-            assert_eq!(may().await, [(DAYS.to_owned(), 1, 1)]);
-        }
-        // Another one answers for it than the table says.
+        // Whoever comes with something else first is told what is in the way. The same data are
+        // taken up where they were left.
         let other = days("bob").expect("a set");
-        let why = let_be_used(&tables, &log, DAYS, &other)
-            .await
-            .expect_err("something else");
-        assert!(why.contains("ada"), "{why}");
-        assert_eq!(may().await.len(), 1);
+        let why = let_be_used(&tables, &log, DAYS, &other).await;
+        let why = why.expect_err("something else");
+        assert!(why.contains("move the folder days-1.lance away"), "{why}");
+        assert!(may().await.is_empty());
+        for _ in 0..2 {
+            let version = let_be_used(&tables, &log, DAYS, &set).await;
+            assert_eq!(version.expect("the same once more").version, 1);
+            assert_eq!(may().await, [(1, "days-1".to_owned(), 1)]);
+        }
+        // Another one answers for it.
+        let version = let_be_used(&tables, &log, DAYS, &other).await;
+        assert_eq!(version.expect("a new version").version, 2);
+        assert_eq!(may().await.len(), 2);
+
+        // A table that somebody removed does not come back under its name.
+        std::fs::remove_dir_all(folder.join("days-2.lance")).expect("removed");
+        let version = let_be_used(&tables, &log, DAYS, &other).await;
+        assert_eq!(version.expect("a new version").version, 3);
+        assert_eq!(tables.names().await.expect("names").len(), 2);
+        std::fs::remove_dir_all(&folder).expect("clean");
+    }
+
+    #[tokio::test]
+    async fn after_a_crash_the_program_that_wrote_the_table_has_read_it() {
+        let (folder, tables, log) = empty("read-by").await;
+        let set = days("ada").expect("a set");
+        let made = about(&set, "the program before");
+        let columns = columns(&set).expect("columns");
+        let table = tables.create("days-1", made.expect("words"), columns);
+        table.await.expect("a table");
+        for by in ["the program before", &this_program().await.expect("a file")] {
+            let whom = if by.len() == 64 { "bob" } else { "ada" };
+            let set = days(whom).expect("a set");
+            let version = let_be_used(&tables, &log, DAYS, &set).await;
+            version.expect("a version");
+            let usable = usable_data(&log).await.expect("the log");
+            assert_eq!(usable.last().expect("one").1.read_by, by);
+        }
+        std::fs::remove_dir_all(&folder).expect("clean");
+    }
+
+    #[tokio::test]
+    async fn a_table_that_was_put_in_the_place_of_another_is_not_read() {
+        let (folder, tables, log) = empty("exchanged").await;
+        for whom in ["ada", "bob"] {
+            let set = days(whom).expect("a set");
+            let version = let_be_used(&tables, &log, DAYS, &set).await;
+            version.expect("a version");
+        }
+        let count = async || {
+            let readable = readable(&tables, &log).await.expect("the log");
+            readable.count("select * from days").await
+        };
+        assert_eq!(count().await.expect("its rows"), 3);
+        let place = |name: &str| folder.join(format!("{name}.lance"));
+        std::fs::remove_dir_all(place("days-2")).expect("removed");
+        std::fs::rename(place("days-1"), place("days-2")).expect("renamed");
+        let why = count().await.expect_err("another table");
+        assert!(why.to_string().contains("days-2 is not the one"), "{why}");
         std::fs::remove_dir_all(&folder).expect("clean");
     }
 
@@ -349,13 +473,14 @@ pub mod tests {
                 column.values = Values::Whole(vec![100, 200, 301]);
             }
         }
-        let about = about(&set).expect("words");
-        tables.create(DAYS, about, columns).await.expect("a table");
+        let about = about(&set, "somebody's program").expect("words");
+        let made = tables.create("days-1", about, columns).await;
+        made.expect("a table");
 
         let why = let_be_used(&tables, &log, DAYS, &set)
             .await
             .expect_err("other rows");
-        assert!(why.contains("other rows"), "{why}");
+        assert!(why.contains("something else in it"), "{why}");
         assert!(usable_data(&log).await.expect("the log").is_empty());
         std::fs::remove_dir_all(&folder).expect("clean");
     }

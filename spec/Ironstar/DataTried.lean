@@ -134,7 +134,7 @@ def withLayout (layout : Layout) : Description := ⟨owner, [file], layout⟩
 /-! ## From the log to an analysis -/
 
 abbrev Q := Analysis String
-def entry : MayBeUsed := ⟨⟨owner, [file], layout⟩, 1⟩
+def entry : MayBeUsed := ⟨⟨owner, [file], layout⟩, ⟨⟨daysId, 1⟩, 1⟩, "a program"⟩
 /-- A log in which `n` versions of the table were let be used. -/
 def logOf (n : Nat) (entry := entry) : Log MayBeUsed :=
   ⟨⟨"first"⟩, (List.range n).map fun i => { stream := daysId.stream, version := i + 1, position := i + 1, command := .given ⟨"ada"⟩ s!"{i}", time := ⟨0⟩, event := entry }⟩
@@ -151,14 +151,20 @@ def ownerless : MayBeUsed := { entry with description := { entry.description wit
 #guard (logOf 1 ownerless).usable = []
 #guard is (ask (logOf 0) ⟨daysId, 1⟩) (.error (.dataNotUsable [⟨daysId, 1⟩]))
 
-/-- Allowed once more, the same is no new version; with another table it is one. -/
+/-- The table of the newest version once more is no new version, the next table is one, and any
+other is refused: one that an older version has, and one with a number left out. -/
 def set? := three.accept sum owner [file] [text]
-def allowed (table : Nat) (newest : Option MayBeUsed) : Option Nat :=
+def allowed (table many : Nat) : Except AllowRefusal Nat :=
   match set? with
-  | .ok set => match (Allow.decider three).decide ⟨set, table⟩ newest with
-    | .ok events => some events.length
-  | .error _ => none
-#guard (allowed 1 none, allowed 1 (some entry), allowed 2 (some entry)) = (some 1, some 0, some 1)
+  | .ok set => ((Allow.decider three).decide ⟨daysId, set, ⟨⟨daysId, table⟩, 1⟩, "a program"⟩ many).map (·.length)
+  | .error _ => .ok 99
+#guard is (allowed 1 0) (.ok 1)
+#guard is (allowed 1 1) (.ok 0)
+#guard is (allowed 2 1) (.ok 1)
+#guard is (allowed 1 2) (.error .otherTable)
+#guard is (allowed 3 1) (.error .otherTable)
+#guard is (allowed 0 0) (.error .otherTable)
+#guard (⟨⟨"days-1"⟩, 2⟩ : DataRef).tableName = "days-1-2"
 
 /-- The result carries the name of its data. -/
 def plan : Plan Q Nat Nat (Drawn String) String :=

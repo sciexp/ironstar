@@ -3,7 +3,6 @@ use crate::description::Description;
 use ironstar_core::{Decider, DeciderType, EventType, Identifier, IsFinal};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::convert::Infallible;
 
 /// By which a data set is known, whatever its version.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -17,14 +16,36 @@ pub struct DataRef {
     pub version: u64,
 }
 
-/// This version may be used. `table` is the version that the store of tables gave when the
-/// rows were written, before this was saved.
+impl DataRef {
+    /// How the table of this version is called: `days-2`. No number has a hyphen, so two versions
+    /// never share a name.
+    #[must_use]
+    pub fn table_name(&self) -> String {
+        format!("{}-{}", self.data.0, self.version)
+    }
+}
+
+/// Where the rows of a version are.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TableRef {
+    /// As [`DataRef::table_name`] says. It is written down, so that other names can come later.
+    pub name: String,
+    /// The one that the store of tables gave when the rows were written. What somebody adds to the
+    /// table by hand has a later one, and is not read.
+    pub version: u64,
+}
+
+/// This version may be used. Its table was written before this was saved, and is never written
+/// again.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type")]
 pub struct MayBeUsed {
     pub data: DataSetId,
     pub description: Description,
-    pub table: u64,
+    pub table: TableRef,
+    /// SHA-256 of the program that read the files, as 64 hexadecimal digits. Two versions of the
+    /// same files differ by it when that program was corrected.
+    pub read_by: String,
 }
 
 /// A data set may be used from now on. The command is made from the data set itself, so there
@@ -34,28 +55,47 @@ pub struct Allow(MayBeUsed);
 
 impl Allow {
     #[must_use]
-    pub fn new<Row>(data: DataSetId, set: &DataSet<Row>, table: u64) -> Self {
+    pub fn new<Row>(data: DataSetId, set: &DataSet<Row>, table: TableRef, read_by: String) -> Self {
         Self(MayBeUsed {
             data,
             description: set.description().clone(),
             table,
+            read_by,
         })
     }
 }
 
-/// The state is the newest version. The same once more is no new version.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum AllowRefusal {
+    /// A new version has a table of its own, called after its place in the log.
+    #[error("the next version has the table {needed}, and not {given}")]
+    OtherTable { needed: String, given: String },
+}
+
+/// The state is how many versions there are. The table of the newest once more is no new version.
+/// Whoever gives the command compares the rows of the newest table before.
 #[must_use]
-pub fn allow_decider<'a>() -> Decider<'a, Allow, Option<MayBeUsed>, MayBeUsed, Infallible> {
+pub fn allow_decider<'a>() -> Decider<'a, Allow, u64, MayBeUsed, AllowRefusal> {
     Decider {
-        decide: Box::new(|Allow(event), newest| {
-            Ok(if newest.as_ref() == Some(event) {
-                vec![]
+        decide: Box::new(|Allow(event), many| {
+            let of = |version| {
+                let data = event.data.clone();
+                DataRef { data, version }.table_name()
+            };
+            let (newest, next) = (of(*many), of(many + 1));
+            if *many != 0 && event.table.name == newest {
+                Ok(vec![])
+            } else if event.table.name == next {
+                Ok(vec![event.clone()])
             } else {
-                vec![event.clone()]
-            })
+                Err(AllowRefusal::OtherTable {
+                    needed: next,
+                    given: event.table.name.clone(),
+                })
+            }
         }),
-        evolve: Box::new(|_, event| Some(event.clone())),
-        initial_state: Box::new(|| None),
+        evolve: Box::new(|many, _| many + 1),
+        initial_state: Box::new(|| 0),
     }
 }
 

@@ -5,7 +5,6 @@
 //! step, by whoever looks at it, and a step that was done is not done twice.
 
 use std::collections::{HashMap, HashSet};
-use std::io::Read;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -17,10 +16,10 @@ use ironstar_run::{
 };
 use ironstar_workflow::{Workflows, start_in};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 
-use super::data::{DataLog, all_rows, usable_data};
-use ironstar_analytics_infra::{NewColumn, Readable, Rows, Tables, Worker};
+use super::checksum_of;
+use super::data::{DataLog, all_rows, found_at, usable_data};
+use ironstar_analytics_infra::{Named, NewColumn, Readable, Rows, Tables, Worker};
 use ironstar_event_bus::{ZenohEventBus, publish_events_fire_and_forget};
 
 /// What can be asked of a data set.
@@ -400,11 +399,11 @@ impl Runs {
         let (data, all) = self.readable(tables, data).await?;
         let rows = data.columns(&all).await;
         let rows = rows.map_err(|e| said(&e, Failure::Unreadable))?;
-        let checksum = checksum_of(worker).await?;
+        let checksum = worker_checksum(worker).await?;
         // With nothing said of the whole, so that a worker that gives back what it got says nothing.
         let made = worker.work(HashMap::new(), rows).await;
         let made = made.map_err(|e| said(&e, Failure::WorkerFailed))?;
-        if checksum_of(worker).await? != checksum {
+        if worker_checksum(worker).await? != checksum {
             tracing::warn!("The worker's file was changed while it computed");
             return Err(Failure::WorkerFailed);
         }
@@ -470,7 +469,7 @@ impl Runs {
         let what = usable.into_iter().find(|(name, _)| name == data);
         let (name, what) = what.ok_or(Failure::Unreadable)?;
         let all = all_rows(&name.data, &what.description.layout);
-        Ok((tables.only([(name.data.0, what.table)].into()), all))
+        Ok((tables.only([found_at(what)].into()), all))
     }
 
     async fn give(&self, command: Command, usable: Vec<DataRef>) -> Result<(), RunsError> {
@@ -514,23 +513,9 @@ fn said(error: &dyn std::error::Error, failure: Failure) -> Failure {
     failure
 }
 
-/// SHA-256 of the worker's file, as 64 hexadecimal digits.
-async fn checksum_of(worker: &Worker) -> Result<String, Failure> {
-    let program = worker.program.clone();
-    let read = tokio::task::spawn_blocking(move || {
-        let mut file = std::fs::File::open(program)?;
-        let mut hash = Sha256::new();
-        let mut part = vec![0; 64 << 10];
-        loop {
-            match file.read(&mut part)? {
-                0 => return Ok(hash.finalize()),
-                read => hash.update(part.get(..read).unwrap_or_default()),
-            }
-        }
-    });
-    let hash: std::io::Result<_> = read.await.map_err(|e| said(&e, Failure::WorkerFailed))?;
-    let hash = hash.map_err(|e| said(&e, Failure::WorkerFailed))?;
-    Ok(hash.iter().map(|byte| format!("{byte:02x}")).collect())
+async fn worker_checksum(worker: &Worker) -> Result<String, Failure> {
+    let checksum = checksum_of(worker.program.clone()).await;
+    checksum.map_err(|e| said(&e, Failure::WorkerFailed))
 }
 
 /// The table that is kept for this run, if there is one, and which worker has made it.
@@ -550,7 +535,10 @@ async fn kept(
     }
     let by = found.about.get(MADE_BY).ok_or(Failure::NotKept)?;
     let by = serde_json::from_str(by).map_err(|e| said(&e, Failure::NotKept))?;
-    Ok(Some((tables.only([(name, found.version)].into()), by)))
+    Ok(Some((
+        tables.only([(name.clone(), Named::known(name, found.version))].into()),
+        by,
+    )))
 }
 
 /// The names under which a computed table says what it was made from, and by which worker.
@@ -588,11 +576,11 @@ mod tests {
     use super::*;
     use crate::application::data::days::{DAYS, days};
     use crate::application::data::let_be_used;
-    use crate::application::data::tests::write_into_log;
-    use ironstar_analytics_infra::{Limits, Values, worker};
+    use crate::application::data::tests::{accepted, write_into_log};
+    use ironstar_analytics_infra::{Limits, Stored, Take, Values, worker};
     use ironstar_database::Database;
     use ironstar_event_store::EVENTS_MIGRATION_SQL;
-    use ironstar_run::DataSetId;
+    use ironstar_run::{DataSetId, Kind};
     use ironstar_workflow::WORKFLOWS_MIGRATION_SQL;
     use serde_json::json;
 
@@ -610,7 +598,7 @@ mod tests {
             let opened = opened.expect("tables");
             let set = days("somebody").expect("a set");
             let allowed = let_be_used(&opened, &data, DAYS, &set).await;
-            allowed.expect("a table");
+            assert_eq!(allowed.expect("a table").version, 1);
             tables = Some(opened);
         } else {
             write_into_log(&database, DAYS, 1).await;
@@ -746,7 +734,7 @@ mod tests {
             for _ in 0..2 {
                 runs.step(&run, &Memory::fresh()).await.expect("a step");
             }
-            let first = checksum_of(runs.worker.as_ref().expect("one")).await;
+            let first = worker_checksum(runs.worker.as_ref().expect("one")).await;
             // Its table is kept. Before the log says so, the program is killed, and starts again
             // with another worker.
             saying(&[("worker", "another")]);
@@ -763,6 +751,52 @@ mod tests {
         }
     }
 
+    /// A file is read by a corrected program, and says something else from then on.
+    struct Half(u32, u32);
+
+    impl Stored for Half {
+        fn column(name: &str) -> Option<Take<Self>> {
+            match name {
+                "day" => Some(Take::Whole(|half| half.0)),
+                "count" => Some(Take::Whole(|half| half.1)),
+                _ => None,
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn a_run_on_an_older_version_reads_its_rows_also_after_the_reading_was_corrected() {
+        let folder = Folder::new("corrected");
+        let mut runs = runs(Some(&folder)).await;
+        runs.worker = Some(folder.worker("exec cat"));
+        let columns = [("day", Kind::WholeNumber), ("count", Kind::WholeNumber)];
+        let wrong: fn(&str) -> Option<Half> = |line| Some(Half(line.parse().ok()?, 0));
+        let right: fn(&str) -> Option<Half> = |line| Some(Half(line.parse().ok()?, 7));
+        let tables = runs.tables.clone().expect("tables");
+        // The same text and the same description, both times. Version 1 is another data set.
+        let mut described = Vec::new();
+        for (read, version) in [(wrong, 2), (right, 3)] {
+            let set = accepted("1\n", &columns, |half| half.0, read);
+            described.push(set.description().clone());
+            let made = let_be_used(&tables, &runs.data, DAYS, &set).await;
+            assert_eq!(made.expect("a table").version, version);
+        }
+        assert_eq!(described.first(), described.last());
+        let computed = async |version| {
+            let run = runs.request(compute(version)).await.expect("asked for");
+            let (state, _) = to_the_end(&runs, &run, Memory::fresh()).await;
+            let computed = runs.computed(&run).await.expect("the log");
+            (state, computed.and_then(|c| c.some).map(|some| some.rows))
+        };
+        assert_eq!(computed(1).await.1.expect("rows").len(), 3);
+        assert_eq!(computed(2).await.1, Some(vec![vec![json!(1), json!(0)]]));
+        assert_eq!(computed(3).await.1, Some(vec![vec![json!(1), json!(7)]]));
+        // Removed by hand, it is gone. No other rows take its place.
+        std::fs::remove_dir_all(folder.0.join("tables/days-2.lance")).expect("removed");
+        let failed = State::Ended(Outcome::Failed(Failure::Unreadable));
+        assert_eq!(computed(2).await, (failed, None));
+    }
+
     #[tokio::test]
     async fn a_worker_whose_file_changes_while_it_computes_makes_no_table() {
         let folder = Folder::new("changes");
@@ -773,7 +807,7 @@ mod tests {
         let (state, _) = to_the_end(&runs, &run, Memory::fresh()).await;
         assert_eq!((state, folder.asked()), (State::Ended(failed), 3));
         let tables = runs.tables.as_ref().expect("tables");
-        assert_eq!(tables.names().await.expect("names"), [DAYS]);
+        assert_eq!(tables.names().await.expect("names"), ["days-1"]);
     }
 
     #[tokio::test]
@@ -800,7 +834,7 @@ mod tests {
             assert_eq!(u32::try_from(folder.asked() - before), Ok(tried));
         }
         let tables = runs.tables.as_ref().expect("tables");
-        assert_eq!(tables.names().await.expect("names"), [DAYS]);
+        assert_eq!(tables.names().await.expect("names"), ["days-1"]);
     }
 
     #[tokio::test]

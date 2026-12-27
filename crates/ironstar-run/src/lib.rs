@@ -20,4 +20,6 @@ pub use run::{
     Analysis, Outcome, Run, RunCommand, RunDecider, RunEvent, RunId, RunRefusal, UsesData,
     run_decider,
 };
-pub use usable::{Allow, DataRef, DataSetId, MayBeUsed, allow_decider, usable};
+pub use usable::{
+    Allow, AllowRefusal, DataRef, DataSetId, MayBeUsed, TableRef, allow_decider, usable,
+};

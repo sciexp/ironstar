@@ -13,8 +13,8 @@ open Ironstar.TriedData (daysId file layout)
 abbrev F := Flow String String String
 abbrev P := Played String String String String
 
-def table : MayBeUsed := ⟨⟨"somebody", [file], layout⟩, 1⟩
 def first : DataRef := ⟨daysId, 1⟩
+def table : MayBeUsed := ⟨⟨"somebody", [file], layout⟩, ⟨first, 1⟩, "a program"⟩
 def analysis : Analysis String := ⟨first, "compute"⟩
 
 def plan : Plan (Analysis String) String String (Drawn String) String :=

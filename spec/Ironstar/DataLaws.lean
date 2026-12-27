@@ -9,15 +9,49 @@ variable {Row Key : Type} {shape : Shape Row Key}
 
 /-- **What may be used is completely described.** Whatever a person lets be used, no
 fact is lacking in what the log then says of it. -/
-theorem Allow.event_complete (command : Allow shape) (newest : Option MayBeUsed) (events : List MayBeUsed)
-    (h : (Allow.decider shape).decide command newest = .ok events) :
+theorem Allow.event_complete (command : Allow shape) (many : Nat) (events : List MayBeUsed)
+    (h : (Allow.decider shape).decide command many = .ok events) :
     ∀ e ∈ events, e.description.lacks = [] := by
   simp only [Allow.decider] at h
-  injection h with h; subst h
   intro e he
-  split at he
-  · simp at he
-  · simp at he; subst he; exact command.set.allKnown
+  split at h
+  · injection h with h; subst h; simp at he
+  · split at h
+    · injection h with h; subst h; simp at he; subst he; exact command.set.allKnown
+    · simp at h
+
+/-- The tables of a data set are called after its versions: `days-1`, `days-2`, and so on. -/
+def Named (data : DataSetId) (events : List MayBeUsed) : Prop :=
+  events.map (·.table.name) = (List.range events.length).map fun i => ⟨data, i + 1⟩
+
+theorem Allow.replay_many (events : List MayBeUsed) : (Allow.decider shape).replay events = events.length := by
+  have from_ (n : Nat) : events.foldl (Allow.decider shape).evolve n = n + events.length := by
+    induction events generalizing n with
+    | nil => rfl
+    | cons e es ih => simp only [List.foldl_cons, List.length_cons, ih]; simp only [Allow.decider]; omega
+  exact (from_ 0).trans (Nat.zero_add _)
+
+/-- **Every new version has a table called after it,** whatever is asked for. -/
+theorem Allow.stays_named (command : Allow shape) (events new : List MayBeUsed) (named : Named command.data events)
+    (h : (Allow.decider shape).decide command ((Allow.decider shape).replay events) = .ok new) :
+    Named command.data (events ++ new) := by
+  rw [Allow.replay_many] at h
+  simp only [Allow.decider] at h
+  split at h
+  · injection h with h; subst h; simpa using named
+  · split at h
+    · next name =>
+      injection h with h; subst h
+      simp only [Named, List.map_append, List.length_append, List.length_singleton, List.range_succ] at named ⊢
+      simp [named, name]
+    · simp at h
+
+/-- **No two versions of a data set have the same table.** So a result that says from which
+version it was made never rests on the rows of another. -/
+theorem Named.apart {data : DataSetId} {events : List MayBeUsed} (named : Named data events) :
+    (events.map (·.table.name)).Nodup := by
+  rw [named]
+  exact List.Pairwise.map _ (fun a b (h : a ≠ b) => by simpa using h) List.nodup_range
 
 /-- **Nothing is usable that is not completely described,** in whatever log, and whoever
 wrote it. -/

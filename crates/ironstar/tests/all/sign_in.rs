@@ -218,7 +218,7 @@ async fn nothing_is_shown_before_somebody_signs_in() {
         "/todos/api/feed",
         "/analytics/api/queries",
         "/analytics/api/feed",
-        "/charts/api/days/data",
+        "/charts/api/days/1/data",
         "/data",
         "/runs",
         "/runs/api/feed",

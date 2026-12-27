@@ -5,8 +5,8 @@
 
 use ironstar_run::{
     Allow, Column, DataRef, DataSet, DataSetId, Day, Description, Download, InUnit, Kind, Lacking,
-    Layout, License, MayBeUsed, Refused, Shape, SourceFile, Unreadable, accept, allow_decider,
-    filled_in, usable,
+    Layout, License, MayBeUsed, Refused, Shape, SourceFile, TableRef, Unreadable, accept,
+    allow_decider, filled_in, usable,
 };
 use serde::Deserialize;
 
@@ -132,10 +132,21 @@ enum Case {
     },
 }
 
+fn named_one(name: &DataRef) -> String {
+    format!("{} {}", name.data.0, name.version)
+}
+
+fn in_table(of: &DataRef) -> TableRef {
+    TableRef {
+        name: of.table_name(),
+        version: 1,
+    }
+}
+
 fn named(usable: Vec<(DataRef, MayBeUsed)>) -> String {
     usable
         .iter()
-        .map(|(name, _)| format!("{} {}", name.data.0, name.version))
+        .map(|(name, _)| named_one(name))
         .collect::<Vec<_>>()
         .join(", ")
 }
@@ -161,15 +172,28 @@ fn ours(case: Case) -> (String, String) {
         } => {
             let arrived = [Download::new(text)];
             let (decider, mut log) = (allow_decider(), Vec::new());
+            let mut many = (decider.initial_state)();
             for (owner, table) in given {
                 let Ok(set) = accept(&ThreeDays, owner, vec![file.clone()], &arrived) else {
                     continue;
                 };
-                let allow = Allow::new(DataSetId("days".to_owned()), &set, table);
-                let Ok(events) = (decider.decide)(&allow, &log.last().cloned());
-                log.extend(events);
+                let table = in_table(&DataRef {
+                    data: DataSetId("days".to_owned()),
+                    version: table,
+                });
+                let data = DataSetId("days".to_owned());
+                let allow = Allow::new(data, &set, table, "a program".to_owned());
+                for event in (decider.decide)(&allow, &many).unwrap_or_default() {
+                    many = (decider.evolve)(&many, &event);
+                    log.push(event);
+                }
             }
-            (named(usable(log)), answer)
+            let usable = usable(log);
+            let ours = usable
+                .iter()
+                .map(|(name, what)| format!("{} {}", named_one(name), what.table.name))
+                .collect::<Vec<_>>();
+            (ours.join(", "), answer)
         }
         Case::Log { written, answer } => {
             let log = written.into_iter().map(|(data, owner)| MayBeUsed {
@@ -179,7 +203,11 @@ fn ours(case: Case) -> (String, String) {
                     files: vec![source()],
                     layout: ThreeDays.layout(),
                 },
-                table: 1,
+                table: in_table(&DataRef {
+                    data: DataSetId("a".to_owned()),
+                    version: 1,
+                }),
+                read_by: "a program".to_owned(),
             });
             (named(usable(log)), answer)
         }

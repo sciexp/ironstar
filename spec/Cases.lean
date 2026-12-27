@@ -97,25 +97,26 @@ def of (text : String) : SourceFile := { file with checksum := Sha256.digest tex
 
 def nat (n : Nat) : Json := toJson n
 
-/-- One set is let be used again and again, by one or another who answers for it, with one or
-another table. The answer: what may be used in the end, or why a set was refused. -/
+/-- One set is let be used again and again, by one or another who answers for it, with the table of
+one or another number. The answer: what may be used in the end, and where its rows are. -/
 def showAllowed (allowed : List (String × Nat)) : String := Id.run do
   let mut log : Log MayBeUsed := ⟨⟨"first"⟩, []⟩
   for (owner, table) in allowed do
     if let .ok set := three.accept Sha256.digest owner [of text] [text] then
-      if let .ok events := (Allow.decider three).decide ⟨set, table⟩ ((log.events.map (·.event)).getLast?) then
+      let command : Allow three := ⟨daysId, set, ⟨⟨daysId, table⟩, 1⟩, "a program"⟩
+      if let .ok events := (Allow.decider three).decide command ((Allow.decider three).replay (log.events.map (·.event))) then
         for event in events do
           let n := log.events.length + 1
           log := { log with events := log.events ++ [⟨n, daysId.stream, n, .given ⟨"ada"⟩ s!"{n}", ⟨0⟩, event⟩] }
   return (Json.mkObj [("given", Json.arr (allowed.map fun (o, t) => Json.arr #[o, nat t]).toArray),
     ("file", fileJson (of text)), ("text", text),
-    ("answer", listed (log.usable.map fun d => s!"{d.data.value} {d.version}"))]).compress
+    ("answer", listed ((log.usable.zip log.events).map fun (d, r) => s!"{d.data.value} {d.version} {r.event.table.name.tableName}"))]).compress
 
 /-- A log as it could have been written by anybody: which of two sets, and who answers. -/
 def showLog (written : List (String × String)) : String :=
   let entry : (Nat × String × String) → Recorded MayBeUsed := fun (i, id, owner) =>
     ⟨i + 1, (DataSetId.mk id).stream, ((written.take (i + 1)).filter (·.1 = id)).length, .given ⟨"ada"⟩ s!"{i}", ⟨0⟩,
-      ⟨⟨owner, [file], layout⟩, 1⟩⟩
+      ⟨⟨owner, [file], layout⟩, ⟨⟨⟨id⟩, 1⟩, 1⟩, "a program"⟩⟩
   let log : Log MayBeUsed := ⟨⟨"first"⟩, (written.zipIdx.map fun ((id, owner), i) => entry (i, id, owner))⟩
   (Json.mkObj [("written", toJson (written.map fun (id, owner) => [id, owner])),
     ("answer", listed (log.usable.map fun d => s!"{d.data.value} {d.version}"))]).compress
@@ -583,7 +584,7 @@ def main (args : List String) : IO UInt32 := do
   if args = ["analytics"] then AnalyticsCases.print; AnalyticsCases.history; return 0
   if args = ["name"] then WorkspaceCases.names; return 0
   for n in [1, 2, 3] do
-    for allowed in lists [("ada", 1), ("bob", 1), ("ada", 2), ("", 1)] n do IO.println (showAllowed allowed)
+    for allowed in lists [("ada", 1), ("bob", 1), ("ada", 2), ("bob", 3), ("", 1)] n do IO.println (showAllowed allowed)
     for written in lists [("a", "ada"), ("a", ""), ("b", "bob")] n do IO.println (showLog written)
   -- every combination of facts, for one file and for two
   let given := of text

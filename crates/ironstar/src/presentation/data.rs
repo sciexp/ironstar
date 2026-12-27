@@ -86,7 +86,8 @@ pub(super) fn origin(what: &MayBeUsed) -> impl Renderable {
         @for file in &description.files {
             (source(file))
         }
-        p { "Whom to ask: " (&description.owner) ". Version of its table: " (what.table) "." }
+        p { "Whom to ask: " (&description.owner) "." }
+        p { "SHA-256 of the program that read it: " code { (&what.read_by) } }
     }
 }
 
@@ -129,7 +130,7 @@ fn unit(column: &Column) -> &str {
 mod tests {
     use super::*;
     use crate::application::data::days::days;
-    use ironstar_run::DataSetId;
+    use ironstar_run::{DataSetId, TableRef};
 
     #[test]
     fn a_chart_is_offered_only_where_there_are_numbers_to_draw() {
@@ -143,12 +144,21 @@ mod tests {
             let what = MayBeUsed {
                 data,
                 description,
-                table: 1,
+                table: TableRef {
+                    name: name.table_name(),
+                    version: 1,
+                },
+                read_by: "9eb1eb22".to_owned(),
             };
             listed(&[(name, what)]).render().into_inner()
         };
         let mut description = set.description().clone();
-        assert!(of(description.clone()).contains("/charts/days"));
+        let page = of(description.clone());
+        assert!(page.contains("/charts/days"));
+        assert!(
+            page.contains("that read it: <code>9eb1eb22</code>"),
+            "{page}"
+        );
         for column in &mut description.layout.columns {
             column.kind = Kind::Text;
         }

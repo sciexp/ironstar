@@ -121,8 +121,8 @@ def finishId : CommandId := .step "finish"
 /-! ## The data and the worker -/
 
 /-- What the store of data sets owes: the rows that were written as the table of this
-version, and no others. The table holds its own description. The Rust compares it with
-the one given when a data set is loaded, and not on every opening. -/
+version, and no others. The table holds its own description, and it is compared with the
+one in the log whenever the table is opened. -/
 structure DataStore (Effect : Type → Type) (Rows : Type) where
   rows : DataRef → Effect Rows
 

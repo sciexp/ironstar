@@ -172,5 +172,5 @@ async fn a_killed_server_takes_its_runs_up_again() {
     }
     let mut tables = folder.tables().await.names().await.expect("names");
     tables.sort();
-    assert_eq!(tables, [DAYS.to_owned(), format!("run-{compute}")]);
+    assert_eq!(tables, ["days-1".to_owned(), format!("run-{compute}")]);
 }

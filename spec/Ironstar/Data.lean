@@ -201,11 +201,24 @@ structure DataRef where
   version : Version
   deriving DecidableEq, Repr
 
-/-- This version may be used. `table` is the version that the store of tables gave when
-the rows were written, before this was saved. -/
+/-- How the table of this version is called: `days-2`. No number has a hyphen, so two versions
+never share a name. -/
+def DataRef.tableName (d : DataRef) : String := s!"{d.data.value}-{d.version}"
+
+/-- Where the rows of a version are. Its table is called after the version, and `number` is the
+version that the store of tables gave when it was written. -/
+structure TableRef where
+  name : DataRef
+  number : Nat
+  deriving DecidableEq, Repr
+
+/-- This version may be used. Its table was written before this was saved, and is never written
+again. `readBy` is the checksum of the program that read the files. Two versions of the same files
+differ by it when that program was corrected. -/
 structure MayBeUsed where
   description : Description
-  table : Nat
+  table : TableRef
+  readBy : String
   deriving DecidableEq, Repr
 
 /-- Nothing ends the stream of a data set: a new version can always follow. -/
@@ -216,16 +229,26 @@ def DataSetId.stream (id : DataSetId) : StreamId := ⟨"data", id.value⟩
 /-- Only a person gives this command: a data set may be used from now on. The command holds the data set itself, so there is
 none for data that were refused. -/
 structure Allow (shape : Shape Row Key) where
+  data : DataSetId
   set : DataSet shape
-  table : Nat
+  table : TableRef
+  readBy : String
 
-/-- The state is the newest version. The same once more is no new version. -/
-def Allow.decider (shape : Shape Row Key) : Decider (Allow shape) (Option MayBeUsed) MayBeUsed Empty where
-  decide command newest :=
-    let event := ⟨command.set.description, command.table⟩
-    .ok (if newest = some event then [] else [event])
-  evolve _ event := some event
-  initial := none
+inductive AllowRefusal where
+  /-- A new version has a table of its own, called after its place in the log. -/
+  | otherTable
+  deriving DecidableEq, Repr
+
+/-- The state is how many versions there are. The table of the newest once more is no new version.
+Whether the newest table holds the same rows is looked up before the command is given. -/
+def Allow.decider (shape : Shape Row Key) : Decider (Allow shape) Nat MayBeUsed AllowRefusal where
+  decide command many :=
+    if many ≠ 0 ∧ command.table.name = ⟨command.data, many⟩ then .ok []
+    else if command.table.name = ⟨command.data, many + 1⟩ then
+      .ok [⟨command.set.description, command.table, command.readBy⟩]
+    else .error .otherTable
+  evolve many _ := many + 1
+  initial := 0
 
 /-- The versions that may be used, from the log. The version of a data set is its place
 in its own stream: 1, 2, 3. An older one stays usable when a new one comes. One that is

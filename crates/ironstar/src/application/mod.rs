@@ -62,6 +62,7 @@
 //! - Async primitives in domain types (domain must remain sync)
 
 pub mod catalog;
+mod checksum;
 pub mod data;
 pub mod error;
 pub mod give;
@@ -69,6 +70,8 @@ pub mod query_session;
 pub mod runs;
 pub mod todo;
 pub mod workspace;
+
+use checksum::checksum_of;
 
 pub use catalog::{query_catalog_metadata, query_catalog_state};
 pub use error::{AggregateError, CommandPipelineError};

@@ -33,7 +33,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let set = days::days(&whom)?;
     let log = DataLog::new(database);
-    let_be_used(&tables, &log, days::DAYS, &set).await?;
-    println!("{} may be used", days::DAYS);
+    let version = let_be_used(&tables, &log, days::DAYS, &set).await?.version;
+    println!("{}, version {version}, may be used", days::DAYS);
     Ok(())
 }
