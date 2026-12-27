@@ -1,5 +1,5 @@
 {
-  description = "Rust + Datastar template for reactive, event-sourced hypermedia applications";
+  description = "Web application that keeps scientific tables with their origin and runs programs on them";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable-small";

@@ -159,14 +159,14 @@ import { expect, test } from "@playwright/test";
 test.describe("Homepage", () => {
   test("has correct title", async ({ page }) => {
     await page.goto("/");
-    await expect(page).toHaveTitle(/My Docs/);
+    await expect(page).toHaveTitle(/ironstar/);
   });
 
-  test("navigates to guide", async ({ page }) => {
+  test("navigates to getting started guide", async ({ page }) => {
     await page.goto("/");
-    const link = page.getByRole("link", { name: /example guide/i });
+    const link = page.getByRole("link", { name: /getting started/i }).first();
     await link.click();
-    await expect(page).toHaveURL(/\/guides\/example/);
+    await expect(page).toHaveURL(/\/guides\/getting-started/);
   });
 });
 ```

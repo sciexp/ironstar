@@ -12,6 +12,8 @@ See the [crate dependency DAG](../README.md) for how this crate fits into the wo
 
 `catalog/` and `query_session/` each hold the commands, events, state, decider and errors of one aggregate, and `views/` what a page shows of them. `workflow.rs` brings a query from its request to its result and its rows into a chart, by way of traits that others implement.
 
+**The catalogue in use has no effect today.** It is left from a version that asked DuckLake catalogues. `/analytics/api/catalog/select` stores a choice and `/analytics/api/catalog` gives it back, but no query uses it. Queries read the tables in `IRONSTAR_DATA_DIR`.
+
 Of the queries of a session one is under way at a time:
 
 <picture>

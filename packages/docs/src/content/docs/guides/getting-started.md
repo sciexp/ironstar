@@ -1,10 +1,11 @@
 ---
 title: Getting started
-description: Quick start guide for using ironstar
+description: Set up the development environment of ironstar and its documentation site
 ---
 
-This guide sets up ironstar on your machine and starts the development server of the documentation site.
-It is for you whether you use this template for a new project or explore its features.
+This guide is for people who work on ironstar.
+It sets up the development tools and starts the development server of the documentation site.
+How to start ironstar itself is in the [README](https://github.com/sciexp/ironstar#start-it).
 
 ## Prerequisites
 
@@ -31,15 +32,11 @@ nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
 ## Quick setup
 
-### 1. Get the template
-
-Clone it and begin a history of your own:
+### 1. Get the repository
 
 ```bash
-git clone https://github.com/sciexp/ironstar.git my-project
-cd my-project
-rm -rf .git
-git init
+git clone https://github.com/sciexp/ironstar.git
+cd ironstar
 ```
 
 ### 2. Enter the development environment
@@ -54,7 +51,7 @@ nix develop
 
 The first time may take a few minutes as Nix downloads dependencies.
 
-### 3. Install JavaScript dependencies
+### 3. Install the packages of the site
 
 ```bash
 bun install
@@ -66,28 +63,34 @@ bun install
 just docs dev
 ```
 
-Visit `http://localhost:4321` in your browser to see your site.
+Visit `http://localhost:4321` in your browser to see the site.
 
 ## Repository layout
 
-This is a Bun workspace monorepo:
+These are the parts you meet most often:
 
 ```
 ironstar/
+├── crates/                   # The Rust code
+├── web-components/           # Scripts and styles of ironstar's web pages
+├── spec/                     # The specification in Lean
+├── e2e/                      # Browser tests of ironstar
 ├── packages/
-│   └── docs/                 # Astro Starlight documentation
-│       ├── src/             # Source code
-│       ├── e2e/             # End-to-end tests
-│       ├── tests/           # Unit test fixtures
-│       └── package.json     # Package configuration
-├── package.json             # Workspace root
-├── flake.nix                # Nix development environment
-└── justfile                 # Task automation
+│   └── docs/                 # This documentation site
+│       ├── src/              # Pages and components
+│       ├── e2e/              # Browser tests of the site
+│       ├── tests/            # Fixtures and types for the tests
+│       └── package.json      # Package configuration
+├── modules/                  # Nix modules: checks, development shell, deployment
+├── justfiles/                # The recipes behind `just`
+├── package.json              # Root of the Bun workspace
+├── flake.nix                 # Inputs of the Nix flake
+└── justfile                  # Lists the areas of the recipes
 ```
 
 See [Architecture decisions](/reference/architecture) for design rationale.
 
-## Essential commands
+## Commands for the site
 
 ### Development
 
@@ -146,26 +149,11 @@ nix flake show
 nix flake update
 ```
 
-## Next steps
+## Before you propose a change
 
-### For template users
-
-If you use this as a template for your project:
-
-1. **Customize the template** - Follow [Template usage guide](/guides/template-usage) to rename packages and update configuration
-2. **Set up CI/CD** - Follow [CI/CD setup guide](/guides/ci-cd-setup) for the checks, the deployment and the releases
-3. **Configure secrets** - Follow [Secrets management guide](/guides/secrets-management) for SOPS setup
-4. **Write tests** - Follow [Testing guide](/guides/testing) to add your own tests
-5. **Deploy** - Deploy to Cloudflare Workers or your preferred platform
-
-### For contributors
-
-If you contribute to this template:
-
-1. **Understand architecture** - Read [Architecture decisions](/reference/architecture)
-2. **Follow conventions** - Use conventional commits for semantic versioning
-3. **Test changes** - Run full test suite before committing
-4. **Create atomic commits** - Commit changes immediately after editing
+1. **Architecture** - Read [Architecture decisions](/reference/architecture)
+2. **Commit messages** - Use [conventional commits](/reference/architecture#commit-message-conventions), from which semantic-release takes the version
+3. **Tests** - Run the full test suite before committing
 
 ## Common tasks
 
@@ -190,20 +178,23 @@ EOF
 
 The page will be automatically available at `/guides/my-guide/`.
 
-### Adding a new package
+### Adding a package
 
-To add another package to the monorepo:
+The directory `packages/` holds the packages of the Bun workspace.
+Create `packages/my-package/package.json`, with the `release` section of `packages/docs/package.json` as an example, and a `tsconfig.json` that extends the one at the root.
 
-```bash
-# Create package directory
-mkdir -p packages/my-package/src
+Every directory in `packages/` also gets the effects `deploy-<directory>` and `release-<directory>`, which nixbot runs.
+They call the package `ironstar-<directory>`, but the scripts behind them know only `ironstar-docs`.
+So a new package also needs:
 
-# Create package.json
-cd packages/my-package
-# ... add package configuration
-```
+- a case in the scripts in `modules/apps/deploy-sites/`, `modules/apps/preview-version/` and `modules/apps/release-packages/`, and its paths in the `.nix` file beside each script
+- packages like `ironstar-docs` and `ironstar-docs-deps` in `pkgs/by-name/`
+- a check with the name of each of these packages, or an entry in `excluded` in `modules/checks/package-set-invariant.nix`, as `ironstar-docs-deps` has
+- an entry in the matrix of `.github/workflows/release.yaml`
+- a new `bun.nix`, which names each package: `just nix bun-nix` makes it from the `bun.lock` that `bun install` writes
 
-See [Template usage guide](/guides/template-usage#adding-more-packages) for details.
+Without the scripts and the Nix packages, its effects fail.
+If the package is not a site, leave it out of `packageNames` in `modules/effects/herculesCI/deploy-sites.nix`.
 
 ### Running commands in specific packages
 
@@ -217,7 +208,7 @@ bun run --filter '@ironstar/docs' dev
 
 ### Deploying to Cloudflare Workers
 
-Both commands put the site into production at once, under the name and the address in `packages/docs/wrangler.jsonc`, which are those of ironstar.
+Both commands put the site into production at once, under the name and the address in `packages/docs/wrangler.jsonc`.
 First do steps 1 to 3 of the [CI/CD setup guide](/guides/ci-cd-setup).
 
 ```bash
@@ -317,7 +308,6 @@ just docs test-e2e
 
 ### Documentation
 
-- [Template usage guide](/guides/template-usage) - Forking and customization
 - [CI/CD setup guide](/guides/ci-cd-setup) - Automated deployment
 - [Testing guide](/guides/testing) - Unit, component and E2E tests
 - [Secrets management guide](/guides/secrets-management) - SOPS workflow
@@ -335,11 +325,3 @@ just docs test-e2e
 ### Community
 
 - [GitHub Issues](https://github.com/sciexp/ironstar/issues) - Ask questions, report bugs or request features
-
-## After the setup
-
-You can now:
-
-- **Explore the codebase** - Look at example components and tests
-- **Customize for your needs** - Follow the template usage guide
-- **Start your own project** - Build it from this template

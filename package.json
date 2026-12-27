@@ -2,7 +2,7 @@
 	"name": "ironstar",
 	"version": "0.0.0-development",
 	"private": true,
-	"description": "TypeScript project template with Nix, Bun workspaces, and semantic-release",
+	"description": "Browser tests of ironstar, and its documentation site with its releases",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/sciexp/ironstar.git"

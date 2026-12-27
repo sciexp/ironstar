@@ -39,9 +39,6 @@ jobs:
         package:
           - name: docs
             path: packages/docs
-          # Add future packages here:
-          # - name: sqlrooms-hf-ducklake
-          #   path: packages/sqlrooms-hf-ducklake
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6

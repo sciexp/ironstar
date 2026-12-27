@@ -2,23 +2,21 @@
 
 [![Built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build)
 
-Documentation site built with Astro Starlight and deployed to Cloudflare Workers.
+The documentation site of [ironstar](../../README.md), for people who work on it.
 
-## Features
+## Tools
 
-- Built with [Astro](https://astro.build) and [Starlight](https://starlight.astro.build)
-- TypeScript support with strict type checking
-- Unit testing with [Vitest](https://vitest.dev)
-- E2E testing with [Playwright](https://playwright.dev)
-- Code quality with [Biome](https://biomejs.dev)
-- Deployed to [Cloudflare Workers](https://workers.cloudflare.com)
+- [Astro](https://astro.build) and [Starlight](https://starlight.astro.build) build the site
+- [Vitest](https://vitest.dev) runs the unit tests
+- [Playwright](https://playwright.dev) runs the browser tests
+- [Biome](https://biomejs.dev) formats and lints the code
+- [Cloudflare Workers](https://workers.cloudflare.com) is where the site is set up to be deployed
 
 ## Project structure
 
 ```
 packages/docs/
 ├── src/
-│   ├── assets/              # Images and static assets
 │   ├── content/
 │   │   └── docs/            # Markdown documentation files
 │   ├── components/          # Astro components

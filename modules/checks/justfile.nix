@@ -1,5 +1,5 @@
-# The working notes, the archived changes and .github/deprecated are records of
-# their time and are not scanned.
+# The working notes and the archived changes are records of their time and are
+# not scanned.
 {
   justfile = {
     root = ../..;

@@ -20,4 +20,3 @@ modules/prose-gate/** linguist-vendored
 # Old plans and closed changes, which nobody rewrites.
 docs/notes/** -prose-gate
 openspec/changes/archive/** -prose-gate
-.github/deprecated/** -prose-gate

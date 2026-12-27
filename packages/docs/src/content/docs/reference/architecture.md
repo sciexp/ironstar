@@ -1,40 +1,29 @@
 ---
 title: Architecture decisions
-description: Key architectural decisions and rationale for ironstar
+description: How ironstar's packages, releases, tools and deployment are arranged, and why
 ---
 
-This document explains the key architectural decisions made in this template and the rationale behind them.
+This page explains how the packages, releases, tools and deployment of ironstar are arranged.
+Which libraries ironstar uses, and why, is in [Decisions](https://github.com/sciexp/ironstar/blob/main/docs/decisions.md).
+How the Rust code is divided is in [Crates](https://github.com/sciexp/ironstar/blob/main/crates/README.md).
 
-## Monorepo structure
+## Repository structure
 
-### Why packages/ not apps/ + packages/
-
-This template uses a single `packages/` directory rather than separating `apps/` and `packages/`.
-
-**Rationale:**
-- Simpler structure appropriate for current scope
-- Follows python-nix-template pattern for consistency
-- Clear package naming indicates purpose without directory-level categorization
-- Can refactor later if needed without breaking the pattern
-
-**When to use apps/ + packages/:**
-- Large monorepos with clear app vs library distinction
-- When you have 5+ packages needing organizational hierarchy
-- When apps consume packages as dependencies
+- `crates/` holds the Rust code
+- `web-components/` holds the scripts and styles of ironstar's web pages, with a `pnpm` lock file of its own
+- `packages/` holds the packages of the Bun workspace, today only the documentation site
 
 ## Release configuration
 
 ### Semantic versioning with semantic-release
 
-This template uses [semantic-release](https://semantic-release.gitbook.io/) for automated versioning based on conventional commits.
+ironstar uses [semantic-release](https://semantic-release.gitbook.io/) for automated versioning based on conventional commits.
 
 **Key decisions:**
 
 #### Two ways to release
 - The GitHub Actions workflow `release.yaml` starts only by hand, by default as a dry run; its other triggers are commented out
 - A build server that runs the effects releases on each push to `main`, with the effect `release-docs`
-
-**Rationale:** The workflow is off by default because template users need time to customize before public releases.
 
 #### Changelog and versions
 - Includes `@semantic-release/changelog` plugin - generates CHANGELOG.md, which is not committed back
@@ -53,21 +42,14 @@ This template uses [semantic-release](https://semantic-release.gitbook.io/) for 
 
 **Rationale:**
 - Plugin handles per-package change detection automatically
-- Scales to multiple packages without workflow complexity
 
 #### Branches
 - Releases come from `main`; `packages/docs` also names `beta` for pre-releases
 - Versions stand in tags alone; `Cargo.toml` says `0.0.0`, and the `package.json` at the root and in `packages/docs` say `0.0.0-development`
 
-**Rationale:**
-- Simpler for template users starting out
-- Can add other branches later if needed
-
 ## Tag strategy
 
 ### Scoped tags for monorepo packages
-
-Following python-nix-template pattern with scoped tags:
 
 **Root-level tags:**
 - The root package is set up for the tags `v1.0` and `v1` (`semantic-release-major-tag`), but nothing releases it, so they do not exist
@@ -76,17 +58,14 @@ Following python-nix-template pattern with scoped tags:
 - `@ironstar/docs-v1.0.0`, and the moving tags `docs-v1.0` and `docs-v1`
 - A future package gets `{name in its package.json}-v1.0.0`; the moving tags have to be listed in its `customTags`
 
-**Rationale:**
-- Root tags are meant for the version of the whole template
-- Package tags track individual package versions
-- Clear separation in multi-package repositories
-- Package tags are created by semantic-release
+Package tags are created by semantic-release.
 
 ## Commit message conventions
 
-### Conventional commits enforced via PR review
+### Conventional commits
 
-This template relies on PR review process rather than pre-commit hooks for commit message validation.
+No check looks at the form of a commit message, so look at it yourself, and in the review of a pull request.
+The commit hook `prose-gate-message` judges only the prose of a message.
 
 **Required format:**
 ```
@@ -95,7 +74,7 @@ This template relies on PR review process rather than pre-commit hooks for commi
 
 **Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `chore`, `ci`, `build`
 
-**Scopes:** Package names (e.g., `docs`, `sqlrooms-hf-ducklake`)
+**Scopes:** The part of the repository that changes (e.g., `ironstar`, `docs`, `openspec`)
 
 **Breaking changes:**
 - Include `BREAKING CHANGE:` in footer, or
@@ -109,15 +88,13 @@ docs: update installation guide
 ```
 
 **Rationale:**
-- PR review catches malformed commits before merge
-- No pre-commit friction during local development
 - Semantic-release requires proper format for version bumps
 
 ## Workspace configuration
 
 ### Bun workspaces
 
-This template uses Bun workspaces for monorepo package management.
+The packages in `packages/` form a Bun workspace.
 
 **Configuration:**
 ```json
@@ -126,11 +103,7 @@ This template uses Bun workspaces for monorepo package management.
 }
 ```
 
-**Benefits:**
-- Fast package installation and linking
-- Shared dependencies hoisted to root
-- Simple workspace filtering with `--filter`
-- Native TypeScript support
+Shared dependencies are hoisted to the root, and `--filter` selects a package.
 
 **Usage:**
 ```bash
@@ -176,7 +149,7 @@ Package-specific configs extend the base:
 
 ### Flake-based development shell
 
-This template uses Nix flakes for reproducible development environments.
+ironstar uses Nix flakes for reproducible development environments.
 
 **Key components:**
 - `flake.nix` - Flake configuration and inputs
@@ -216,8 +189,6 @@ This template uses Nix flakes for reproducible development environments.
 
 **Rationale:**
 - Co-location makes tests easy to find and maintain
-- Vitest is fast and has excellent TypeScript support
-- Playwright provides reliable cross-browser testing
 - Nix ensures consistent Playwright browser versions
 
 See [Testing guide](/guides/testing) for how to write and run tests.
@@ -226,7 +197,7 @@ See [Testing guide](/guides/testing) for how to write and run tests.
 
 ### SOPS with age encryption
 
-This template uses SOPS (Secrets OPerationS) with age encryption for managing secrets.
+ironstar uses SOPS (Secrets OPerationS) with age encryption for managing secrets.
 
 **Key architecture:**
 - Developer keys for local decryption
@@ -281,30 +252,15 @@ The docs package deploys as a Cloudflare Worker using the Astro Cloudflare adapt
 - `astro.config.ts` - Cloudflare adapter configuration
 - Environment variables from SOPS
 
-**Rationale:**
-- Cloudflare Workers provide global edge deployment
-- SSR is possible for content that is computed for each request; this site is prerendered
-- Cost-effective for documentation sites
-- Wrangler provides excellent deployment experience
+SSR is possible for content that is computed for each request; this site is prerendered.
 
 ## Design principles
 
 ### Framework independence
 
-The template avoids framework-specific naming:
+The name of a package does not mention its framework:
 - Package name is `@ironstar/docs` not `@ironstar/starlight`
 - Rationale: Astro/Starlight are implementation details that may change
-
-### Template duality
-
-This repository serves two purposes:
-1. Source of ironstar's own documentation site, which is not yet online at the address in `wrangler.jsonc`
-2. Forkable template for TypeScript monorepo projects
-
-**Design approach:**
-- Use generic, purpose-based naming
-- Package structure works for both uses
-- Documentation explains both template usage and customization
 
 ### Type safety and functional patterns
 

@@ -37,7 +37,6 @@ export default defineConfig({
 					label: "Guides",
 					items: [
 						{ label: "Getting started", slug: "guides/getting-started" },
-						{ label: "Template usage", slug: "guides/template-usage" },
 						{ label: "CI/CD setup", slug: "guides/ci-cd-setup" },
 						{ label: "Testing", slug: "guides/testing" },
 						{ label: "Secrets management", slug: "guides/secrets-management" },

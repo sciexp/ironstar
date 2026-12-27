@@ -1,11 +1,9 @@
 ---
 title: ironstar
-description: TypeScript monorepo template with Nix, Bun, and semantic-release automation
+description: Guides for developing ironstar, a web application for scientific tables
 template: splash
 hero:
-  tagline: Production-ready TypeScript monorepo with Nix development environments, Bun workspaces, and automated semantic versioning
-  image:
-    file: ../../assets/typescript.svg
+  tagline: A web application that you run yourself. It keeps scientific tables with their origin, licence and units, shows them as charts, and runs a program of your own on them.
   actions:
     - text: Getting started
       link: /guides/getting-started/
@@ -19,66 +17,22 @@ hero:
 
 import { Card, CardGrid } from "@astrojs/starlight/components";
 
-## Features
+## Start ironstar
 
-<CardGrid stagger>
-  <Card title="Nix development environments" icon="puzzle">
-    Reproducible development environments with all tools managed by Nix flakes.
-    You do not install them by hand.
-  </Card>
-  <Card title="Bun workspaces" icon="rocket">
-    Fast monorepo package management with Bun workspaces.
-    Shared dependencies and efficient builds.
-  </Card>
-  <Card title="Automated versioning" icon="approve-check">
-    Semantic-release automation with conventional commits.
-    Automated changelog generation and GitHub releases.
-  </Card>
-  <Card title="Unit and E2E tests" icon="magnifier">
-    Vitest for unit tests, Playwright for E2E.
-    Type-safe testing patterns throughout.
-  </Card>
-  <Card title="CI/CD ready" icon="github">
-    A build server of your own can run the Nix checks and release the packages.
-    It can also deploy the site to Cloudflare Workers once it has your account's secrets.
-  </Card>
-  <Card title="Secrets management" icon="lock">
-    SOPS with age encryption for secure secrets.
-    Git-committed encrypted secrets with key rotation support.
-  </Card>
-</CardGrid>
+The [README](https://github.com/sciexp/ironstar#readme) says what works today, what is missing, and how to start ironstar with a first table.
 
-## Quick start
+These pages are for people who work on ironstar.
+They cover the development tools, the tests, the secrets and the deployment of this site.
 
-```bash
-# Clone and setup
-git clone https://github.com/sciexp/ironstar.git
-cd ironstar
-nix develop
-bun install
-
-# Start development
-just docs dev
-```
-
-See [Getting started guide](/guides/getting-started/) for complete setup instructions.
-
-## Using as a template
-
-This repository is also a starting point for TypeScript projects of your own.
-
-See [Template usage guide](/guides/template-usage/) for customization instructions.
-
-## Documentation structure
-
-- **Guides** - Step-by-step instructions for common tasks
-- **Reference** - Technical details and architecture decisions
-
-## Next steps
+## Guides and reference
 
 <CardGrid>
+  <Card title="Set up the tools" icon="puzzle">
+    Enter the development environment and start this site on your machine.
+    [Getting started →](/guides/getting-started/)
+  </Card>
   <Card title="Set up CI/CD" icon="github">
-    See what checks, deploys and releases, and what a copy has to set up.
+    See what checks, deploys and releases, and what has to be set up for it.
     [CI/CD setup guide →](/guides/ci-cd-setup/)
   </Card>
   <Card title="Configure secrets" icon="lock">
@@ -86,11 +40,11 @@ See [Template usage guide](/guides/template-usage/) for customization instructio
     [Secrets management guide →](/guides/secrets-management/)
   </Card>
   <Card title="Add tests" icon="magnifier">
-    Learn the testing stack and patterns.
+    See how the site is tested.
     [Testing guide →](/guides/testing/)
   </Card>
-  <Card title="Understand architecture" icon="open-book">
-    Read about key design decisions and rationale.
+  <Card title="Architecture decisions" icon="open-book">
+    Read how packages, releases, secrets and deployment are arranged, and why.
     [Architecture decisions →](/reference/architecture/)
   </Card>
 </CardGrid>
