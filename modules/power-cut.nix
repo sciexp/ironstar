@@ -7,6 +7,9 @@
 #
 # It needs a machine with KVM, which our build of every change does not have:
 #   nix build .#legacyPackages.x86_64-linux.power-cut
+#
+# Run it when the version of Turso changes, or a line of ironstar-database or
+# ironstar-event-store, and say in the README which state it has seen.
 _: {
   perSystem =
     {
