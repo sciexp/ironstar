@@ -72,7 +72,7 @@ These are the parts you meet most often:
 ```
 ironstar/
 ├── crates/                   # The Rust code
-├── web-components/           # Scripts and styles of ironstar's web pages
+│   └── ironstar/web/         # Scripts and styles of the web pages
 ├── spec/                     # The specification in Lean
 ├── e2e/                      # Browser tests of ironstar
 ├── packages/

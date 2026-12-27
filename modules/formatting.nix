@@ -42,17 +42,17 @@
             "packages/**/*.jsx"
             "packages/**/*.json"
             "packages/**/*.astro"
-            # web-components: TS/JS/JSON source
-            "web-components/**/*.ts"
-            "web-components/**/*.js"
-            "web-components/**/*.json"
+            # the web pages: TS/JS/JSON source
+            "crates/ironstar/web/**/*.ts"
+            "crates/ironstar/web/**/*.js"
+            "crates/ironstar/web/**/*.json"
             # root and CI config
             "package.json"
             ".github/**/*.json"
           ];
           excludes = [
             ".github/renovate.json"
-            "web-components/vendor/*"
+            "crates/ironstar/web/vendor/*"
           ];
 
           # Biome 2.4.9 gets schema 2.1.2 as the fallback of treefmt-nix's version mapping.
@@ -73,12 +73,12 @@
                 "packages/*/*.config.mjs"
                 "packages/*/*.config.ts"
                 "packages/*/package.json"
-                "web-components/components/**"
-                "web-components/bindings/**"
-                "web-components/__tests__/**"
-                "web-components/*.ts"
-                "web-components/package.json"
-                "web-components/tsconfig.json"
+                "crates/ironstar/web/components/**"
+                "crates/ironstar/web/bindings/**"
+                "crates/ironstar/web/__tests__/**"
+                "crates/ironstar/web/*.ts"
+                "crates/ironstar/web/package.json"
+                "crates/ironstar/web/tsconfig.json"
                 "package.json"
                 ".github/**/*.json"
               ];

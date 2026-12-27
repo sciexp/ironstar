@@ -73,11 +73,7 @@ ts-rs = { version = "12.0", features = [
 ] }
 
 # Asset embedding
-rust-embed = { version = "8", features = [
-  "debug-embed",
-  "include-exclude",
-  "interpolate-folder-path",
-] }
+rust-embed = { version = "8", features = ["debug-embed", "include-exclude"] }
 
 # Serialization
 serde = { version = "1.0", features = ["derive"] }

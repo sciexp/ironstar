@@ -10,7 +10,7 @@ How the Rust code is divided is in [Crates](https://github.com/sciexp/ironstar/b
 ## Repository structure
 
 - `crates/` holds the Rust code
-- `web-components/` holds the scripts and styles of ironstar's web pages, with a `pnpm` lock file of its own
+- `crates/ironstar/web/` holds the scripts and styles of ironstar's web pages, with a lock file of its own
 - `packages/` holds the packages of the Bun workspace, today only the documentation site
 
 ## Release configuration

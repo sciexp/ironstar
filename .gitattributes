@@ -8,8 +8,6 @@ Makefile linguist-detectable=false
 # Not judged by the prose gate (modules/prose-gate).
 Cargo.nix linguist-generated
 bun.nix linguist-generated
-web-components/vendor/** linguist-vendored
-web-components/styles/components/*.css linguist-vendored
 crates/ironstar/web/vendor/** linguist-vendored
 crates/ironstar/web/styles/components/*.css linguist-vendored
 .github/CODE_OF_CONDUCT.md linguist-vendored

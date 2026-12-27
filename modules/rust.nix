@@ -37,24 +37,23 @@
 
       rustToolchain = rustToolchainFor pkgs;
 
-      # Content-addressed source paths for derivation hash stability.
-      # builtins.path produces store paths that only change when actual
-      # content changes, preventing full rebuilds on unrelated commits.
-      webComponentsSrc = builtins.path {
-        path = inputs.self + "/web-components";
-        name = "web-components-source";
-      };
-      migrationsSrc = builtins.path {
-        path = inputs.self + "/crates/ironstar/migrations";
-        name = "ironstar-migrations";
+      # What the pages are built from. Their tests change nothing that is built,
+      # so a changed test builds neither the pages nor the program again.
+      webSrc = lib.fileset.toSource {
+        root = ../crates/ironstar/web;
+        fileset = lib.fileset.difference ../crates/ironstar/web (
+          lib.fileset.unions [
+            ../crates/ironstar/web/__tests__
+            ../crates/ironstar/web/vitest.config.ts
+          ]
+        );
       };
 
-      # Frontend assets built from web-components/ via Rolldown.
-      # Produces static/dist/ contents for rust-embed at compile time.
+      # The built files of the web pages, which the program embeds.
       frontendAssets = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
         pname = "ironstar-frontend";
         version = "0.0.0";
-        src = webComponentsSrc;
+        src = webSrc;
 
         nativeBuildInputs = [
           pkgs.nodejs
@@ -70,44 +69,32 @@
 
         buildPhase = ''
           runHook preBuild
-          # Rolldown outputs to ../static/dist relative to web-components/
-          mkdir -p ../static
           pnpm build
           runHook postBuild
         '';
 
         installPhase = ''
           runHook preInstall
-          cp -r ../static/dist $out
+          cp -r dist $out
           runHook postInstall
         '';
       });
 
-      # The source of the ironstar member with the parent layout that its rust-embed
-      # read needs. crate2nix takes a member's own crates/<name> as its src, so the
-      # `$CARGO_MANIFEST_DIR/../../` in assets.rs would lead above it. The assets
-      # would then be missing from the program without an error. So the member is
-      # placed at $out/crates/ironstar here, with the assets two levels up.
-      #
-      # Fixed derivation names keep these content-addressed: a no-op commit must not
-      # rebuild them (the name="ironstar-src" stability discipline).
-      ironstarMemberSrc = builtins.path {
-        path = inputs.self + "/crates/ironstar";
-        name = "ironstar-member-source";
-        filter = path: _: !lib.hasSuffix ".md" path;
-      };
-
-      # ironstar member tree: crate at $out/crates/ironstar, with $out/static/dist
-      # (the built frontendAssets) two levels up so
-      # `#[folder = "$CARGO_MANIFEST_DIR/../../static/dist"]` resolves. The migrations
-      # dir (crates/ironstar/migrations, include_str!) is copied into the member tree.
-      ironstarSrcInjected = pkgs.runCommand "ironstar-c2n-member-src" { } ''
-        mkdir -p $out/crates $out/static
-        cp -r ${ironstarMemberSrc} $out/crates/ironstar
-        chmod -R u+w $out/crates/ironstar
-        rm -rf $out/crates/ironstar/migrations
-        cp -r ${migrationsSrc} $out/crates/ironstar/migrations
-        cp -r ${frontendAssets} $out/static/dist
+      # The crate with the built files of its pages in place of their sources, at
+      # web/dist, where rust-embed looks for them. Without them the program would
+      # compile and have no pages.
+      ironstarSrc = pkgs.runCommand "ironstar-crate-source" { } ''
+        cp -r ${
+          lib.fileset.toSource {
+            root = ../crates/ironstar;
+            fileset = lib.fileset.difference (lib.fileset.fileFilter (
+              file: !file.hasExt "md"
+            ) ../crates/ironstar) ../crates/ironstar/web;
+          }
+        } $out
+        chmod u+w $out
+        mkdir $out/web
+        cp -r ${frontendAssets} $out/web/dist
       '';
 
       memberNames = map baseNameOf (lib.importTOML ../Cargo.toml).workspace.members;
@@ -233,8 +220,7 @@
             # Its test makes such a client too, see below.
             ironstar-door.test.run."*".inputs = [ pkgs.cacert ];
             ironstar = {
-              src = ironstarSrcInjected;
-              workspaceMember = "crates/ironstar";
+              src = ironstarSrc;
               # The tests' HTTP clients check certificates with the system's
               # verifier, and the sandbox on Linux has no system.
               test.run."*".inputs = [ pkgs.cacert ];

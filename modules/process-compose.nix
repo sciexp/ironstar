@@ -62,7 +62,7 @@
                   pkgs.nodejs
                 ];
                 text = ''
-                  cd web-components
+                  cd crates/ironstar/web
                   pnpm install --frozen-lockfile
                   pnpm dev
                 '';
@@ -75,7 +75,7 @@
 
             # TypeScript type generation: watches domain crates for ts-rs derive changes,
             # runs cargo test --lib to trigger TS_RS_EXPORT_DIR exports.
-            # Export directory configured in .cargo/config.toml (web-components/bindings).
+            # Export directory configured in .cargo/config.toml (crates/ironstar/web/bindings).
             typegen = {
               command = pkgs.writeShellApplication {
                 name = "typegen-dev";
@@ -111,6 +111,7 @@
                   ${darwinLdSetup}
                   cargo watch \
                     -w crates \
+                    -i 'crates/ironstar/web/**' \
                     -x 'run --package ironstar'
                 '';
               };
@@ -156,8 +157,7 @@
                 text = ''
                   cargo watch \
                     -w crates \
-                    -w static/dist \
-                    -w web-components/styles \
+                    -w crates/ironstar/web/dist \
                     -s 'curl -sf http://127.0.0.1:3000/health/ready > /dev/null && echo "reload triggered" || echo "server not ready"'
                 '';
               };

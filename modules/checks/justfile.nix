@@ -15,7 +15,6 @@
       "scripts"
       "spec"
       "vars/README.md"
-      "web-components/datastar.ts"
     ];
   };
 }

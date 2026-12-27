@@ -51,13 +51,14 @@ The toolchain MUST be threaded into `buildRustCrateForPkgs` by overriding `rustc
 ### Requirement: embedded assets are non-empty
 
 The build SHALL preserve the embedded-asset behavior that crane provides today.
-The `ironstar` binary's rust-embed frontend manifest from `../../static/dist` MUST be non-empty, and the `ironstar-analytics-infra` embedded ducklake catalog from `../../assets/ducklake-catalogs` MUST be embedded.
-For the two members whose rust-embed reads reach the workspace root, `src` MUST be overridden to re-establish the parent layout above the crate root.
+The `ironstar` binary's rust-embed frontend manifest from `web/dist` in its crate MUST be non-empty, and the `ironstar-analytics-infra` embedded ducklake catalog from `../../assets/ducklake-catalogs` MUST be embedded.
+The files that `ironstar` embeds lie in its own folder, so its `src` MUST hold the built `web/dist` and needs no layout above the crate root.
+For a member whose rust-embed reads reach the workspace root, `src` MUST be overridden to re-establish the parent layout above the crate root.
 
 #### Scenario: frontend manifest is non-empty
 
 - **WHEN** the `ironstar` binary is built under crate2nix and its embedded asset manifest is inspected
-- **THEN** the manifest from `static/dist` is non-empty, not merely compiling
+- **THEN** the manifest from `web/dist` is non-empty, not merely compiling
 
 #### Scenario: ducklake catalog is embedded
 

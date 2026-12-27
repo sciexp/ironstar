@@ -8,13 +8,13 @@ The checks are Nix builds. `just nix check-fast` builds them all for the system 
 flowchart TD
   lock["Cargo.nix<br/>which crates there are"] --> crates["a build for each crate,<br/>ours and others'"]
   source["crates/<br/>our source"] --> crates
-  web["web-components/<br/>styles and scripts"] --> crates
+  web["crates/ironstar/web/<br/>styles and scripts"] --> crates
   crates --> tests["for each of ours:<br/>its tests, and clippy"]
   crates --> program["ironstar<br/>the program"]
   program --> browser["ironstar-e2e<br/>in a browser"]
 ```
 
-So a change builds the crate it is in and those that use it, and nothing else. A new version of a dependency builds that dependency and whatever uses it. `web-components/` is built into the crate `ironstar` alone, which holds the finished styles and scripts.
+So a change builds the crate it is in and those that use it, and nothing else. A new version of a dependency builds that dependency and whatever uses it. `crates/ironstar/web/` is built into the crate `ironstar` alone, which holds the finished styles and scripts.
 
 `Cargo.nix` is made from `Cargo.lock` by `just nix cargo-nix` and committed. The build is described in [modules/rust.nix](../../modules/rust.nix).
 

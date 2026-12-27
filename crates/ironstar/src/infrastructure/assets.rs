@@ -1,7 +1,7 @@
 //! Asset manifest and static file serving.
 //!
 //! Dual-mode asset serving:
-//! - Debug builds: `ServeDir` on `static/dist`, if that folder exists
+//! - Debug builds: `ServeDir` on `web/dist` of the working tree, if that folder exists
 //! - Otherwise: the embedded files, with immutable cache headers for hashed names
 
 use axum::routing::get;
@@ -17,12 +17,12 @@ use rust_embed::RustEmbed;
 use serde::Deserialize;
 use std::collections::HashMap;
 
-/// Embedded static assets from static/dist/.
+/// The built files of the web pages, from web/dist.
 ///
 /// In release builds, files are embedded at compile time.
 /// Use `StaticAssets::get(path)` to retrieve file contents.
 #[derive(RustEmbed)]
-#[folder = "$CARGO_MANIFEST_DIR/../../static/dist"]
+#[folder = "web/dist"]
 #[include = "*.js"]
 #[include = "*.css"]
 #[include = "*.json"]
@@ -33,13 +33,13 @@ pub struct StaticAssets;
 
 /// Asset manifest mapping entry names to hashed filenames.
 ///
-/// Written by web-components/rolldown.config.ts during the frontend build.
+/// Written by web/rolldown.config.ts during the frontend build.
 /// The manifest format is a flat object: `{"bundle.js": "bundle.a1b2c3d4.js"}`.
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct AssetManifest(HashMap<String, String>);
 
 impl AssetManifest {
-    /// Load manifest from embedded static/dist/manifest.json.
+    /// Load manifest from embedded web/dist/manifest.json.
     ///
     /// Returns an empty manifest if the file does not exist, as before the frontend is built.
     pub fn load() -> Self {
@@ -134,17 +134,18 @@ fn is_hashed_filename(path: &str) -> bool {
 
 /// Create router for static asset serving.
 ///
-/// In debug builds, serves from filesystem when `static/dist` exists (hot reload),
-/// falling back to embedded assets when absent (nix dev binary).
+/// In debug builds, serves from the folder that the program was compiled from (hot reload),
+/// wherever it was started, falling back to embedded assets when absent (nix dev binary).
 /// In release builds, always serves embedded assets.
 pub fn create_static_router() -> Router {
     #[cfg(debug_assertions)]
     {
-        if std::path::Path::new("static/dist").exists() {
+        let built = concat!(env!("CARGO_MANIFEST_DIR"), "/web/dist");
+        if std::path::Path::new(built).exists() {
             use tower_http::services::ServeDir;
             return Router::new().nest_service(
                 "/static",
-                ServeDir::new("static/dist").append_index_html_on_directories(false),
+                ServeDir::new(built).append_index_html_on_directories(false),
             );
         }
     }

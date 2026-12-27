@@ -11172,7 +11172,6 @@ let
             features = [
               "debug-embed"
               "include-exclude"
-              "interpolate-folder-path"
             ];
           }
           {
@@ -22200,7 +22199,6 @@ let
         resolvedDefaultFeatures = [
           "debug-embed"
           "include-exclude"
-          "interpolate-folder-path"
         ];
       };
       "rust-embed-impl" = rec {
@@ -22216,11 +22214,6 @@ let
           "proc-macro2"
           "quote"
           "rust-embed-utils"
-          {
-            name = "shellexpand";
-            packageId = "shellexpand";
-            optional = true;
-          }
           {
             name = "syn";
             packageId = "syn 2.0.119";
@@ -22242,8 +22235,6 @@ let
         resolvedDefaultFeatures = [
           "debug-embed"
           "include-exclude"
-          "interpolate-folder-path"
-          "shellexpand"
         ];
       };
       "rust-embed-utils" = rec {

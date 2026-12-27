@@ -52,7 +52,7 @@ The first time this takes several minutes or longer, because Nix fetches and bui
 In that shell, build the scripts and styles of the web pages, without which the program does not compile. Then load the table and start ironstar:
 
 ```sh
-(cd web-components && pnpm install --frozen-lockfile && pnpm build)
+(cd crates/ironstar/web && pnpm install --frozen-lockfile && pnpm build)
 export IRONSTAR_DATA_DIR=data/tables
 cargo run --example first_table "<your name>"
 cargo run --package ironstar
@@ -114,7 +114,7 @@ It last ran on 25 December 2026, with Turso 0.9.0-pre.10. ironstar kept every co
 
 ## Work on the code
 
-Work in `nix develop`. Build the web pages' scripts and styles as above, and again whenever you change something in `web-components/`. Set `IRONSTAR_DATA_DIR` as above too, or there are no charts and no queries. Then:
+Work in `nix develop`. Build the web pages' scripts and styles as above, and again whenever you change something in `crates/ironstar/web/`. Set `IRONSTAR_DATA_DIR` as above too, or there are no charts and no queries. Then:
 
 ```sh
 just rust serve   # compile and start ironstar

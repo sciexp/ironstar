@@ -1,4 +1,3 @@
-// web-components/postcss.config.cjs
 // PostCSS configuration for modern CSS features
 // Pipeline: postcss main.css → processed.css → rolldown bundles with hash
 //

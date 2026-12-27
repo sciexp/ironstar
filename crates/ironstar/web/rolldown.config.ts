@@ -29,7 +29,7 @@ export default defineConfig({
 		datastar: "./datastar.ts",
 	},
 	output: {
-		dir: "../static/dist",
+		dir: "dist",
 		format: "esm",
 		// The names change with the content, so a browser may keep a file for ever.
 		entryFileNames: "[name].[hash].js",
