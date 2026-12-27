@@ -219,7 +219,7 @@ impl FromRef<AppState> for HealthState {
 
 impl FromRef<AppState> for AssetManifest {
     fn from_ref(app_state: &AppState) -> Self {
-        app_state.assets.clone()
+        app_state.assets.current()
     }
 }
 

@@ -8,7 +8,7 @@ use axum::routing::get;
 use axum::{
     Router,
     body::Body,
-    extract::Path,
+    extract::Path as UrlPath,
     response::{IntoResponse, Response},
 };
 use http::{StatusCode, header};
@@ -16,6 +16,8 @@ use mime_guess::from_path;
 use rust_embed::RustEmbed;
 use serde::Deserialize;
 use std::collections::HashMap;
+use std::path::Path;
+use tower_http::services::ServeDir;
 
 /// The built files of the web pages, from web/dist.
 ///
@@ -39,16 +41,33 @@ pub struct StaticAssets;
 pub struct AssetManifest(HashMap<String, String>);
 
 impl AssetManifest {
-    /// Load manifest from embedded web/dist/manifest.json.
+    /// Load the manifest that belongs to the files served: manifest.json in the
+    /// folder they are served from, or the embedded one.
     ///
     /// Returns an empty manifest if the file does not exist, as before the frontend is built.
     pub fn load() -> Self {
+        if let Some(folder) = working_tree() {
+            return std::fs::read_to_string(folder.join("manifest.json"))
+                .ok()
+                .and_then(|json| Self::from_json(&json).ok())
+                .unwrap_or_default();
+        }
         match StaticAssets::get("manifest.json") {
             Some(file) => {
                 let json = std::str::from_utf8(&file.data).unwrap_or("{}");
                 Self::from_json(json).unwrap_or_default()
             }
             None => Self::default(),
+        }
+    }
+
+    /// The manifest for one page. The files of a working tree may have been built
+    /// again since the start, and then they have other names.
+    pub fn current(&self) -> Self {
+        if working_tree().is_some() && !self.is_empty() {
+            Self::load()
+        } else {
+            self.clone()
         }
     }
 
@@ -86,11 +105,18 @@ impl AssetManifest {
     }
 }
 
+/// In a debug build, the built files in the tree that the program was compiled
+/// from, if they are there. A program built by Nix finds none.
+fn working_tree() -> Option<&'static Path> {
+    let folder = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/web/dist"));
+    (cfg!(debug_assertions) && folder.exists()).then_some(folder)
+}
+
 /// Handler for serving embedded static files.
 ///
 /// Returns file with appropriate Content-Type and Cache-Control headers.
 /// Hashed filenames get immutable caching; others get short TTL.
-pub async fn static_file_handler(Path(path): Path<String>) -> impl IntoResponse {
+pub async fn static_file_handler(UrlPath(path): UrlPath<String>) -> impl IntoResponse {
     match StaticAssets::get(&path) {
         Some(file) => {
             let mime = from_path(&path).first_or_octet_stream();
@@ -138,16 +164,11 @@ fn is_hashed_filename(path: &str) -> bool {
 /// wherever it was started, falling back to embedded assets when absent (nix dev binary).
 /// In release builds, always serves embedded assets.
 pub fn create_static_router() -> Router {
-    #[cfg(debug_assertions)]
-    {
-        let built = concat!(env!("CARGO_MANIFEST_DIR"), "/web/dist");
-        if std::path::Path::new(built).exists() {
-            use tower_http::services::ServeDir;
-            return Router::new().nest_service(
-                "/static",
-                ServeDir::new(built).append_index_html_on_directories(false),
-            );
-        }
+    if let Some(folder) = working_tree() {
+        return Router::new().nest_service(
+            "/static",
+            ServeDir::new(folder).append_index_html_on_directories(false),
+        );
     }
 
     Router::new().route("/static/{*path}", get(static_file_handler))

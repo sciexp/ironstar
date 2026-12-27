@@ -107,7 +107,7 @@ pub(super) fn page(assets: &AssetManifest, content: impl Renderable) -> Response
 
 /// How the pages of the door look.
 pub fn look(assets: AssetManifest) -> Look {
-    Box::new(move |content| base_layout(&assets, content).render())
+    Box::new(move |content| base_layout(&assets.current(), content).render())
 }
 
 #[cfg(test)]
