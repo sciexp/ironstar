@@ -104,7 +104,7 @@ let
       program =
         mutant "judges-the-line-alone" "[*on, *whole(document.lines, on, wide.get(rule))]"
           "[*on]";
-      test = "test_a_sentence_counts_when_a_neighbouring_line_of_it_changes";
+      test = "test_a_sentence_counts_when_a_neighboring_line_of_it_changes";
     };
     joins-the-rows-of-a-table = {
       program = mutant "joins-the-rows-of-a-table" "or ROW.match(lines[first]):" "or False:";

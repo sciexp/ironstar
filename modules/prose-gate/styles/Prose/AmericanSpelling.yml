@@ -1,0 +1,76 @@
+# American English. The word on the right is the stem in its American spelling,
+# whatever the ending was. A British word in a quotation or in the name of
+# something foreign goes into backticks or into the project's exceptions.
+#
+# Left out, because they are right in American English too or name something else:
+# `analyses` and `emphasis` as nouns, `cancellation`, `dialogue`, Calibre, and
+# `disc`, `cheque` or `tonne`, which nobody here writes.
+extends: substitution
+message: "Spell it the American way: '%s', not '%s'."
+level: error
+ignorecase: true
+nonword: false
+swap:
+  \w*(?:behaviour)\w*: behavior
+  \w*(?:colour)\w*: color
+  \w*(?:favour)\w*: favor
+  \w*(?:flavour)\w*: flavor
+  \w*(?:harbour)\w*: harbor
+  \w*(?:honour)\w*: honor
+  humour\w*: humor
+  \w*labour\w*: labor
+  \w*neighbour\w*: neighbor
+  rumour\w*: rumor
+  vapour\w*: vapor
+  \w*licence\w*: license
+  defence\w*: defense
+  offence\w*: offense
+  pretence\w*: pretense
+  practis\w+: practice
+  (?:epi|re)?centre[ds]?: center
+  centring: centering
+  \w*fibre\w*: fiber
+  theatres?: theater
+  (?:kilo|centi|milli)?metres?: meter
+  (?:milli)?litres?: liter
+  catalog(?:ue|ues|ued|uing): catalog
+  analogues?: analog
+  programmes?: program
+  judgements?: judgment
+  acknowledgements?: acknowledgment
+  artefacts?: artifact
+  grey\w*: gray
+  endeavour\w*: endeavor
+  rigour\w*: rigor
+  (?:re|un)?fuell(?:ed|ing): fueled
+  whilst: while
+  amongst: among
+  learnt: learned
+  spelt: spelled
+  sceptic\w*: skeptic
+  ageing: aging
+  per\s+cent: percent
+  fulfils?: fulfill
+  fulfilment: fulfillment
+  enrols?: enroll
+  instalments?: installment
+  skilful\w*: skillful
+  wilful\w*: willful
+  (?:un)?label(?:led|ling): labeled
+  cancell(?:ed|ing|er|ers): canceled
+  (?:re)?modell(?:ed|ing|er|ers): modeled
+  travell(?:ed|ing|er|ers): traveled
+  signall(?:ed|ing|er|ers): signaled
+  channell(?:ed|ing): channeled
+  tunnell(?:ed|ing): tunneled
+  levell(?:ed|ing): leveled
+  totall(?:ed|ing): totaled
+  initiall(?:ed|ing): initialed
+  marshall(?:ed|ing): marshaled
+  unravell(?:ed|ing): unraveled
+  analys(?:e|ed|ing|er|ers): analyze
+  paralys(?:e|ed|ing): paralyze
+  catalys(?:e|ed|ing): catalyze
+  \w*organis(?:e|es|ed|ing|er|ers|ation|ations|ational): organize
+  \w*(?:real|recogn|canonical|regular|discret|marginal|quant|factor|modular|container|normal|serial|initial|final|optim|minim|maxim|summar|synchron|author|categor|custom|general|special|standard|util|visual|central|local|national|capital|character|crystal|digit|equal|formal|human|ideal|immun|industrial|item|legal|linear|material|memor|mobil|modern|monopol|neutral|parallel|parameter|penal|popular|priorit|random|sanit|scrutin|stabil|steril|symbol|token|vector|virtual)is(?:e|es|ed|ing|er|ers|ation|ations): '-ize'
+  (?:apolog|critic|emphas|hypothes|sympath|synthes|monet)is(?:e|ed|ing): '-ize'

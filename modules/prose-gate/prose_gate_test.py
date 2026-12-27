@@ -36,6 +36,7 @@ FAILS = {
     "Slop.Tricolon": "It runs quickly, quietly, and safely.",
     "Slop.VagueReasons": "It is off for various reasons.",
     "Slop.Vocabulary": "We delve into the log.",
+    "Prose.AmericanSpelling": "The licence of the disk.",
     "Prose.Ceremony": "Note that the disk is full.",
     "Prose.ChangesNothing": "It changes nothing about the disk.",
     "Prose.Headers": "## Understanding the disk",
@@ -132,12 +133,26 @@ class Gate(unittest.TestCase):
     def test_every_rule_stands_in_the_list_once_and_fails_its_text(self):
         styles = pathlib.Path(CONFIG).parent / "styles"
         shipped = {f"{p.parent.name}.{p.stem}" for p in styles.glob("*/*.yml")}
-        self.assertEqual(sorted(RULE.findall(pathlib.Path(CONFIG).read_text())), sorted(shipped))
+        # The spelling holds for texts and for messages, which have lists of their own.
+        self.assertEqual(sorted(RULE.findall(pathlib.Path(CONFIG).read_text())), sorted([*shipped, "Prose.AmericanSpelling"]))
         self.assertEqual({r for r in shipped if r.split(".")[0] in ("Slop", "STE", "Prose")}, set(FAILS) - {"ai-tells.EmDashUsage"})
         self.configure(shipped)
         self.commit(**{"a.md": "\n\n".join(FAILS.values()) + "\n"})
         found = {(int(line), rule) for _, line, rule in FINDING.findall(self.gate().stdout)}
         self.assertEqual({(2 * i + 1, rule) for i, rule in enumerate(FAILS)} - found, set())
+
+    def test_british_spelling_is_refused_and_american_passes(self):
+        self.configure(["Prose.AmericanSpelling"])
+        british = ["Two colours.", "It was cancelled.", "The behaviour changed.", "A catalogue.", "It normalises text.", "The Organisation.", "Unlabelled rows.", "We analyse it.", "The centre.", "It is discretised.", "With rigour."]
+        american = "Two colors, canceled at the center; the cancellation, both analyses, an emphasis, a CatalogUri, a promise, the premises, a license, a precise size, wise, otherwise, supervised, compromised and advertised. The word `colour` is quoted.\n"
+        self.commit(**{"a.md": "\n\n".join(british) + "\n", "b.md": american})
+        self.assert_findings(self.gate(), [("a.md", 2 * i + 1, "Prose.AmericanSpelling") for i in range(len(british))])
+
+    def test_british_spelling_in_a_message_is_refused(self):
+        self.configure(["Prose.AmericanSpelling"])
+        message = self.root / "COMMIT_EDITMSG"
+        message.write_text("fix: a colour\n")
+        self.assertIn("Prose.AmericanSpelling", self.gate("--message", str(message)).stdout)
 
     def test_blast_radius_is_refused(self):
         self.commit(**{"a.md": "It limits the blast radius.\n"})
@@ -191,7 +206,7 @@ class Gate(unittest.TestCase):
         self.assert_findings(result, [])
         self.assertIn("not judged: old/a.md (switched off for its path)", result.stderr)
 
-    def test_a_sentence_counts_when_a_neighbouring_line_of_it_changes(self):
+    def test_a_sentence_counts_when_a_neighboring_line_of_it_changes(self):
         text = "It is a robust\nparser of files.\nIt stops.\n\nIt ends.\n"
         self.commit(**{"a.md": text})
         self.commit(**{"a.md": text.replace("of files", "of all files")})

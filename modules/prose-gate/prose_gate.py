@@ -353,7 +353,7 @@ def whole(lines, on, scope):
     if scope:
         return range(first, last + 1)
     # A sentence ends where a line does: one that begins or ends within a line
-    # shares that line with its neighbour, which then counts as well.
+    # shares that line with its neighbor, which then counts as well.
     start = next((i for i in range(on[0], first, -1) if SENTENCE_END.search(lines[i - 1])), first)
     end = next((i for i in range(on[-1], last + 1) if SENTENCE_END.search(lines[i])), last)
     return range(start, end + 1)
