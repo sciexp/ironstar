@@ -1,5 +1,5 @@
 -- Event store schema adapted from fstore-sql for SQLite.
--- Reference: ~/projects/rust-workspace/fstore-sql/schema.sql
+-- Reference: https://github.com/fraktalio/fstore-sql/blob/main/schema.sql
 
 -- Events table: append-only event log with optimistic locking via previous_id chain.
 -- Global monotonic ordering via id column for SSE Last-Event-ID semantics.
