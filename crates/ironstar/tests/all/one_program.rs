@@ -3,7 +3,7 @@
 #![expect(clippy::expect_used, reason = "tests")]
 
 use std::net::{TcpListener, TcpStream};
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::PathBuf;
 use std::process::{Child, Command, Output, Stdio};
 use std::time::Duration;
@@ -67,6 +67,12 @@ fn free_port() -> u16 {
 }
 
 fn start(folder: &Folder) -> Server {
+    // A killed program leaves its socket, so the new one counts and not that there is one.
+    let socket = || {
+        let there = std::fs::metadata(folder.0.join("log.db.socket")).ok()?;
+        Some((there.ino(), there.modified().ok()?))
+    };
+    let left = socket();
     let port = free_port();
     let server = folder
         .ironstar(&[])
@@ -78,7 +84,7 @@ fn start(folder: &Folder) -> Server {
     let server = Server(server, port);
     for _ in 0..600 {
         if TcpStream::connect(("127.0.0.1", port)).is_ok()
-            && folder.0.join("log.db.socket").exists()
+            && socket().is_some_and(|new| Some(new) != left)
         {
             return server;
         }
