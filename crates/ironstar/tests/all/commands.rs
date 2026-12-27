@@ -17,8 +17,7 @@ fn every_command_stands_here_with_its_right() {
         };
         format!("{name}: {needs}, {verb:?} {path}")
     });
-    // The one that empties the list is there in tests only.
-    let commands: Vec<_> = commands.filter(|c| !c.starts_with("todo purge")).collect();
+    let commands: Vec<_> = commands.collect();
     let kept: Vec<_> = include_str!("commands.txt").lines().collect();
     assert_eq!(commands, kept, "\n{}\n", commands.join("\n"));
 }

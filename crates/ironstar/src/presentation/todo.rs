@@ -23,7 +23,7 @@ use chrono::Utc;
 use hypertext::Renderable;
 use serde::Deserialize;
 use std::sync::Arc;
-use tracing::{instrument, warn};
+use tracing::instrument;
 use uuid::Uuid;
 
 use crate::application::give;
@@ -87,7 +87,7 @@ impl ForGuest for TodoAppState {
 /// - `DELETE /api/completed` - Delete all completed todos (JSON)
 /// - `GET /api/feed` - the list of an open page (SSE)
 pub fn list() -> List<AppState> {
-    let list = List::default()
+    List::default()
         .page("/", todo_page_handler)
         .read("/api", READ, list_todos)
         .read("/api/{id}", READ, get_todo)
@@ -114,13 +114,7 @@ pub fn list() -> List<AppState> {
             "/api/completed",
             CHANGE,
             clear_completed,
-        );
-
-    // Test-only: purge endpoint for E2E test isolation (debug builds only)
-    #[cfg(debug_assertions)]
-    let list = list.command("todo purge", Delete, "/api", CHANGE, purge_all_todos);
-
-    list
+        )
 }
 
 /// GET / - Render the todo page with current todos.
@@ -294,57 +288,6 @@ pub struct CommandResponse {
     pub id: Uuid,
     /// Number of events produced by this command.
     pub events_count: usize,
-}
-
-// =============================================================================
-// Test-only handlers (debug builds only)
-// =============================================================================
-
-/// DELETE /api - Purge all Todo events for E2E test isolation.
-///
-/// This handler exists only in debug builds. It performs a hard reset of the
-/// Todo event store by temporarily disabling the immutability trigger,
-/// deleting all Todo events, and re-enabling the trigger.
-///
-/// This bypasses event sourcing intentionally: E2E test isolation requires
-/// a clean slate, not soft-deleted aggregates that still contribute events.
-///
-/// # Response
-///
-/// - `200 OK` with JSON body containing the number of deleted events
-/// - `500 Internal Server Error` on database failure
-#[cfg(debug_assertions)]
-#[instrument(name = "handler.todo.purge_all", skip_all)]
-async fn purge_all_todos(
-    Mine(state): Mine<TodoAppState>,
-) -> Result<Json<serde_json::Value>, StatusCode> {
-    // The trigger that keeps events is taken away for this one transaction.
-    let purge = async {
-        let writing = state.repo.database().write().await?;
-        writing
-            .script("DROP TRIGGER IF EXISTS prevent_event_delete")
-            .await?;
-        let deleted = "DELETE FROM events WHERE aggregate_type = 'Todo'";
-        let deleted = writing.change(deleted, ()).await?;
-        let trigger = "CREATE TRIGGER prevent_event_delete
-             BEFORE DELETE ON events
-             BEGIN
-                 SELECT RAISE(ABORT, 'Events are immutable: DELETE not allowed');
-             END";
-        writing.script(trigger).await?;
-        writing.commit().await?;
-        Ok(deleted)
-    };
-    let deleted_count = purge.await.map_err(|e: ironstar_database::DatabaseError| {
-        warn!(error = %e, "Failed to purge");
-        StatusCode::INTERNAL_SERVER_ERROR
-    })?;
-
-    tracing::info!(deleted_count, "purged all Todo events for test isolation");
-
-    Ok(Json(serde_json::json!({
-        "deleted": deleted_count,
-    })))
 }
 
 /// POST /api/todos - Create a new todo.
