@@ -10,53 +10,53 @@
 //!
 //! 1. Parse and validate HTTP requests (extractors)
 //! 2. Call application layer commands/queries (async)
-//! 3. Format responses as HTML fragments or SSE events
+//! 3. Format responses as JSON, HTML or SSE events
 //!
 //! ```rust,ignore
-//! async fn create_todo(
-//!     State(services): State<Arc<All>>,
-//!     Form(input): Form<CreateTodoInput>,
-//! ) -> Result<impl IntoResponse, AppError> {
-//!     // Parse request into domain command
+//! pub async fn create_todo(
+//!     Mine(state): Mine<TodoAppState>,
+//!     Json(request): Json<CreateTodoRequest>,
+//! ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
+//!     let id = TodoId::new();
 //!     let command = TodoCommand::Create {
-//!         id: TodoId::new(),
-//!         text: input.text,
+//!         id,
+//!         text: request.text,
+//!         created_at: Utc::now(),
 //!     };
 //!
-//!     // Call application layer (async)
-//!     let events = handle_create_todo(&*services, command).await?;
+//!     // The application layer decides, saves the events and publishes them
+//!     let events = give(&state.repo, state.event_bus.as_deref(), command).await?;
 //!
-//!     // Render HTML fragment response
-//!     Ok(Html(render_todo_item(&events[0])))
+//!     let response = CommandResponse {
+//!         id: id.into_inner(),
+//!         events_count: events.len(),
+//!     };
+//!     Ok((StatusCode::ACCEPTED, Json(response)))
 //! }
 //! ```
 //!
 //! # Datastar SSE integration
 //!
 //! Ironstar uses Datastar for reactive UI via Server-Sent Events. The
-//! presentation layer is responsible for:
+//! presentation layer:
 //!
-//! - Establishing SSE connections (`text/event-stream`)
-//! - Sending signal updates (`datastar-signal`)
-//! - Sending HTML fragment updates (`datastar-fragment`)
-//! - Handling `Last-Event-ID` for connection resumption
+//! - Establishes SSE connections (`text/event-stream`)
+//! - Sends signals (`datastar-patch-signals`)
+//! - Sends pieces of the page (`datastar-patch-elements`)
+//! - Handles `Last-Event-ID` where a page can go on from its place
 //!
 //! ```rust,ignore
-//! async fn todo_stream(
-//!     State(services): State<Arc<All>>,
-//!     headers: HeaderMap,
-//! ) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
-//!     let last_id = headers
-//!         .get("Last-Event-ID")
-//!         .and_then(|v| v.to_str().ok())
-//!         .and_then(|s| s.parse().ok());
-//!
-//!     let stream = services
-//!         .event_bus()
-//!         .subscribe_from(last_id)
-//!         .map(|event| Ok(render_sse_event(&event)));
-//!
-//!     Sse::new(stream)
+//! async fn todo_feed_handler(
+//!     guest: Guest,
+//!     Mine(state): Mine<TodoAppState>,
+//! ) -> Result<impl IntoResponse, StatusCode> {
+//!     let repo = state.repo;
+//!     let bus = state.event_bus.as_deref();
+//!     // Whenever a todo has changed, the page gets the whole list
+//!     live(guest, bus, &["Todo"], NOTHING_SENT, move |known| {
+//!         list_since(Arc::clone(&repo), known)
+//!     })
+//!     .await
 //! }
 //! ```
 //!
@@ -67,10 +67,10 @@
 //! logic testable and composable.
 //!
 //! ```rust,ignore
-//! fn render_todo_item(todo: &TodoItemView) -> impl Render {
-//!     maud_html! {
-//!         li data-id=(todo.id) {
-//!             input type="checkbox" checked[todo.completed];
+//! fn todo_item(todo: &TodoItemView) -> impl Renderable {
+//!     maud! {
+//!         li "data-id"=(todo.id.to_string()) {
+//!             (checkbox("completed", todo.completed, ""))
 //!             span { (todo.text) }
 //!         }
 //!     }
@@ -175,10 +175,10 @@ pub fn list() -> List<AppState> {
 ///
 /// # Middleware stack (outermost first)
 ///
-/// 1. `SetRequestIdLayer` — generates UUID v7 request ID; one that comes with the request is dropped
-/// 2. `TraceLayer` — creates a tracing span per request with method, route, and request_id
-/// 3. `PropagateRequestIdLayer` — copies request ID to response header
-/// 4. `measure` — how long it took, for the collector
+/// 1. `SetRequestIdLayer`: generates UUID v7 request ID; one that comes with the request is dropped
+/// 2. `TraceLayer`: creates a tracing span per request with method, route, and request_id
+/// 3. `PropagateRequestIdLayer`: copies request ID to response header
+/// 4. `measure`: measures how long it took, for the collector
 pub fn app_router(state: AppState, entrance: &Entrance) -> Router {
     let x_request_id = http::HeaderName::from_static("x-request-id");
 

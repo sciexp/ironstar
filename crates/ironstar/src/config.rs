@@ -105,7 +105,7 @@ impl Config {
 
         let data_dir = env::var_os("IRONSTAR_DATA_DIR").map(PathBuf::from);
         let worker = env::var_os("IRONSTAR_WORKER").map(PathBuf::from);
-        // It is started without any settings, `PATH` included.
+        // The worker gets an empty environment, without `PATH`, so its full path is needed.
         let worker = worker.filter(|program| {
             let there = program.is_absolute() && program.is_file();
             if !there {

@@ -1,8 +1,8 @@
 //! Asset manifest and static file serving.
 //!
 //! Dual-mode asset serving:
-//! - Development: ServeDir from filesystem with no-cache headers
-//! - Production: rust-embed with immutable cache headers for hashed assets
+//! - Debug builds: `ServeDir` on `static/dist`, if that folder exists
+//! - Otherwise: the embedded files, with immutable cache headers for hashed names
 
 use axum::routing::get;
 use axum::{
@@ -34,14 +34,14 @@ pub struct StaticAssets;
 /// Asset manifest mapping entry names to hashed filenames.
 ///
 /// Written by web-components/rolldown.config.ts during the frontend build.
-/// The manifest format is a flat object: `{"bundle.js": "bundle-a1b2c3.js"}`.
+/// The manifest format is a flat object: `{"bundle.js": "bundle.a1b2c3d4.js"}`.
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct AssetManifest(HashMap<String, String>);
 
 impl AssetManifest {
     /// Load manifest from embedded static/dist/manifest.json.
     ///
-    /// Returns empty manifest if file doesn't exist (pre-build state).
+    /// Returns an empty manifest if the file does not exist, as before the frontend is built.
     pub fn load() -> Self {
         match StaticAssets::get("manifest.json") {
             Some(file) => {
@@ -67,8 +67,8 @@ impl AssetManifest {
     ///
     /// # Example
     /// ```ignore
-    /// let manifest = AssetManifest::from_json(r#"{"bundle.js": "bundle-abc123.js"}"#)?;
-    /// assert_eq!(manifest.resolve("bundle.js"), "bundle-abc123.js");
+    /// let manifest = AssetManifest::from_json(r#"{"bundle.js": "bundle.a1b2c3d4.js"}"#)?;
+    /// assert_eq!(manifest.resolve("bundle.js"), "bundle.a1b2c3d4.js");
     /// assert_eq!(manifest.resolve("unknown.js"), "unknown.js"); // fallback
     /// ```
     pub fn resolve<'a>(&'a self, entry: &'a str) -> &'a str {

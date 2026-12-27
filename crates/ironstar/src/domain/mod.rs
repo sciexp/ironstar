@@ -17,7 +17,7 @@
 //! # Design Principles
 //!
 //! 1. **Parse, don't validate**: Value objects enforce invariants at
-//!    construction time. If you have a `TodoText`, it's guaranteed valid.
+//!    construction time. If you have a `TodoText`, it is valid.
 //!
 //! 2. **Make invalid states unrepresentable**: Sum types (enums) ensure
 //!    only valid state combinations can exist.

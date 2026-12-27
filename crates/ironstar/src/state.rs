@@ -7,8 +7,8 @@
 //!
 //! AppState uses optional fields for capabilities that may not be available:
 //!
-//! - `event_bus: Option<Arc<ZenohEventBus>>` — pub/sub for SSE feeds
-//! - `tables: Option<Tables>` — tables for queries and charts
+//! - `event_bus: Option<Arc<ZenohEventBus>>`: pub/sub for SSE feeds
+//! - `tables: Option<Tables>`: tables for queries and charts
 //!
 //! This allows the application to start with reduced functionality when some
 //! infrastructure is unavailable or disabled.
@@ -19,8 +19,8 @@
 //! extract only the dependencies they need:
 //!
 //! ```rust,ignore
-//! async fn list_todos(State(todo_state): State<TodoAppState>) -> impl IntoResponse {
-//!     // Handler receives only Todo-related state
+//! async fn list_todos(Mine(state): Mine<TodoAppState>) -> Result<impl IntoResponse, AppError> {
+//!     // Handler receives only Todo-related state, with the repository of the guest who asks
 //! }
 //! ```
 
@@ -62,7 +62,7 @@ pub struct AppState {
     /// Optional Zenoh event bus for pub/sub.
     ///
     /// When `None`, events are persisted but not published to subscribers.
-    /// SSE feeds will still work via polling from the event store.
+    /// The feeds of open pages then answer with 503.
     pub event_bus: Option<Arc<ZenohEventBus>>,
     /// The tables for queries and charts. When `None`, they answer that there are none.
     pub tables: Option<Tables>,

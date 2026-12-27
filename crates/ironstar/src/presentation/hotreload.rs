@@ -14,7 +14,7 @@
 //! restarts the server, the SSE connection drops. Datastar's retry logic
 //! reconnects to `/reload` with `Last-Event-ID` from the previous connection.
 //! The new server detects the reconnection header and sends a
-//! `datastar-execute-script` event with `window.location.reload()`, triggering
+//! `datastar-patch-elements` event with a script that calls `window.location.reload()`, triggering
 //! a page reload that picks up the new server's content.
 //!
 //! # Routes
@@ -38,8 +38,8 @@ use std::time::Duration;
 /// On initial connection (no `Last-Event-ID`), sends a keep-alive event with
 /// an `id` field and holds the connection open via periodic heartbeats.
 ///
-/// On reconnection (has `Last-Event-ID`), sends `window.location.reload()`
-/// via `datastar-execute-script`. This triggers after cargo-watch restarts
+/// On reconnection (has `Last-Event-ID`), sends a script that calls `window.location.reload()`,
+/// as a `datastar-patch-elements` event. This triggers after cargo-watch restarts
 /// the server: the old connection drops, Datastar reconnects with the stored
 /// event ID, and the new server sends the reload command.
 pub async fn reload_handler(

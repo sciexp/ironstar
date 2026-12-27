@@ -1,18 +1,22 @@
 //! Todo HTTP handlers.
 //!
-//! This module provides axum handlers for Todo query and command endpoints.
-//! Handlers call the application layer functions and format responses as JSON.
+//! Handlers call the application layer functions. They answer with JSON, except for the page
+//! (HTML) and its feed (SSE).
 //!
 //! # Routes
 //!
-//! Query endpoints:
-//! - `GET /api/todos` - List all todos
-//! - `GET /api/todos/:id` - Get a single todo by ID
+//! Page and query endpoints:
+//! - `GET /todos` - Render the todo page
+//! - `GET /todos/api` - List all todos
+//! - `GET /todos/api/{id}` - Get a single todo by ID
+//! - `GET /todos/api/feed` - The list of an open page
 //!
 //! Command endpoints:
-//! - `POST /api/todos` - Create a new todo
-//! - `POST /api/todos/:id/complete` - Complete a todo
-//! - `DELETE /api/todos/:id` - Delete a todo
+//! - `POST /todos/api` - Create a new todo
+//! - `POST /todos/api/{id}/complete` - Complete a todo
+//! - `POST /todos/api/{id}/uncomplete` - Open a completed todo again
+//! - `DELETE /todos/api/{id}` - Delete a todo
+//! - `DELETE /todos/api/completed` - Delete all completed todos
 
 use axum::Json;
 use axum::extract::{Path, State};
@@ -56,7 +60,7 @@ pub struct TodoAppState {
     /// Optional event bus for publishing events after persistence.
     ///
     /// When `None`, events are persisted but not published to subscribers.
-    /// Use `None` in tests that don't require event bus integration.
+    /// Use `None` in tests that do not need the event bus.
     pub event_bus: Option<Arc<ZenohEventBus>>,
 }
 
@@ -75,15 +79,15 @@ impl ForGuest for TodoAppState {
 
 /// Creates the Todo feature router with all endpoints.
 ///
-/// # Routes
+/// # Routes, below `/todos`
 ///
 /// - `GET /` - Render todo page (HTML)
 /// - `GET /api` - List todos (JSON)
-/// - `GET /api/:id` - Get single todo (JSON)
+/// - `GET /api/{id}` - Get single todo (JSON)
 /// - `POST /api` - Create todo (JSON)
-/// - `POST /api/:id/complete` - Complete todo (JSON)
-/// - `POST /api/:id/uncomplete` - Open a completed todo again (JSON)
-/// - `DELETE /api/:id` - Delete todo (JSON)
+/// - `POST /api/{id}/complete` - Complete todo (JSON)
+/// - `POST /api/{id}/uncomplete` - Open a completed todo again (JSON)
+/// - `DELETE /api/{id}` - Delete todo (JSON)
 /// - `DELETE /api/completed` - Delete all completed todos (JSON)
 /// - `GET /api/feed` - the list of an open page (SSE)
 pub fn list() -> List<AppState> {
@@ -117,7 +121,7 @@ pub fn list() -> List<AppState> {
         )
 }
 
-/// GET / - Render the todo page with current todos.
+/// GET /todos - Render the todo page with current todos.
 #[instrument(name = "handler.todo.page", skip_all)]
 async fn todo_page_handler(
     Mine(state): Mine<TodoAppState>,
@@ -132,7 +136,7 @@ async fn todo_page_handler(
     Ok(Html(html.into_inner()))
 }
 
-/// GET /api/feed - the list of an open page, whole each time something has changed.
+/// GET /todos/api/feed - the list of an open page, whole each time something has changed.
 ///
 /// `Last-Event-ID` is not asked for: a page that comes back needs the whole list too. It gets
 /// `datastar-patch-elements` events, the last with the place in the log as its `id`.
@@ -195,7 +199,7 @@ pub struct TodoListResponse {
     pub active_count: usize,
 }
 
-/// GET /api/todos - List all todos.
+/// GET /todos/api - List all todos.
 ///
 /// Returns all non-deleted todos across all aggregates by replaying
 /// events through the View.
@@ -233,9 +237,7 @@ pub async fn list_todos(Mine(state): Mine<TodoAppState>) -> Result<impl IntoResp
     Ok(Json(response))
 }
 
-/// GET /api/todos/:id - Get a single todo by ID.
-///
-/// Returns the specified todo if it exists and is not deleted.
+/// GET /todos/api/{id} - Get a single todo by ID.
 ///
 /// # Path parameters
 ///
@@ -244,7 +246,7 @@ pub async fn list_todos(Mine(state): Mine<TodoAppState>) -> Result<impl IntoResp
 /// # Response
 ///
 /// - `200 OK` with JSON body containing the todo
-/// - `404 Not Found` if the todo doesn't exist or is deleted
+/// - `404 Not Found` if the todo does not exist or is deleted
 /// - `400 Bad Request` if the ID is not a valid UUID
 /// - `500 Internal Server Error` on database/infrastructure failure
 ///
@@ -290,10 +292,9 @@ pub struct CommandResponse {
     pub events_count: usize,
 }
 
-/// POST /api/todos - Create a new todo.
+/// POST /todos/api - Create a new todo.
 ///
-/// Creates a new todo item with the given text. The ID is generated server-side.
-/// Timestamps are injected at this boundary layer.
+/// The ID is generated server-side, and the timestamps are injected at this boundary layer.
 ///
 /// # Request body
 ///
@@ -340,10 +341,9 @@ pub async fn create_todo(
     Ok((StatusCode::ACCEPTED, Json(response)))
 }
 
-/// POST /api/todos/:id/complete - Complete a todo.
+/// POST /todos/api/{id}/complete - Complete a todo.
 ///
-/// Marks the specified todo as completed. Idempotent: completing an already
-/// completed todo returns success with no new events.
+/// Idempotent: completing an already completed todo returns success with no new events.
 ///
 /// # Path parameters
 ///
@@ -352,9 +352,8 @@ pub async fn create_todo(
 /// # Response
 ///
 /// - `202 Accepted` with JSON body containing event count
-/// - `400 Bad Request` if the ID is not a valid UUID
-/// - `404 Not Found` if the todo doesn't exist
-/// - `409 Conflict` if the todo is in a state that cannot be completed (deleted)
+/// - `400 Bad Request` if the ID is not a valid UUID, or if the todo does not exist, was
+///   deleted or belongs to somebody else
 /// - `500 Internal Server Error` on infrastructure failure
 ///
 /// # Example response
@@ -384,7 +383,7 @@ pub async fn complete_todo(
     Ok((StatusCode::ACCEPTED, Json(response)))
 }
 
-/// POST /api/todos/:id/uncomplete - Open a completed todo again.
+/// POST /todos/api/{id}/uncomplete - Open a completed todo again.
 ///
 /// Answers as [`complete_todo`] does.
 #[instrument(name = "handler.todo.uncomplete", skip_all)]
@@ -414,7 +413,7 @@ pub struct ClearedResponse {
     pub cleared: usize,
 }
 
-/// DELETE /api/todos/completed - Delete all completed todos.
+/// DELETE /todos/api/completed - Delete all completed todos.
 ///
 /// Each one is a command of its own, decided on what the todo is by then: one that was
 /// opened again meanwhile stays. After an error the rest is not cleared; asking again
@@ -437,10 +436,10 @@ pub async fn clear_completed(
     Ok((StatusCode::ACCEPTED, Json(ClearedResponse { cleared })))
 }
 
-/// DELETE /api/todos/:id - Delete a todo.
+/// DELETE /todos/api/{id} - Delete a todo.
 ///
-/// Soft deletes the specified todo. Idempotent: deleting an already deleted
-/// todo returns success with no new events.
+/// This is a soft delete. Idempotent: deleting an already deleted todo returns
+/// success with no new events.
 ///
 /// # Path parameters
 ///
@@ -449,8 +448,8 @@ pub async fn clear_completed(
 /// # Response
 ///
 /// - `202 Accepted` with JSON body containing event count
-/// - `400 Bad Request` if the ID is not a valid UUID
-/// - `404 Not Found` if the todo doesn't exist
+/// - `400 Bad Request` if the ID is not a valid UUID, or if the todo does not exist or belongs
+///   to somebody else
 /// - `500 Internal Server Error` on infrastructure failure
 ///
 /// # Example response

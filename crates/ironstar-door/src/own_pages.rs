@@ -13,8 +13,9 @@ use axum::response::Response;
 /// Refuses what a page of another site asks for.
 ///
 /// A browser sends some requests from any page to any address, also to a program on the
-/// same machine, and names in `Origin` the site of the page. For a change that has to be
-/// the address the request went to. A program that is no browser sends no `Origin`.
+/// same machine, and names in `Origin` the site of the page. If the request changes something,
+/// that site has to be the address the request went to. A program that is not a browser leaves
+/// `Origin` out, and this check lets it through.
 ///
 /// The address itself has to be one of this machine, or the one in the settings, for reading
 /// too: a site can let its own name point here. For the browser the page and this program are

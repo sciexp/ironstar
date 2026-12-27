@@ -162,7 +162,7 @@ async fn after_a_lost_connection_the_list_is_whole() {
 async fn an_event_between_listening_and_reading_counts_once() {
     for feed in [TODOS, QUERIES] {
         let program = Program::start().await;
-        // The only connection to the log is held, so the feed waits where it wants to read.
+        // The only connection to the log is held, so the feed has to wait before it can read.
         let held = program.database.write().await.expect("the connection");
         let look = program.look(feed, None);
         let write = async {

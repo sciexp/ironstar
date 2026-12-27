@@ -134,10 +134,10 @@ pub fn loading_spinner(signal_name: &str) -> impl Renderable {
     Raw::dangerously_create(html)
 }
 
-/// Icon component for Lucide icons.
+/// A place for an icon, by its name.
 ///
-/// Icons are rendered at build time via Lucide integration.
-/// This component provides the markup structure for icon placement.
+/// Writes a `span` with the name of the icon, in `data-icon` and as its text. Nothing here
+/// draws the icon.
 ///
 /// # Arguments
 ///

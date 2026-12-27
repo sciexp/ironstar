@@ -1,4 +1,4 @@
-//! Application layer - command handlers, query handlers, projections.
+//! Application layer - command handlers and query handlers.
 //!
 //! This layer orchestrates interactions between the pure domain logic and
 //! effectful infrastructure services. It is the **effect boundary** where
@@ -45,24 +45,13 @@
 //!
 //! # Query handler pattern
 //!
-//! Query handlers read from projections (optimized read models) rather
-//! than reconstructing state from events:
-//!
-//! ```rust,ignore
-//! pub async fn get_todo_list<S: HasProjectionStore>(
-//!     services: &S,
-//!     filter: TodoFilter,
-//! ) -> Result<Vec<TodoItemView>, AppError> {
-//!     // Read from projection (async - infrastructure I/O)
-//!     services.projection_store().query_todos(filter).await
-//! }
-//! ```
+//! Each query reads the events from the log and computes the state from them, as
+//! [`query_all_todos`] does through a view. The state is computed anew each time, and not stored.
 //!
 //! # What belongs here
 //!
 //! - Command handlers that orchestrate domain operations
-//! - Query handlers that read from projections
-//! - Projection updaters that subscribe to events and update read models
+//! - Query handlers that compute state from events
 //! - Application-level error types that map domain/infrastructure errors
 //!
 //! # What does NOT belong here

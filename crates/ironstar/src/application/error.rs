@@ -116,7 +116,7 @@ impl AggregateError {
 }
 
 // =============================================================================
-// CommandPipelineError: why a command wrote nothing
+// CommandPipelineError
 // =============================================================================
 
 use crate::domain::catalog::CatalogError;
@@ -130,7 +130,8 @@ use crate::domain::workspace_preferences::WorkspacePreferencesError;
 use crate::infrastructure::error::InfrastructureError;
 use uuid::Uuid;
 
-/// Why a command wrote nothing: its area refused it, or the log could not be read or written.
+/// Why a command did not write to the log: its area refused it, or the log could not be read or
+/// written.
 ///
 /// Every variant keeps the `error_id` of what it holds, so one failure can be followed
 /// through the messages.
@@ -159,8 +160,7 @@ pub enum CommandPipelineError {
 impl CommandPipelineError {
     /// Get the unique error ID for tracing correlation.
     ///
-    /// Returns the error_id from the underlying error type, preserving
-    /// the original UUID from domain or infrastructure layer.
+    /// It is the ID of the domain or infrastructure error that this one holds, not a new one.
     #[must_use]
     pub fn error_id(&self) -> Uuid {
         match self {

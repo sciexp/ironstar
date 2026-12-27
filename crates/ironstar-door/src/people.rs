@@ -252,8 +252,7 @@ impl People {
     /// # Errors
     ///
     /// When nobody has `old`, or `new` belongs to somebody with a right that somebody gave him,
-    /// a key or another account.
-    /// Nothing is changed then.
+    /// a key or another account. Both are found out before anything is changed.
     pub async fn renamed(
         &self,
         old: &Account,

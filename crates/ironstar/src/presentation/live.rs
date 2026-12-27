@@ -13,7 +13,7 @@ use crate::infrastructure::event_bus::ZenohEventBus;
 /// Looks whenever something of these kinds was published. `look` is given the place in the log up to
 /// which the page knows it, and says the new place and what to send.
 ///
-/// Without a bus nobody would tell the page when to look, so it gets no stream then.
+/// Without a bus nobody would tell the page when to look, so the answer is 503 then.
 pub async fn live<L, F, E>(
     guest: Guest,
     bus: Option<&ZenohEventBus>,

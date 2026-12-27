@@ -1,4 +1,4 @@
-//! A log that was written once is read the same for good.
+//! Checks that a log which was written once is still read the same.
 
 #![expect(clippy::expect_used, reason = "tests")]
 

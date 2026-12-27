@@ -366,7 +366,7 @@ async fn rights_are_given_and_taken() {
     let back = first.by_way_of_server("/people", &[("wish", &give)]).await;
     assert_eq!(first.see(&back).await.place.as_deref(), Some("/people"));
     assert!(bob.is_in().await);
-    // Now he may use it, and still give nothing.
+    // Now he may use it, but still not give rights.
     assert_eq!(bob.see("/people").await.status, StatusCode::FORBIDDEN);
     let answer = bob.post("/people", &[("wish", &more)]).await;
     assert_eq!(answer.status, StatusCode::FORBIDDEN);
@@ -656,7 +656,7 @@ async fn others_see_a_workspace_when_it_is_public_and_change_nothing() {
     // The dashboard is not found under a workspace that it does not belong to.
     let new = json!({ "name": "His", "visibility": "private" });
     let his = bob.make("/workspace/api", new).await;
-    // One that was made public while nobody signed in is nobody's, and is not shown.
+    // One that was made public while nobody signed in belongs to nobody, and is not shown.
     let log: EventRepository<WorkspaceCommand, WorkspaceEvent> =
         EventRepository::new(ironstar.database.clone());
     let old = WorkspaceCommand::Create {
@@ -1248,7 +1248,7 @@ async fn what_was_under_way_is_not_written_after_the_end() {
     first.see("/go").await;
     assert_eq!(sent.await.expect("sent"), StatusCode::UNAUTHORIZED);
 
-    // The same holds for what is read.
+    // Reading is tried too: he loses his access before he is told what was read.
     change(&ironstar, &mut first, &format!("give use {number}")).await;
     ironstar.server.say(|says| says.subject = "bob");
     let text = make_key(&mut bob, &[("name", "new"), ("may:*", "yes"), ("days", "")]).await;

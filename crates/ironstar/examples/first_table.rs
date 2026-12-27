@@ -5,7 +5,7 @@
 //! ```
 //!
 //! It takes the same settings as ironstar, which must not be running, because only one program
-//! has the database open. The same once more changes nothing.
+//! has the database open. A second run with the same argument leaves everything as it is.
 
 #[path = "../tests/all/days.rs"]
 mod days;

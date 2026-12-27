@@ -1,8 +1,7 @@
 //! Chart transformation from query results to ECharts configuration.
 //!
-//! This module provides types and traits for transforming query results
-//! into ECharts option JSON. This is a presentation concern: the transformation
-//! is a view projection that maps tabular data to chart-specific configurations.
+//! The transformation belongs to presentation, because it is a view projection
+//! that maps tabular data to chart-specific configurations.
 //!
 //! # Architecture
 //!
@@ -22,15 +21,13 @@
 //! # Usage
 //!
 //! ```rust,ignore
-//! use ironstar::presentation::chart_transformer::{
-//!     ChartConfig, ChartTransformer, ChartType, QueryResult,
+//! use ironstar::presentation::{
+//!     BarChartTransformer, ChartConfig, ChartTransformer, ChartType, QueryResult,
 //! };
+//! use serde_json::json;
 //!
 //! let result = QueryResult {
-//!     columns: vec![
-//!         ColumnMetadata { name: "category".into(), data_type: "VARCHAR".into() },
-//!         ColumnMetadata { name: "value".into(), data_type: "INTEGER".into() },
-//!     ],
+//!     columns: vec!["category".into(), "value".into()],
 //!     rows: vec![
 //!         vec![json!("A"), json!(10)],
 //!         vec![json!("B"), json!(20)],
@@ -53,8 +50,7 @@ use serde::{Deserialize, Serialize};
 /// Query result for chart transformation.
 ///
 /// Captures the answer of a query in a format suitable for chart transformers.
-/// This is a presentation-layer type, not a domain type. It serves as the
-/// input to chart transformers and is constructed from it.
+/// This is a presentation-layer type, not a domain type.
 #[derive(Clone, Debug)]
 pub struct QueryResult {
     /// The names of the columns.

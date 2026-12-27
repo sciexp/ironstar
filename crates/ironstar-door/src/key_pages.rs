@@ -16,7 +16,7 @@ use crate::pages::{Door, DoorError, Guest};
 /// A right of the program, for its keys.
 #[derive(Clone, Copy, Debug)]
 pub struct KeyRight {
-    /// In the log for good.
+    /// Its name in the log, which keeps it permanently.
     pub name: &'static str,
     /// What it allows, on the page.
     pub says: &'static str,

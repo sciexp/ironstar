@@ -41,7 +41,7 @@ impl KeyText {
         KeyHash(sha256(&self.0))
     }
 
-    /// The text itself, for the one page that shows it to him. Nothing else writes it down.
+    /// The text itself. Only the one page that shows it to him writes it out.
     #[must_use]
     pub fn once(&self) -> &str {
         &self.0

@@ -1,8 +1,7 @@
 //! Integration tests for base layout template.
 //!
-//! These tests verify the complete HTML document structure produced by
-//! `base_layout()`, ensuring all required elements are present and properly
-//! formatted for browser consumption.
+//! These tests verify that the HTML document from `base_layout()` has all required
+//! elements, in the right order.
 
 use hypertext::prelude::*;
 use ironstar::infrastructure::assets::AssetManifest;

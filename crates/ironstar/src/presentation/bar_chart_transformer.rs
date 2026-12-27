@@ -28,10 +28,7 @@ use crate::presentation::chart_transformer::{
 /// use serde_json::json;
 ///
 /// let result = QueryResult::new(
-///     vec![
-///         ColumnMetadata { name: "nationality".into(), data_type: "VARCHAR".into() },
-///         ColumnMetadata { name: "count".into(), data_type: "BIGINT".into() },
-///     ],
+///     vec!["nationality".into(), "count".into()],
 ///     vec![
 ///         vec![json!("USA"), json!(123)],
 ///         vec![json!("Russia"), json!(72)],

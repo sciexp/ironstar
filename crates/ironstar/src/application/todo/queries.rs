@@ -1,15 +1,13 @@
 //! Todo query handlers for View-based state computation.
 //!
-//! This module provides query handlers that fetch events and fold them through
-//! the View to compute current state on demand. This implements the compute-on-demand
-//! pattern where state is materialized at query time rather than pre-computed.
+//! Each query fetches the events and folds them through the View, so the state is computed
+//! when it is asked for and not kept ready.
 //!
 //! # Compute-on-demand vs. persistent projections
 //!
-//! The query handlers in this module replay events through the View on each query.
-//! This is appropriate for:
+//! Computing the state on each query is appropriate for:
 //! - Low-traffic read paths where freshness matters more than latency
-//! - Development and testing where projection infrastructure isn't yet available
+//! - Development and testing where projection infrastructure is not yet available
 //! - Small aggregates with few events
 //!
 //! For high-traffic read paths, consider persistent projections that maintain

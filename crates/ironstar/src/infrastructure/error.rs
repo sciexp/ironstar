@@ -22,14 +22,11 @@ use uuid::Uuid;
 /// # Examples
 ///
 /// ```rust,ignore
-/// use ironstar::infrastructure::error::{InfrastructureError, InfrastructureErrorKind};
+/// use ironstar::infrastructure::error::InfrastructureError;
 ///
 /// // Create from an error of the database
-/// async fn load_events(pool: &Database) -> Result<Vec<Event>, InfrastructureError> {
-///     database.rows("SELECT * FROM events", ())
-///         .fetch_all(pool)
-///         .await
-///         .map_err(InfrastructureError::from)
+/// async fn load_events(database: &Database) -> Result<Vec<Row>, InfrastructureError> {
+///     Ok(database.rows("SELECT * FROM events", ()).await?)
 /// }
 /// ```
 #[derive(Debug)]

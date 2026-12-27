@@ -242,8 +242,8 @@ impl Guest {
         }
     }
 
-    /// What an open page gets next, if he may still see it. `next` only reads: it has run before he
-    /// is asked about, so it must change nothing.
+    /// What an open page gets next, if he may still see it. `next` must only read, because it
+    /// runs before it is asked whether he may.
     ///
     /// # Errors
     ///
@@ -252,8 +252,8 @@ impl Guest {
         &self,
         next: impl Future<Output = Result<T, E>>,
     ) -> Result<T, NoMore<E>> {
-        // Asked after reading, so that he is told nothing that came once he was gone. Before it the
-        // question would add nothing: reading changes nothing, and he is told nothing of it.
+        // Asked after reading, so that he is told nothing that came once he was gone. Asking before
+        // it as well would not help: reading has no effect, and he does not learn what was read.
         let next = next.await;
         if self.may_stay().await {
             Ok(next?)
@@ -262,8 +262,8 @@ impl Guest {
         }
     }
 
-    /// Whether he may still be here. An open page asks this again and again: it can stay open
-    /// for longer than his session, or than his right.
+    /// Whether he may still be here. An open page asks this again and again, because it can
+    /// outlast his session, or his right.
     pub async fn may_stay(&self) -> bool {
         let now = Utc::now();
         match &self.seen {
@@ -320,9 +320,9 @@ where
     }
 }
 
-/// Lets in who may use the program. A browser that wants to see a page is shown where to sign in;
-/// whatever a page asks for by itself gets 401 or 403. Whoever comes by a key is refused, also
-/// where the handler asks for nobody.
+/// Lets in who may use the program. A browser that asks for a page is shown where to sign in,
+/// or, with 403, that he has no right yet. Whatever a page asks for by itself gets 401 in both
+/// cases. Whoever comes by a key is refused, also where the handler asks for nobody.
 pub(crate) async fn guard(
     State(entrance): State<Entrance>,
     jar: CookieJar,
@@ -477,7 +477,7 @@ async fn by_key(
     Ok(not_kept(next.run(request).await))
 }
 
-/// A page that asks by itself says so with a header of Datastar's.
+/// Whether a browser asks for a page. What a page asks for by itself has a header from Datastar.
 fn wants_a_page(request: &Request) -> bool {
     let accepts = request.headers().get(ACCEPT);
     request.method() == Method::GET

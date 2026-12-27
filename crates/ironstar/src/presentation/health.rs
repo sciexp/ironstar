@@ -1,7 +1,5 @@
-//! Health check HTTP handlers.
-//!
-//! This module provides standard health check endpoints for Kubernetes-style
-//! health probes and process-compose integration.
+//! Health check HTTP handlers, for Kubernetes-style health probes and for
+//! process-compose.
 //!
 //! # Routes
 //!
@@ -105,7 +103,7 @@ pub struct HealthChecks {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CheckStatus {
-    /// Component is healthy and responsive.
+    /// The log can be read. For the open pages and the tables: they are there.
     Ok,
     /// Not there.
     Off,
@@ -124,12 +122,12 @@ impl HealthResponse {
 /// GET /health - Combined health status.
 ///
 /// Returns a JSON object with overall status and individual component checks.
-/// This endpoint performs actual health checks against infrastructure.
+/// It reads from the log. Of the event bus and the tables it says only whether they are there.
 ///
 /// # Response
 ///
-/// - `200 OK` with JSON body when all checks pass
-/// - `503 Service Unavailable` with JSON body when any check fails
+/// - `200 OK` with JSON body when the log can be read, also without the event bus or the tables
+/// - `503 Service Unavailable` with JSON body when the log cannot be read
 ///
 /// # Example response
 ///
@@ -216,8 +214,7 @@ pub async fn live() -> impl IntoResponse {
 
 /// Check database connectivity by executing a simple query.
 ///
-/// Uses `SELECT 1` as a fast ping query that shows that the log can be read
-/// can acquire a connection and execute queries.
+/// Reads at most one row of `events`, which shows that the log can be read.
 async fn check_database(database: &Database) -> CheckStatus {
     let sql = "SELECT count(*) FROM (SELECT 1 FROM events LIMIT 1)";
     match database.rows(sql, ()).await {
@@ -258,6 +255,8 @@ pub fn routes() -> Router<AppState> {
 ///
 /// let health_state = HealthState {
 ///     database: database.clone(),
+///     live_pages: true,
+///     tables: false,
 /// };
 ///
 /// let app = Router::new()

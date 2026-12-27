@@ -71,8 +71,8 @@ async fn create_test_app_without_event_bus() -> Router {
 
 /// Collect SSE events from a response body stream with timeout.
 ///
-/// SSE is a streaming protocol that doesn't naturally terminate.
-/// This helper collects data chunks until timeout, then returns accumulated text.
+/// An SSE stream does not end by itself, so this helper collects data chunks until
+/// the timeout, then returns the accumulated text.
 async fn collect_sse_events(body: Body, timeout_ms: u64) -> String {
     let mut stream = body.into_data_stream();
     let mut collected = String::new();

@@ -10,20 +10,13 @@ use std::sync::Arc;
 
 use super::spawn::{QueryExecutionParams, RunningQuery, spawn_query_execution};
 
-/// Handle a QuerySession command with spawn-after-persist for its execution.
+/// Gives a command to the query session, and runs the query that it starts.
 ///
-/// Composes `` with the spawn-after-persist
-/// pattern. After the base handler persists and publishes events, this function
-/// checks for `QueryStarted` events and spawns a background its execution
-/// task for each.
-///
-/// Use this function in HTTP handlers where its execution should follow
-/// query initiation. The spawned task issues subsequent commands (BeginExecution,
-/// CompleteQuery/FailQuery) back through the Decider autonomously.
-///
-/// The base `` remains available for internal
-/// use by the spawn module itself, where subsequent commands should not trigger
-/// further spawns.
+/// [`give`] saves the events and publishes them. For each `QueryStarted` among them, this
+/// function then spawns a task that runs the query. That task gives the commands that follow
+/// (`BeginExecution`, then `CompleteQuery` or `FailQuery`) with [`give`] itself, which does not
+/// spawn anything. So a handler has to give `StartQuery` here: with [`give`] alone the query
+/// would be in the log and never run.
 pub async fn start_query(
     event_repository: Arc<EventRepository<QuerySessionCommand, QuerySessionEvent>>,
     event_bus: Option<Arc<ZenohEventBus>>,
@@ -34,7 +27,7 @@ pub async fn start_query(
     let bus_ref = event_bus.as_deref();
     let saved_events = give(&event_repository, bus_ref, command).await?;
 
-    // Spawn-after-persist: if QueryStarted was persisted, kick off its execution
+    // A query is run only after its `QueryStarted` is in the log.
     for (event, _version) in &saved_events {
         if let Some(params) = QueryExecutionParams::from_event(event) {
             let query_id = params.query_id;

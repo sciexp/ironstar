@@ -51,9 +51,8 @@ use uuid::Uuid;
 /// - Currently editing item (if any)
 /// - Loading indicator
 ///
-/// This struct is used both for:
-/// - Server → Browser: Initial state in `data-signals` attribute
-/// - Browser → Server: Request body via `ReadSignals<TodoSignals>`
+/// The todo page does not use this struct: its template names the signals `input` and
+/// `isFetching` itself.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, export_to = "signals/")]
@@ -182,7 +181,7 @@ pub struct ChartSignals {
 /// Datastar signals on the client form a comonad where `extract` reads the
 /// current value (`$signal.value`) and `extend` derives a computed signal.
 /// This struct models that interface in Rust so the three comonad laws can
-/// be verified as executable tests. It is not used in production — signals
+/// be verified as executable tests. It is not used in production, where signals
 /// are managed by Datastar's JavaScript runtime on the client.
 #[cfg(test)]
 #[derive(Debug, Clone, PartialEq)]
@@ -196,14 +195,14 @@ impl<A: Clone> Signal<A> {
         Self { value }
     }
 
-    /// `extract: Signal a -> a` — read the current signal value.
+    /// `extract: Signal a -> a` reads the current signal value.
     ///
     /// Corresponds to `$signal.value` in Datastar.
     fn extract(&self) -> A {
         self.value.clone()
     }
 
-    /// `extend: (Signal a -> b) -> Signal a -> Signal b` — derive a
+    /// `extend: (Signal a -> b) -> Signal a -> Signal b` derives a
     /// computed signal by applying a function to the whole signal context.
     ///
     /// Corresponds to `computed(() => f($signal))` in Datastar.
@@ -211,7 +210,7 @@ impl<A: Clone> Signal<A> {
         Signal { value: f(self) }
     }
 
-    /// `duplicate: Signal a -> Signal (Signal a)` — wrap the signal in
+    /// `duplicate: Signal a -> Signal (Signal a)` wraps the signal in
     /// another signal layer. Derivable from `extend`: `duplicate = extend id`.
     fn duplicate(&self) -> Signal<Self> {
         self.extend(|s| s.clone())

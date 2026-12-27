@@ -57,11 +57,13 @@ use uuid::Uuid;
 ///
 /// ```rust,ignore
 /// async fn create_todo(
-///     State(services): State<AppServices>,
-///     Json(cmd): Json<CreateTodoRequest>,
+///     Mine(state): Mine<TodoAppState>,
+///     Json(request): Json<CreateTodoRequest>,
 /// ) -> Result<impl IntoResponse, AppError> {
-///     let events = services.handle_create_todo(cmd).await?; // AggregateError -> AppError
-///     Ok(Json(events))
+///     let command = TodoCommand::Create { /* ... */ };
+///     // CommandPipelineError -> AppError
+///     give(&state.repo, state.event_bus.as_deref(), command).await?;
+///     Ok(StatusCode::ACCEPTED)
 /// }
 /// ```
 #[derive(Debug)]
@@ -188,7 +190,7 @@ pub struct ErrorResponse {
     pub message: String,
     /// Unique error ID for tracing correlation.
     pub error_id: Uuid,
-    /// Optional additional details (field errors, etc.).
+    /// Optional additional details, such as errors of single fields.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub details: Option<serde_json::Value>,
 }

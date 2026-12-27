@@ -1,4 +1,4 @@
-//! What a key of ours may be allowed. The names stand in the log for good.
+//! What a key of ours may be allowed. The log keeps these names permanently.
 
 use ironstar_door::KeyNeeds;
 

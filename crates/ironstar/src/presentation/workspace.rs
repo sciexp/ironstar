@@ -1,8 +1,7 @@
 //! Workspace bounded context HTTP handlers.
 //!
-//! This module provides axum handlers for Workspace command and query endpoints
-//! covering all five aggregate types: Workspace, Dashboard, SavedQuery,
-//! UserPreferences, and WorkspacePreferences.
+//! Each of the five aggregate types has handlers here: Workspace, Dashboard, SavedQuery,
+//! UserPreferences, and WorkspacePreferences. Not every command has a route.
 //!
 //! # Routes
 //!
@@ -91,7 +90,7 @@ pub struct WorkspaceAppState {
 }
 
 impl WorkspaceAppState {
-    /// A workspace that is his. To what another person owns he can add nothing.
+    /// A workspace that is his. Only its owner can add something to it.
     async fn own(&self, id: Uuid) -> Result<WorkspaceId, AppError> {
         let his = query_workspace_list(&self.workspace_repo).await?;
         find(&his, id).ok_or_else(|| AppError::not_found("Workspace", id.to_string()))
