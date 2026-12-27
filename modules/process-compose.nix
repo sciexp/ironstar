@@ -141,34 +141,6 @@
                 IRONSTAR_DATABASE = "./data/ironstar.db";
               };
             };
-
-            # Hot reload: watch source and static assets, trigger browser refresh
-            # via curl to the backend. The browser polls /reload with datastar retry.
-            # When cargo-watch restarts the server, the connection drops for a
-            # moment and the browser reconnects. That gives live reload without a separate
-            # websocket server.
-            hotreload = {
-              command = pkgs.writeShellApplication {
-                name = "hotreload-dev";
-                runtimeInputs = [
-                  pkgs.cargo-watch
-                  pkgs.curl
-                ];
-                text = ''
-                  cargo watch \
-                    -w crates \
-                    -w crates/ironstar/web/dist \
-                    -s 'curl -sf http://127.0.0.1:3000/health/ready > /dev/null && echo "reload triggered" || echo "server not ready"'
-                '';
-              };
-              depends_on = {
-                backend.condition = "process_healthy";
-              };
-              availability = {
-                restart = "on_failure";
-                backoff_seconds = 2;
-              };
-            };
           };
         };
       };
