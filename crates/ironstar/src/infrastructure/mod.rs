@@ -40,3 +40,30 @@ pub const MIGRATIONS: [&str; 5] = [
     ironstar_workflow::WORKFLOWS_MIGRATION_SQL,
     KEYS_MIGRATION_SQL,
 ];
+
+#[cfg(test)]
+mod tests {
+    use sha2::{Digest, Sha256};
+
+    /// A database that somebody has does not run a script again that was changed. A new script gets
+    /// a new line at the end; the lines that are here stay.
+    #[test]
+    fn no_script_has_changed_since_it_was_published() {
+        let hashes = super::MIGRATIONS.map(|script| {
+            let hash = Sha256::digest(script);
+            hash.iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<String>()
+        });
+        assert_eq!(
+            hashes,
+            [
+                "82f0d486ff0bb07df55e6b5e3894999048a0535bc2cde0bf010d1821a3033c80",
+                "b4ec17ee58e1e2635f33bca61629e7d5ae4f94fec9da007de74824192f97a683",
+                "d8a63ec6d9d36f5fe536439d3cb41e726d1b264dcdbd07adf2394f562cd08035",
+                "a9e9c2ef9fff221b950697468abdbe71a24f46e0268b212799d6acfc572aa06a",
+                "b4dca573492bba296b58fc8cd7dbccca0825152c15ff05d881464c1bdeddabd2",
+            ]
+        );
+    }
+}

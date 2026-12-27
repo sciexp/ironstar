@@ -622,8 +622,8 @@ const INSERT: &str = "
     END, ?11)
 ";
 
-/// The table of the events. A program runs it as one of its scripts, so once it was in a release,
-/// what it does never changes: something new gets a script of its own.
+/// The table of the events. A program runs it as one of its scripts, so once it was
+/// published, what it does never changes: something new gets a script of its own.
 pub const EVENTS_MIGRATION_SQL: &str = include_str!("events_migration.sql");
 
 #[cfg(test)]

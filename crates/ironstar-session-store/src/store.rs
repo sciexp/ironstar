@@ -140,7 +140,7 @@ impl SessionStore {
     }
 }
 
-/// The tables. A program runs them as one of its scripts, so once this was in a release, what it
+/// The tables. A program runs them as one of its scripts, so once this was published, what it
 /// does never changes: something new gets a script of its own.
 pub const SESSIONS_MIGRATION_SQL: &str = include_str!("sessions_migration.sql");
 

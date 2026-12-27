@@ -690,6 +690,12 @@ mod tests {
         let answer = Answer::Computed { rows: 3, by };
         assert_eq!(state, State::Ended(Outcome::Finished(answer)));
         assert_eq!((computed.input, computed.rows), (compute(1), 3));
+        // What is known of the columns has reached it, too.
+        assert_eq!(computed.units["count"], "things");
+        let tables = runs.tables.as_ref().expect("tables");
+        let there = tables.find(&kept_as(&run)).await.expect("the folder");
+        let (_, day) = &there.expect("its table").columns[0];
+        assert_eq!(day["meaning"], "the day that was counted on");
         let some = computed.some.expect("its table");
         assert_eq!(some.columns, ["day", "count"]);
         let rows = [[1, 100], [2, 200], [3, 300]].map(|row| row.map(|cell| json!(cell)).to_vec());

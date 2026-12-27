@@ -3,14 +3,18 @@
 #![expect(clippy::expect_used, reason = "tests")]
 
 use chrono::Utc;
-use ironstar::application::give;
 use ironstar::application::todo::query_all_todos;
+use ironstar::application::{give, runs};
 use ironstar::infrastructure::MIGRATIONS;
 use ironstar_database::{Database, get};
 use ironstar_door::{Account, People};
 use ironstar_event_bus::ZenohEventBus;
 use ironstar_event_store::EventRepository;
+use ironstar_run::MayBeUsed;
+use ironstar_session::{LinkEvent, RightEvent, SessionEvent};
 use ironstar_todo::{TodoCommand, TodoEvent, TodoId};
+use serde::{Serialize, de::DeserializeOwned};
+use serde_json::Value;
 
 /// What there is in the database, without what it keeps for itself.
 async fn tables(database: &Database) -> Vec<(String, String)> {
@@ -25,6 +29,22 @@ async fn tables(database: &Database) -> Vec<(String, String)> {
             (name.expect("a name"), same(sql.expect("its text")))
         })
         .collect()
+}
+
+/// Reads an event by its type, and gives back what that type has understood.
+fn understood(aggregate: &str, payload: &str) -> serde_json::Result<Value> {
+    fn read<E: DeserializeOwned + Serialize>(payload: &str) -> serde_json::Result<Value> {
+        serde_json::to_value(serde_json::from_str::<E>(payload)?)
+    }
+    match aggregate {
+        "Account" => read::<LinkEvent>(payload),
+        "Data" => read::<MayBeUsed>(payload),
+        "Rights" => read::<RightEvent>(payload),
+        "Run" => read::<runs::Event>(payload),
+        "Session" => read::<SessionEvent>(payload),
+        "Todo" => read::<TodoEvent>(payload),
+        other => unreachable!("no type is named here for {other}"),
+    }
 }
 
 async fn events(database: &Database) -> Vec<(i64, String, String)> {
@@ -56,6 +76,16 @@ async fn a_file_with_four_scripts_gets_the_fifth_and_keeps_its_content() {
     for _ in ["the first start", "the next one"] {
         kept.bring_up_to_date(&MIGRATIONS).await.expect("tables");
         assert_eq!(events(&kept).await, before);
+    }
+    let sql = "SELECT aggregate_type, payload FROM events";
+    for row in kept.rows(sql, ()).await.expect("the events") {
+        let (aggregate, payload): (String, String) = (
+            get(&row, 0).expect("a kind"),
+            get(&row, 1).expect("what it says"),
+        );
+        let said: Value = serde_json::from_str(&payload).expect("JSON");
+        let read = understood(&aggregate, &payload);
+        assert_eq!(read.expect("still understood"), said, "{aggregate}");
     }
     let new = Database::in_memory().await.expect("a database");
     new.bring_up_to_date(&MIGRATIONS).await.expect("tables");
