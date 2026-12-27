@@ -264,7 +264,7 @@ test.describe("Datastar hypermedia interactions", () => {
 		});
 		await page.route("**/todos/api", async (route) => {
 			await allSent;
-			// Fails for a request that the page has cancelled; the entry is missing then.
+			// Fails for a request that the page has canceled; the entry is missing then.
 			await route.continue().catch(() => {});
 		});
 

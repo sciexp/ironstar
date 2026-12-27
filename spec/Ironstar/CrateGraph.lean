@@ -3,7 +3,7 @@
 
 Which there will be, what each may use, and the rules of the cut. `crates` prints
 the edges of the end, `crates now` those of today, which Cargo must match. Each step
-of the change moves the second list towards the first. When both are equal, `today`
+of the change moves the second list toward the first. When both are equal, `today`
 has done its work and is deleted.
 -/
 namespace Ironstar

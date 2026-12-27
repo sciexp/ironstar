@@ -273,7 +273,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 				);
 				return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 			};
-			// The page has the colour the browser gives it, which only an element knows.
+			// The page has the color the browser gives it, which only an element knows.
 			const page = document.body.appendChild(document.createElement("div"));
 			page.style.backgroundColor = "Canvas";
 			const [low, high] = [

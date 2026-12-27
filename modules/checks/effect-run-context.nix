@@ -1,4 +1,4 @@
-# Behavioural check for the effects' run-context resolution.
+# Behavioral check for the effects' run-context resolution.
 #
 # The resolver exists because of one case: a pull request whose reported branch
 # is its TARGET branch must not select production. The branch name alone does not

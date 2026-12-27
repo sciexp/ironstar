@@ -22,7 +22,7 @@
 # the `apps.release-packages` and
 # `apps.preview-version` argv vocabularies are the `ironstar-`-prefixed
 # package name (`ironstar-docs`). The `pkgArg`
-# let-binding localises the prefix-mapping at the dispatch boundary.
+# let-binding localizes the prefix-mapping at the dispatch boundary.
 {
   config,
   inputs,
@@ -212,7 +212,7 @@
               export GIT_CREDENTIALS="oauth2:''${GITHUB_TOKEN}"
 
               # CI=true bypasses semantic-release's env-ci abort.
-              # GIT_AUTHOR/COMMITTER are honoured natively without writing
+              # GIT_AUTHOR/COMMITTER are honored natively without writing
               # .git/config (which the bwrap /nix/store ro-bind would block).
               export CI=true
               export GIT_BRANCH

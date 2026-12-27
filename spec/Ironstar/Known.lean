@@ -113,7 +113,7 @@ structure Estimate where
 def Estimate.read (number : Rat) : Except Broken Estimate :=
   if h : 0 ≤ number then .ok ⟨number, h⟩ else .error (.noEstimate number)
 
-/-- The first of two neighbours that are not in order. -/
+/-- The first of two neighbors that are not in order. -/
 def firstOutOfOrder : List Nat → Option Nat
   | a :: b :: rest => if a < b then firstOutOfOrder (b :: rest) else some b
   | _ => none

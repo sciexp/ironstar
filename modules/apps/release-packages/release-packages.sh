@@ -24,10 +24,10 @@
 #                        release publish. Filtered-out plugin list under
 #                        --dry-run means no token is consulted in that mode.
 #
-# Optional (CI-mode signalling; required by env-ci on the effect path):
+# Optional (CI-mode signaling; required by env-ci on the effect path):
 #   CI                   "true" tells semantic-release / env-ci that the
 #                        run is non-interactive CI. Required in the
-#                        bwrap sandbox of the effects (not a recognised
+#                        bwrap sandbox of the effects (not a recognized
 #                        CI provider; semantic-release would otherwise
 #                        abort `running on a CI environment is required`).
 #
@@ -39,7 +39,7 @@
 #
 # Optional (git identity; env-first, NO .git/config writes — bwrap mounts
 # /nix/store ro-bind, so `git config user.email …` would fail to lock
-# .git/config). git honours these natively without any config write.
+# .git/config). git honors these natively without any config write.
 # Defaults applied if unset:
 #   GIT_AUTHOR_NAME      / GIT_AUTHOR_EMAIL    (semantic-release@ironstar.local)
 #   GIT_COMMITTER_NAME   / GIT_COMMITTER_EMAIL (semantic-release@ironstar.local)
@@ -248,7 +248,7 @@ fi
 # than written to .git/config. Required because the bwrap sandbox of the effects
 # renders .git read-only (mounts /nix/store ro-bind only) and
 # `git config user.email "…"` would fail with `error: could not lock config
-# file .git/config`. git honours these env vars natively without any config
+# file .git/config`. git honors these env vars natively without any config
 # write. Each export uses parameter-expansion default chaining so a pre-set
 # value (effect preamble or caller env) is preserved unchanged.
 export GIT_AUTHOR_NAME="${GIT_AUTHOR_NAME:-semantic-release}"

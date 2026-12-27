@@ -14,7 +14,7 @@
 # The effect-name vocabulary is the bare directory name (`docs`);
 # the `apps.deploy-sites` argv vocabulary is the
 # `ironstar-`-prefixed package name (`ironstar-docs`).
-# The `pkgArg` let-binding localises the
+# The `pkgArg` let-binding localizes the
 # prefix-mapping at the dispatch boundary.
 {
   config,

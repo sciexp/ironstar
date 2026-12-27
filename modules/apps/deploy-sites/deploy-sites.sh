@@ -155,7 +155,7 @@ export WRANGLER="${WRANGLER:-$node_modules_path/.bin/wrangler}"
 # without an error. The prefix `node` makes wrangler run on real node, whose
 # fetch() is undici.
 
-# --- materialise writable copy -------------------------------------------
+# --- materialize writable copy -------------------------------------------
 #
 # wrangler reads the config file at WRANGLER_CONFIG and may write state to
 # .wrangler/ during a deploy. So the nix-built payload must first be copied from

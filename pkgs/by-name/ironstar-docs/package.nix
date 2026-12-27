@@ -71,7 +71,7 @@ stdenv.mkDerivation (finalAttrs: {
     ${patchBundledWorkerd}
     cd packages/docs
     # Run astro with node, not bun. Bun's incomplete `ws` shim makes the module
-    # initialisation of @cloudflare/vite-plugin hang in the nix build. There a
+    # initialization of @cloudflare/vite-plugin hang in the nix build. There a
     # cold cache triggers a branch that emits warnings; the warm cache of a host
     # skips it.
     node ./node_modules/.bin/astro build

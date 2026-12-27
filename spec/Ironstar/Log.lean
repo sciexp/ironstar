@@ -106,7 +106,7 @@ def record (log : Log Event) (a : Append Event) (now : Time) : List (Recorded Ev
       time := now
       event }
 
-/-- Adds a request, or says why not. A known command is recognised first, because a
+/-- Adds a request, or says why not. A known command is recognized first, because a
 repetition would otherwise be told of a conflict with itself, or that the stream it
 closed is closed. The first request with an id counts: another one with the same id
 adds nothing, even if its events differ. So whoever gives commands must never use an

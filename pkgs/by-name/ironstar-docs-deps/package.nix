@@ -32,7 +32,7 @@ stdenv.mkDerivation {
   # does not need a native build.
   dontRunLifecycleScripts = true;
 
-  # The bun2nix hook materialises node_modules via bunNodeModulesInstallPhase
+  # The bun2nix hook materializes node_modules via bunNodeModulesInstallPhase
   # using the default --linker=isolated layout. That layout places real packages
   # under the monorepo-root node_modules/.bun/ and links direct deps (including
   # workspace-visible dev deps) into the monorepo-root node_modules/ via relative
