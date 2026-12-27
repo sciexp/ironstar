@@ -35,7 +35,6 @@ Each of our crates has three: `<crate>-tests`, `<crate>-clippy`, and `<crate>-cl
 | **The build itself** | |
 | `cargo-nix-current` | `Cargo.lock` or a manifest changed after `Cargo.nix` was made |
 | `lints-refuse` | clippy lets a planted fault pass |
-| `crate2nix-configure-calls` | crate2nix sets up a build with calls that `modules/rust.nix` does not know |
 | `structure-package-set-invariant` | a package has no check |
 | `recheck` | a test of the program behind `just nix recheck` fails |
 | `justfile-entry-points`, `justfile-references` | a recipe is missing, or a text names one that does not exist |

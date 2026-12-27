@@ -145,34 +145,6 @@
                 tests = true;
               };
             };
-
-            # While a build is set up, crate2nix starts two `ln` and up to two
-            # `cat` for each dependency, near or far. Bash's own `ln` and a
-            # `cat` within the shell do the same without a process. They know
-            # only the calls that the check crate2nix-configure-calls lists.
-            preConfigure = ''
-              if [ -e "''${BASH%/bin/*}/lib/bash/ln" ]; then
-                enable -f "''${BASH%/bin/*}/lib/bash/ln" ln
-                lnBuiltin=1
-              fi
-              cat() {
-                if (( $# == 0 )); then
-                  command cat
-                  return
-                fi
-                local file lines
-                for file; do
-                  mapfile lines < "$file" || return
-                  printf '%s' "''${lines[@]}"
-                done
-              }
-            '';
-            postConfigure = ''
-              unset -f cat
-              if [ -n "''${lnBuiltin-}" ]; then
-                enable -d ln
-              fi
-            '';
           };
 
           crates = {
