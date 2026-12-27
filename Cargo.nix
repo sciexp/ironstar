@@ -1794,10 +1794,10 @@ let
       };
       "async-trait" = rec {
         crateName = "async-trait";
-        version = "0.1.92";
+        version = "0.1.95";
         edition = "2021";
         readme = "README.md";
-        sha256 = "0rqn5iga1hlv2lm8xzav1zhar46jb4dvx89i6kfv93kb53maxxl2";
+        sha256 = "1ygwysd5cxphpl654lvsd6gmmv3qj1qpqb64dgyqs0g9s519liqy";
         procMacro = true;
         authors = [ "David Tolnay <dtolnay@gmail.com>" ];
         dependencies = [
@@ -2966,10 +2966,10 @@ let
       };
       "cc" = rec {
         crateName = "cc";
-        version = "1.15.0";
+        version = "1.16.0";
         edition = "2021";
         readme = "README.md";
-        sha256 = "05gr4p5ibr6rv42p3553hg53ia1pjs30ppa811wq2nkaxbb43k3b";
+        sha256 = "1r1v1f8344b1w93fhmdx8mlckyg0g8r46yxad8i8vfk4imrf8fbp";
         dependencies = [
           "find-msvc-tools"
           {
@@ -3337,79 +3337,6 @@ let
           "cc"
         ];
 
-      };
-      "combine" = rec {
-        crateName = "combine";
-        version = "4.6.10";
-        edition = "2018";
-        readme = "README.md";
-        sha256 = "08nwz1brql5mshb4mmf9jkjdz3wclf0wx58m7nw2bid0lrdw4xa9";
-        authors = [ "Markus Westerlind <marwes91@gmail.com>" ];
-        dependencies = [
-          {
-            name = "bytes";
-            packageId = "bytes";
-            optional = true;
-          }
-          {
-            name = "memchr";
-            packageId = "memchr";
-            usesDefaultFeatures = false;
-          }
-        ];
-        features = {
-          "bytes" = [ "dep:bytes" ];
-          "bytes_05" = [ "dep:bytes_05" ];
-          "default" = [ "std" ];
-          "futures-03" = [
-            "pin-project"
-            "std"
-            "futures-core-03"
-            "futures-io-03"
-            "pin-project-lite"
-          ];
-          "futures-core-03" = [ "dep:futures-core-03" ];
-          "futures-io-03" = [ "dep:futures-io-03" ];
-          "pin-project" = [ "pin-project-lite" ];
-          "pin-project-lite" = [ "dep:pin-project-lite" ];
-          "regex" = [ "dep:regex" ];
-          "std" = [
-            "memchr/std"
-            "bytes"
-            "alloc"
-          ];
-          "tokio" = [
-            "tokio-dep"
-            "tokio-util/io"
-            "futures-core-03"
-            "pin-project-lite"
-          ];
-          "tokio-02" = [
-            "pin-project"
-            "std"
-            "tokio-02-dep"
-            "futures-core-03"
-            "pin-project-lite"
-            "bytes_05"
-          ];
-          "tokio-02-dep" = [ "dep:tokio-02-dep" ];
-          "tokio-03" = [
-            "pin-project"
-            "std"
-            "tokio-03-dep"
-            "futures-core-03"
-            "pin-project-lite"
-          ];
-          "tokio-03-dep" = [ "dep:tokio-03-dep" ];
-          "tokio-dep" = [ "dep:tokio-dep" ];
-          "tokio-util" = [ "dep:tokio-util" ];
-        };
-        resolvedDefaultFeatures = [
-          "alloc"
-          "bytes"
-          "default"
-          "std"
-        ];
       };
       "comfy-table" = rec {
         crateName = "comfy-table";
@@ -13063,15 +12990,19 @@ let
       };
       "jni" = rec {
         crateName = "jni";
-        version = "0.22.4";
+        version = "0.22.5";
         edition = "2024";
         readme = "README.md";
-        sha256 = "161lza8gz071h22pgyqyx4n91ixd691z2dbb1pq2g97k5i49mzay";
+        sha256 = "0d5gbgc308gfpmwp39sgvd7bbmada9jpfyf2f4jjvwk45nnycj22";
         hasBuildScript = true;
         authors = [ "jni team" ];
         dependencies = [
+          {
+            name = "android_system_properties";
+            packageId = "android_system_properties";
+            target = { target, features }: ("android" == target."os" or null);
+          }
           "cfg-if"
-          "combine"
           "jni-macros"
           "jni-sys"
           "log"
@@ -13079,12 +13010,9 @@ let
           "thiserror"
           {
             name = "windows-link";
-            packageId = "windows-link 0.2.1";
+            packageId = "windows-link 0.100.0";
             target = { target, features }: (target."windows" or false);
           }
-        ];
-        buildDependencies = [
-          "walkdir"
         ];
         features = {
           "default" = [ ];
@@ -13096,10 +13024,10 @@ let
       };
       "jni-macros" = rec {
         crateName = "jni-macros";
-        version = "0.22.4";
+        version = "0.22.5";
         edition = "2024";
         readme = "README.md";
-        sha256 = "18v02mcn5c7mb2yw6r930xg6ynsn7hwkxv8z2kdhn3qprjn0j0d0";
+        sha256 = "1y9qzca1il0nhf6khg7nylnmk428sliagknjr3ar24rlj775h8k7";
         procMacro = true;
         hasBuildScript = true;
         libDoctest = false;
@@ -13109,7 +13037,7 @@ let
           "simd_cesu8"
           {
             name = "syn";
-            packageId = "syn 2.0.119";
+            packageId = "syn 3.0.10";
             features = [ "full" ];
           }
         ];
@@ -19456,10 +19384,10 @@ let
       };
       "proc-macro2" = rec {
         crateName = "proc-macro2";
-        version = "1.0.107";
+        version = "1.0.112";
         edition = "2021";
         readme = "README.md";
-        sha256 = "1nb6ly8kp65f724kj73ippc7lvydss24sm2vagk6qpklpg4pwplq";
+        sha256 = "0qv2j6kv9dxacgshb5y2hzks4brgiqggf3282lwy8ndv0bmqyjcq";
         hasBuildScript = true;
         authors = [
           "David Tolnay <dtolnay@gmail.com>"
@@ -31112,6 +31040,14 @@ let
             ];
           }
         ];
+
+      };
+      "windows-link 0.100.0" = rec {
+        crateName = "windows-link";
+        version = "0.100.0";
+        edition = "2024";
+        readme = "readme.md";
+        sha256 = "05blgwy6jw9q0nqqb6sygphkpaqb03yc6l2c2jq5i277gxydwfcv";
 
       };
       "windows-link 0.101.0" = rec {
