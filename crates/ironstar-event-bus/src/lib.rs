@@ -9,7 +9,6 @@
 pub mod error;
 pub mod event_bus;
 pub mod key_expr;
-pub mod workspace;
 
 pub use error::{EventBusError, EventBusErrorKind};
 pub use event_bus::{
@@ -20,9 +19,4 @@ pub use key_expr::{
     ALL_EVENTS, DOUBLE_WILD, EVENTS_ROOT, EventKeyExpr, ParseError as KeyExprParseError,
     SINGLE_WILD, aggregate_instance_pattern, aggregate_type_pattern, event_key,
     event_key_without_sequence,
-};
-pub use workspace::{
-    ALL_WORKSPACE_AGGREGATE_TYPES, DASHBOARD_TYPE, SAVED_QUERY_TYPE, USER_PREFERENCES_TYPE,
-    WORKSPACE_TYPE, WorkspaceSubscriberFactory, ZenohSubscriber, dashboard_events_pattern,
-    saved_query_events_pattern, user_preferences_events_pattern, workspace_events_pattern,
 };

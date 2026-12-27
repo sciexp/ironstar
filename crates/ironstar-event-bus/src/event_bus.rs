@@ -39,6 +39,7 @@ use std::future::Future;
 use std::sync::Arc;
 use tracing::warn;
 use zenoh::Session;
+use zenoh::handlers::RingChannel;
 
 /// Event bus trait for publishing domain events after persistence.
 ///
@@ -103,6 +104,9 @@ impl ZenohEventBus {
     /// What is published of these kinds of events, as notices without content: whoever hears one looks
     /// into the log. They are heard from the moment on when this returns.
     ///
+    /// Of notices that nobody takes, only the last one is kept, so publishing never waits for a page.
+    /// A queue that keeps them all would make it wait.
+    ///
     /// # Errors
     ///
     /// When the bus takes no subscriber.
@@ -115,6 +119,7 @@ impl ZenohEventBus {
             let subscriber = self
                 .session
                 .declare_subscriber(aggregate_type_pattern(kind))
+                .with(RingChannel::new(1))
                 .await
                 .map_err(|e| EventBusError::event_bus(e.to_string()))?;
             heard.push(Box::pin(stream::unfold(
@@ -148,9 +153,11 @@ impl ZenohEventBus {
     ///
     /// let event_bus = ZenohEventBus::new(session);
     ///
-    /// // Subscribe to all Todo events using key expression pattern
+    /// // Subscribe to all Todo events using key expression pattern.
+    /// // The ring drops the oldest when it is full, so publishing never waits for this reader.
     /// let subscriber = event_bus.session()
     ///     .declare_subscriber(aggregate_type_pattern("Todo"))
+    ///     .with(zenoh::handlers::RingChannel::new(256))
     ///     .await?;
     ///
     /// // Subscriber lives until dropped
@@ -396,5 +403,45 @@ mod tests {
 
         // Should complete without panicking
         publish_events_fire_and_forget(&event_bus, &events).await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_page_that_does_not_read_holds_up_nobody() {
+        use futures::StreamExt;
+
+        let session = Arc::new(open_embedded_session().await.expect("session should open"));
+        let bus = ZenohEventBus::new(session);
+        let mut notices = bus.notices(&["Test"]).await.expect("notices");
+
+        let publishing = tokio::spawn(async move {
+            let event = TestEvent {
+                id: "a".to_string(),
+                data: String::new(),
+            };
+            for _ in 0..2000 {
+                bus.publish(&event).await.expect("publish");
+            }
+            bus
+        });
+        let bus = tokio::time::timeout(Duration::from_secs(20), publishing)
+            .await
+            .expect("publishing should not wait for the page")
+            .expect("publishing should not panic");
+
+        let soon = Duration::from_secs(5);
+        assert_eq!(
+            tokio::time::timeout(soon, notices.next()).await,
+            Ok(Some(()))
+        );
+
+        let event = TestEvent {
+            id: "b".to_string(),
+            data: String::new(),
+        };
+        bus.publish(&event).await.expect("publish");
+        assert_eq!(
+            tokio::time::timeout(soon, notices.next()).await,
+            Ok(Some(()))
+        );
     }
 }
