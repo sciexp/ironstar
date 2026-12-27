@@ -37,48 +37,64 @@
 
       rustToolchain = rustToolchainFor pkgs;
 
-      # What the pages are built from. Their tests change nothing that is built,
-      # so a changed test builds neither the pages nor the program again.
-      webSrc = lib.fileset.toSource {
-        root = ../crates/ironstar/web;
-        fileset = lib.fileset.difference ../crates/ironstar/web (
-          lib.fileset.unions [
-            ../crates/ironstar/web/__tests__
-            ../crates/ironstar/web/vitest.config.ts
-          ]
+      web = ../crates/ironstar/web;
+      webTests = lib.fileset.unions [
+        (web + "/__tests__")
+        (web + "/vitest.config.ts")
+      ];
+      bun2nix = inputs.bun2nix.packages.${system}.default;
+      # The tools start with node, for which they are made, and by their paths:
+      # where nothing but Nix is, their first line finds no `env`.
+      buildWeb =
+        { pname, fileset, ... }@args:
+        pkgs.stdenvNoCC.mkDerivation (
+          {
+            version = "0.0.0";
+            src = lib.fileset.toSource {
+              root = web;
+              inherit fileset;
+            };
+            nativeBuildInputs = [
+              bun2nix.hook
+              pkgs.nodejs-slim
+            ];
+            bunDeps = bun2nix.fetchBunDeps { bunNix = web + "/bun.nix"; };
+            dontUseBunBuild = true;
+            dontUseBunInstall = true;
+            dontRunLifecycleScripts = true;
+          }
+          // removeAttrs args [ "fileset" ]
         );
-      };
 
-      # The built files of the web pages, which the program embeds.
-      frontendAssets = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+      # The built files of the web pages, which the program embeds. Their tests
+      # are left out, so a changed test builds neither them nor the program again.
+      frontendAssets = buildWeb {
         pname = "ironstar-frontend";
-        version = "0.0.0";
-        src = webSrc;
-
-        nativeBuildInputs = [
-          pkgs.nodejs
-          pkgs.pnpmConfigHook
-          pkgs.pnpm
-        ];
-
-        pnpmDeps = pkgs.fetchPnpmDeps {
-          inherit (finalAttrs) pname version src;
-          fetcherVersion = 5;
-          hash = "sha256-Fu42rcaEBjAQnhue0IPk+BtQBZCeNBtkdLgZtXvamew=";
-        };
-
+        fileset = lib.fileset.difference web webTests;
         buildPhase = ''
           runHook preBuild
-          pnpm build
+          node node_modules/.bin/postcss styles/main.css -o styles/processed.css
+          node node_modules/.bin/rolldown -c rolldown.config.ts
           runHook postBuild
         '';
-
         installPhase = ''
           runHook preInstall
           cp -r dist $out
           runHook postInstall
         '';
-      });
+      };
+
+      webCheck = buildWeb {
+        pname = "ironstar-web";
+        fileset = web;
+        buildPhase = ''
+          runHook preBuild
+          node node_modules/.bin/tsc --noEmit
+          node node_modules/.bin/vitest run
+          runHook postBuild
+        '';
+        installPhase = "touch $out";
+      };
 
       # The crate with the built files of its pages in place of their sources, at
       # web/dist, where rust-embed looks for them. Without them the program would
@@ -312,6 +328,7 @@
         # Workspace-level checks run by `nix flake check`.
         checks = {
           inherit (self'.packages) ironstar ironstar-docs;
+          ironstar-web = webCheck;
           "dev-platform" = self'.packages.dev-platform;
 
           # Passes only while the lint checks refuse the faulty crate: a wrong

@@ -70,16 +70,8 @@ case ${1:?usage: update.sh list|<part>} in
     cargo_nix
     ;;
   page)
-    (cd crates/ironstar/web && CI=true pkgs pnpm -- pnpm "--config.minimum-release-age=$((days * 1440))" update --latest --lockfile-only --ignore-scripts)
-    git diff --quiet -- crates/ironstar/web && exit 0
-    old=$(sed -n '/fetchPnpmDeps/,/hash/s/.*hash = "\(.*\)";/\1/p' modules/rust.nix)
-    sed -i.old "s|$old|sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=|" modules/rust.nix
-    rm modules/rust.nix.old
-    # Another evaluator may answer to `nix` and not show the hash.
-    new=$( ("$(command -v nix-stock || echo nix)" build --no-link .#frontendAssets 2>&1 || true) | sed -n 's/.*got: *\(sha256-.*\)/\1/p')
-    [ -n "$new" ] || { echo "Nix named no hash for the packages of crates/ironstar/web" >&2; exit 1; }
-    sed -i.old "s|sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=|$new|" modules/rust.nix
-    rm modules/rust.nix.old
+    (cd crates/ironstar/web && pkgs bun -- bun update "--minimum-release-age=$((days * 86400))" --latest --lockfile-only --ignore-scripts)
+    bun_nix
     ;;
   tools)
     pkgs bun -- bun update "--minimum-release-age=$((days * 86400))" --latest --ignore-scripts '!@playwright/test'

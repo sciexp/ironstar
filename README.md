@@ -52,7 +52,7 @@ The first time this takes several minutes or longer, because Nix fetches and bui
 In that shell, build the scripts and styles of the web pages, without which the program does not compile. Then load the table and start ironstar:
 
 ```sh
-(cd crates/ironstar/web && pnpm install --frozen-lockfile && pnpm build)
+(cd crates/ironstar/web && bun install --frozen-lockfile && bun run build)
 export IRONSTAR_DATA_DIR=data/tables
 cargo run --example first_table "<your name>"
 cargo run --package ironstar

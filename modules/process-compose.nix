@@ -58,13 +58,13 @@
               command = pkgs.writeShellApplication {
                 name = "frontend-dev";
                 runtimeInputs = [
-                  pkgs.pnpm
+                  pkgs.bun
                   pkgs.nodejs
                 ];
                 text = ''
                   cd crates/ironstar/web
-                  pnpm install --frozen-lockfile
-                  pnpm dev
+                  bun install --frozen-lockfile
+                  bun run dev
                 '';
               };
               availability = {

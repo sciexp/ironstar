@@ -106,7 +106,6 @@
               bun
               bun2nix
               nodejs
-              pnpm
               just
               jq
               git
