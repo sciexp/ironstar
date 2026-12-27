@@ -583,7 +583,7 @@ mod tests {
         assert_eq!((computed.input, computed.rows), (compute(1), 3));
         let some = computed.some.expect("its table");
         assert_eq!(some.columns, ["day", "count"]);
-        let rows = [[1, 47], [2, 70], [3, 77]].map(|row| row.map(|cell| json!(cell)).to_vec());
+        let rows = [[1, 100], [2, 200], [3, 300]].map(|row| row.map(|cell| json!(cell)).to_vec());
         assert_eq!(some.rows, rows);
 
         let bob = runs.clone().of(Actor::person("bob"));

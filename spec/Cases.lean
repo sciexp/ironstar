@@ -600,14 +600,14 @@ def main (args : List String) : IO UInt32 := do
   for y in [0, 1, 1900, 2000, 2023, 2024] do for m in [0, 1, 2, 4, 12, 13] do for d in [0, 1, 28, 29, 30, 31, 32] do
     IO.println (show_ "a" [{ given with downloaded := some ⟨y, m, d⟩ }] [text])
   -- what can stand in one place
-  for new in ["70", "0", "007", "70.", "70.2", "-70", "+70", "1e3", "NaN", "many", "?", "", " ", "70,2", "7 0", "٣", "4294967295"] do
-    let t := text.replace "70" new
+  for new in ["200", "0", "00200", "200.", "200.5", "-200", "+200", "1e3", "NaN", "many", "?", "", " ", "200,5", "20 0", "٣", "4294967295"] do
+    let t := text.replace "200" new
     IO.println (show_ "a" [of t] [t])
   -- what can be wrong with the whole
-  for (old, new) in [("2, 70", "1, 70"), ("2, 70", "3, 70"), ("2, 70", "4, 70"), ("2, 70", "x, 70"), ("2, 70", ", 70"), ("2, 70", "2 0, 70"),
-      ("2, 70", "02, 70"), ("2, 70", "2, 70, 1"), ("2, 70", "2"), ("2, 70\n", ""), ("1, 47", "0, 47"), ("count", "counts"), ("day", "Day"), ("count", ""),
+  for (old, new) in [("2, 200", "1, 200"), ("2, 200", "3, 200"), ("2, 200", "4, 200"), ("2, 200", "x, 200"), ("2, 200", ", 200"), ("2, 200", "2 0, 200"),
+      ("2, 200", "02, 200"), ("2, 200", "2, 200, 1"), ("2, 200", "2"), ("2, 200\n", ""), ("1, 100", "0, 100"), ("count", "counts"), ("day", "Day"), ("count", ""),
       ("day, count\n", ""), ("day, count", "count,day"), ("day, count", "day, count, count"), ("# a remark", " # a remark"),
-      ("77", "77\n3, 1\n2, 1"), ("77", "77\n50, 1"), ("77", "77\n50, 1\n0, 1"), ("\n", "\r\n"), ("\n", " \n"), ("\n", "\n\n"), ("\n", "\n#\n")] do
+      ("300", "300\n3, 1\n2, 1"), ("300", "300\n50, 1"), ("300", "300\n50, 1\n0, 1"), ("\n", "\r\n"), ("\n", " \n"), ("\n", "\n\n"), ("\n", "\n#\n")] do
     let t := text.replace old new
     IO.println (show_ "a" [of t] [t])
   -- columns

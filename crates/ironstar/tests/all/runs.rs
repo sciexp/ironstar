@@ -154,7 +154,7 @@ async fn a_killed_server_takes_its_runs_up_again() {
     assert!(page.contains(&link) && page.contains(counted), "{page}");
     let table = server.page(&link).await;
     assert!(table.contains("All 3 rows"), "{table}");
-    assert!(table.contains("<td>2</td><td>70</td>"), "{table}");
+    assert!(table.contains("<td>2</td><td>200</td>"), "{table}");
     drop(server);
 
     let database = folder.database().await;

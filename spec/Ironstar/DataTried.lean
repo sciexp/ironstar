@@ -61,7 +61,7 @@ def days (first last : Nat) : Shape DayCount Nat where
     | [text] => readDays text
     | _ => .error (.noColumn "day")
 
-def text := "# a remark\nday, count\n1, 47\n2, 70\n3, 77\n"
+def text := "# a remark\nday, count\n1, 100\n2, 200\n3, 300\n"
 def three : Shape DayCount Nat := days 1 3
 def file : SourceFile where
   origin := "written for this test"
@@ -91,7 +91,7 @@ def lacking (owner : String) (files : List SourceFile) (why : List Lacking) : Bo
   is (came (three.accept sum owner files [text])) (.error (.lacking why))
 
 #guard is (came (three.accept sum owner [file] [text]))
-  (.ok [⟨1, 47⟩, ⟨2, 70⟩, ⟨3, 77⟩])
+  (.ok [⟨1, 100⟩, ⟨2, 200⟩, ⟨3, 300⟩])
 
 /-! ## A fact is lacking -/
 
@@ -120,16 +120,16 @@ def withLayout (layout : Layout) : Description := ⟨owner, [file], layout⟩
 
 #guard is (came (three.accept sum owner [file] ["another file"])) (.error .otherFiles)
 #guard is (came (three.accept sum owner [file] [])) (.error .otherFiles)
-#guard refused (text.replace "70" "-70") (.unreadable (.cell 4 "-70"))
-#guard refused (text.replace "70" "many") (.unreadable (.cell 4 "many"))
+#guard refused (text.replace "200" "-200") (.unreadable (.cell 4 "-200"))
+#guard refused (text.replace "200" "many") (.unreadable (.cell 4 "many"))
 #guard refused (text.replace "count" "counts") (.unreadable (.noColumn "count"))
-#guard refused (text.replace "2, 70" "1, 70") (.twice [1])
-#guard refused (text.replace "2, 70\n" "") (.leftOut [2])
+#guard refused (text.replace "2, 200" "1, 200") (.twice [1])
+#guard refused (text.replace "2, 200\n" "") (.leftOut [2])
 #guard refused (text ++ "50, 1\n") (.notExpected [50])
 -- An empty place, and nobody has said why.
-#guard refused (text.replace "70" "") (.unreadable (.cell 4 ""))
+#guard refused (text.replace "200" "") (.unreadable (.cell 4 ""))
 -- The columns in another order.
-#guard is (readDays "count,day\n70,2\n") (.ok [⟨2, 70⟩])
+#guard is (readDays "count,day\n200,2\n") (.ok [⟨2, 200⟩])
 
 /-! ## From the log to an analysis -/
 

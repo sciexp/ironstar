@@ -10,7 +10,7 @@ use ironstar_analytics_infra::{Stored, Take};
 
 pub const DAYS: &str = "days";
 
-const FILE: &str = "day,count\n1,47\n2,70\n3,77\n";
+const FILE: &str = "day,count\n1,100\n2,200\n3,300\n";
 
 pub struct DayCount {
     day: u32,
@@ -75,7 +75,7 @@ impl Shape for ThreeDays {
 pub fn days(whom: &str) -> Result<DataSet<DayCount>, Refused<u32>> {
     let source = SourceFile {
         origin: "made up for ironstar".to_owned(),
-        checksum: "7f1d2b3447dd7879c8655f13e0a32ee56161769073e88e618c607dabfc8231e2".to_owned(),
+        checksum: "9eb1eb22c501cee77363e4e285e87106223a3ce0c9cf92c6284a1b2efbe08c2b".to_owned(),
         licence: Some(Licence::Stated("CC0".to_owned())),
         downloaded: Some(Day {
             year: 2026,

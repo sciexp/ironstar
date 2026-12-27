@@ -346,7 +346,7 @@ pub mod tests {
         let mut columns = columns(&set).expect("columns");
         for column in &mut columns {
             if column.name == "count" {
-                column.values = Values::Whole(vec![47, 70, 78]);
+                column.values = Values::Whole(vec![100, 200, 301]);
             }
         }
         let about = about(&set).expect("words");
