@@ -1,0 +1,31 @@
+/* The typefaces and the names that say what each is for. Until a file has come,
+   and where it is missing, the text stands in the reader's own typeface. */
+
+@font-face {
+  font-family: "New Computer Modern Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/NewCMSans10-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "New Computer Modern Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/NewCMSans10-Bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "New Computer Modern Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/NewCMMono10-Regular.woff2") format("woff2");
+}
+
+:root {
+  /* Everything a reader scans or presses: text, headings, controls, labels. */
+  --font-body: "New Computer Modern Sans", system-ui, sans-serif;
+  /* What is copied letter by letter: a checksum, a number, the name of a setting. */
+  --font-code: "New Computer Modern Mono", ui-monospace, monospace;
+}

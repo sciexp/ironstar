@@ -87,6 +87,24 @@ test("Add, by the button and by the Enter key", async ({ page }) => {
 	await expect(entry(page, text)).toHaveCount(1);
 });
 
+test("Add pressed twice adds one entry", async ({ page }) => {
+	await open(page);
+	let sent = 0;
+	// The answer comes late, so that the second press falls into the time before it.
+	await page.route("**/todos/api", async (route) => {
+		sent += 1;
+		await new Promise((later) => setTimeout(later, 300));
+		await route.continue();
+	});
+	const text = unique("Twice");
+	await page.getByRole("textbox").fill(text);
+	await page.getByRole("textbox").press("Enter");
+	await page.getByRole("textbox").press("Enter");
+	await expect(page.getByRole("textbox")).toHaveValue("");
+	expect(sent).toBe(1);
+	await expect(entry(page, text)).toHaveCount(1);
+});
+
 test("ticking an entry, and unticking it", async ({ page }) => {
 	await open(page);
 	const text = unique("Ticked");
@@ -151,6 +169,7 @@ test("what the server refuses is said on the page", async ({ page }) => {
 	await page.getByRole("textbox").fill("   ");
 	await button(page, "Add").click();
 	await expect(notice(page)).toContainText("refused");
+	await expect(page.getByRole("textbox")).toHaveValue("   ");
 
 	await add(page, unique("Taken"));
 	await expect(notice(page)).toBeHidden();
@@ -273,9 +292,9 @@ for (const colorScheme of ["light", "dark"] as const) {
 				);
 				return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 			};
-			// The page has the color the browser gives it, which only an element knows.
+			// Only an element knows which color the name has on this page.
 			const page = document.body.appendChild(document.createElement("div"));
-			page.style.backgroundColor = "Canvas";
+			page.style.backgroundColor = "var(--color-surface)";
 			const [low, high] = [
 				light(getComputedStyle(text).fill),
 				light(getComputedStyle(page).backgroundColor),

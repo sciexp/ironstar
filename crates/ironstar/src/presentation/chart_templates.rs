@@ -42,6 +42,7 @@ use hypertext::Raw;
 use hypertext::prelude::*;
 
 use crate::infrastructure::assets::AssetManifest;
+use crate::presentation::components::loading_spinner;
 use crate::presentation::layout::base_layout;
 use crate::presentation::signals::ChartSignals;
 
@@ -71,6 +72,7 @@ fn ds_echarts_element(height: &str) -> Raw<String> {
 /// * `title` - Page title displayed as h1
 /// * `chart_id` - ID for the chart container (used in DOM targeting)
 /// * `sse_endpoint` - SSE endpoint path (e.g., "/charts/api/days/data")
+/// * `origin` - Where the data come from, if they are known here
 ///
 /// # SSE initialization
 ///
@@ -82,6 +84,7 @@ pub fn chart_page(
     title: &str,
     chart_id: &str,
     sse_endpoint: &str,
+    origin: Option<impl Renderable>,
 ) -> impl Renderable {
     let on_load = format!(
         "@get('{}',{{requestCancellation:'disabled'}})",
@@ -98,17 +101,22 @@ pub fn chart_page(
 
     let content = maud! {
         main
-            class="chart-page"
-            style="max-width: var(--size-content-3); margin-inline: auto; padding: var(--size-4);"
+            class="center stack"
             "data-init"=(on_load)
         {
             h1 { (title) }
             (echarts_chart_with_feedback(&container_id, &signals, "400px"))
+            @if let Some(origin) = &origin {
+                section class="stack" {
+                    h2 { "Where the data come from" }
+                    (origin)
+                }
+            }
         }
         script defer type="module" src=(components_src) {}
     };
 
-    base_layout(manifest, content)
+    base_layout(manifest, title, content)
 }
 
 /// Renders a chart with selection feedback section.
@@ -137,7 +145,7 @@ pub fn echarts_chart_with_feedback(
     maud! {
         div
             id=(id)
-            class="chart-with-feedback"
+            class="stack"
             "data-signals"=(signals_json)
         {
             div
@@ -145,11 +153,11 @@ pub fn echarts_chart_with_feedback(
                 style="display: none;"
                 "data-show"="$loading"
             {
-                span class="loading-spinner" {}
-                "Loading..."
+                (loading_spinner("loading"))
+                " Loading"
             }
             div
-                class="chart-error"
+                class="chart-error failed"
                 style="display: none;"
                 "data-show"="$error"
             {
@@ -158,12 +166,11 @@ pub fn echarts_chart_with_feedback(
             (ds_echarts_element(height))
             div
                 class="selection-feedback"
-                style="margin-top: var(--size-3); padding: var(--size-3); background: var(--surface-elevated); border-radius: var(--radius-2);"
                 "data-show"="$selected"
             {
                 p {
                     strong { "Selected: " }
-                    span "data-text"="$selected ? $selected.name + ': ' + $selected.value : ''" {}
+                    span "data-text"="$selected ? $selected.name + ': ' + ($chartOption.series?.length > 1 ? $selected.seriesName + ' ' : '') + $selected.value + ' ' + ($chartOption.units?.[$selected.seriesName] ?? '') : ''" {}
                 }
             }
         }
@@ -282,7 +289,13 @@ mod tests {
     #[test]
     fn chart_page_renders_with_sse_endpoint() {
         let manifest = test_manifest();
-        let raw = chart_page(&manifest, "Test Chart", "days", "/charts/api/days/data");
+        let raw = chart_page(
+            &manifest,
+            "Test Chart",
+            "days",
+            "/charts/api/days/data",
+            None::<&str>,
+        );
         let html = raw.render();
         let body = html.as_inner();
 
@@ -293,7 +306,13 @@ mod tests {
     #[test]
     fn chart_page_renders_title() {
         let manifest = test_manifest();
-        let raw = chart_page(&manifest, "Counts of days", "days", "/api/data");
+        let raw = chart_page(
+            &manifest,
+            "Counts of days",
+            "days",
+            "/api/data",
+            None::<&str>,
+        );
         let html = raw.render();
         let body = html.as_inner();
 
@@ -304,7 +323,7 @@ mod tests {
     #[test]
     fn chart_page_renders_container_with_id() {
         let manifest = test_manifest();
-        let raw = chart_page(&manifest, "Test", "my-chart", "/api/data");
+        let raw = chart_page(&manifest, "Test", "my-chart", "/api/data", None::<&str>);
         let html = raw.render();
         let body = html.as_inner();
 
@@ -314,7 +333,13 @@ mod tests {
     #[test]
     fn chart_page_escapes_xss_in_title() {
         let manifest = test_manifest();
-        let raw = chart_page(&manifest, "<script>alert(1)</script>", "test", "/api/data");
+        let raw = chart_page(
+            &manifest,
+            "<script>alert(1)</script>",
+            "test",
+            "/api/data",
+            None::<&str>,
+        );
         let html = raw.render();
         let body = html.as_inner();
 
@@ -326,7 +351,7 @@ mod tests {
     #[test]
     fn chart_page_renders_full_html_document() {
         let manifest = test_manifest();
-        let raw = chart_page(&manifest, "Test Chart", "test", "/api/data");
+        let raw = chart_page(&manifest, "Test Chart", "test", "/api/data", None::<&str>);
         let html = raw.render();
         let body = html.as_inner();
 

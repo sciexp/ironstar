@@ -164,6 +164,8 @@ pub struct Computed {
     /// At most [`MOST_SHOWN`] of them, in no promised order, or nothing when the table cannot be
     /// read.
     pub some: Option<Rows>,
+    /// By the name of the column, where the worker has said one.
+    pub units: HashMap<String, String>,
 }
 
 /// The runs of one person. The workflow of a run works for the person who asked for it.
@@ -379,7 +381,22 @@ impl Runs {
             Some(tables) => some_rows(tables, run, &input).await.ok().flatten(),
             None => None,
         };
-        Ok(Some(Computed { input, rows, some }))
+        // Without rows it is not known whether the table there is that of this run.
+        let units = match self.tables.as_ref().filter(|_| some.is_some()) {
+            Some(tables) => tables.find(&kept_as(run)).await.ok().flatten(),
+            None => None,
+        };
+        let columns = units.map(|found| found.columns).unwrap_or_default();
+        let units = columns
+            .into_iter()
+            .filter_map(|(name, mut about)| Some((name, about.remove("unit")?)))
+            .collect();
+        Ok(Some(Computed {
+            input,
+            rows,
+            some,
+            units,
+        }))
     }
 
     /// The data, and the query for all their rows.

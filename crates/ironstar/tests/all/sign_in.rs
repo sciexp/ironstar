@@ -838,7 +838,7 @@ async fn notes(ironstar: &Ironstar) -> (String, Database, Entrance) {
         server: SignInServer::new(trusted, SECRET.into()).expect("a client"),
         address: address.clone(),
         name: NOTES,
-        look: Box::new(|content| maud! { body id="notes" { (content) } }.render()),
+        look: Box::new(|_, content| maud! { body id="notes" { (content) } }.render()),
         rights: &[
             KeyRight {
                 name: "read",
@@ -967,7 +967,7 @@ async fn another_program_has_the_same_door() {
     );
     let page = browser.see("/sign-in").await.body;
     assert!(page.starts_with(r#"<body id="notes">"#), "{page}");
-    assert!(page.contains("<h1>notes</h1>"), "{page}");
+    assert!(page.contains("known to notes can"), "{page}");
 
     ironstar.server.say(|says| says.subject = "bob");
     browser.sign_in().await;

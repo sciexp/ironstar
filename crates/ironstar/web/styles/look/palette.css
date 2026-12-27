@@ -1,0 +1,31 @@
+/* The colors every page and every book takes, and nothing else.
+   The file works loaded alone: every value is literal, and light-dark()
+   follows the page's color-scheme.
+
+   Blue leads somewhere: links and controls that open another place.
+   Green is where the reader is: the open page or part, the section in view,
+   the focused control, the selection, a search hit.
+   No other state has a hue of its own; "done" and "decided" are said by a
+   mark and muted text.
+
+   The -mark colors are too light for text on a light surface; they fill, rule
+   and mark. Text takes --color-link and --color-here, the same hues at 4.5 to 1
+   or more on both surfaces. */
+
+:root {
+  color-scheme: light dark;
+
+  --color-link-mark: #4188f5;
+  --color-here-mark: #21a256;
+  --color-link: light-dark(#0056c3, #7daffd);
+  --color-here: light-dark(#1a6f3b, #59c87c);
+
+  --color-surface: light-dark(#fdfdfc, #12161c);
+  --color-surface-alt: light-dark(#f2f2f2, #1b212a);
+  --color-text: light-dark(#1c2027, #d9dde3);
+  --color-text-muted: light-dark(#565c66, #9aa3af);
+  --color-separator: light-dark(#d9dadc, #303844);
+
+  --color-warning: light-dark(#8a5a00, #e3b04b);
+  --color-caution: light-dark(#b3261e, #ff8a80);
+}

@@ -1,11 +1,20 @@
-/* Stack: Vertical spacing via owl selector */
+/* Stack: things below each other, with more room before a new subject */
 
 .stack {
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-}
 
-.stack > * + * {
-  margin-block-start: var(--stack-space, var(--size-3));
+  & > :not(legend) + * {
+    margin-block-start: var(--space-apart);
+  }
+
+  & > * + :is(h2, section) {
+    margin-block-start: var(--space-section);
+  }
+
+  /* As wide as what they hold: a button, and a table, where the eye would
+     otherwise cross a gap in every row. */
+  & > :is(.button, table) {
+    align-self: start;
+  }
 }

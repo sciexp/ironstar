@@ -64,6 +64,7 @@ coverage/
 
 # pages at the root
 *.html
+!crates/ironstar/web/parts.html
 
 # D2 rendered output (regenerated from source)
 docs/notes/event-modeling/rendered/

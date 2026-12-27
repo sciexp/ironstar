@@ -38,7 +38,8 @@ use crate::people::{Known, People, PeopleError};
 use crate::server::{ServerError, SignInServer};
 
 /// How a page of this program looks around its content: from the first line of the HTML to the last.
-pub type Look = Box<dyn Fn(Raw<String>) -> Rendered<String> + Send + Sync>;
+/// It gets the title of the page as plain text, and then the content.
+pub type Look = Box<dyn Fn(&str, Raw<String>) -> Rendered<String> + Send + Sync>;
 
 /// What a program is called, on the pages of its door and in the names of its cookies.
 #[derive(Clone, Copy, Debug)]
@@ -160,8 +161,9 @@ impl Door {
             .map(|cookie| cookie.value().to_owned())
     }
 
-    pub(crate) fn page(&self, content: impl Renderable) -> Response {
-        let html = (self.look)(Raw::dangerously_create(content.render().into_inner())).into_inner();
+    pub(crate) fn page(&self, title: &str, content: impl Renderable) -> Response {
+        let content = Raw::dangerously_create(content.render().into_inner());
+        let html = (self.look)(title, content).into_inner();
         ([(CACHE_CONTROL, "no-store")], Html(html)).into_response()
     }
 
@@ -433,11 +435,10 @@ async fn let_in(
         }
         Entry::NoRight(person) => Ok((
             StatusCode::FORBIDDEN,
-            door.page(no_right(
-                door.name.0,
-                person,
-                &door.people.accounts_of(person).await?,
-            )),
+            door.page(
+                NO_RIGHT,
+                no_right(door.name.0, person, &door.people.accounts_of(person).await?),
+            ),
         )
             .into_response()),
     }
@@ -597,7 +598,7 @@ async fn refusal(State(door): State<Arc<Door>>, answer: Response) -> Response {
             p { a href="/sign-in" { "Sign in" } }
         }
     };
-    (answer.status(), door.page(content)).into_response()
+    (answer.status(), door.page("Not signed in", content)).into_response()
 }
 
 /// The routes that everybody reaches.
@@ -647,15 +648,15 @@ async fn sign_in_page(
     let name = door.name.0;
     let content = maud! {
         main class="center stack" {
-            h1 { (name) }
-            p { "Only people who are known here can come in." }
+            h1 { "Sign in" }
+            p { "Only people who are known to " (name) " can come in." }
             form method="post" action="/sign-in" {
                 input type="hidden" name="back" value=(session::own_page(&back));
                 button class="button filled" type="submit" { "Sign in" }
             }
         }
     };
-    door.page(content)
+    door.page("Sign in", content)
 }
 
 async fn sign_in(
@@ -807,7 +808,7 @@ async fn you(Extension(door): Extension<Arc<Door>>, jar: CookieJar) -> Result<Re
     };
     if rights.is_empty() {
         let accounts = door.people.accounts_of(person).await?;
-        return Ok(door.page(no_right(door.name.0, person, &accounts)));
+        return Ok(door.page(NO_RIGHT, no_right(door.name.0, person, &accounts)));
     }
     let accounts = door.people.accounts_of(person).await?;
     let has_keys = !door.rights.is_empty();
@@ -835,7 +836,7 @@ async fn you(Extension(door): Extension<Arc<Door>>, jar: CookieJar) -> Result<Re
             (sign_out_button())
         }
     };
-    Ok(door.page(content))
+    Ok(door.page("You", content))
 }
 
 /// A button for something that has to be proved.
@@ -856,10 +857,12 @@ fn sign_out_button() -> impl Renderable {
     }
 }
 
+const NO_RIGHT: &str = "You are signed in";
+
 fn no_right(name: &str, person: UserId, accounts: &[Account]) -> impl Renderable {
     maud! {
         main class="center stack" {
-            h1 { "You are signed in" }
+            h1 { (NO_RIGHT) }
             p { "Nobody has given you the right to use " (name) " yet." }
             p { "Whoever gives it needs your number: " code { (person.to_string()) } }
             p {
@@ -919,7 +922,7 @@ async fn people(
             }
         }
     };
-    Ok(door.page(content))
+    Ok(door.page("Who may do what", content))
 }
 
 fn right_button(known: &Known, right: Right) -> impl Renderable {

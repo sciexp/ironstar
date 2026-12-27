@@ -1,7 +1,7 @@
 //! Reusable hypertext component functions.
 //!
 //! Components are pure functions returning `impl Renderable` for lazy rendering.
-//! Each component generates valid HTML with CSS classes from Open Props UI.
+//! Each component generates valid HTML with the CSS classes of `web/styles/blocks.css`.
 
 use hypertext::Raw;
 use hypertext::prelude::*;
@@ -11,8 +11,8 @@ use hypertext::prelude::*;
 /// # Arguments
 ///
 /// * `text` - Button label
-/// * `variant` - CSS variant: "filled", "outlined", "tonal", "elevated"
-/// * `size` - Optional: "small" or "large"
+/// * `variant` - "filled" for what the page is for, "outlined" for everything else
+/// * `size` - Optional: "small"
 /// * `extra_attrs` - Raw HTML attributes string (e.g., `r#"data-on:click="@post('/api/save')""#`)
 ///
 /// # Example
@@ -37,45 +37,26 @@ pub fn button(text: &str, variant: &str, size: Option<&str>, extra_attrs: &str) 
     Raw::dangerously_create(html)
 }
 
-/// Text field component with floating label.
+/// Text field with its label above it.
 ///
 /// # Arguments
 ///
 /// * `name` - Input name attribute
-/// * `label` - Floating label text
-/// * `placeholder` - Placeholder text (use " " for floating label to work)
-/// * `variant` - CSS variant: "filled", "outlined"
+/// * `label` - What to write into it
 /// * `extra_attrs` - Raw HTML attributes string for the input element
 ///
 /// # Example
 ///
 /// ```no_run
 /// use ironstar::presentation::components::text_field;
-/// let field = text_field("email", "Email", " ", "outlined", r#"data-model="email""#);
+/// let field = text_field("email", "Email", r#"data-model="email""#);
 /// ```
-pub fn text_field(
-    name: &str,
-    label: &str,
-    placeholder: &str,
-    variant: &str,
-    extra_attrs: &str,
-) -> impl Renderable {
-    let class = format!("field {}", variant);
-    let placeholder = if placeholder.is_empty() {
-        " "
-    } else {
-        placeholder
-    };
-
+pub fn text_field(name: &str, label: &str, extra_attrs: &str) -> impl Renderable {
     // XSS SAFETY: html is constructed from escaped literals and trusted parameter values
-    let input_html = if extra_attrs.is_empty() {
-        format!(r#"<input type="text" name="{name}" placeholder="{placeholder}">"#)
-    } else {
-        format!(r#"<input type="text" name="{name}" placeholder="{placeholder}" {extra_attrs}>"#)
-    };
-
-    let html =
-        format!(r#"<div class="{class}">{input_html}<label class="label">{label}</label></div>"#);
+    let space = if extra_attrs.is_empty() { "" } else { " " };
+    let html = format!(
+        r#"<label class="field">{label}<input type="text" name="{name}"{space}{extra_attrs}></label>"#
+    );
 
     Raw::dangerously_create(html)
 }
@@ -176,15 +157,21 @@ mod tests {
 
     #[test]
     fn button_renders_with_size() {
-        let btn = button("Submit", "outlined", Some("large"), "").render();
+        let btn = button("Submit", "outlined", Some("small"), "").render();
         let html = btn.as_inner();
 
-        assert!(html.contains(r#"class="button outlined large""#));
+        assert!(html.contains(r#"class="button outlined small""#));
     }
 
     #[test]
     fn button_renders_with_extra_attrs() {
-        let btn = button("Click", "tonal", None, r#"data-on:click="@post('/api')""#).render();
+        let btn = button(
+            "Click",
+            "outlined",
+            None,
+            r#"data-on:click="@post('/api')""#,
+        )
+        .render();
         let html = btn.as_inner();
 
         assert!(html.contains(r#"data-on:click="@post('/api')""#));
@@ -192,18 +179,16 @@ mod tests {
 
     #[test]
     fn text_field_renders_structure() {
-        let field = text_field("username", "Username", " ", "outlined", "").render();
+        let field = text_field("username", "Username", "").render();
         let html = field.as_inner();
 
-        assert!(html.contains(r#"class="field outlined""#));
         assert!(html.contains(r#"name="username""#));
-        assert!(html.contains(r#"<label class="label">"#));
-        assert!(html.contains("Username</label>"));
+        assert!(html.contains(r#"<label class="field">Username<input"#));
     }
 
     #[test]
     fn text_field_renders_with_extra_attrs() {
-        let field = text_field("email", "Email", " ", "filled", r#"data-model="email""#).render();
+        let field = text_field("email", "Email", r#"data-model="email""#).render();
         let html = field.as_inner();
 
         assert!(html.contains(r#"data-model="email""#));

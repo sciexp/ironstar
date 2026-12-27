@@ -17,7 +17,7 @@ fn base_layout_produces_valid_html_document() {
         }
     };
 
-    let html = base_layout(&manifest, content).render();
+    let html = base_layout(&manifest, "A page", content).render();
     let body = html.as_inner();
 
     // Verify DOCTYPE is present and at the start
@@ -41,7 +41,7 @@ fn base_layout_head_contains_required_meta() {
     let manifest = AssetManifest::default();
     let content = maud! { main { "test" } };
 
-    let html = base_layout(&manifest, content).render();
+    let html = base_layout(&manifest, "A page", content).render();
     let body = html.as_inner();
 
     // Charset meta
@@ -66,7 +66,7 @@ fn base_layout_includes_css_bundle() {
     let manifest = AssetManifest::default();
     let content = maud! { main { "test" } };
 
-    let html = base_layout(&manifest, content).render();
+    let html = base_layout(&manifest, "A page", content).render();
     let body = html.as_inner();
 
     // CSS link element
@@ -87,7 +87,7 @@ fn base_layout_includes_datastar_script() {
     let manifest = AssetManifest::default();
     let content = maud! { main { "test" } };
 
-    let html = base_layout(&manifest, content).render();
+    let html = base_layout(&manifest, "A page", content).render();
     let body = html.as_inner();
 
     // Datastar script
@@ -109,7 +109,7 @@ fn base_layout_renders_content_in_body() {
         }
     };
 
-    let html = base_layout(&manifest, content).render();
+    let html = base_layout(&manifest, "A page", content).render();
     let body = html.as_inner();
 
     // Content should be inside body
@@ -139,7 +139,7 @@ fn base_layout_resolves_hashed_css_filename() {
     let manifest = AssetManifest::from_json(json).expect("valid JSON");
     let content = maud! { main { "test" } };
 
-    let html = base_layout(&manifest, content).render();
+    let html = base_layout(&manifest, "A page", content).render();
     let body = html.as_inner();
 
     // Should use hashed filename from manifest
@@ -160,7 +160,7 @@ fn base_layout_structure_order() {
     let manifest = AssetManifest::default();
     let content = maud! { main { "test" } };
 
-    let html = base_layout(&manifest, content).render();
+    let html = base_layout(&manifest, "A page", content).render();
     let body = html.as_inner();
 
     // Verify order: DOCTYPE -> html -> head -> body
@@ -184,7 +184,7 @@ fn base_layout_hotreload_conditional() {
     let manifest = AssetManifest::default();
     let content = maud! { main { "test" } };
 
-    let html = base_layout(&manifest, content).render();
+    let html = base_layout(&manifest, "A page", content).render();
     let body = html.as_inner();
 
     // The presence of hotreload div depends on debug_assertions

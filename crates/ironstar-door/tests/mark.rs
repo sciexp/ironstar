@@ -73,7 +73,7 @@ async fn each_sign_in_and_each_key_has_a_mark_of_its_own_that_opens_nothing() {
         server: SignInServer::new(trusted, String::new()).expect("a client"),
         address: "http://localhost:3000".to_owned(),
         name: NAME,
-        look: Box::new(|content| content.render()),
+        look: Box::new(|_, content| content.render()),
         rights: &[READ],
     };
     let app = List::default()

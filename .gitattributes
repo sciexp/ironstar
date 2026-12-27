@@ -9,7 +9,7 @@ Makefile linguist-detectable=false
 Cargo.nix linguist-generated
 bun.nix linguist-generated
 crates/ironstar/web/vendor/** linguist-vendored
-crates/ironstar/web/styles/components/*.css linguist-vendored
+crates/ironstar/web/styles/look/fonts/** linguist-vendored
 .github/CODE_OF_CONDUCT.md linguist-vendored
 # Copies that are changed at their origin, not here.
 modules/checks/justfile/** linguist-vendored

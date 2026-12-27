@@ -5,6 +5,8 @@
 //! - `POST /runs/api`, `POST /runs/api/{run}/cancel`
 //! - `GET /runs/api/feed`: the list of an open page, whole each time something has changed
 
+use std::collections::HashMap;
+
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -17,11 +19,12 @@ use ironstar_live::{NOTHING_SENT, patch_at};
 use ironstar_run::{Analysis, DataRef, DataSetId, Outcome, Run, RunId, RunRefusal};
 use serde::Deserialize;
 
+use super::components::loading_spinner;
 use super::layout::page;
 use super::live::live;
 use crate::application::data::usable_data;
 use crate::application::runs::{
-    Answer, Computed, LONGEST, Question, Runs, RunsError, Shown, kept_as,
+    Answer, Computed, LONGEST, Question, Runs, RunsError, Shown, State as RunState, kept_as,
 };
 use crate::infrastructure::assets::AssetManifest;
 use crate::presentation::rights::{COMPUTE, READ};
@@ -69,11 +72,11 @@ async fn runs_page(
         main class="center stack" {
             h1 { "Runs" }
             p { "A run goes on when this page is closed, and also when the program is started again." }
-            div class="card stack" "data-init"="@get('/runs/api/feed',{requestCancellation:'disabled'})" {
+            div class="stack" "data-init"="@get('/runs/api/feed',{requestCancellation:'disabled'})" {
                 @if usable.is_empty() {
                     p { "No data may be used yet, so no run can start. " a href="/data" { "Data" } }
                 } @else {
-                    form class="cluster" "data-on:submit__prevent"="@post('/runs/api', {payload: {data: $data, seconds: $seconds}, requestCancellation: 'disabled'})" {
+                    form class="cluster" "data-on:submit__prevent"="@post('/runs/api', {payload: {data: $data, seconds: $seconds}, requestCancellation: 'disabled'})" "data-indicator"="starting" {
                         label {
                             "Count the rows of "
                             select "data-bind:data" {
@@ -87,21 +90,23 @@ async fn runs_page(
                             input type="number" min="0" max=(LONGEST) value="20" "data-bind:seconds";
                         }
                         button class="button filled" type="submit" { "Start" }
+                        (loading_spinner("starting"))
                     }
                 }
                 @if runs.worker.is_none() {
                     p { "Without a worker, ironstar only counts rows. To compute anything else, name the program that does it in the setting " code { "IRONSTAR_WORKER" } "." }
                 } @else if !usable.is_empty() {
-                    form class="cluster" "data-on:submit__prevent"="@post('/runs/api', {payload: {data: $data, question: 'compute'}, requestCancellation: 'disabled'})" {
+                    form class="cluster" "data-on:submit__prevent"="@post('/runs/api', {payload: {data: $data, question: 'compute'}, requestCancellation: 'disabled'})" "data-indicator"="handing" {
                         span { "Give the same data to the worker" }
                         button class="button filled" type="submit" { "Compute" }
+                        (loading_spinner("handing"))
                     }
                 }
                 (shown(&all))
             }
         }
     };
-    Ok(page(&assets, content))
+    Ok(page(&assets, "Runs", content))
 }
 
 async fn computed_page(
@@ -111,7 +116,12 @@ async fn computed_page(
 ) -> Result<Response, RunsError> {
     let run = RunId(run);
     let computed = runs.computed(&run).await?;
-    let Computed { input, rows, some } = computed.ok_or(RunRefusal::NoSuchRun)?;
+    let Computed {
+        input,
+        rows,
+        some,
+        units,
+    } = computed.ok_or(RunRefusal::NoSuchRun)?;
     let content = maud! {
         main class="center stack" {
             h1 { "What the worker has brought" }
@@ -122,23 +132,45 @@ async fn computed_page(
                 } @else {
                     p { (some.rows.len()) " of " (rows) " rows:" }
                 }
-                (table(some))
+                (table(some, &units))
             } @else {
                 p { "The table cannot be read. Without it, ask for the run again." }
             }
             p { a href="/runs" { "All runs" } }
         }
     };
-    Ok(page(&assets, content))
+    Ok(page(&assets, "What the worker has brought", content))
 }
 
-fn table(rows: &Rows) -> impl Renderable {
+fn table(rows: &Rows, units: &HashMap<String, String>) -> impl Renderable {
+    // By the kind of the values, and not by how they look: a code of digits is no number.
+    let is_number: Vec<bool> = (0..rows.columns.len())
+        .map(|place| {
+            let mut known = rows.rows.iter().filter_map(|row| row.get(place));
+            known.all(|cell| cell.is_number() || cell.is_null())
+        })
+        .collect();
+    let class = move |place: usize| {
+        is_number
+            .get(place)
+            .is_some_and(|is| *is)
+            .then_some("number")
+    };
     maud! {
         table {
-            thead { tr { @for column in &rows.columns { th { (column) } } } }
+            thead {
+                tr {
+                    @for (place, column) in rows.columns.iter().enumerate() {
+                        th class=[class(place)] {
+                            (column)
+                            @if let Some(unit) = units.get(column) { " " span class="text-2" { "(" (unit) ")" } }
+                        }
+                    }
+                }
+            }
             tbody {
                 @for row in &rows.rows {
-                    tr { @for cell in row { td { (words(cell)) } } }
+                    tr { @for (place, cell) in row.iter().enumerate() { td class=[class(place)] { (words(cell)) } } }
                 }
             }
         }
@@ -161,19 +193,23 @@ fn named(data: &DataRef) -> String {
 fn shown(all: &[Shown]) -> impl Renderable {
     maud! {
         ul id="runs" class="stack" {
-            @for shown in all.iter().rev() {
+            @for (shown, drawn) in all.iter().rev().filter_map(|shown| Some((shown, drawn(&shown.state)?))) {
                 li class="cluster" {
                     span { (named(&shown.input.data)) }
-                    @if shown.input.question == Question::Compute {
-                        span { "computed by the worker" }
+                    @match shown.input.question {
+                        Question::Count { .. } => {}
+                        Question::Compute => { span { "computed by the worker" } }
                     }
-                    span { (state_of(shown)) }
-                    @if let Run::Ended(Outcome::Finished(Answer::Computed { .. })) = &shown.state {
-                        a href=(format!("/runs/{}", shown.run.0)) { "Look at it" }
-                    }
-                    @if let Run::Waiting { cancel_asked: false, .. } | Run::Running { cancel_asked: false, .. } = &shown.state {
-                        button class="button outlined" type="button"
-                            "data-on:click"=(format!("@post('/runs/api/{}/cancel')", shown.run.0)) { "Stop" }
+                    span class=[drawn.has_failed.then_some("failed")] { (drawn.says) }
+                    @match drawn.offers {
+                        Offer::Nothing => {}
+                        Offer::Stop => {
+                            button class="button outlined" type="button"
+                                "data-indicator"=(format!("stopping_{}", shown.run.0))
+                                "data-on:click"=(format!("@post('/runs/api/{}/cancel')", shown.run.0)) { "Stop" }
+                            (loading_spinner(&format!("stopping_{}", shown.run.0)))
+                        }
+                        Offer::Table => { a href=(format!("/runs/{}", shown.run.0)) { "Look at it" } }
                     }
                 }
             }
@@ -181,21 +217,52 @@ fn shown(all: &[Shown]) -> impl Renderable {
     }
 }
 
-fn state_of(shown: &Shown) -> String {
-    match &shown.state {
-        Run::Absent => String::new(),
-        Run::Waiting { cancel_asked, .. } | Run::Running { cancel_asked, .. } if *cancel_asked => {
-            "stops after this attempt".to_owned()
+/// What a run shows of itself, and what can be done with it.
+struct Drawn {
+    says: String,
+    has_failed: bool,
+    offers: Offer,
+}
+
+enum Offer {
+    Nothing,
+    Stop,
+    Table,
+}
+
+/// Every state by its name, so that a new one does not compile before it has a form here.
+fn drawn(state: &RunState) -> Option<Drawn> {
+    let (says, offers) = match state {
+        Run::Absent => return None,
+        Run::Waiting {
+            cancel_asked: true, ..
         }
-        Run::Waiting { .. } => "waits for its start".to_owned(),
-        Run::Running { .. } => "runs".to_owned(),
-        Run::Ended(Outcome::Finished(Answer::Counted { rows })) => format!("{rows} rows"),
+        | Run::Running {
+            cancel_asked: true, ..
+        } => ("stops after this attempt".to_owned(), Offer::Nothing),
+        Run::Waiting {
+            cancel_asked: false,
+            ..
+        } => ("waits for its start".to_owned(), Offer::Stop),
+        Run::Running {
+            cancel_asked: false,
+            ..
+        } => ("runs".to_owned(), Offer::Stop),
+        Run::Ended(Outcome::Finished(Answer::Counted { rows })) => {
+            (format!("{rows} rows"), Offer::Nothing)
+        }
         Run::Ended(Outcome::Finished(Answer::Computed { rows })) => {
-            format!("a table with {rows} rows")
+            (format!("a table with {rows} rows"), Offer::Table)
         }
-        Run::Ended(Outcome::Failed(why)) => format!("failed: {why}"),
-        Run::Ended(Outcome::Canceled) => "stopped".to_owned(),
-    }
+        Run::Ended(Outcome::Failed(why)) => (format!("failed: {why}"), Offer::Nothing),
+        Run::Ended(Outcome::Canceled) => ("stopped".to_owned(), Offer::Nothing),
+    };
+    let has_failed = matches!(state, Run::Ended(Outcome::Failed(_)));
+    Some(Drawn {
+        says,
+        has_failed,
+        offers,
+    })
 }
 
 #[derive(Deserialize)]

@@ -1,0 +1,6 @@
+/* Where the colors and the typefaces come from. An application with a look of
+   its own changes this file alone. In place of the imports, it gives every name
+   of the two sheets a value of its own here. */
+
+@import "./look/palette.css";
+@import "./look/faces.css";

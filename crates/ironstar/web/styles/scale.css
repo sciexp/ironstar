@@ -1,0 +1,29 @@
+/* Sizes, spaces, lines and times. The steps are those of Open Props, except the
+   two sizes given as numbers. The typeface has small letters, and at 16 pixels
+   a table is hard to read. */
+
+:root {
+  --text-small: 0.9375rem;
+  --text-body: 1.125rem;
+  --text-heading: var(--font-size-3);
+  --text-title: var(--font-size-5);
+
+  --space-tight: var(--size-1);
+  --space-near: var(--size-2);
+  --space-apart: var(--size-3);
+  --space-section: var(--size-6);
+
+  --measure: 44rem;
+
+  --line: var(--border-size-1) solid var(--color-separator);
+  --line-strong: var(--border-size-1) solid var(--color-text-muted);
+  --radius: var(--radius-2);
+
+  --time-answer: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --time-answer: 0ms;
+  }
+}

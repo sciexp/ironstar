@@ -1,0 +1,102 @@
+/* The parts that a page names by a class. */
+
+.button {
+  background-color: transparent;
+  border: var(--border-size-1) solid var(--color-link);
+  border-radius: var(--radius);
+  color: var(--color-link);
+  cursor: pointer;
+  font: inherit;
+  padding: var(--space-tight) var(--space-apart);
+  transition: background-color var(--time-answer);
+
+  &:hover {
+    background-color: var(--color-surface-alt);
+  }
+
+  &:disabled {
+    border-color: var(--color-separator);
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+  }
+}
+
+/* What the page is for. */
+.button.filled {
+  background-color: var(--color-link);
+  color: var(--color-surface);
+  font-weight: var(--font-weight-6);
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--color-link) 85%, var(--color-text));
+  }
+
+  &:disabled {
+    background-color: var(--color-surface-alt);
+    color: var(--color-text-muted);
+  }
+}
+
+.button.small {
+  font-size: var(--text-small);
+  padding: 0 var(--space-near);
+}
+
+.field {
+  display: grid;
+  flex: 1 1 16rem;
+  gap: var(--space-tight);
+}
+
+/* A list whose rows can hold a control each. */
+ul.stack {
+  list-style: none;
+  padding: 0;
+
+  & > li + li {
+    border-block-start: var(--line);
+    padding-block-start: var(--space-apart);
+  }
+}
+
+/* What happened while the page was open. */
+.notice {
+  background-color: var(--color-surface-alt);
+  border-inline-start: var(--border-size-3) solid var(--color-caution);
+  inset-block-start: 0;
+  margin-block-end: var(--space-apart);
+  padding: var(--space-apart);
+  position: sticky;
+  z-index: 1;
+}
+
+/* The part of a chart that the reader has chosen. */
+.selection-feedback {
+  background-color: var(--color-surface-alt);
+  border-inline-start: var(--border-size-3) solid var(--color-here-mark);
+  padding: var(--space-apart);
+}
+
+/* Always beside the word that says so. */
+.failed {
+  color: var(--color-caution);
+}
+
+.spinner {
+  animation: var(--animation-spin);
+  vertical-align: middle;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Said about something, and not the thing itself. */
+.text-2 {
+  color: var(--color-text-muted);
+}
+
+.text-strikethrough {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}

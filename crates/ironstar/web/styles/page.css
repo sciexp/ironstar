@@ -1,0 +1,107 @@
+/* The elements of HTML as every page shows them, without a class. */
+
+body {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--font-lineheight-3);
+  margin: 0;
+  padding-block-end: var(--space-section);
+}
+
+body > nav {
+  border-block-end: var(--line);
+  margin-block-end: var(--space-section);
+  padding: var(--space-near) var(--space-apart);
+}
+
+h1,
+h2,
+p,
+ul,
+table,
+fieldset {
+  margin-block: 0;
+}
+
+h1,
+h2 {
+  line-height: var(--font-lineheight-1);
+}
+
+h1 {
+  font-size: var(--text-title);
+}
+
+h2 {
+  font-size: var(--text-heading);
+}
+
+a {
+  color: var(--color-link);
+}
+
+code {
+  font-family: var(--font-code);
+  font-size: 0.9em;
+  /* A checksum is longer than the window of a phone. */
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-here);
+  outline-offset: 2px;
+}
+
+table {
+  border-collapse: collapse;
+  max-inline-size: 100%;
+}
+
+th,
+td {
+  padding: var(--space-near) var(--space-apart) var(--space-near) 0;
+  text-align: start;
+  vertical-align: top;
+}
+
+tr > :last-child {
+  padding-inline-end: 0;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+thead {
+  border-block-end: var(--line-strong);
+}
+
+tbody tr + tr {
+  border-block-start: var(--line);
+}
+
+input,
+select {
+  accent-color: var(--color-link);
+  font: inherit;
+}
+
+input:not([type="checkbox"]),
+select {
+  background-color: var(--color-surface);
+  border: var(--line-strong);
+  border-radius: var(--radius);
+  box-sizing: border-box;
+  color: inherit;
+  max-inline-size: 100%;
+  padding: var(--space-tight) var(--space-near);
+}
+
+fieldset {
+  border: var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-apart);
+}

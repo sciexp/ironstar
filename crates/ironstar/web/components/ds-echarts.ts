@@ -163,7 +163,11 @@ export class DsEcharts extends LitElement {
 			const parsed = JSON.parse(this.option || "{}");
 			if (Object.keys(parsed).length > 0) {
 				// The page's own background shows through, also in the dark theme.
-				this.chart.setOption({ backgroundColor: "transparent", ...parsed });
+				this.chart.setOption({
+					backgroundColor: "transparent",
+					textStyle: { fontFamily: getComputedStyle(this).fontFamily },
+					...parsed,
+				});
 
 				// Emit chart-updated event (by6.6)
 				if (this.isEventEnabled("lifecycle")) {

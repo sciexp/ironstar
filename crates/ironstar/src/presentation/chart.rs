@@ -27,13 +27,14 @@ use crate::presentation::chart_templates::chart_page;
 use crate::presentation::chart_transformer::{
     ChartConfig, ChartTransformer, ChartType, QueryResult,
 };
+use crate::presentation::data::origin;
 use crate::presentation::rights::READ;
 use crate::presentation::signals::ChartSignals;
 use crate::state::AppState;
 use ironstar_analytics_infra::Tables;
 use ironstar_database::Database;
 use ironstar_door::List;
-use ironstar_run::{Kind, Layout};
+use ironstar_run::{Column, InUnit, Kind, Layout};
 
 #[instrument(name = "handler.chart.values", skip_all)]
 async fn values(
@@ -100,14 +101,83 @@ async fn chart_option(
     let table = tables.only([(data.to_owned(), what.table)].into());
     let answer = table.rows(&all_rows(&name.data, layout)).await;
     let answer = answer.map_err(|e| e.to_string())?;
-    BarChartTransformer
+    let mut option = BarChartTransformer
         .transform(&QueryResult::new(answer.columns, answer.rows), &config)
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    name_axes(&mut option, layout, &config);
+    Ok(option)
+}
+
+/// Says what stands on the axes, with its unit. Columns of different units share the upright
+/// axis, so it has no true name; then each says its unit beside its own name.
+fn name_axes(option: &mut serde_json::Value, layout: &Layout, config: &ChartConfig) {
+    let column = |name: &String| layout.columns.iter().find(|column| column.name == *name);
+    let drawn: Vec<&Column> = config.value_columns.iter().filter_map(column).collect();
+    if let Some(key) = column(&config.category_column) {
+        say(option, "/xAxis", "name", with_unit(key).into());
+        say(option, "/xAxis", "nameLocation", "middle".into());
+        // Below the names of the bars, which are at 8 pixels and 12 high.
+        say(option, "/xAxis", "nameGap", 30.into());
+    }
+    match drawn.as_slice() {
+        [] => {}
+        [only] => say(option, "/yAxis", "name", with_unit(only).into()),
+        [first, others @ ..] if others.iter().all(|other| other.unit == first.unit) => {
+            if let Some(InUnit::Unit(unit)) = &first.unit {
+                say(option, "/yAxis", "name", unit.clone().into());
+            }
+        }
+        several => {
+            for (place, column) in several.iter().enumerate() {
+                say(
+                    option,
+                    &format!("/series/{place}"),
+                    "name",
+                    with_unit(column).into(),
+                );
+            }
+        }
+    }
+    say(
+        option,
+        "/yAxis",
+        "nameTextStyle",
+        serde_json::json!({ "align": "left" }),
+    );
+    // ECharts does not know this name. The page reads it for the bar that is pressed. Where the
+    // units differ, the name of the series has its unit already, and is not found here.
+    let units: serde_json::Map<_, _> = drawn
+        .iter()
+        .filter_map(|column| match &column.unit {
+            Some(InUnit::Unit(unit)) => Some((column.name.clone(), unit.clone().into())),
+            Some(InUnit::None) | None => None,
+        })
+        .collect();
+    say(option, "", "units", units.into());
+    let room = serde_json::json!({
+        "left": 0, "right": 0, "top": 36, "bottom": 0,
+        "outerBoundsMode": "same", "outerBoundsContain": "all"
+    });
+    say(option, "", "grid", room);
+}
+
+fn say(option: &mut serde_json::Value, place: &str, name: &str, value: serde_json::Value) {
+    if let Some(serde_json::Value::Object(there)) = option.pointer_mut(place) {
+        there.insert(name.to_owned(), value);
+    }
+}
+
+fn with_unit(column: &Column) -> String {
+    match &column.unit {
+        Some(InUnit::Unit(unit)) => format!("{} ({unit})", column.name),
+        Some(InUnit::None) | None => column.name.clone(),
+    }
 }
 
 #[instrument(name = "handler.chart.page", skip_all)]
 async fn page(
     State(manifest): State<AssetManifest>,
+    State(database): State<Database>,
     Path(data): Path<String>,
 ) -> Result<impl IntoResponse, StatusCode> {
     // The name goes into the script of the page.
@@ -115,7 +185,16 @@ async fn page(
         return Err(StatusCode::NOT_FOUND);
     }
     let values = format!("/charts/api/{data}/data");
-    let page = chart_page(&manifest, &data, &data, &values);
+    let mut may = usable_data(&DataLog::new(database))
+        .await
+        .map_err(|error| {
+            warn!(%error, "Could not read which data may be used");
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?
+        .into_iter();
+    let newest = may.rfind(|(name, _)| name.data.0 == data);
+    let from = newest.as_ref().map(|(_, what)| origin(what));
+    let page = chart_page(&manifest, &data, &data, &values, from);
     Ok(Html(page.render().into_inner()))
 }
 
@@ -195,6 +274,42 @@ mod tests {
         assert_eq!(option["series"][0]["name"], "count");
         assert_eq!(option["series"][0]["data"], json!([0.5, null]));
         let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn an_axis_says_its_unit_only_where_all_its_columns_have_it() {
+        let set = days("somebody").expect("a set");
+        let mut layout = set.description().layout.clone();
+        let shown = |layout: &Layout, columns: &[&str]| {
+            let config = ChartConfig {
+                chart_type: ChartType::Bar,
+                title: None,
+                category_column: "day".to_owned(),
+                value_columns: columns.iter().map(|name| (*name).to_owned()).collect(),
+            };
+            let mut option = json!({
+                "xAxis": {}, "yAxis": {}, "series": [{ "name": "count" }, { "name": "more" }]
+            });
+            name_axes(&mut option, layout, &config);
+            option
+        };
+        let one = shown(&layout, &["count"]);
+        assert_eq!(one["xAxis"]["name"], "day (day of the month)");
+        assert_eq!(one["yAxis"]["name"], "count (things)");
+        assert_eq!(one["units"], json!({ "count": "things" }));
+
+        let mut more = layout.columns[1].clone();
+        more.name = "more".to_owned();
+        layout.columns.push(more);
+        let same = shown(&layout, &["count", "more"]);
+        assert_eq!(same["yAxis"]["name"], "things");
+        assert_eq!(same["series"][1]["name"], "more");
+
+        layout.columns[2].unit = Some(InUnit::Unit("kg".to_owned()));
+        let different = shown(&layout, &["count", "more"]);
+        assert_eq!(different["yAxis"]["name"], serde_json::Value::Null);
+        assert_eq!(different["series"][0]["name"], "count (things)");
+        assert_eq!(different["series"][1]["name"], "more (kg)");
     }
 
     #[test]

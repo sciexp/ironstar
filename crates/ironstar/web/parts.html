@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+  <!-- Every part of the pages in every state, for whoever changes a sheet.
+       Run `bun run build:css` and open this file. -->
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>The parts of ironstar's pages</title>
+    <link rel="stylesheet" href="styles/processed.css">
+    <link rel="stylesheet" href="styles/look/faces.css">
+  </head>
+  <body>
+    <nav class="cluster"><a href="#">ironstar</a></nav>
+    <div role="alert" class="notice">The server refused this, and nothing was changed. Look at what you have entered, or load the page again.</div>
+    <main class="center stack">
+      <h1>The heading of a page</h1>
+      <p>Text with <a href="#">a link</a> and a number to copy, <code>9eb1eb22c501</code>. <span class="text-2">Said about it.</span></p>
+      <h2>Buttons</h2>
+      <div class="cluster">
+        <button class="button filled">What the page is for</button>
+        <button class="button outlined">Everything else</button>
+        <button class="button outlined small">In a row</button>
+      </div>
+      <div class="cluster">
+        <button class="button filled" disabled>Start</button>
+        <button class="button outlined" disabled>Compute</button>
+        <span>No data may be used yet, so no run can start.</span>
+      </div>
+      <h2>A form</h2>
+      <form class="stack">
+        <div class="cluster">
+          <label class="field">With the focus<input type="text" autofocus></label>
+          <button class="button filled" type="button">Add</button>
+          <span class="loading-spinner" aria-label="Loading"><svg class="spinner" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" opacity="0.3"/><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span>
+        </div>
+        <label>A choice <select><option>days, version 1</option></select></label>
+        <fieldset class="stack">
+          <legend>What it may do</legend>
+          <label><input type="checkbox" checked> Read the data</label>
+          <label><input type="checkbox"> Start a computation</label>
+        </fieldset>
+      </form>
+      <h2>A run in each of its states</h2>
+      <ul class="stack">
+        <li class="cluster"><span>days, version 1</span><span>waits for its start</span><button class="button outlined">Stop</button></li>
+        <li class="cluster"><span>days, version 1</span><span>runs</span><button class="button outlined">Stop</button></li>
+        <li class="cluster"><span>days, version 1</span><span>stops after this attempt</span></li>
+        <li class="cluster"><span>days, version 1</span><span>3 rows</span></li>
+        <li class="cluster"><span>days, version 1</span><span>computed by the worker</span><span>a table with 3 rows</span><a href="#">Look at it</a></li>
+        <li class="cluster"><span>days, version 1</span><span class="failed">failed: the data cannot be read</span></li>
+        <li class="cluster"><span>days, version 1</span><span>stopped</span></li>
+      </ul>
+      <h2>An entry that is done</h2>
+      <ul class="stack">
+        <li class="cluster"><label class="cluster"><input type="checkbox" checked><span class="text-strikethrough">Bread</span></label><button class="button outlined small">Delete</button></li>
+      </ul>
+      <h2>A table</h2>
+      <table>
+        <thead><tr><th>place</th><th class="number">count <span class="text-2">(things)</span></th><th class="number">share</th></tr></thead>
+        <tbody>
+          <tr><td>north</td><td class="number">1100</td><td class="number">0.25</td></tr>
+          <tr><td>south</td><td class="number">87</td><td class="number"></td></tr>
+        </tbody>
+      </table>
+      <div class="selection-feedback"><p><strong>Selected: </strong>2: 200 things</p></div>
+      <p class="failed">There is no chart of days: it has no column of numbers beside its key.</p>
+    </main>
+  </body>
+</html>

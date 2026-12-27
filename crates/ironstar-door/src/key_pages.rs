@@ -122,7 +122,7 @@ pub(crate) async fn page(
             }
         }
     };
-    Ok(door.page(content))
+    Ok(door.page("Your keys", content))
 }
 
 fn one(known: &[KeyRight], his: &HisKey) -> impl Renderable {
@@ -202,9 +202,10 @@ pub(crate) async fn made(
         .people
         .make_key(door.name, person, &way, wish, new, Utc::now());
     let text: KeyText = made.await?;
+    let title = &format!("The key {name}");
     let content = maud! {
         main class="center stack" {
-            h1 { "The key " (name) }
+            h1 { (title) }
             p { "It is shown this once." }
             p { code { (text.once()) } }
             p {
@@ -214,7 +215,7 @@ pub(crate) async fn made(
             p { a href="/keys" { "Your keys" } }
         }
     };
-    Ok(door.page(content))
+    Ok(door.page(title, content))
 }
 
 #[derive(serde::Deserialize)]

@@ -27,7 +27,7 @@ test.describe("Todo page", () => {
 		expect(response?.status()).toBe(200);
 
 		// Verify the page has the expected HTML structure
-		await expect(page.locator("h1")).toHaveText("Todo");
+		await expect(page.locator("h1")).toHaveText("To-do list");
 		await expect(page.locator("#todo-app")).toBeVisible();
 	});
 

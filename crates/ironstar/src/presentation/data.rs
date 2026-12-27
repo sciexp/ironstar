@@ -33,7 +33,7 @@ async fn data_page(
             StatusCode::INTERNAL_SERVER_ERROR
         })?;
     all.reverse();
-    Ok(page(&assets, listed(&all)))
+    Ok(page(&assets, "Data", listed(&all)))
 }
 
 /// The newest first.
@@ -61,10 +61,7 @@ fn version(name: &DataRef, what: &MayBeUsed) -> impl Renderable {
     maud! {
         section class="stack" {
             h2 { (&name.data.0) ", version " (name.version) }
-            @for file in &description.files {
-                (source(file))
-            }
-            p { "Whom to ask: " (&description.owner) ". Version of its table: " (what.table) "." }
+            (origin(what))
             table {
                 thead { tr { th { "Column" } th { "What" } th { "Unit" } th { "Meaning" } } }
                 tbody {
@@ -82,6 +79,17 @@ fn version(name: &DataRef, what: &MayBeUsed) -> impl Renderable {
     }
 }
 
+/// Where the data come from and whom to ask, beside whatever shows them.
+pub(super) fn origin(what: &MayBeUsed) -> impl Renderable {
+    let description = &what.description;
+    maud! {
+        @for file in &description.files {
+            (source(file))
+        }
+        p { "Whom to ask: " (&description.owner) ". Version of its table: " (what.table) "." }
+    }
+}
+
 fn source(file: &SourceFile) -> impl Renderable {
     let license = match &file.license {
         Some(License::Stated(terms)) => terms.as_str(),
@@ -89,10 +97,10 @@ fn source(file: &SourceFile) -> impl Renderable {
         None => "not looked at",
     };
     let day = file.downloaded.map_or_else(String::new, |d| {
-        format!(", fetched on {:04}-{:02}-{:02}", d.year, d.month, d.day)
+        format!(" Fetched on {:04}-{:02}-{:02}.", d.year, d.month, d.day)
     });
     maud! {
-        p { "From " (&file.origin) (day) ". License: " (license) "." }
+        p { "Origin: " (&file.origin) "." (day) " License: " (license) "." }
         p { "SHA-256 " code { (&file.checksum) } }
     }
 }

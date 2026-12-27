@@ -25,5 +25,5 @@ pub async fn start_page(
             }
         }
     };
-    page(&assets, content)
+    page(&assets, "ironstar", content)
 }

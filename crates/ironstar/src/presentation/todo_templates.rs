@@ -14,14 +14,14 @@ use ironstar_todo::TodoItemView;
 pub fn todo_page(manifest: &AssetManifest, todos: &[TodoItemView]) -> impl Renderable {
     let content = maud! {
         main class="center stack" {
-            h1 { "Todo" }
+            h1 { "To-do list" }
             p class="text-2" { "A Datastar + Rust demonstration" }
 
             (todo_app(todos))
         }
     };
 
-    base_layout(manifest, content)
+    base_layout(manifest, "To-do list", content)
 }
 
 /// Todo application container with SSE connection.
@@ -33,7 +33,7 @@ pub fn todo_app(todos: &[TodoItemView]) -> impl Renderable {
     maud! {
         div
             id="todo-app"
-            class="card stack"
+            class="stack"
             "data-init"="@get('/todos/api/feed',{requestCancellation:'disabled'})"
         {
             (add_todo_form())
@@ -49,18 +49,22 @@ pub fn todo_app(todos: &[TodoItemView]) -> impl Renderable {
 ///
 /// By default Datastar cancels the request a form still has running when the form sends the
 /// next one, and the entry sent first would be lost.
+///
+/// The field is emptied when the server has taken the entry: what it refuses stays there to be
+/// mended, and so does what somebody has typed in the meantime. The same text is not sent again
+/// while it is under way, or a second press would add it twice.
 fn add_todo_form() -> impl Renderable {
     maud! {
         form
             class="cluster"
-            "data-on:submit__prevent"="@post('/todos/api', {payload: {text: $input}, requestCancellation: 'disabled'}); $input = ''"
+            "data-signals"="{_sent: ''}"
+            "data-on:submit__prevent"="($isFetching && $input === $_sent) || ($_sent = $input, @post('/todos/api', {payload: {text: $input}, requestCancellation: 'disabled'}))"
+            "data-on:datastar-fetch"="evt.detail.el === el && evt.detail.type === 'finished' && !$_refused && $input === $_sent && ($input = '')"
             "data-indicator"="isFetching"
         {
             (text_field(
                 "input",
                 "What needs to be done?",
-                " ",
-                "outlined",
                 r#"data-bind:input"#
             ))
             (button(
@@ -116,15 +120,12 @@ pub fn todo_item(todo: &TodoItemView) -> impl Renderable {
             class="cluster"
             "data-id"=(id)
         {
-            (checkbox("completed", completed, &checkbox_attrs))
-
-            @if completed {
-                span class="completed text-strikethrough" {
-                    (text)
-                }
-            } @else {
-                span {
-                    (text)
+            label class="cluster" {
+                (checkbox("completed", completed, &checkbox_attrs))
+                @if completed {
+                    span class="completed text-strikethrough" { (text) }
+                } @else {
+                    span { (text) }
                 }
             }
 
@@ -164,8 +165,9 @@ pub fn todo_footer(active: usize, completed: usize) -> impl Renderable {
                         "Clear completed",
                         "outlined",
                         Some("small"),
-                        r#"data-on:click="@delete('/todos/api/completed')""#
+                        r#"data-on:click="@delete('/todos/api/completed')" data-indicator="clearing""#
                     ))
+                    (loading_spinner("clearing"))
                 }
             }
         } @else {

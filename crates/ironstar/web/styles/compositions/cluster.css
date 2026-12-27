@@ -1,9 +1,13 @@
-/* Cluster: Wrapping horizontal group */
+/* Cluster: things in a row, which wraps */
 
 .cluster {
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--cluster-space, var(--size-3));
-  justify-content: var(--cluster-justify, flex-start);
-  align-items: var(--cluster-align, center);
+  gap: var(--space-near) var(--space-apart);
+
+  /* A field has its label above it, and a button beside it stands by its box. */
+  &:has(> .field) {
+    align-items: end;
+  }
 }

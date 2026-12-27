@@ -29,6 +29,7 @@ use crate::infrastructure::assets::AssetManifest;
 /// # Arguments
 ///
 /// * `manifest` - Asset manifest for resolving hashed filenames
+/// * `title` - What this page is, for the tab, the history and whoever hears the page read
 /// * `content` - The page content to render inside the body
 ///
 /// # Example
@@ -44,10 +45,14 @@ use crate::infrastructure::assets::AssetManifest;
 ///         h1 { "Welcome" }
 ///     }
 /// };
-/// let html = base_layout(&manifest, page_content);
+/// let html = base_layout(&manifest, "Welcome", page_content);
 /// let rendered = html.render();
 /// ```
-pub fn base_layout(manifest: &AssetManifest, content: impl Renderable) -> impl Renderable {
+pub fn base_layout(
+    manifest: &AssetManifest,
+    title: &str,
+    content: impl Renderable,
+) -> impl Renderable {
     let css_href = format!("/static/{}", manifest.resolve("bundle.css"));
     let datastar_src = format!("/static/{}", manifest.resolve("datastar.js"));
 
@@ -58,6 +63,7 @@ pub fn base_layout(manifest: &AssetManifest, content: impl Renderable) -> impl R
                 meta charset="utf-8";
                 meta name="viewport" content="width=device-width, initial-scale=1";
                 meta name="color-scheme" content="light dark";
+                title { (title) @if title != "ironstar" { " · ironstar" } }
                 link rel="stylesheet" href=(css_href);
                 script defer type="module" src=(datastar_src) {}
             }
@@ -77,20 +83,22 @@ pub fn base_layout(manifest: &AssetManifest, content: impl Renderable) -> impl R
 ///
 /// Datastar reports the course of every request as an event on the document. A request
 /// that the server answers with an error is not repeated; one that it does not answer is.
+/// The event has the status of the answer and not its words.
 fn notice() -> impl Renderable {
     let on_fetch = "\
         evt.detail.type === 'started' ? ($_refused = '') \
         : evt.detail.type === 'error' ? ($_lost = false, $_refused = \
-            evt.detail.argsRaw.status === '401' ? 'You are signed out. Load the page again.' : (evt.detail.argsRaw.status < '500' ? 'The server refused this' : 'There was an error in the server') \
-            + ' (' + evt.detail.argsRaw.status + ').') \
+            evt.detail.argsRaw.status === '401' ? 'You are signed out. Load the page again.' \
+            : evt.detail.argsRaw.status < '500' ? 'The server refused this, and nothing was changed. Look at what you have entered, or load the page again.' \
+            : 'This did not work: there was an error in the server. Load the page again to see what was done.') \
         : evt.detail.type === 'retrying' ? ($_lost = true) \
-        : evt.detail.type === 'retries-failed' ? ($_refused = 'The server does not answer. Load the page again.') \
+        : evt.detail.type === 'retries-failed' ? ($_refused = 'The server does not answer. Load the page again to see what was done.') \
         : ($_lost = false)";
     maud! {
         div
             role="alert"
-            class="card"
-            style="display: none; position: sticky; top: 0; z-index: 1;"
+            class="notice"
+            style="display: none;"
             "data-signals"="{_refused: '', _lost: false}"
             "data-on:datastar-fetch"=(on_fetch)
             "data-show"="$_refused || $_lost"
@@ -100,14 +108,14 @@ fn notice() -> impl Renderable {
 }
 
 /// A page of ironstar, which nobody else gets from the browser's memory.
-pub(super) fn page(assets: &AssetManifest, content: impl Renderable) -> Response {
-    let html = base_layout(assets, content).render().into_inner();
+pub(super) fn page(assets: &AssetManifest, title: &str, content: impl Renderable) -> Response {
+    let html = base_layout(assets, title, content).render().into_inner();
     ([(CACHE_CONTROL, "no-store")], Html(html)).into_response()
 }
 
 /// How the pages of the door look.
 pub fn look(assets: AssetManifest) -> Look {
-    Box::new(move |content| base_layout(&assets.current(), content).render())
+    Box::new(move |title, content| base_layout(&assets.current(), title, content).render())
 }
 
 #[cfg(test)]
@@ -118,17 +126,31 @@ mod tests {
     fn base_layout_renders_doctype() {
         let manifest = AssetManifest::default();
         let content = maud! { main { "test" } };
-        let html = base_layout(&manifest, content).render();
+        let html = base_layout(&manifest, "A page", content).render();
         let body = html.as_inner();
 
         assert!(body.starts_with("<!DOCTYPE html>"));
     }
 
     #[test]
+    fn a_page_says_in_its_title_what_it_is() {
+        let manifest = AssetManifest::default();
+        let of = |title| {
+            base_layout(&manifest, title, maud! { "test" })
+                .render()
+                .into_inner()
+        };
+
+        assert!(of("Runs").contains("<title>Runs · ironstar</title>"));
+        assert!(of("ironstar").contains("<title>ironstar</title>"));
+        assert!(!of("</title><script>").contains("</title><script>"));
+    }
+
+    #[test]
     fn base_layout_renders_html_lang() {
         let manifest = AssetManifest::default();
         let content = maud! { main { "test" } };
-        let html = base_layout(&manifest, content).render();
+        let html = base_layout(&manifest, "A page", content).render();
         let body = html.as_inner();
 
         assert!(body.contains(r#"<html lang="en">"#));
@@ -138,7 +160,7 @@ mod tests {
     fn base_layout_renders_meta_charset() {
         let manifest = AssetManifest::default();
         let content = maud! { main { "test" } };
-        let html = base_layout(&manifest, content).render();
+        let html = base_layout(&manifest, "A page", content).render();
         let body = html.as_inner();
 
         assert!(body.contains(r#"<meta charset="utf-8">"#));
@@ -148,7 +170,7 @@ mod tests {
     fn base_layout_renders_viewport() {
         let manifest = AssetManifest::default();
         let content = maud! { main { "test" } };
-        let html = base_layout(&manifest, content).render();
+        let html = base_layout(&manifest, "A page", content).render();
         let body = html.as_inner();
 
         assert!(body.contains(r#"name="viewport""#));
@@ -159,7 +181,7 @@ mod tests {
     fn base_layout_renders_color_scheme() {
         let manifest = AssetManifest::default();
         let content = maud! { main { "test" } };
-        let html = base_layout(&manifest, content).render();
+        let html = base_layout(&manifest, "A page", content).render();
         let body = html.as_inner();
 
         assert!(body.contains(r#"name="color-scheme""#));
@@ -170,7 +192,7 @@ mod tests {
     fn base_layout_renders_css_link() {
         let manifest = AssetManifest::default();
         let content = maud! { main { "test" } };
-        let html = base_layout(&manifest, content).render();
+        let html = base_layout(&manifest, "A page", content).render();
         let body = html.as_inner();
 
         // Default manifest returns input unchanged, so should have bundle.css
@@ -182,7 +204,7 @@ mod tests {
     fn base_layout_renders_datastar_script() {
         let manifest = AssetManifest::default();
         let content = maud! { main { "test" } };
-        let html = base_layout(&manifest, content).render();
+        let html = base_layout(&manifest, "A page", content).render();
         let body = html.as_inner();
 
         assert!(body.contains("datastar.js"));
@@ -194,7 +216,7 @@ mod tests {
     fn base_layout_renders_content() {
         let manifest = AssetManifest::default();
         let content = maud! { main { "Hello World" } };
-        let html = base_layout(&manifest, content).render();
+        let html = base_layout(&manifest, "A page", content).render();
         let body = html.as_inner();
 
         assert!(body.contains("<main>Hello World</main>"));
@@ -206,7 +228,7 @@ mod tests {
         let json = r#"{"bundle.css": "bundle-abc12345.css"}"#;
         let manifest = AssetManifest::from_json(json).expect("valid JSON");
         let content = maud! { main { "test" } };
-        let html = base_layout(&manifest, content).render();
+        let html = base_layout(&manifest, "A page", content).render();
         let body = html.as_inner();
 
         assert!(body.contains("bundle-abc12345.css"));
@@ -218,7 +240,7 @@ mod tests {
         let json = r#"{"datastar.js": "datastar-def67890.js"}"#;
         let manifest = AssetManifest::from_json(json).expect("valid JSON");
         let content = maud! { main { "test" } };
-        let html = base_layout(&manifest, content).render();
+        let html = base_layout(&manifest, "A page", content).render();
         let body = html.as_inner();
 
         assert!(body.contains("datastar-def67890.js"));
