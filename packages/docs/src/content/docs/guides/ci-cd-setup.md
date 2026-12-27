@@ -38,7 +38,6 @@ GitHub Actions runs these workflows from `.github/workflows/`:
 | `cd.yaml` | Tests `scripts/bootstrap.sh` on a fresh GitHub runner | By hand |
 | `pr-check.yaml` | Checks that a pull request can be merged fast-forward | On each pull request |
 | `pr-merge.yaml` | Merges a pull request fast-forward | On a comment with `/fast-forward` |
-| `regenerate-lock-files.yaml` | Regenerates lock files | On pull requests of Renovate |
 | `update-flake-inputs.yaml` | Proposes new versions of the flake inputs | Each Monday, and by hand |
 | `labeler.yml` | Sets the labels of the repository | On each push to `main` |
 
