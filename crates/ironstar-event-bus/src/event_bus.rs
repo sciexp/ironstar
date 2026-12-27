@@ -12,8 +12,8 @@
 //!   via replay from the event store.
 //!
 //! - **Post-persist only**: Events are published AFTER successful persistence,
-//!   never before. This ensures subscribers never receive events that weren't
-//!   durably stored.
+//!   never before. This ensures subscribers never receive events that were
+//!   not durably stored.
 //!
 //! - **Key expressions**: Zenoh uses hierarchical key expressions for routing:
 //!   `events/{aggregate_type}/{aggregate_id}`. Subscribers use wildcards like
@@ -54,15 +54,14 @@ use zenoh::Session;
 ///
 /// # Design: publish-only interface
 ///
-/// This trait intentionally omits a `subscribe` method. Zenoh's `Subscriber` type
-/// has its lifecycle tied to its `Drop` implementation — when dropped, the subscription
-/// ends. This ownership model doesn't translate cleanly to a trait abstraction where
-/// the returned subscriber would need to be a concrete type or boxed trait object.
+/// This trait intentionally omits a `subscribe` method. A Zenoh subscription ends when its
+/// `Subscriber` is dropped, so the caller has to own that value. A trait method would have
+/// to return it as a concrete type or a boxed trait object, which does not fit well.
 ///
-/// Instead, implementations expose their underlying session (e.g., [`ZenohEventBus::session`])
-/// for direct subscription access. This design:
+/// Instead, implementations expose their session (e.g., [`ZenohEventBus::session`]), on which
+/// a caller subscribes directly. This design:
 /// - Preserves Zenoh's zero-copy efficiency and type-safe key expressions
-/// - Allows subscribers to leverage Zenoh-specific features like key expression wildcards
+/// - Lets subscribers use features of Zenoh itself, such as wildcards in key expressions
 /// - Keeps the trait focused on the common publish interface across implementations
 ///
 /// For subscription patterns, see the [`key_expr`](super::key_expr) module which provides
@@ -92,7 +91,7 @@ pub struct ZenohEventBus {
 }
 
 impl ZenohEventBus {
-    /// Create a new Zenoh event bus with the given session.
+    /// Create an event bus that publishes on this Zenoh session.
     ///
     /// Use `zenoh_embedded_config()` to create a session configured for
     /// embedded (in-process) mode with no network communication.
@@ -128,17 +127,14 @@ impl ZenohEventBus {
         Ok(stream::select_all(heard))
     }
 
-    /// Get a reference to the underlying Zenoh session.
-    ///
-    /// This method exposes the Zenoh session for creating subscribers and other
-    /// Zenoh-specific operations that don't fit the [`EventBus`] trait abstraction.
+    /// The Zenoh session of this bus, for creating subscribers and for other operations of
+    /// Zenoh that do not fit the [`EventBus`] trait.
     ///
     /// # Why subscription is via session, not the trait
     ///
-    /// Zenoh's `Subscriber` type has its lifecycle tied to `Drop` — the subscription
-    /// automatically ends when the subscriber is dropped. This ownership model requires
-    /// callers to hold the `Subscriber` value, which doesn't fit cleanly into a trait
-    /// method that would need to return an abstract type.
+    /// A Zenoh subscription ends when its `Subscriber` is dropped, so callers have to hold that
+    /// value. This does not fit well into a trait method, which would need to return an
+    /// abstract type.
     ///
     /// Direct session access provides:
     /// - Full access to Zenoh's key expression wildcards (`events/Todo/**`)
@@ -148,7 +144,7 @@ impl ZenohEventBus {
     /// # Example
     ///
     /// ```rust,ignore
-    /// use crate::infrastructure::{ZenohEventBus, aggregate_type_pattern};
+    /// use ironstar_event_bus::{ZenohEventBus, aggregate_type_pattern};
     ///
     /// let event_bus = ZenohEventBus::new(session);
     ///
@@ -231,9 +227,8 @@ pub fn zenoh_embedded_config() -> zenoh::Config {
 
 /// Open a Zenoh session in embedded mode.
 ///
-/// This is a convenience function that creates the embedded configuration
-/// and opens a session. For production use, consider creating the session
-/// once at application startup and sharing it via `Arc<Session>`.
+/// The configuration is that of [`zenoh_embedded_config`]. For production use, consider
+/// creating the session once at application startup and sharing it via `Arc<Session>`.
 ///
 /// # Errors
 ///
@@ -247,9 +242,8 @@ pub async fn open_embedded_session() -> Result<Session, EventBusError> {
 
 /// Publish events to the event bus with fire-and-forget semantics.
 ///
-/// This helper function iterates over saved events and publishes each to the
-/// event bus. Errors are logged but not propagated, following the fire-and-forget
-/// pattern where event bus failures do not fail commands.
+/// Errors are logged but not propagated, so that a failure of the event bus does not fail
+/// the command. After an error the remaining events are still tried.
 ///
 /// # Arguments
 ///
@@ -380,8 +374,6 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
     async fn fire_and_forget_logs_errors_but_continues() {
-        // This test verifies the publish_events_fire_and_forget function
-        // doesn't panic on errors and processes all events
         let session = Arc::new(open_embedded_session().await.expect("session should open"));
         let event_bus = ZenohEventBus::new(session);
 

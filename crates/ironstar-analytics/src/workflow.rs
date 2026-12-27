@@ -68,18 +68,15 @@ pub trait QueryExecutor {
 // Pure Validation Functions
 // ============================================================================
 
-/// Validates that all inputs are well-formed.
+/// Validates the inputs of a workflow before the schema is known.
 ///
-/// This is a convenience function that combines individual validations.
-/// Note: DatasetRef and SqlQuery are already validated at construction time.
-/// This function performs additional cross-cutting validation.
+/// `DatasetRef` and `SqlQuery` were validated when they were constructed, so only the chart
+/// configuration is checked here.
 pub fn validate_workflow_inputs(
     _dataset: &DatasetRef,
     _query: &SqlQuery,
     chart_config: Option<&ChartConfig>,
 ) -> Result<(), AnalyticsError> {
-    // DatasetRef and SqlQuery are pre-validated by smart constructors.
-    // Validate chart config if present.
     if let Some(config) = chart_config {
         config.validate().map_err(AnalyticsError::validation)?;
     }

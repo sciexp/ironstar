@@ -15,7 +15,7 @@ use crate::values::UserId;
 pub enum Scope {
     /// Every right of the program, also one that it gets later.
     All,
-    /// A name that the program does not know any more gives nothing.
+    /// Only the rights with these names. A name that the program no longer knows has no effect.
     Only(Vec<String>),
 }
 
@@ -115,7 +115,8 @@ pub struct ByKey {
 }
 
 impl Key {
-    /// Whom the key lets in. Whoever loses the right to come in loses his keys for good.
+    /// Whom the key lets in. Whoever loses the right to come in loses his keys too, and does not
+    /// get them back with the right.
     #[must_use]
     pub fn guest(
         &self,

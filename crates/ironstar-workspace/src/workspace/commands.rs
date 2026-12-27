@@ -41,7 +41,7 @@ use ironstar_shared_kernel::UserId;
 /// - Returns an error (validation failure)
 ///
 /// Commands are deserialized from HTTP requests (via datastar signals)
-/// and routed to the appropriate aggregate.
+/// and routed to this aggregate.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "type")]
 #[ts(export, export_to = "commands/")]
@@ -212,6 +212,6 @@ mod tests {
         assert!(
             matches!(cmd, WorkspaceCommand::Create { name, .. } if name == "  Trim this name  ")
         );
-        // Note: name is NOT trimmed here - that's the decider's job
+        // The name is not trimmed here, because the decider does that.
     }
 }

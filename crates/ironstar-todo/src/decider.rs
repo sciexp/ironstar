@@ -244,7 +244,7 @@ fn evolve(state: &Option<TodoState>, event: &TodoEvent) -> Option<TodoState> {
             ..s.clone()
         }),
     };
-    // An event that does not fit changes nothing.
+    // An event that does not fit leaves the state as it was.
     next.or_else(|| state.clone())
 }
 

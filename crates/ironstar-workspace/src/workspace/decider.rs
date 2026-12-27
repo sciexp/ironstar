@@ -238,7 +238,7 @@ fn evolve(state: &WorkspaceState, event: &WorkspaceEvent) -> WorkspaceState {
             }
         }
 
-        // An event that does not fit changes nothing.
+        // An event that does not fit leaves the state as it was.
         _ => state.clone(),
     }
 }

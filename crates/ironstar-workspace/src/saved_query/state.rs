@@ -1,7 +1,8 @@
 //! SavedQuery aggregate state types.
 //!
 //! State is derived from events via replay. Uses a sum type enum with
-//! a terminal transition: DeleteQuery returns the aggregate to NoQuery.
+//! a terminal transition: DeleteQuery returns the aggregate to NoQuery, and
+//! the log then refuses any further event in its stream.
 
 use super::values::{QueryName, SavedQueryId};
 use crate::workspace::WorkspaceId;
@@ -18,7 +19,7 @@ use ironstar_analytics::{DatasetRef, SqlQuery};
 ///                       │
 ///                       ▼
 ///                 ┌───────────┐
-///                 │  NoQuery  │ (terminal / can be re-created)
+///                 │  NoQuery  │ (terminal)
 ///                 └───────────┘
 /// ```
 #[derive(Debug, Clone, PartialEq, Default)]

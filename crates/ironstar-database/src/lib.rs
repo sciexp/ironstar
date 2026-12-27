@@ -242,7 +242,7 @@ impl Database {
     ///
     /// # Errors
     ///
-    /// When it fails. Nothing is changed then.
+    /// When it fails. The change is then not made.
     pub async fn change(&self, sql: &str, with: impl IntoParams) -> Result<u64> {
         let lent = self.lend().await?;
         let changed = lent.change(sql, with).await?;
@@ -271,7 +271,8 @@ impl Database {
     ///
     /// # Errors
     ///
-    /// When one fails, which then has changed nothing, or more have been run than are here.
+    /// When a script fails: then none of them has an effect. Or when more scripts have been run
+    /// than are here.
     pub async fn bring_up_to_date(&self, scripts: &[&str]) -> Result<()> {
         let writing = self.write().await?;
         let mut done = writing.number("PRAGMA user_version").await?;
@@ -292,7 +293,7 @@ impl Database {
     }
 }
 
-/// A transaction that may write. Dropped without [`Self::commit`] it has changed nothing.
+/// A transaction that may write. Dropped without [`Self::commit`], it is undone.
 pub struct Writing<'a> {
     lent: Lent,
     database: &'a Database,

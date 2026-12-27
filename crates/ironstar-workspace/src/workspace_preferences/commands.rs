@@ -8,8 +8,8 @@
 //!
 //! Commands carry `CatalogUri` (not raw `String`) because catalog URI
 //! validation is structural (non-empty, max length) and can fail early.
-//! `LayoutDefaults` is accepted as-is since JSON validation is deferred
-//! to the boundary.
+//! `LayoutDefaults` is accepted as-is: nothing here checks that it is JSON,
+//! so whoever builds the command from outside has to.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

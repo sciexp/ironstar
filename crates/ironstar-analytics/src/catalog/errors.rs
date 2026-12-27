@@ -91,8 +91,8 @@ impl fmt::Display for CatalogError {
 
 impl std::error::Error for CatalogError {}
 
-/// PartialEq compares errors by kind only, ignoring the UUID.
-/// This enables testing with DeciderTestSpecification::then_error().
+/// Compares errors by kind only. Each error has a UUID of its own. If that counted, the expected
+/// error in `DeciderTestSpecification::then_error()` would never equal the actual one.
 impl PartialEq for CatalogError {
     fn eq(&self, other: &Self) -> bool {
         self.kind == other.kind

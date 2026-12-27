@@ -5,23 +5,30 @@ A table is a folder `name.lance` in the folder that `IRONSTAR_DATA_DIR` names, i
 Both libraries, and Arrow beneath them, are used in this crate only: what goes in and out are its own types.
 
 - `Tables::open` opens the folder.
-- `Tables::create` makes a table with what is to be said about it and about each column, and refuses a name that is there.
-- `Tables::keep` makes a table or leaves the one of that name that is there, so that a step which is done twice changes nothing.
-- A new table is written into a folder `.unfinished-…` and gets its name when it is whole. If the program is killed meanwhile, that folder stays. Nobody reads it, and it can be deleted.
+- `Tables::create` makes a table, with metadata for the table and for each column. It refuses a name that is taken.
+- `Tables::keep` makes a table, or leaves the one of that name unchanged, so that a step can be repeated.
 - `Readable::count`, `Readable::rows` and `Readable::columns` run a query on the tables that `Tables::only` names.
-- `Worker::work` gives rows to a program and takes rows from it. The program is started for each job, without the settings of the server, and ends when nobody waits for it.
+- `Worker::work` gives rows to a program and takes rows from it.
 
-A query reads those tables of this folder that its caller names, each in the version that he names, and nothing else on the machine: naming a file, writing, and settings are refused.
-It writes nothing to disk, and `rows` answers with at most 10,000 rows.
-Queries run on four threads of their own with a large stack, because DataFusion walks through long expressions by recursion and would otherwise end the program.
+A new table is written into a folder `.unfinished-…`, which gets the name of the table when the table is complete.
+If the program is killed before that, the folder stays. Nobody reads it, and it can be deleted.
+
+The program of a `Worker` is started anew for each job. It does not get the settings of the server, and it is ended when nobody waits for its rows any more.
+
+A query reads only the tables of this folder that its caller names, each in the version that the caller names.
+It can read nothing else on the machine: a query that names a file, writes, or changes a setting is refused.
+A query does not write to disk, and `rows` answers with at most 10,000 rows.
+Queries run on four threads of their own. These have a large stack, because DataFusion walks through long expressions by recursion and would otherwise end the program.
 
 ## What the limits hold, and what not
 
-- **Time:** whoever asks has an answer after 60 seconds at the latest. The work itself ends at its next pause, which is between two batches of rows. The same holds for cancelling, which drops the future of the query.
-- **Memory:** sorting, grouping and joining take at most 1 GiB for all queries together.
-- **One call of a function on one value keeps neither.** It does not pause, and its memory is not counted: `select length(repeat('x', 1500000000))` took 6 GB, and `replace` on a text of 800 MB went on computing after it was cancelled. Only a process of its own, which can be ended, would hold such a call. That is open.
+**Time:** whoever asks has an answer or an error after 60 seconds at the latest. The work itself ends at its next pause, which is between two batches of rows. A query is cancelled by dropping its future, and then too the work goes on until that pause.
 
-A table is opened in its version for every query.
-The connector between the folder and DataFusion is therefore our own (`NamedTables`): the one that Lance 15 brings stands still for ever once a table it has kept gets a new version.
+**Memory:** sorting, grouping and joining take at most 1 GiB for all queries together.
+
+**One call of a function on one value keeps neither limit.** It does not pause, and its memory is not counted. `select length(repeat('x', 1500000000))` took 6 GB, and `replace` on a text of 800 MB went on computing after it was cancelled. Only a process of its own, which can be ended, would keep such a call within the limits. ironstar does not run queries in such a process.
+
+For every query, a table is opened anew, in the version that was asked for.
+The connector between the folder and DataFusion is therefore our own (`NamedTables`). The one that comes with Lance 15 keeps the tables it has opened, and waits for ever once such a table gets a new version.
 
 See the [crate DAG](../README.md) for how this crate fits into the workspace, and [the domain](../ironstar-analytics/README.md) for what a query session is.

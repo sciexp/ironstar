@@ -60,8 +60,8 @@ pub fn allow_decider<'a>() -> Decider<'a, Allow, Option<MayBeUsed>, MayBeUsed, I
 }
 
 /// The versions that may be used, from the log. The version of a data set is its place among
-/// its own events: 1, 2, 3. An older one stays usable when a new one comes. One that is not
-/// completely described never counts, whoever wrote it.
+/// its own events: 1, 2, 3. An older version is still usable when a new one comes. One that is
+/// not completely described never counts, whoever wrote it.
 pub fn usable(log: impl IntoIterator<Item = MayBeUsed>) -> Vec<(DataRef, MayBeUsed)> {
     let mut versions: HashMap<DataSetId, u64> = HashMap::new();
     log.into_iter()

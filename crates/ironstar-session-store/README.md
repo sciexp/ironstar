@@ -4,9 +4,15 @@ What ironstar keeps of a sign-in outside the log, in two tables of the same data
 
 The log says that a person has a session, from when, until when, and when it ended. It is never erased, so three things do not belong there:
 
-- **The text in the browser's cookie** (table `sessions`). It has 256 random bits, and the database holds only its hash: whoever reads a copy of the database cannot sign in with it.
-- **The sign-in server's own session** (table `sessions`). When somebody signs out there, the server names this session, and ironstar ends its own. At some servers this name is all it takes to use that session.
-- **What was asked of the sign-in server** (table `asked`), while somebody is there. It is taken once: of two answers to the same question the second finds nothing.
+- the text in the browser's cookie (table `sessions`),
+- the name of the sign-in server's own session (table `sessions`),
+- what was asked of the sign-in server (table `asked`), while somebody is there.
+
+The text in the cookie has 256 random bits. The database holds only its hash, so whoever reads a copy of the database cannot sign in with it.
+
+When somebody signs out at the sign-in server, the server names its session, and ironstar ends the one that came from it. At some servers this name is all it takes to use that session.
+
+What was asked is taken out of its table by the first answer, so a second answer to the same question is refused.
 
 What is over is removed whenever something new is written.
 

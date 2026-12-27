@@ -15,7 +15,7 @@
 //! // Construction can fail
 //! let text = TodoText::new("")?; // Err(TodoError::EmptyText)
 //!
-//! // But once you have a TodoText, it's guaranteed valid
+//! // But once you have a TodoText, it is guaranteed valid
 //! fn process(text: TodoText) {
 //!     // No validation needed - the type is the proof
 //! }

@@ -84,8 +84,8 @@ impl std::fmt::Display for QueryId {
 /// - `file:///path/to/data` - Local file path (absolute)
 /// - `./relative/path` - Local relative path (development)
 ///
-/// The reference is validated at construction time to ensure it's non-empty,
-/// within length limits, and follows a recognized format.
+/// Construction checks that the reference is non-empty, is within length limits,
+/// and follows a recognized format.
 ///
 /// # Example
 ///
@@ -405,7 +405,7 @@ fn default_true() -> bool {
 }
 
 impl ChartConfig {
-    /// Create a new ChartConfig with the specified chart type.
+    /// Create a configuration for this chart type, with the legend shown and no other option set.
     #[must_use]
     pub fn new(chart_type: ChartType) -> Self {
         Self {
@@ -532,7 +532,6 @@ impl ChartConfig {
                 }
             }
             ChartType::Line | ChartType::Bar | ChartType::Area | ChartType::Scatter => {
-                // These need both axes for meaningful display
                 if self.x_axis.is_none() || self.y_axis.is_none() {
                     return Err(AnalyticsValidationError::invalid_chart_config(
                         "chart requires both x_axis and y_axis",
@@ -856,9 +855,7 @@ mod tests {
         fn serde_skips_none_fields() {
             let config = ChartConfig::new(ChartType::Bar);
             let json = serde_json::to_string(&config).unwrap();
-            // Should not contain "x_axis" since it's None
             assert!(!json.contains("x_axis"));
-            // Should contain chart_type
             assert!(json.contains("\"chart_type\":\"bar\""));
         }
 

@@ -25,9 +25,10 @@ pub trait DeciderType {
     fn decider_type(&self) -> String;
 }
 
-/// Terminal state marker - aggregate won't accept further commands.
+/// Terminal state marker: no event follows this one in its stream.
 ///
-/// When true, the aggregate has reached a final state (e.g., deleted).
+/// When true, the aggregate has reached a final state (e.g., deleted), and the log refuses to
+/// append to its stream.
 pub trait IsFinal {
     fn is_final(&self) -> bool;
 }

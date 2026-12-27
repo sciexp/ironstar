@@ -8,9 +8,9 @@
 //! # Design principles
 //!
 //! - **Specific over generic**: Each aggregate has its own error enum rather
-//!   than a catch-all `DomainError`. This enables exhaustive pattern matching.
-//! - **No infrastructure concerns**: Database errors, network failures, etc.
-//!   belong in the application or infrastructure layer.
+//!   than a catch-all `DomainError`, so that a `match` on it can be exhaustive.
+//! - **No infrastructure concerns**: Infrastructure failures, such as those of the
+//!   database or the network, belong in the application or infrastructure layer.
 //! - **UUID tracking**: All errors include a unique identifier for distributed
 //!   tracing correlation across service boundaries.
 
@@ -36,7 +36,7 @@ pub enum SessionErrorKind {
     /// Session already exists in an active state.
     AlreadyActive,
 
-    /// No active session exists to perform operation on.
+    /// There is no active session to perform the operation on.
     NoActiveSession,
 
     /// Session has expired and cannot be operated on.

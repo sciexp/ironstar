@@ -31,7 +31,8 @@ pub enum LinkEvent {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum LinkRefusal {
-    /// It is somebody's, and is taken from nobody.
+    /// The account does not belong to this person: it belongs to another, or, when it is to be taken off,
+    /// possibly to nobody.
     #[error("this account belongs to someone else")]
     SomeoneElses,
 }
@@ -68,7 +69,7 @@ pub fn link_decider<'a>() -> LinkDecider<'a> {
 ///
 /// # Errors
 ///
-/// When the account is somebody's, and shall be linked to another.
+/// When the account belongs to one person, and shall be linked to another.
 pub fn who_came(
     owner: Option<UserId>,
     link_to: Option<UserId>,

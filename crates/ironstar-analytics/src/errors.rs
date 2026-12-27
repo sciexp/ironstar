@@ -1,9 +1,8 @@
 //! Error types for analytics domain.
 //!
-//! This module provides two error types for different error categories:
-//!
 //! - [`AnalyticsValidationError`]: Input validation failures when constructing value objects
-//! - [`AnalyticsError`]: Operational errors during query execution, caching, timeouts, etc.
+//! - [`AnalyticsError`]: Operational errors: a query fails or times out, or a resource is exhausted.
+//!   It can also hold an [`AnalyticsValidationError`].
 //!
 //! # Design principles
 //!
@@ -20,7 +19,6 @@ use uuid::Uuid;
 ///
 /// This struct wraps [`AnalyticsValidationErrorKind`] variants with a unique
 /// identifier for distributed tracing correlation.
-/// This keeps `Result<T, AnalyticsValidationError>` small for efficient returns.
 #[derive(Debug)]
 pub struct AnalyticsValidationError {
     id: Uuid,
@@ -51,7 +49,7 @@ pub enum AnalyticsValidationErrorKind {
     /// Chart configuration is invalid.
     InvalidChartConfig { reason: &'static str },
 
-    /// Schema compatibility error (column not found, type mismatch, etc.).
+    /// The schema does not fit, for example because a column is missing or has another type.
     SchemaIncompatible { message: String },
 }
 
@@ -153,10 +151,9 @@ impl std::error::Error for AnalyticsValidationError {}
 ///
 /// Unlike [`AnalyticsValidationError`] which represents input validation failures,
 /// this type represents runtime operational errors: query execution failures,
-/// timeouts, resource exhaustion, etc.
+/// timeouts and resource exhaustion. It can also hold an [`AnalyticsValidationError`].
 ///
 /// Each error instance carries a unique UUID for distributed tracing correlation.
-/// This keeps `Result<T, AnalyticsError>` small for efficient returns.
 #[derive(Debug)]
 pub struct AnalyticsError {
     id: Uuid,
@@ -175,7 +172,7 @@ pub enum AnalyticsErrorKind {
     /// Query timed out.
     Timeout { query_id: Uuid, elapsed_ms: u64 },
 
-    /// Resource exhausted (memory, connections, etc.).
+    /// A resource is exhausted, such as memory or connections.
     ResourceExhausted { resource: String },
 
     /// Validation error (wraps AnalyticsValidationError).

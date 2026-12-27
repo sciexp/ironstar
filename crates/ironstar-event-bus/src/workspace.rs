@@ -1,7 +1,7 @@
 //! Workspace bounded context event publishing and subscription.
 //!
-//! This module provides workspace-specific Zenoh integration. It covers four aggregate types within the Workspace
-//! bounded context:
+//! The key expressions and the Zenoh subscribers here cover four aggregate types within the
+//! Workspace bounded context:
 //!
 //! - **Workspace**: Core workspace lifecycle (create, rename, visibility)
 //! - **Dashboard**: Chart placements, tabs, and layout within a workspace
@@ -43,7 +43,8 @@ pub const SAVED_QUERY_TYPE: &str = "SavedQuery";
 /// Aggregate type identifier for UserPreferences events.
 pub const USER_PREFERENCES_TYPE: &str = "UserPreferences";
 
-/// All aggregate types in the Workspace bounded context.
+/// The aggregate types of the Workspace bounded context that have a subscriber here.
+/// `WorkspacePreferences` has none.
 pub const ALL_WORKSPACE_AGGREGATE_TYPES: [&str; 4] = [
     WORKSPACE_TYPE,
     DASHBOARD_TYPE,
@@ -71,7 +72,7 @@ pub fn user_preferences_events_pattern() -> String {
     aggregate_type_pattern(USER_PREFERENCES_TYPE)
 }
 
-/// Zenoh subscriber type alias for readability.
+/// A Zenoh subscriber that receives samples through a FIFO channel.
 pub type ZenohSubscriber =
     zenoh::pubsub::Subscriber<zenoh::handlers::FifoChannelHandler<zenoh::sample::Sample>>;
 
@@ -90,7 +91,7 @@ pub type ZenohSubscriber =
 /// let subscriber = factory.subscribe_workspace().await?;
 ///
 /// // Load historical events...
-/// // Pass it to `ironstar_event_store::follow`, which reads the log after each notice
+/// // Pass it to `ironstar_live::follow` as a stream of notices, which reads the log after each one
 /// ```
 #[derive(Clone)]
 pub struct WorkspaceSubscriberFactory {
@@ -98,13 +99,13 @@ pub struct WorkspaceSubscriberFactory {
 }
 
 impl WorkspaceSubscriberFactory {
-    /// Create a new subscriber factory wrapping the given Zenoh session.
+    /// Create a factory whose subscribers listen on this Zenoh session.
     #[must_use]
     pub fn new(session: Arc<Session>) -> Self {
         Self { session }
     }
 
-    /// Get a reference to the underlying Zenoh session.
+    /// The Zenoh session on which the subscribers listen.
     #[must_use]
     pub fn session(&self) -> &Arc<Session> {
         &self.session
@@ -138,10 +139,10 @@ impl WorkspaceSubscriberFactory {
         self.subscribe_aggregate(USER_PREFERENCES_TYPE).await
     }
 
-    /// Subscribe to events for all aggregate types in the Workspace bounded context.
+    /// Subscribe to events for all of [`ALL_WORKSPACE_AGGREGATE_TYPES`].
     ///
     /// Returns one subscriber per aggregate type. Useful for creating a unified
-    /// workspace SSE feed that streams all workspace-related events.
+    /// workspace SSE feed that streams the events of these types.
     pub async fn subscribe_all(
         &self,
     ) -> Result<Vec<(&'static str, ZenohSubscriber)>, EventBusError> {

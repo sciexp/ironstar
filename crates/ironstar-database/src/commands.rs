@@ -157,7 +157,7 @@ pub async fn is_answered(database: &Path) -> bool {
 ///
 /// # Errors
 ///
-/// When it does not do it, or gives no answer.
+/// When the server does not do what it was asked, or does not answer.
 pub async fn ask(database: &Path, command: &impl Serialize) -> Result<Option<String>, String> {
     // A name can be too long for a socket. Then the server has none either, and if one is running
     // the database says so itself.

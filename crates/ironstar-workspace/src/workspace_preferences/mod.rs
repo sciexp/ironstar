@@ -25,7 +25,7 @@
 //!
 //! # Aggregate ID pattern
 //!
-//! `workspace_{workspace_id}/preferences` — per-workspace singleton.
+//! `workspace_{workspace_id}/preferences`: one instance per workspace.
 //!
 //! # Idempotency
 //!

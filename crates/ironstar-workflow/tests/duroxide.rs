@@ -226,8 +226,8 @@ mod tests {
         (WorkflowStore::new(database.clone()), database)
     }
 
-    /// Standard test factory — each `create_provider()` call gets a fresh in-memory DB.
-    /// Used by the vast majority of tests that don't need direct DB manipulation.
+    /// Standard test factory: each `create_provider()` call gets a fresh database, see [`open`].
+    /// Most tests use it, because they do not need to change the database directly.
     struct SqliteTestFactory;
 
     #[tokio::test]

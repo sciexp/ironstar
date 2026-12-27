@@ -2,8 +2,8 @@
 //!
 //! The Decider embodies the state machine from
 //! `spec/Ironstar/Workspace.lean`. It is a pure function with
-//! no side effects: all I/O (timestamps, locale validation) happens at
-//! boundaries.
+//! no side effects: timestamps are read at boundaries. Whether the locale exists is not
+//! checked here.
 //!
 //! # State Machine
 //!
@@ -257,7 +257,7 @@ fn evolve(state: &UserPreferencesState, event: &UserPreferencesEvent) -> UserPre
             UserPreferencesState::NotInitialized => state.clone(),
         },
 
-        // An event that does not fit changes nothing.
+        // An event that does not fit leaves the state as it was.
         UserPreferencesEvent::PreferencesInitialized { .. } => state.clone(),
     }
 }

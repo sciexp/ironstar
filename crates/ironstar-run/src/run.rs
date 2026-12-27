@@ -124,7 +124,8 @@ where
 }
 
 impl<I: Clone, T: Clone, F: Clone> Run<I, T, F> {
-    /// An event that does not fit changes nothing. The first end stands.
+    /// An event that does not fit leaves the run as it was. So the first end counts, and a later one
+    /// does not.
     #[must_use]
     pub fn evolve(self, event: &RunEvent<I, T, F>) -> Self {
         match (self, event) {

@@ -37,7 +37,7 @@ pub enum QuerySessionErrorKind {
     /// Cannot operate on a session that has no active query.
     NoQueryInProgress,
 
-    /// The query ID doesn't match the current query.
+    /// The query ID does not match the current query.
     QueryIdMismatch { expected: QueryId, actual: QueryId },
 
     /// Cannot modify a query in a terminal state.
@@ -125,8 +125,8 @@ impl fmt::Display for QuerySessionError {
 
 impl std::error::Error for QuerySessionError {}
 
-/// PartialEq compares errors by kind only, ignoring the UUID.
-/// This enables testing with DeciderTestSpecification::then_error().
+/// Compares errors by kind only. Each error has a UUID of its own. If that counted, the expected
+/// error in `DeciderTestSpecification::then_error()` would never equal the actual one.
 impl PartialEq for QuerySessionError {
     fn eq(&self, other: &Self) -> bool {
         self.kind == other.kind

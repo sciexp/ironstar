@@ -1,6 +1,6 @@
 //! Domain layer error types with UUID tracking for distributed tracing.
 //!
-//! These are pure domain errors with no infrastructure dependencies. Every error
+//! These are pure domain errors, which do not depend on infrastructure. Every error
 //! includes a unique identifier for correlation across logs and traces.
 //!
 //! # Error types
@@ -44,7 +44,7 @@ pub struct ValidationError {
 pub enum ValidationErrorKind {
     /// Required field is empty or whitespace-only.
     EmptyField { field: String },
-    /// Field value doesn't match expected format.
+    /// Field value does not match expected format.
     InvalidFormat { field: String, expected: String },
     /// Numeric value outside allowed range.
     OutOfRange {
@@ -127,7 +127,7 @@ impl std::error::Error for ValidationError {}
 
 /// Business rule violation errors with UUID tracking.
 ///
-/// Use this type for domain-level invariant violations that aren't simple field
+/// Use this type for domain-level invariant violations that are not simple field
 /// validation (those belong in [`ValidationError`]). Domain errors represent
 /// failures in business logic, state transitions, or aggregate invariants.
 ///
@@ -164,7 +164,7 @@ pub enum DomainErrorKind {
         aggregate_type: String,
         aggregate_id: String,
     },
-    /// Expected version doesn't match actual version (optimistic locking).
+    /// Expected version does not match actual version (optimistic locking).
     VersionConflict { expected: i64, actual: i64 },
 }
 

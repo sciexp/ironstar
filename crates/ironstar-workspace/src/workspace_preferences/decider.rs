@@ -2,8 +2,8 @@
 //!
 //! The Decider embodies the state machine from
 //! `spec/Ironstar/Workspace.lean`. It is a pure function with
-//! no side effects: all I/O (timestamps, catalog validation, JSON validation)
-//! happens at boundaries.
+//! no side effects: timestamps are read at boundaries. Whether the catalog exists, and
+//! whether the layout defaults are JSON, is not checked here.
 //!
 //! # State Machine
 //!
@@ -247,7 +247,7 @@ fn evolve(
             WorkspacePreferencesState::NotInitialized => state.clone(),
         },
 
-        // An event that does not fit changes nothing.
+        // An event that does not fit leaves the state as it was.
         WorkspacePreferencesEvent::WorkspacePreferencesInitialized { .. } => state.clone(),
     }
 }

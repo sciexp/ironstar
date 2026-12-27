@@ -8,9 +8,9 @@
 //! # Design principles
 //!
 //! - **Specific over generic**: Each aggregate has its own error enum rather
-//!   than a catch-all `DomainError`. This enables exhaustive pattern matching.
-//! - **No infrastructure concerns**: Database errors, network failures, etc.
-//!   belong in the application or infrastructure layer.
+//!   than a catch-all `DomainError`, so that a `match` on it can be exhaustive.
+//! - **No infrastructure concerns**: Infrastructure failures, such as those of the
+//!   database or the network, belong in the application or infrastructure layer.
 //! - **UUID tracking**: All errors include a unique identifier for distributed
 //!   tracing correlation across service boundaries.
 
@@ -83,7 +83,7 @@ impl WorkspaceError {
         Self::new(WorkspaceErrorKind::NotFound)
     }
 
-    /// Creates an `InvalidName` error with the given reason.
+    /// Creates an `InvalidName` error with this reason.
     pub fn invalid_name(reason: impl Into<String>) -> Self {
         Self::new(WorkspaceErrorKind::InvalidName(reason.into()))
     }

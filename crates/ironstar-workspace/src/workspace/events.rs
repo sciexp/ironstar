@@ -12,7 +12,7 @@
 //! events through `evolve`. This means:
 //!
 //! - Events must contain enough data to reconstruct state
-//! - Event schemas evolve via upcasters, not mutations
+//! - Stored events are not changed when their schema changes
 //! - The event store is append-only
 //!
 //! # Audit trail
@@ -38,14 +38,13 @@ use ironstar_shared_kernel::UserId;
 
 /// Events emitted by the Workspace aggregate.
 ///
-/// Each variant represents a state change that occurred. The aggregate's
-/// current state is the result of applying all its events in order.
+/// Each variant represents a state change that occurred. The current
+/// state of the aggregate is the result of applying all its events in order.
 ///
 /// # Versioning
 ///
-/// Events have an implicit version (currently v1). Schema evolution is
-/// handled by upcasters that transform old event formats during loading.
-/// See `EventUpcaster` trait in the infrastructure layer.
+/// The log keeps with each event the number of its form (`EventType::FORM`). An event of another
+/// form is refused when it is read; nothing here translates an older one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "type")]
 #[ts(export, export_to = "events/")]
@@ -106,7 +105,6 @@ impl WorkspaceEvent {
     ///
     /// This matches the serde tag value and is used for:
     /// - Event store `event_type` column
-    /// - Upcaster matching
     /// - Metrics and logging
     #[must_use]
     pub fn event_type_str(&self) -> &'static str {
@@ -117,10 +115,9 @@ impl WorkspaceEvent {
         }
     }
 
-    /// Get the event version for schema evolution.
+    /// Get the event version. All current events are version 1.
     ///
-    /// All current events are version 1. When schemas evolve, bump this
-    /// version and add an upcaster to transform old events.
+    /// The log does not use it: it stores `EventType::FORM`, and compares that when it reads.
     #[must_use]
     pub fn event_version(&self) -> &'static str {
         "1"

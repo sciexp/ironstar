@@ -92,8 +92,7 @@ impl std::fmt::Display for Theme {
 /// - At most [`LOCALE_MAX_LENGTH`] characters
 /// - Trimmed of leading/trailing whitespace
 ///
-/// Semantic validation (e.g., whether the tag references a real locale)
-/// is deferred to the boundary layer.
+/// Whether the tag references a real locale is not checked.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "domain/", type = "string")]
 #[serde(try_from = "String", into = "String")]
@@ -163,9 +162,7 @@ impl From<Locale> for String {
 
 /// JSON string representing arbitrary UI state.
 ///
-/// The domain layer treats this as an opaque string.
-/// JSON validation is deferred to the boundary layer per Hoffman's Law 7
-/// (work is a side effect).
+/// The domain layer treats this as an opaque string, and does not check that it is JSON.
 ///
 /// Default value is `"{}"` (empty JSON object).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
@@ -176,8 +173,8 @@ pub struct UiState(String);
 impl UiState {
     /// Create UiState from a string.
     ///
-    /// No validation is performed in the domain layer; JSON validity
-    /// is enforced at the boundary before command construction.
+    /// The domain layer does not check that this is JSON. Whoever builds the command from outside
+    /// has to.
     #[must_use]
     pub fn new(json: impl Into<String>) -> Self {
         Self(json.into())

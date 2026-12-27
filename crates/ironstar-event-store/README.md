@@ -55,7 +55,12 @@ The global `id` column provides monotonic ordering across all aggregates for SSE
 | `final` | `INTEGER NOT NULL DEFAULT 0` | Terminal state marker from `IsFinal` trait |
 | `created_at` | `TEXT NOT NULL` | ISO 8601 UTC timestamp |
 
-Four triggers enforce invariants at the database level: immutability (no UPDATE or DELETE), first-event validation (NULL `previous_id` only for the first event per aggregate), same-aggregate chain integrity, and finalization (no appends to a finalized stream).
+Triggers enforce four invariants at the database level:
+
+- Events are immutable: UPDATE and DELETE are refused.
+- Only the first event of an aggregate has NULL as its `previous_id`.
+- The `previous_id` of every other event names an event of the same aggregate.
+- A finalized stream takes no more events.
 
 ## Cross-links
 

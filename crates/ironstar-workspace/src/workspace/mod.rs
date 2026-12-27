@@ -1,8 +1,8 @@
 //! Workspace domain implementation using fmodel-rust Decider pattern.
 //!
 //! The Workspace bounded context manages user workspaces, dashboards, tabs,
-//! and their hierarchical relationships. It depends on the Session context's
-//! `UserId` as a Shared Kernel type for ownership attribution.
+//! and their hierarchical relationships. It depends on `UserId` of the
+//! Session context as a Shared Kernel type for ownership attribution.
 //!
 //! # State Machine
 //!

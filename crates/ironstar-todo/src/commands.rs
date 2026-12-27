@@ -21,8 +21,8 @@
 //!
 //! 1. Commands carry *user intent*, not validated domain data
 //! 2. Validation is the aggregate's responsibility
-//! 3. Error messages should come from the aggregate, not deserialization
-//! 4. This allows richer error context (e.g., "text too long by 15 chars")
+//! 3. Error messages should come from the aggregate, not deserialization, because the
+//!    aggregate can say more (e.g., "text too long by 15 chars")
 //!
 //! The aggregate's `handle_command` validates and converts to `TodoText`,
 //! then emits events containing the validated types.
@@ -43,7 +43,7 @@ use ironstar_core::traits::{DeciderType, Identifier};
 /// - Returns an error (validation failure)
 ///
 /// Commands are deserialized from HTTP requests (via datastar signals)
-/// and routed to the appropriate aggregate.
+/// and routed to this aggregate.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "type")]
 #[ts(export, export_to = "commands/")]
@@ -231,6 +231,6 @@ mod tests {
         let cmd: TodoCommand = serde_json::from_str(json).unwrap();
 
         assert!(matches!(cmd, TodoCommand::Create { text, .. } if text == "  Trim this text  "));
-        // Note: text is NOT trimmed here - that's the decider's job
+        // The text is not trimmed here, because the decider does that.
     }
 }

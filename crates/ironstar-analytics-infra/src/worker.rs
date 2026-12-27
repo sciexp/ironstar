@@ -1,5 +1,5 @@
-//! A program that computes. It gets rows and gives rows back, both as an Arrow stream, and
-//! opens no store.
+//! A program that computes. It gets rows and gives rows back, both as an Arrow stream. It
+//! does not open a store itself.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -187,7 +187,7 @@ mod tests {
         said("exit 0").await;
         // It never stops writing.
         said("exec cat /dev/zero").await;
-        // It has the beginning of its answer out when it dies.
+        // It is killed when it has written only the beginning of its answer.
         said("cat | head -c 100; kill -9 $$").await;
         said("cat | head -c 300").await;
     }

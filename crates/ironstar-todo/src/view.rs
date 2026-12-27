@@ -1,7 +1,7 @@
 //! Todo View for read-side projections.
 //!
 //! The View is a pure projection that materializes events into queryable state.
-//! Unlike the Decider, it has no command handling — only event folding.
+//! Unlike the Decider, it does not handle commands. It only folds events.
 //!
 //! # Usage
 //!
@@ -185,7 +185,7 @@ fn evolve(state: &TodoViewState, event: &TodoEvent) -> TodoViewState {
                     },
                 }
             } else {
-                // Item not found — true no-op, preserve invariants
+                // The item is not in the list, so the list and its counts stay as they are.
                 state.clone()
             }
         }
@@ -497,7 +497,7 @@ mod tests {
         assert_eq!(state.count, 1);
         assert_eq!(state.todos.len(), 1);
 
-        // Delete a different ID that doesn't exist
+        // Delete a different ID that does not exist
         let delete_nonexistent = vec![TodoEvent::Deleted {
             id: nonexistent_id,
             deleted_at: sample_time(),

@@ -35,7 +35,7 @@ flowchart TD
 | Publish an event | `ZenohEventBus` (via `EventBus` trait) | `publish` |
 | Publish several | `publish_events_fire_and_forget` | Iterates and publishes, logging failures without propagating |
 | Follow | `ZenohEventBus::session()` + Zenoh `declare_subscriber` | Direct session access for key-expression-filtered subscriptions |
-| Follow a workspace | `WorkspaceSubscriberFactory` | `subscribe_workspace`, `subscribe_dashboard`, `subscribe_all`, etc. |
+| Follow a workspace | `WorkspaceSubscriberFactory` | `subscribe_workspace`, `subscribe_dashboard`, `subscribe_saved_query`, `subscribe_user_preferences`, `subscribe_all` |
 
 The `EventBus` trait defines the publish-only interface:
 

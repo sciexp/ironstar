@@ -48,7 +48,7 @@ pub struct Noted<E> {
     pub beside: Option<String>,
 }
 
-/// Why a command wrote nothing.
+/// Why a command did not write any event.
 #[derive(Debug, thiserror::Error)]
 pub enum GiveError<W> {
     #[error("refused")]
@@ -124,8 +124,8 @@ impl<W> From<DatabaseError> for GiveError<W> {
 ///
 /// Whoever gave the first command of a stream owns it, as `Log.begunBy` in
 /// `spec/Ironstar/People.lean` says. A repository reads and writes only what its person owns.
-/// A new one is nobody's: it sees what the program has begun, and what was written while
-/// nobody signed in.
+/// A new one belongs to nobody: it sees what the program has begun, and what was written
+/// while ironstar ran without signing in.
 #[derive(Debug, Clone)]
 pub struct EventRepository<C, E> {
     database: Database,
@@ -134,7 +134,7 @@ pub struct EventRepository<C, E> {
 }
 
 impl<C, E> EventRepository<C, E> {
-    /// Create a new event repository with the given database.
+    /// Create an event repository on this database. It belongs to nobody, see [`Self::of`].
     #[must_use]
     pub fn new(database: Database) -> Self {
         Self {
@@ -196,11 +196,9 @@ impl<C, E> EventRepository<C, E>
 where
     E: EventType + DeserializeOwned + Clone,
 {
-    /// Fetch all events for a given aggregate type.
+    /// Fetch all events of an aggregate type, from all its instances.
     ///
-    /// This method retrieves events across all aggregate instances of the specified type,
-    /// useful for building list-oriented read models that aggregate data from multiple
-    /// aggregate instances (e.g., listing all todos from all TodoId aggregates).
+    /// This is for read models that list many instances, such as a list of all todos.
     ///
     /// Returns events ordered by global sequence (id), with each event
     /// paired with its event_id (version).
@@ -227,8 +225,8 @@ where
 
     /// Fetch events by aggregate type and ID.
     ///
-    /// This method provides direct access to events without requiring a command,
-    /// useful for query handlers that need to replay events through a View.
+    /// This works without a command, for query handlers that need to replay events through
+    /// a View.
     ///
     /// Returns events ordered by global sequence (id), with each event
     /// paired with its event_id (version).
@@ -429,8 +427,8 @@ where
 {
     /// As [`Self::write`], for rules that are no [`Decider`]: `rules` gets all events of the stream
     /// and says which ones follow, or why none do. `beside` is JSON that is kept with each of them,
-    /// for what the rules do not use. The kind is not checked: a program names its own, and none of
-    /// the door's.
+    /// for what the rules do not use. The kind is not checked: a program names its own, and none that
+    /// `ironstar-door` uses.
     ///
     /// # Errors
     ///

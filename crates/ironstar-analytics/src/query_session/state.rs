@@ -61,8 +61,8 @@ pub enum QuerySessionStatus {
 }
 
 impl QuerySessionStatus {
-    /// Whether an event can follow this status, and speaks of the same query. One that
-    /// does not fit changes nothing.
+    /// Whether an event can follow this status, and is about the same query. An event that
+    /// does not fit leaves the state as it was.
     pub(crate) fn fits(&self, event: &QuerySessionEvent) -> bool {
         use QuerySessionEvent as E;
         match (self, event) {
@@ -156,8 +156,9 @@ pub struct QuerySessionState {
 }
 
 impl QuerySessionState {
-    /// What the program does when it starts. Nothing runs then, so a query that the log
-    /// still calls open was cut off, and stands in the way of every other.
+    /// The command that the program gives when it starts, if one is needed. The program is not
+    /// running any query at that moment, so a query that the log still calls open was cut off.
+    /// That query is ended as failed, because it stands in the way of every other.
     #[must_use]
     pub fn on_start(&self, now: DateTime<Utc>) -> Option<QuerySessionCommand> {
         match &self.status {

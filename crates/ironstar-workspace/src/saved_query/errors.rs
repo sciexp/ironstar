@@ -19,7 +19,7 @@ pub enum SavedQueryErrorKind {
     /// A saved query already exists with this ID.
     AlreadyExists,
 
-    /// No saved query exists with this ID.
+    /// There is no saved query with this ID.
     NotFound,
 }
 

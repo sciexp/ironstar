@@ -25,7 +25,7 @@
 //!
 //! # Aggregate ID pattern
 //!
-//! `dashboard_{dashboard_id}` — per-dashboard instance.
+//! `dashboard_{dashboard_id}`: one instance per dashboard.
 //!
 //! # Idempotency
 //!
@@ -40,7 +40,7 @@
 //! - [`errors`]: DashboardError with UUID tracking
 //! - [`events`]: DashboardEvent enum
 //! - [`state`]: DashboardState enum (NoDashboard | DashboardExists)
-//! - [`values`]: Value objects (DashboardId, TabId, ChartId, etc.)
+//! - [`values`]: Value objects, such as DashboardId, TabId and ChartId
 
 pub mod commands;
 pub mod decider;

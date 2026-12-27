@@ -3,8 +3,8 @@
 //! Events represent facts that have occurred. They are immutable, past-tense,
 //! and self-describing per Hoffman's Law 1.
 //!
-//! The `QueryDeleted` event is terminal (`is_final` returns true), meaning
-//! the aggregate transitions back to its initial NoQuery state.
+//! The `QueryDeleted` event is terminal: the state is NoQuery again, and because
+//! `is_final` returns true for it, the log refuses any further event in the stream.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

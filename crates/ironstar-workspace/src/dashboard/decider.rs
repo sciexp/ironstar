@@ -414,7 +414,7 @@ fn evolve(state: &DashboardState, event: &DashboardEvent) -> DashboardState {
             DashboardState::NoDashboard => state.clone(),
         },
 
-        // An event that does not fit changes nothing.
+        // An event that does not fit leaves the state as it was.
         DashboardEvent::DashboardCreated { .. } => state.clone(),
     }
 }

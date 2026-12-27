@@ -1,5 +1,5 @@
-//! [`DatastarRequest`] tells a request that a page sends by itself (Datastar sets the header
-//! `datastar-request: true`) from a browser that wants to see a page.
+//! [`DatastarRequest`] tells whether Datastar sent a request from an open page. Datastar then sets
+//! the header `datastar-request: true`; a browser that loads a page does not.
 
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;

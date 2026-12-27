@@ -1,7 +1,7 @@
 //! Core domain abstractions for ironstar.
 //!
-//! This crate contains the foundational types shared across all ironstar
-//! bounded context crates: domain traits, error types, validated value
+//! This crate contains the types that all bounded context crates of ironstar
+//! share: domain traits, error types, validated value
 //! objects, error codes, and re-exports from fmodel-rust.
 //!
 //! `Decider` and `View` are specified in `spec/Ironstar/Decider.lean`.

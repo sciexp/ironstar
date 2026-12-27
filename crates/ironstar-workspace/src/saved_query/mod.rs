@@ -15,20 +15,20 @@
 //!                       │
 //!                       ▼
 //!                 ┌───────────┐
-//!                 │  NoQuery  │ (terminal / can be re-created)
+//!                 │  NoQuery  │ (terminal)
 //!                 └───────────┘
 //! ```
 //!
 //! # Aggregate ID pattern
 //!
-//! `saved_query_{query_id}` — one aggregate per saved query.
+//! `saved_query_{query_id}`: one aggregate per saved query.
 //!
 //! # Terminal state
 //!
 //! Unlike most aggregates, SavedQuery has a terminal transition:
-//! `DeleteQuery` returns the aggregate to `NoQuery`. After deletion,
-//! `SaveQuery` can succeed again since the aggregate is back in its
-//! initial state.
+//! `DeleteQuery` returns the aggregate to `NoQuery`, where the decider would
+//! accept `SaveQuery` again. But `QueryDeleted` is final, so the log refuses
+//! any further event in this stream. A query that is saved again needs a new id.
 //!
 //! # Idempotency
 //!

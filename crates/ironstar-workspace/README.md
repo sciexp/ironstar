@@ -17,7 +17,7 @@ A workspace, from its beginning until others can see it:
 
 <picture>
   <source media="(max-width: 600px)" srcset="../../spec/flows/workspace-1.narrow.svg">
-  <img src="../../spec/flows/workspace-1.svg" alt="A person creates the private workspace &quot;Blue&quot; and renames it to &quot;Blue and green&quot;. An empty name is refused. She makes it public, and making it public again changes nothing.">
+  <img src="../../spec/flows/workspace-1.svg" alt="A person creates the private workspace &quot;Blue&quot; and renames it to &quot;Blue and green&quot;. An empty name is refused. She makes it public, and making it public again leaves it as it is.">
 </picture>
 
 ## Specification

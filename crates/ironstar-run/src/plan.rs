@@ -23,7 +23,7 @@ pub trait Plan {
 
     /// How many attempts may follow the first.
     fn retries(&self) -> u32;
-    /// For which failures another attempt is worth it.
+    /// Whether to try again after this failure, as long as attempts are left.
     fn again(&self, failure: &Self::Failure) -> bool;
     /// The failure that stands for "too slow".
     fn timeout(&self) -> Self::Failure;
@@ -96,7 +96,8 @@ pub trait Plan {
     }
 }
 
-/// What the workflow itself remembers. It is kept with the workflow and survives a kill.
+/// What the workflow itself remembers. It is saved with the workflow, so it is
+/// still known after the program was killed.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Carried<T, F> {
     pub tried: u32,

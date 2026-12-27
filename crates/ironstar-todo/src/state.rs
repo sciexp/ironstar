@@ -24,7 +24,8 @@ pub enum TodoStatus {
 /// State of a single todo item, derived from events.
 ///
 /// All fields are `Option` because the decider starts empty (before the
-/// `Created` event). After `Created`, the fields are guaranteed to be `Some`.
+/// `Created` event). After `Created`, all of them are `Some` except
+/// `completed_at` and `deleted_at`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TodoState {
     /// Unique identifier (set on Created).
@@ -35,9 +36,10 @@ pub struct TodoState {
     pub created_at: Option<DateTime<Utc>>,
     /// Lifecycle status.
     pub status: TodoStatus,
-    /// When it was completed (if applicable).
+    /// When it was completed. `None` if it never was, or if that was undone. A deleted todo
+    /// keeps it.
     pub completed_at: Option<DateTime<Utc>>,
-    /// When it was deleted (if applicable).
+    /// When it was deleted. `None` as long as it is not deleted.
     pub deleted_at: Option<DateTime<Utc>>,
 }
 

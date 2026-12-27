@@ -5,8 +5,8 @@ title: ironstar-session
 # ironstar-session
 
 Rust implementation of the Session bounded context using the fmodel-rust Decider pattern.
-This crate contains pure domain logic with no infrastructure dependencies beyond `ironstar-core` and `ironstar-shared-kernel`.
-See the [specification](../../spec/Ironstar/Session.lean) in Lean and the [crate DAG](../README.md) for where this crate sits in the workspace dependency graph.
+This crate contains pure domain logic. It does not depend on infrastructure, and the only crates of this workspace that it uses are `ironstar-core` and `ironstar-shared-kernel`.
+See the [specification](../../spec/Ironstar/Session.lean) in Lean, and the [crate DAG](../README.md) for the place of this crate in the workspace dependency graph.
 
 ## Module structure
 
@@ -27,7 +27,7 @@ Every device has a session of its own:
 
 `People.lean` and `Door.lean` say who somebody is, what he may do, and what is taken from a sign-in server; `tests/door_cases.rs` compares `people.rs` and `door.rs` with them.
 
-One thing of the specification is not in this crate yet: the command that says a session's time is over (`expire`; without it nothing writes `Expired`). `SessionState::user_at` needs no such event: a session whose time is over counts no more.
+One thing of the specification is not in this crate yet: the command `expire`, which says that a session's time is over. Without it, the event `Expired` is never written. `SessionState::user_at` does not need that event: it no longer counts a session whose time is over.
 
 ## Cross-links
 

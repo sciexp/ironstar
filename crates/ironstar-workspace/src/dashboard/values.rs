@@ -387,7 +387,7 @@ pub struct ChartDefinitionRef {
 
 /// Zero-indexed grid position for chart placement.
 ///
-/// Both row and col start at 0. No validation is needed since zero is a
+/// Both row and col start at 0. They are not validated, since zero is a
 /// valid position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "domain/")]

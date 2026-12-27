@@ -52,7 +52,7 @@ pub type SessionDecider<'a> = Decider<'a, SessionCommand, SessionState, SessionE
 /// - NoSession -> Active (Create)
 /// - Active -> Active (Refresh - extends TTL)
 /// - Active -> Invalidated (Invalidate)
-/// - Active -> Expired (boundary-generated Expired event)
+/// - Active -> Expired (Expired event, which nothing writes yet)
 ///
 /// # Example
 ///
@@ -266,7 +266,7 @@ fn evolve(state: &SessionState, event: &SessionEvent) -> SessionState {
             }
         }
 
-        // An event that does not fit changes nothing.
+        // An event that does not fit leaves the state as it was.
         _ => state.clone(),
     }
 }

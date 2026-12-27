@@ -15,7 +15,7 @@
 //!                       │
 //!                       ▼
 //!                 ┌───────────┐
-//!                 │  NoQuery  │ (terminal / can be re-created)
+//!                 │  NoQuery  │ (terminal)
 //!                 └───────────┘
 //! ```
 //!
@@ -28,8 +28,9 @@
 //!
 //! # Terminal state
 //!
-//! DeleteQuery transitions back to NoQuery. After deletion, SaveQuery
-//! can succeed again since the aggregate is in NoQuery state.
+//! DeleteQuery transitions back to NoQuery, where this decider would accept
+//! SaveQuery again. But `QueryDeleted` is final, so the log refuses any further
+//! event in this stream. A query that is saved again needs a new id.
 
 use ironstar_core::Decider;
 use tracing::instrument;
@@ -276,7 +277,7 @@ fn evolve(state: &SavedQueryState, event: &SavedQueryEvent) -> SavedQueryState {
             SavedQueryState::NoQuery => state.clone(),
         },
 
-        // An event that does not fit changes nothing.
+        // An event that does not fit leaves the state as it was.
         SavedQueryEvent::QuerySaved { .. } => state.clone(),
     }
 }
@@ -669,7 +670,7 @@ mod tests {
         assert_eq!(state, SavedQueryState::NoQuery);
     }
 
-    // --- Terminal state: re-creation after deletion ---
+    // --- Terminal state: the decider alone accepts SaveQuery after deletion, the log does not ---
 
     #[test]
     fn save_succeeds_after_deletion() {

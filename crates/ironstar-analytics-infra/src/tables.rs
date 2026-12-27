@@ -1,9 +1,9 @@
 //! The tables of one folder, and queries that only read them.
 //!
 //! The folder is a Lance directory namespace: each table is a folder `name.lance` in it, and
-//! a query names it `name`. Whoever may ask a query can send any SQL, so a query sees these
-//! tables and nothing else and changes nothing. `Limits` says how far it is held in time
-//! and memory.
+//! a query names it `name`. Whoever may ask a query can send any SQL, so a query sees only
+//! these tables, and cannot write anywhere. `Limits` says how far its time and memory are
+//! limited.
 
 use std::collections::HashMap;
 use std::fmt;
@@ -181,7 +181,7 @@ impl Drop for Unfinished {
 }
 
 impl Tables {
-    /// Opens a folder that exists. Nothing is written into it.
+    /// Opens a folder that exists, and does not write into it.
     ///
     /// # Errors
     ///

@@ -1,7 +1,7 @@
 # ironstar-core
 
 Foundation crate providing domain traits, error types, validated value objects, and fmodel-rust re-exports.
-This crate realizes `Decider` and `View` of the [specification](../../spec/Ironstar/Decider.lean) and sits at the root of the [crate dependency DAG](../README.md).
+This crate realizes `Decider` and `View` of the [specification](../../spec/Ironstar/Decider.lean) and is the root of the [crate dependency DAG](../README.md).
 Every domain crate depends on ironstar-core rather than on fmodel-rust directly, so that its version is managed in one place.
 
 ## Module structure
@@ -31,7 +31,7 @@ The crate's public API falls into four categories.
 *Domain marker traits* define the behavioral contracts that every aggregate and event type must satisfy.
 `DeciderType` returns the aggregate type name for polymorphic routing.
 `EventType` returns the event variant name for JSON schema evolution.
-`IsFinal` marks terminal aggregate states that refuse further commands.
+`IsFinal` marks the events after which the log takes no more events in the same stream.
 
 *fmodel-rust re-exports* centralize the framework's core abstractions so downstream crates never depend on fmodel-rust directly.
 The re-exported types are `Decider`, `View`, `Identifier`, `EventComputation`, `ViewStateComputation`, and `DeciderTestSpecification`.
@@ -50,7 +50,7 @@ The re-exported types are `Decider`, `View`, `Identifier`, `EventComputation`, `
 `IsFinal` is the trait of the same name.
 What follows from an event is not a saga here but a workflow, in [Workflow.lean](../../spec/Ironstar/Workflow.lean).
 
-Keeping the log and waking its readers are *not* in this crate but in [ironstar-event-store](../ironstar-event-store/README.md) and [ironstar-event-bus](../ironstar-event-bus/README.md).
+This crate does not keep the log or wake its readers: [ironstar-event-store](../ironstar-event-store/README.md) keeps it, and [ironstar-event-bus](../ironstar-event-bus/README.md) wakes them.
 
 ## BoundedString
 
