@@ -85,7 +85,18 @@
 
       config = lib.optionalAttrs (archives ? ${system}) {
         ironstar.lean = [ lean ];
-        checks.lean-spec = check "lean-spec" "source" ../../crates;
+        # check.sh reads the manifests, the Rust and the cases, and nothing else in
+        # `crates`, such as the sources of the web pages.
+        checks.lean-spec = check "lean-spec" "source" (
+          lib.fileset.fileFilter (
+            file:
+            lib.any file.hasExt [
+              "rs"
+              "toml"
+              "jsonl"
+            ]
+          ) ../../crates
+        );
         # Apart, because it takes minutes and does not read the Rust.
         checks.lean-spec-faults = check "lean-spec-faults" "faults" (lib.fileset.unions [ ]);
       };
