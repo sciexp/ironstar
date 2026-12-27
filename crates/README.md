@@ -28,7 +28,7 @@ Two things are left out of the drawing, because they would hide the rest:
 | **What is decided, without files or network** | | |
 | [todo](ironstar-todo/README.md) | the to-do list | [Todo.lean](../spec/Ironstar/Todo.lean) |
 | [session](ironstar-session/README.md) | signing in, people and rights | [Session.lean](../spec/Ironstar/Session.lean) |
-| [analytics](ironstar-analytics/README.md) | the catalogue in use, and queries | [Analytics.lean](../spec/Ironstar/Analytics.lean) |
+| [analytics](ironstar-analytics/README.md) | the catalog in use, and queries | [Analytics.lean](../spec/Ironstar/Analytics.lean) |
 | [workspace](ironstar-workspace/README.md) | workspaces, dashboards, saved queries, settings | [Workspace.lean](../spec/Ironstar/Workspace.lean) |
 | **What keeps, sends and computes** | | |
 | [database](ironstar-database/README.md) | the one file, kept by Turso | none: the specification says what is kept, not by what |

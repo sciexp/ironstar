@@ -81,7 +81,7 @@ If Zenoh or the tables cannot be opened, ironstar logs a warning and continues w
 
 ironstar listens on `127.0.0.1`, so only programs on the same machine reach it. A browser there is one of them, and it sends requests for any page that is open in it. A change is therefore refused when the page is not one of ironstar's own. As long as nobody signs in, whoever uses this machine may see and change everything. ironstar then refuses to start with an `IRONSTAR_HOST` that lets other machines in.
 
-A query can only read, and only the tables in the folder named by `IRONSTAR_DATA_DIR`, nothing else on the machine. It has an answer or an error after 60 seconds at the latest, and sorting, grouping and joining take at most 1 GiB of memory. Cancelling it, or that time, ends its work at the next pause. One call of a function on a very large value has no pause and no limit of memory. Whoever may ask queries can therefore still use up the machine: [what the limits hold](../ironstar-analytics-infra/README.md#what-the-limits-hold-and-what-not).
+A query can only read, and only the tables in the folder named by `IRONSTAR_DATA_DIR`, nothing else on the machine. It has an answer or an error after 60 seconds at the latest, and sorting, grouping and joining take at most 1 GiB of memory. Canceling it, or that time, ends its work at the next pause. One call of a function on a very large value has no pause and no limit of memory. Whoever may ask queries can therefore still use up the machine: [what the limits hold](../ironstar-analytics-infra/README.md#what-the-limits-hold-and-what-not).
 
 ## Signing in
 
@@ -185,7 +185,7 @@ just rust serve
 `accept` in [ironstar-run](../ironstar-run/src/data_set.rs) judges the file. It refuses a file in three cases:
 
 - It is not the file described.
-- Something about it is not known, such as its origin, its licence, or the unit of a column.
+- Something about it is not known, such as its origin, its license, or the unit of a column.
 - A row is missing, there twice, or not expected.
 
 What passes becomes a table, and the log, `IRONSTAR_DATABASE`, says that it may be used, with everything known about it. If you load the same file with the same details once more, the table and the log stay as they are.

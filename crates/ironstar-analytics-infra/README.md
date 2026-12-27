@@ -22,11 +22,11 @@ Queries run on four threads of their own. These have a large stack, because Data
 
 ## What the limits hold, and what not
 
-**Time:** whoever asks has an answer or an error after 60 seconds at the latest. The work itself ends at its next pause, which is between two batches of rows. A query is cancelled by dropping its future, and then too the work goes on until that pause.
+**Time:** whoever asks has an answer or an error after 60 seconds at the latest. The work itself ends at its next pause, which is between two batches of rows. A query is canceled by dropping its future, and then too the work goes on until that pause.
 
 **Memory:** sorting, grouping and joining take at most 1 GiB for all queries together.
 
-**One call of a function on one value keeps neither limit.** It does not pause, and its memory is not counted. `select length(repeat('x', 1500000000))` took 6 GB, and `replace` on a text of 800 MB went on computing after it was cancelled. Only a process of its own, which can be ended, would keep such a call within the limits. ironstar does not run queries in such a process.
+**One call of a function on one value keeps neither limit.** It does not pause, and its memory is not counted. `select length(repeat('x', 1500000000))` took 6 GB, and `replace` on a text of 800 MB went on computing after it was canceled. Only a process of its own, which can be ended, would keep such a call within the limits. ironstar does not run queries in such a process.
 
 For every query, a table is opened anew, in the version that was asked for.
 The connector between the folder and DataFusion is therefore our own (`NamedTables`). The one that comes with Lance 15 keeps the tables it has opened, and waits for ever once such a table gets a new version.

@@ -8,7 +8,7 @@ Each bounded context is classified per DDD strategic design.
 
 | Context | Classification | Rationale |
 |---------|---------------|-----------|
-| Analytics | Core domain | Primary value proposition: choosing a catalogue, running queries, showing charts |
+| Analytics | Core domain | Primary value proposition: choosing a catalog, running queries, showing charts |
 | Session | Supporting | Signing in by a trusted server, who somebody is, and what he may do |
 | Workspace | Supporting | User organization: dashboards, saved queries, preferences (user-scoped and workspace-scoped) |
 | Todo | Generic (example) | Canonical CQRS/ES demonstration validating the infrastructure works for any domain |
@@ -26,8 +26,8 @@ A flow is a short story that the specification plays. Its picture has a column f
 
 - **To-do list:** [one is done, the other is deleted](flows/todo-1.svg), [refused, or nothing to do](flows/todo-2.svg), [a text is changed](flows/todo-3.svg), [what is done is cleared](flows/todo-4.svg)
 - **Sign-in:** [in and out](flows/session-1.svg), [the time is over](flows/session-2.svg), [two devices](flows/session-3.svg)
-- **Workspaces:** [made, renamed, shown to all](flows/workspace-1.svg), [a dashboard with a chart and a tab](flows/workspace-2.svg), [a saved query](flows/workspace-3.svg), [the settings of a user](flows/workspace-4.svg), [the usual catalogue](flows/workspace-5.svg)
-- **Queries:** [a catalogue is chosen](flows/analytics-1.svg), [one after the other](flows/analytics-2.svg), [cancelled, and the answer comes too late](flows/analytics-3.svg), [the program stops meanwhile](flows/analytics-4.svg)
+- **Workspaces:** [made, renamed, shown to all](flows/workspace-1.svg), [a dashboard with a chart and a tab](flows/workspace-2.svg), [a saved query](flows/workspace-3.svg), [the settings of a user](flows/workspace-4.svg), [the usual catalog](flows/workspace-5.svg)
+- **Queries:** [a catalog is chosen](flows/analytics-1.svg), [one after the other](flows/analytics-2.svg), [canceled, and the answer comes too late](flows/analytics-3.svg), [the program stops meanwhile](flows/analytics-4.svg)
 - **Runs:** [asked for and answered](flows/run-1.svg), [the data may not be used yet](flows/run-2.svg), [too slow, then bad rows, then done](flows/run-3.svg), [somebody stops it](flows/run-4.svg), [the program is killed](flows/run-5.svg)
 
 ## Where to find what
@@ -43,7 +43,7 @@ A flow is a short story that the specification plays. Its picture has a column f
 | Sign-in, people and rights | [Session.lean](Ironstar/Session.lean), [People.lean](Ironstar/People.lean), [Door.lean](Ironstar/Door.lean) | `ironstar-session`, `ironstar-shared-kernel` |
 | Keys that act as their person | [Keys.lean](Ironstar/Keys.lean) | not yet |
 | Workspaces | [Workspace.lean](Ironstar/Workspace.lean) | `ironstar-workspace` |
-| Catalogues and queries | [Analytics.lean](Ironstar/Analytics.lean) | `ironstar-analytics` |
+| Catalogs and queries | [Analytics.lean](Ironstar/Analytics.lean) | `ironstar-analytics` |
 | Data sets and runs | [Data.lean](Ironstar/Data.lean), [Known.lean](Ironstar/Known.lean), [Layouts.lean](Ironstar/Layouts.lean), [Run.lean](Ironstar/Run.lean) | `ironstar-run` |
 
 What each Lean name is in the Rust, and what is only planned, is listed in [Realization.lean](Ironstar/Realization.lean) and checked. The laws are in the files whose names end in `Laws`. For example, a state built in steps is the state built at once (`View.resume_replay`), and a second decision on the same events is not saved (`second_decision_not_saved`).

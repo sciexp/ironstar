@@ -1,9 +1,9 @@
 # Files from others
 
 ironstar is under the Apache License 2.0, in `LICENSE`.
-These files come from other projects, in whole or in part, and keep the licence they came with.
+These files come from other projects, in whole or in part, and keep the license they came with.
 
-| Files | From | Licence |
+| Files | From | License |
 |---|---|---|
 | `crates/ironstar/web/vendor/datastar.js` | [Datastar](https://github.com/starfederation/datastar), the release in `datastar.json`, without the last line, which names a source map | MIT |
 | `crates/ironstar/web/styles/components/*.css` | [Open Props UI](https://github.com/felix-bohlin/ui) | MIT |
