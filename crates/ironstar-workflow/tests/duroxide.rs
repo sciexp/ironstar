@@ -204,7 +204,9 @@ mod tests {
     use std::sync::Arc;
     use std::time::Duration;
 
-    const TEST_LOCK_TIMEOUT: Duration = Duration::from_millis(1000);
+    /// Long, because a loaded machine can stand still for some seconds, and a lock must not end
+    /// meanwhile. The tests that wait for its end wait as long.
+    const TEST_LOCK_TIMEOUT: Duration = Duration::from_secs(10);
 
     /// A store that waited would take the 500 ms that the tests ask for. The
     /// default of 100 ms is too short on a machine that is fully loaded.
