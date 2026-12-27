@@ -224,7 +224,7 @@ See [Secrets management guide](/guides/secrets-management) for workflows and set
 ### nixbot and GitHub Actions
 
 The checks are Nix builds, and nixbot, a build server, is set up to run them.
-The address in `wrangler.jsonc` does not answer yet.
+The site has no address yet, so a deployment to production stops with a message.
 Once there is a Cloudflare account and the server has the secrets, two effects in `modules/effects/herculesCI/` do the rest:
 - `deploy-docs` deploys the site to Cloudflare Workers from `main`
 - `release-docs` runs semantic-release from `main`

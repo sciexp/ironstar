@@ -5,7 +5,8 @@ description: What checks, deploys and releases ironstar, and what a copy of it h
 
 The checks of ironstar are Nix builds.
 [nixbot](https://github.com/Mic92/nixbot), a build server, is set up to run them, to deploy the documentation site to Cloudflare Workers, and to release the packages.
-It can deploy only once there is a Cloudflare account and the server has its secrets; the address in `wrangler.jsonc` does not answer yet.
+It can deploy only once there is a Cloudflare account and the server has its secrets.
+The site also has no address yet, so a deployment to production stops with a message.
 GitHub Actions does only a few smaller tasks.
 
 :::caution[Before you give secrets to a build server]
@@ -92,8 +93,8 @@ git commit -m "build: add encrypted secrets"
 
 First put your own names in two files:
 
-- `packages/docs/wrangler.jsonc`: the name of the worker and its route
-- `modules/apps/deploy-sites/deploy-sites.sh`: the name of the worker again (`preview_host_segment`), the address of the site (`production_url`), and the subdomain of the Cloudflare account, which is `sciexp`
+- `packages/docs/wrangler.jsonc`: the name of the worker, and its address under `routes`, which is missing today
+- `modules/apps/deploy-sites/deploy-sites.sh`: the worker again (`preview_host_segment`), the address (`production_url`, empty today), and the subdomain of the Cloudflare account, `sciexp`
 
 The two recipes below work only once the worker exists at Cloudflare.
 In a new Cloudflare account, create it first.

@@ -208,7 +208,9 @@ bun run --filter '@ironstar/docs' dev
 
 ### Deploying to Cloudflare Workers
 
-Both commands put the site into production at once, under the name and the address in `packages/docs/wrangler.jsonc`.
+`bun run deploy` uploads the site at once, under the name in `packages/docs/wrangler.jsonc`.
+Nobody can open it before that file names an address under `routes`.
+`just docs deploy-production` stops until `deploy-sites.sh` names the address too.
 First do steps 1 to 3 of the [CI/CD setup guide](/guides/ci-cd-setup).
 
 ```bash

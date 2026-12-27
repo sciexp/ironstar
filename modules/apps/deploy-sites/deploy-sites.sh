@@ -110,7 +110,7 @@ case "$pkg_name" in
     payload="$IRONSTAR_DOCS_PAYLOAD"
     node_modules_path="$IRONSTAR_DOCS_NODE_MODULES"
     preview_host_segment="ironstar-docs"
-    production_url="https://docs.ironstar.scientistexperience.net"
+    production_url=""
     # For a static site, @astrojs/cloudflare writes the wrangler config that a
     # deploy has to use to dist/client/wrangler.json. The source wrangler.jsonc
     # at the payload root is kept for reference; wrangler does not read it.
@@ -391,6 +391,10 @@ case "$mode" in
     ;;
 
   production)
+    if [[ -z "$production_url" ]]; then
+      echo "error: $pkg_name has no address, so nothing was deployed; name one as production_url in deploy-sites.sh and under routes in the package's wrangler.jsonc" >&2
+      exit 1
+    fi
     echo "Deploying $pkg_name to production from branch: ${current_branch}"
     echo "Current commit: ${commit_short}"
     echo "Full SHA: ${commit_sha}"
