@@ -5,16 +5,14 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use super::values::{Locale, PreferencesId, Theme, UiState};
 use ironstar_core::{DeciderType, EventType, Identifier, IsFinal};
 use ironstar_shared_kernel::UserId;
 
 /// Events emitted by the UserPreferences aggregate.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type")]
-#[ts(export, export_to = "events/")]
 pub enum UserPreferencesEvent {
     /// Preferences were initialized for a user.
     PreferencesInitialized {

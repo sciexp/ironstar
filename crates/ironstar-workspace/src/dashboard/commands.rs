@@ -6,7 +6,6 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use super::values::{ChartId, ChartPlacement, DashboardId, TabId, TabInfo};
 use crate::dashboard::DashboardTitle;
@@ -17,9 +16,8 @@ use ironstar_core::{DeciderType, Identifier};
 ///
 /// The aggregate ID follows the pattern `dashboard_{dashboard_id}`,
 /// supporting multiple dashboards per workspace.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type")]
-#[ts(export, export_to = "commands/")]
 pub enum DashboardCommand {
     /// Create a new dashboard for a workspace.
     ///

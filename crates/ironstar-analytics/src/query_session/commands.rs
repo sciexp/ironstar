@@ -3,7 +3,6 @@
 use chrono::{DateTime, Utc};
 use ironstar_core::{DeciderType, Identifier};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use crate::values::{ChartConfig, DatasetRef, QueryId, SqlQuery};
 
@@ -15,8 +14,7 @@ use crate::values::{ChartConfig, DatasetRef, QueryId, SqlQuery};
 ///
 /// All commands include timestamp fields for pure decision-making. Timestamps
 /// are injected by the application layer; the decider never calls `Utc::now()`.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type")]
 pub enum QuerySessionCommand {
     /// Start a new query. Transitions Idle -> Pending.

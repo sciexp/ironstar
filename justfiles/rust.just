@@ -34,7 +34,3 @@ build:
 [doc('Build the documentation of the crates, private items included')]
 doc:
     cargo doc --workspace --no-deps --document-private-items
-
-[doc('Generate the TypeScript types; the tests write them')]
-types:
-    cargo test --workspace

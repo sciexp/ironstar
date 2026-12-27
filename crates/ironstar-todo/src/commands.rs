@@ -29,7 +29,6 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use crate::values::TodoId;
 use ironstar_core::traits::{DeciderType, Identifier};
@@ -44,9 +43,8 @@ use ironstar_core::traits::{DeciderType, Identifier};
 ///
 /// Commands are deserialized from HTTP requests (via datastar signals)
 /// and routed to this aggregate.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type")]
-#[ts(export, export_to = "commands/")]
 pub enum TodoCommand {
     /// Create a new todo item.
     ///

@@ -5,7 +5,6 @@
 //! vocabulary for the QuerySession aggregate and analytics workflows.
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 use uuid::Uuid;
 
 use crate::errors::AnalyticsValidationError;
@@ -31,8 +30,7 @@ pub const DATASET_REF_MAX_LENGTH: usize = 1_000;
 ///
 /// - `QueryId::new()` - Generate a new random ID
 /// - `QueryId::from_uuid(uuid)` - Wrap an existing UUID (for deserialization)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct QueryId(Uuid);
 
@@ -94,8 +92,7 @@ impl std::fmt::Display for QueryId {
 /// let s3_dataset = DatasetRef::new("s3://my-bucket/data/file.parquet")?;
 /// let local_file = DatasetRef::new("./fixtures/sample.csv")?;
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct DatasetRef(String);
 
@@ -223,8 +220,7 @@ impl From<DatasetRef> for String {
 /// let query = SqlQuery::new("SELECT * FROM dataset LIMIT 10")?;
 /// assert!(!query.as_str().is_empty());
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct SqlQuery(String);
 
@@ -295,8 +291,7 @@ impl From<SqlQuery> for String {
 ///
 /// Maps to Apache ECharts chart types. This is a sum type (enum) representing
 /// the discrete choices available for chart visualization.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ChartType {
     /// Line chart for time series or continuous data.
@@ -365,8 +360,7 @@ impl std::fmt::Display for ChartType {
 ///     .with_y_axis("value")
 ///     .with_title("Sales Over Time");
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct ChartConfig {
     /// Type of chart to render.
     pub chart_type: ChartType,

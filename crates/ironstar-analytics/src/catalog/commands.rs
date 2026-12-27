@@ -3,7 +3,6 @@
 use chrono::{DateTime, Utc};
 use ironstar_core::{DeciderType, Identifier};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use super::values::{CatalogMetadata, CatalogRef};
 
@@ -16,8 +15,7 @@ use super::values::{CatalogMetadata, CatalogRef};
 /// For `RefreshCatalogMetadata`, the application layer introspects the
 /// catalogue and provides the metadata in the command.
 /// They are known at the effect boundary, not in the Decider.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type")]
 pub enum CatalogCommand {
     /// Select a DuckLake catalog. Transitions NoCatalogSelected -> CatalogActive.

@@ -11211,16 +11211,6 @@ let
             features = [ "env-filter" ];
           }
           {
-            name = "ts-rs";
-            packageId = "ts-rs";
-            features = [
-              "serde-compat"
-              "uuid-impl"
-              "chrono-impl"
-              "no-serde-warnings"
-            ];
-          }
-          {
             name = "uuid";
             packageId = "uuid";
             features = [
@@ -11330,16 +11320,6 @@ let
           }
           "serde_json"
           "tracing"
-          {
-            name = "ts-rs";
-            packageId = "ts-rs";
-            features = [
-              "serde-compat"
-              "uuid-impl"
-              "chrono-impl"
-              "no-serde-warnings"
-            ];
-          }
           {
             name = "uuid";
             packageId = "uuid";
@@ -12125,16 +12105,6 @@ let
           "thiserror"
           "tracing"
           {
-            name = "ts-rs";
-            packageId = "ts-rs";
-            features = [
-              "serde-compat"
-              "uuid-impl"
-              "chrono-impl"
-              "no-serde-warnings"
-            ];
-          }
-          {
             name = "uuid";
             packageId = "uuid";
             features = [
@@ -12273,16 +12243,6 @@ let
             features = [ "derive" ];
           }
           {
-            name = "ts-rs";
-            packageId = "ts-rs";
-            features = [
-              "serde-compat"
-              "uuid-impl"
-              "chrono-impl"
-              "no-serde-warnings"
-            ];
-          }
-          {
             name = "uuid";
             packageId = "uuid";
             features = [
@@ -12359,16 +12319,6 @@ let
             features = [ "derive" ];
           }
           "tracing"
-          {
-            name = "ts-rs";
-            packageId = "ts-rs";
-            features = [
-              "serde-compat"
-              "uuid-impl"
-              "chrono-impl"
-              "no-serde-warnings"
-            ];
-          }
           {
             name = "uuid";
             packageId = "uuid";
@@ -12551,16 +12501,6 @@ let
           }
           "serde_json"
           "tracing"
-          {
-            name = "ts-rs";
-            packageId = "ts-rs";
-            features = [
-              "serde-compat"
-              "uuid-impl"
-              "chrono-impl"
-              "no-serde-warnings"
-            ];
-          }
           {
             name = "uuid";
             packageId = "uuid";
@@ -25624,22 +25564,6 @@ let
           "getrandom"
         ];
       };
-      "termcolor" = rec {
-        crateName = "termcolor";
-        version = "1.4.1";
-        edition = "2018";
-        readme = "README.md";
-        sha256 = "0mappjh3fj3p2nmrg4y7qv94rchwi9mzmgmfflr8p2awdj7lyy86";
-        authors = [ "Andrew Gallant <jamslam@gmail.com>" ];
-        dependencies = [
-          {
-            name = "winapi-util";
-            packageId = "winapi-util";
-            target = { target, features }: (target."windows" or false);
-          }
-        ];
-
-      };
       "thiserror" = rec {
         crateName = "thiserror";
         version = "2.0.24";
@@ -27639,108 +27563,6 @@ let
         sha256 = "0jqijrrvm1pyq34zn1jmy2vihd4jcrjlvsh4alkjahhssjnsn8g4";
         authors = [ "Sean McArthur <sean@seanmonstar.com>" ];
 
-      };
-      "ts-rs" = rec {
-        crateName = "ts-rs";
-        version = "12.0.1";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "1n1if87wnpdg3p7gzibkn0l79cax29cgbaallm3isaarcq350q3m";
-        authors = [ "Moritz Bischof <moritz.bischof1@gmail.com>" ];
-        dependencies = [
-          {
-            name = "chrono";
-            packageId = "chrono";
-            optional = true;
-          }
-          "thiserror"
-          "ts-rs-macros"
-          {
-            name = "uuid";
-            packageId = "uuid";
-            optional = true;
-          }
-        ];
-        features = {
-          "arrayvec" = [ "dep:arrayvec" ];
-          "arrayvec-impl" = [ "arrayvec" ];
-          "bigdecimal" = [ "dep:bigdecimal" ];
-          "bigdecimal-impl" = [ "bigdecimal" ];
-          "bson" = [ "dep:bson" ];
-          "bson-uuid-impl" = [ "bson" ];
-          "bytes" = [ "dep:bytes" ];
-          "bytes-impl" = [ "bytes" ];
-          "chrono" = [ "dep:chrono" ];
-          "chrono-impl" = [ "chrono" ];
-          "default" = [ "serde-compat" ];
-          "dprint-plugin-typescript" = [ "dep:dprint-plugin-typescript" ];
-          "format" = [ "dprint-plugin-typescript" ];
-          "heapless" = [ "dep:heapless" ];
-          "heapless-impl" = [ "heapless" ];
-          "indexmap" = [ "dep:indexmap" ];
-          "indexmap-impl" = [ "indexmap" ];
-          "jiff" = [ "dep:jiff" ];
-          "jiff-impl" = [ "jiff" ];
-          "no-serde-warnings" = [ "ts-rs-macros/no-serde-warnings" ];
-          "ordered-float" = [ "dep:ordered-float" ];
-          "ordered-float-impl" = [ "ordered-float" ];
-          "semver" = [ "dep:semver" ];
-          "semver-impl" = [ "semver" ];
-          "serde-compat" = [ "ts-rs-macros/serde-compat" ];
-          "serde-json-impl" = [ "serde_json" ];
-          "serde_json" = [ "dep:serde_json" ];
-          "smol_str" = [ "dep:smol_str" ];
-          "smol_str-impl" = [ "smol_str" ];
-          "tokio" = [ "dep:tokio" ];
-          "tokio-impl" = [ "tokio" ];
-          "url" = [ "dep:url" ];
-          "url-impl" = [ "url" ];
-          "uuid" = [ "dep:uuid" ];
-          "uuid-impl" = [ "uuid" ];
-        };
-        resolvedDefaultFeatures = [
-          "chrono"
-          "chrono-impl"
-          "default"
-          "no-serde-warnings"
-          "serde-compat"
-          "uuid"
-          "uuid-impl"
-        ];
-      };
-      "ts-rs-macros" = rec {
-        crateName = "ts-rs-macros";
-        version = "12.0.1";
-        edition = "2021";
-        sha256 = "1ajjnsl39fz492mrqpjkkrrh8s5shl5ghjv7kvpqhydwa7m0xn9q";
-        procMacro = true;
-        authors = [ "Moritz Bischof <moritz.bischof1@gmail.com>" ];
-        dependencies = [
-          "proc-macro2"
-          "quote"
-          {
-            name = "syn";
-            packageId = "syn 2.0.119";
-            features = [
-              "full"
-              "extra-traits"
-            ];
-          }
-          {
-            name = "termcolor";
-            packageId = "termcolor";
-            optional = true;
-          }
-        ];
-        features = {
-          "serde-compat" = [ "termcolor" ];
-          "termcolor" = [ "dep:termcolor" ];
-        };
-        resolvedDefaultFeatures = [
-          "no-serde-warnings"
-          "serde-compat"
-          "termcolor"
-        ];
       };
       "turso" = rec {
         crateName = "turso";

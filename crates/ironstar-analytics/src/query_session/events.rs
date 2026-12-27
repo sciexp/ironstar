@@ -3,7 +3,6 @@
 use chrono::{DateTime, Utc};
 use ironstar_core::{DeciderType, EventType, Identifier, IsFinal};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use crate::values::{ChartConfig, DatasetRef, QueryId, SqlQuery};
 
@@ -15,8 +14,7 @@ use crate::values::{ChartConfig, DatasetRef, QueryId, SqlQuery};
 /// Note: PartialEq is derived for testing convenience but comparing events
 /// with timestamps should use pattern matching, not assert_eq!, to avoid
 /// timestamp comparison issues.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type")]
 pub enum QuerySessionEvent {
     /// A query has been started and is pending execution.

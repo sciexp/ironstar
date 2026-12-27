@@ -13,7 +13,6 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use super::values::{CatalogUri, LayoutDefaults};
 use crate::workspace::WorkspaceId;
@@ -23,9 +22,8 @@ use ironstar_core::{DeciderType, Identifier};
 ///
 /// The aggregate ID follows the pattern `workspace_{workspace_id}/preferences`,
 /// making this a per-workspace singleton.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type")]
-#[ts(export, export_to = "commands/")]
 pub enum WorkspacePreferencesCommand {
     /// Initialize preferences for a workspace.
     ///

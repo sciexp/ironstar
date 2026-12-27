@@ -5,16 +5,14 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use super::values::{CatalogUri, LayoutDefaults};
 use crate::workspace::WorkspaceId;
 use ironstar_core::{DeciderType, EventType, Identifier, IsFinal};
 
 /// Events emitted by the WorkspacePreferences aggregate.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type")]
-#[ts(export, export_to = "events/")]
 pub enum WorkspacePreferencesEvent {
     /// Preferences were initialized for a workspace.
     WorkspacePreferencesInitialized {

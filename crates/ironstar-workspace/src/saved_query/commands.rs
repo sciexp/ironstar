@@ -6,7 +6,6 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use super::values::{QueryName, SavedQueryId};
 use crate::workspace::WorkspaceId;
@@ -16,9 +15,8 @@ use ironstar_core::{DeciderType, Identifier};
 /// Commands that can be sent to the SavedQuery aggregate.
 ///
 /// The aggregate ID follows the pattern `saved_query_{query_id}`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type")]
-#[ts(export, export_to = "commands/")]
 pub enum SavedQueryCommand {
     /// Save a new query.
     ///

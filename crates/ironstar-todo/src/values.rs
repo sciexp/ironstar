@@ -22,7 +22,6 @@
 //! ```
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 use uuid::Uuid;
 
 use crate::errors::TodoError;
@@ -41,8 +40,7 @@ pub const TODO_TEXT_MAX_LENGTH: usize = 500;
 ///
 /// - `TodoId::new()` - Generate a new random ID
 /// - `TodoId::from_uuid(uuid)` - Wrap an existing UUID (for deserialization)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct TodoId(Uuid);
 
@@ -94,8 +92,7 @@ impl std::fmt::Display for TodoId {
 /// let text = TodoText::new("  Buy groceries  ")?;
 /// assert_eq!(text.as_str(), "Buy groceries"); // Trimmed
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct TodoText(String);
 

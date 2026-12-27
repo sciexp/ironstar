@@ -11,15 +11,13 @@ These types form the shared kernel in DDD terms, imported by Session, Workspace,
 ## Types
 
 ```rust
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct UserId(Uuid);
 ```
 
 `UserId` wraps a UUID v4 as the canonical user identity reference, serializing transparently as a UUID string.
 Construction uses `UserId::new()` for fresh identities or `UserId::from_uuid(uuid)` when deserializing from storage.
-
-It derives `TS` for TypeScript type generation via ts-rs.
 
 ## Who somebody is
 

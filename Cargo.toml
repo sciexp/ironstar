@@ -62,16 +62,6 @@ lance = { version = "15.0.0", default-features = false }
 lance-namespace = { version = "15.0.0" }
 lance-namespace-impls = { version = "15.0.0", default-features = false }
 
-# TypeScript type generation
-# no-serde-warnings: turns off the warnings of ts-rs about serde attributes that it does not
-# parse (transparent, try_from, into)
-ts-rs = { version = "12.0", features = [
-  "serde-compat",
-  "uuid-impl",
-  "chrono-impl",
-  "no-serde-warnings",
-] }
-
 # Asset embedding
 rust-embed = { version = "8", features = ["debug-embed", "include-exclude"] }
 

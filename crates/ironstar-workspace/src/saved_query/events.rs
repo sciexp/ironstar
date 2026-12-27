@@ -8,7 +8,6 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use super::values::{QueryName, SavedQueryId};
 use crate::workspace::WorkspaceId;
@@ -16,9 +15,8 @@ use ironstar_analytics::{DatasetRef, SqlQuery};
 use ironstar_core::{DeciderType, EventType, Identifier, IsFinal};
 
 /// Events emitted by the SavedQuery aggregate.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type")]
-#[ts(export, export_to = "events/")]
 pub enum SavedQueryEvent {
     /// A query was saved.
     QuerySaved {

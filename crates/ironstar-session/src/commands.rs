@@ -26,7 +26,6 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use crate::values::{Account, SessionId, UserId};
 use ironstar_core::{DeciderType, Identifier};
@@ -41,9 +40,8 @@ use ironstar_core::{DeciderType, Identifier};
 ///
 /// Commands are constructed at the boundary layer after the sign-in server
 /// or session management operations.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type")]
-#[ts(export, export_to = "commands/")]
 pub enum SessionCommand {
     /// Create a new session after a sign-in.
     ///

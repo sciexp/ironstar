@@ -74,7 +74,6 @@
                 "packages/*/*.config.ts"
                 "packages/*/package.json"
                 "crates/ironstar/web/components/**"
-                "crates/ironstar/web/bindings/**"
                 "crates/ironstar/web/__tests__/**"
                 "crates/ironstar/web/*.ts"
                 "crates/ironstar/web/package.json"

@@ -4,7 +4,6 @@
 //! at construction time following the "parse, don't validate" principle.
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use super::errors::CatalogError;
 #[cfg(test)]
@@ -21,8 +20,7 @@ pub const CATALOG_REF_MAX_LENGTH: usize = 1024;
 /// - Trimmed of leading/trailing whitespace
 ///
 /// Example values: `"ducklake://hf/sciexp/fixtures"`, `"ducklake://local/analytics"`
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct CatalogRef(String);
 
@@ -80,8 +78,7 @@ impl From<CatalogRef> for String {
 }
 
 /// Information about a dataset in the catalog.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DatasetInfo {
     /// Dataset name.
     pub name: String,
@@ -96,8 +93,7 @@ pub struct DatasetInfo {
 /// Contains the list of datasets and the timestamp of the last refresh.
 /// This is populated by the application layer after introspecting the catalog
 /// from the catalogue and injected into the `RefreshCatalogMetadata` command.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CatalogMetadata {
     /// Datasets available in the catalog.
     pub datasets: Vec<DatasetInfo>,

@@ -3,7 +3,6 @@
 use chrono::{DateTime, Utc};
 use ironstar_core::{DeciderType, EventType, Identifier, IsFinal};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use super::values::{CatalogMetadata, CatalogRef};
 
@@ -11,8 +10,7 @@ use super::values::{CatalogMetadata, CatalogRef};
 ///
 /// Events represent facts that have occurred. They are immutable records
 /// of state changes, persisted to the event store.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type")]
 pub enum CatalogEvent {
     /// A catalog was selected and is now active.

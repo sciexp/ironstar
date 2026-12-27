@@ -2,7 +2,7 @@
 name = "ironstar"
 version.workspace = true
 edition.workspace = true
-description = "Rust + Datastar template for reactive, event-sourced hypermedia applications"
+description = "Web application that keeps scientific tables with their origin and runs programs on them"
 license.workspace = true
 
 [[bin]]
@@ -21,7 +21,6 @@ axum = { workspace = true }
 tokio = { workspace = true }
 hypertext = { workspace = true }
 datastar = { workspace = true }
-ts-rs = { workspace = true }
 rust-embed = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

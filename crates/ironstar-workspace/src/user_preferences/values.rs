@@ -6,7 +6,6 @@
 //! - `UiState`: Opaque JSON string for arbitrary UI state
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 use uuid::Uuid;
 
 use ironstar_core::{ValidationError, ValidationErrorKind};
@@ -23,8 +22,7 @@ pub const LOCALE_MAX_LENGTH: usize = 35;
 ///
 /// - `PreferencesId::new()` - Generate a new random ID
 /// - `PreferencesId::from_uuid(uuid)` - Wrap an existing UUID (for deserialization)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct PreferencesId(Uuid);
 
@@ -66,8 +64,7 @@ impl std::fmt::Display for PreferencesId {
 /// Visual theme selection for the user interface.
 ///
 /// Defaults to `System`, which defers to the operating system preference.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum Theme {
     Light,
     Dark,
@@ -93,8 +90,7 @@ impl std::fmt::Display for Theme {
 /// - Trimmed of leading/trailing whitespace
 ///
 /// Whether the tag references a real locale is not checked.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct Locale(String);
 
@@ -165,8 +161,7 @@ impl From<Locale> for String {
 /// The domain layer treats this as an opaque string, and does not check that it is JSON.
 ///
 /// Default value is `"{}"` (empty JSON object).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct UiState(String);
 

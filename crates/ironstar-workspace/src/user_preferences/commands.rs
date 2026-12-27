@@ -6,7 +6,6 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use super::values::{Locale, PreferencesId, Theme, UiState};
 use ironstar_core::{DeciderType, Identifier};
@@ -16,9 +15,8 @@ use ironstar_shared_kernel::UserId;
 ///
 /// The aggregate ID follows the pattern `user_{user_id}/preferences`,
 /// making this a per-user singleton.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type")]
-#[ts(export, export_to = "commands/")]
 pub enum UserPreferencesCommand {
     /// Initialize preferences for a user.
     ///

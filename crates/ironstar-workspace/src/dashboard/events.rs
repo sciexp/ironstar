@@ -5,7 +5,6 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use super::values::{ChartId, ChartPlacement, DashboardId, TabId, TabInfo};
 use crate::dashboard::DashboardTitle;
@@ -13,9 +12,8 @@ use crate::workspace::WorkspaceId;
 use ironstar_core::{DeciderType, EventType, Identifier, IsFinal};
 
 /// Events emitted by the Dashboard aggregate.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type")]
-#[ts(export, export_to = "events/")]
 pub enum DashboardEvent {
     /// A new dashboard was created.
     DashboardCreated {

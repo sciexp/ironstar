@@ -130,8 +130,6 @@
           # resolves one set of features for all members. Resolved for each
           # member, a dependency is built once for every different set.
           baseConfig = "0.16";
-          # .cargo/config.toml is for cargo in the working tree.
-          dotCargoConfig = false;
 
           localCratesFileset = { src, ... }: lib.fileset.fileFilter (file: !file.hasExt "md") src;
 

@@ -20,12 +20,10 @@
 //! Events use internally tagged enums (`#[serde(tag = "type")]`) for:
 //!
 //! - Self-describing JSON in the event store
-//! - Clean TypeScript discriminated unions via ts-rs
 //! - Easy pattern matching in frontend code
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use crate::values::{TodoId, TodoText};
 use ironstar_core::traits::{DeciderType, EventType, Identifier, IsFinal};
@@ -39,9 +37,8 @@ use ironstar_core::traits::{DeciderType, EventType, Identifier, IsFinal};
 ///
 /// The log keeps with each event the number of its form (`EventType::FORM`). An event of another
 /// form is refused when it is read; nothing here translates an older one.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type")]
-#[ts(export, export_to = "events/")]
 pub enum TodoEvent {
     /// A new todo was created.
     Created {

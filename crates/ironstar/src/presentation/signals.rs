@@ -4,16 +4,14 @@
 //! stream of the page, and the browser sends them along when it asks for something.
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 /// ECharts selection event data.
 ///
 /// Captures the data point selected by user interaction with a chart.
 /// Populated from ECharts click/select events and sent to server
 /// for coordinated updates (e.g., filtering related data).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, export_to = "signals/")]
 pub struct ChartSelection {
     /// Name of the series containing the selected data point.
     pub series_name: String,
@@ -28,7 +26,6 @@ pub struct ChartSelection {
     ///
     /// Uses `serde_json::Value` to accommodate ECharts' flexible data types
     /// (numbers, arrays, objects depending on chart type).
-    #[ts(type = "unknown")]
     pub value: serde_json::Value,
 }
 
@@ -42,22 +39,19 @@ pub struct ChartSelection {
 /// This struct is used both for:
 /// - Server → Browser: Chart updates via SSE `datastar-merge-signals`
 /// - Browser → Server: Selection events via `ReadSignals<ChartSignals>`
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, export_to = "signals/")]
 pub struct ChartSignals {
     /// ECharts option configuration.
     ///
     /// Uses `serde_json::Value` to pass through the complete ECharts option
     /// object without requiring Rust types for all ECharts options.
-    #[ts(type = "unknown")]
     pub chart_option: serde_json::Value,
 
     /// Currently selected data point, if any.
     ///
     /// Populated when user clicks/selects a chart element.
     /// None when no selection is active.
-    #[ts(optional)]
     pub selected: Option<ChartSelection>,
 
     /// Loading indicator state.
@@ -69,7 +63,6 @@ pub struct ChartSignals {
     /// Error message when chart loading fails.
     ///
     /// Set via SSE signal update when query fails. None when no error.
-    #[ts(optional)]
     #[serde(default)]
     pub error: Option<String>,
 }

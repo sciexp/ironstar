@@ -15,7 +15,6 @@ chrono = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
 serde = { workspace = true }
-ts-rs = { workspace = true }
 uuid = { workspace = true }
 
 [dev-dependencies]

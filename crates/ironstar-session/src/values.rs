@@ -11,15 +11,13 @@
 
 pub use ironstar_shared_kernel::UserId;
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 use uuid::Uuid;
 
 /// An account at a sign-in server: who somebody is there. The issuer is the server's own
 /// address, and the subject its name for the person, which it never gives to another. The
 /// person's e-mail address is neither: it can change hands.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-#[ts(export, export_to = "domain/")]
 pub struct Account {
     pub issuer: String,
     pub subject: String,
@@ -51,8 +49,7 @@ impl Account {
 ///
 /// - `SessionId::new()` - Generate a new random ID
 /// - `SessionId::from_uuid(uuid)` - Wrap an existing UUID (for deserialization)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct SessionId(Uuid);
 

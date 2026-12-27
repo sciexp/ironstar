@@ -13,7 +13,6 @@
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 use uuid::Uuid;
 
 use ironstar_analytics::ChartType;
@@ -35,8 +34,7 @@ pub const DASHBOARD_TITLE_MIN_LENGTH: usize = 1;
 /// - Non-empty (at least 1 character)
 /// - At most 200 characters
 /// - Trimmed of leading/trailing whitespace
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct DashboardTitle(BoundedString<DASHBOARD_TITLE_MIN_LENGTH, DASHBOARD_TITLE_MAX_LENGTH>);
 
@@ -101,8 +99,7 @@ pub const TAB_TITLE_MIN_LENGTH: usize = 1;
 /// - Non-empty (at least 1 character)
 /// - At most 100 characters
 /// - Trimmed of leading/trailing whitespace
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct TabTitle(BoundedString<TAB_TITLE_MIN_LENGTH, TAB_TITLE_MAX_LENGTH>);
 
@@ -169,8 +166,7 @@ pub const GRID_HEIGHT_MIN: u32 = 1;
 ///
 /// Represents the size of a grid layout in cells. Both dimensions must be
 /// at least 1 to ensure a valid, displayable grid.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct GridSize {
     width: u32,
     height: u32,
@@ -239,8 +235,7 @@ impl fmt::Display for GridSize {
 /// Wraps a UUID with domain semantics. Each dashboard has a unique ID
 /// independent of the workspace it belongs to (multiple dashboards per
 /// workspace are supported).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct DashboardId(Uuid);
 
@@ -284,8 +279,7 @@ impl fmt::Display for DashboardId {
 // ============================================================================
 
 /// Unique identifier for a tab within a dashboard.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct TabId(Uuid);
 
@@ -326,8 +320,7 @@ impl fmt::Display for TabId {
 // ============================================================================
 
 /// Unique identifier for a chart within a dashboard.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct ChartId(Uuid);
 
@@ -372,8 +365,7 @@ impl fmt::Display for ChartId {
 /// This is a cross-aggregate reference following the Customer-Supplier
 /// pattern: Dashboard (Workspace context) references ChartDefinition
 /// (Analytics context) by ID.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct ChartDefinitionRef {
     /// The reference identifier for the chart definition.
     pub ref_id: String,
@@ -389,8 +381,7 @@ pub struct ChartDefinitionRef {
 ///
 /// Both row and col start at 0. They are not validated, since zero is a
 /// valid position.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct GridPosition {
     /// Zero-indexed row.
     pub row: u32,
@@ -403,8 +394,7 @@ pub struct GridPosition {
 // ============================================================================
 
 /// A chart placed on a dashboard with position, size, and optional tab assignment.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChartPlacement {
     /// Unique identifier for this chart placement.
     pub chart_id: ChartId,
@@ -423,8 +413,7 @@ pub struct ChartPlacement {
 // ============================================================================
 
 /// Tab metadata for dashboard tab organization.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TabInfo {
     /// Unique identifier for this tab.
     pub tab_id: TabId,

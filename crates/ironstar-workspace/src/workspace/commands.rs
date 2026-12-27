@@ -26,7 +26,6 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use super::values::{Visibility, WorkspaceId};
 use ironstar_core::{DeciderType, Identifier};
@@ -42,9 +41,8 @@ use ironstar_shared_kernel::UserId;
 ///
 /// Commands are deserialized from HTTP requests (via datastar signals)
 /// and routed to this aggregate.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type")]
-#[ts(export, export_to = "commands/")]
 pub enum WorkspaceCommand {
     /// Create a new workspace.
     ///

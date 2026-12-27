@@ -4,7 +4,6 @@
 //! - `QueryName`: Validated name for a saved query (1-200 chars)
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 use uuid::Uuid;
 
 use ironstar_core::BoundedString;
@@ -29,8 +28,7 @@ pub const QUERY_NAME_MIN_LENGTH: usize = 1;
 ///
 /// - `SavedQueryId::new()` - Generate a new random ID
 /// - `SavedQueryId::from_uuid(uuid)` - Wrap an existing UUID (for deserialization)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct SavedQueryId(Uuid);
 
@@ -86,8 +84,7 @@ impl std::fmt::Display for SavedQueryId {
 /// let name = QueryName::new("Monthly Revenue by Region")?;
 /// assert!(!name.as_str().is_empty());
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct QueryName(BoundedString<QUERY_NAME_MIN_LENGTH, QUERY_NAME_MAX_LENGTH>);
 

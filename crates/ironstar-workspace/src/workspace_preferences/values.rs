@@ -8,7 +8,6 @@
 //! Whether `LayoutDefaults` is JSON is not checked either.
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use super::errors::WorkspacePreferencesError;
 #[cfg(test)]
@@ -26,8 +25,7 @@ pub const CATALOG_URI_MAX_LENGTH: usize = 512;
 ///
 /// Whether it references a valid catalog (e.g., `"ducklake:hf://datasets/sciexp"`) is not
 /// checked.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct CatalogUri(String);
 
@@ -89,8 +87,7 @@ impl From<CatalogUri> for String {
 /// The domain layer treats this as an opaque string, and does not check that it is JSON.
 ///
 /// Default value is `"{}"` (empty JSON object).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct LayoutDefaults(String);
 

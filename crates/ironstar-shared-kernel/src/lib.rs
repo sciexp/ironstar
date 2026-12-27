@@ -8,7 +8,6 @@
 //! Specified in `spec/Ironstar/Session.lean`.
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 use uuid::Uuid;
 
 /// Unique identifier for a User (Shared Kernel type).
@@ -25,8 +24,7 @@ use uuid::Uuid;
 ///
 /// - `UserId::new()` - Generate a new random ID
 /// - `UserId::from_uuid(uuid)` - Wrap an existing UUID (for deserialization)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct UserId(Uuid);
 

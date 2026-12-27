@@ -23,7 +23,6 @@
 
 use ironstar_core::View;
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 use uuid::Uuid;
 
 use crate::events::TodoEvent;
@@ -32,9 +31,8 @@ use crate::events::TodoEvent;
 ///
 /// This is a read-only projection derived from [`crate::state::TodoState`],
 /// shaped for efficient list rendering via SSE updates.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, export_to = "signals/")]
 pub struct TodoItemView {
     /// Unique identifier for this todo.
     pub id: Uuid,

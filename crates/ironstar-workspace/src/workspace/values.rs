@@ -10,7 +10,6 @@
 //! - `Visibility`: Workspace visibility (Private or Public)
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 use uuid::Uuid;
 
 use super::errors::WorkspaceError;
@@ -29,8 +28,7 @@ pub const WORKSPACE_NAME_MAX_LENGTH: usize = 255;
 ///
 /// - `WorkspaceId::new()` - Generate a new random ID
 /// - `WorkspaceId::from_uuid(uuid)` - Wrap an existing UUID (for deserialization)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct WorkspaceId(Uuid);
 
@@ -82,8 +80,7 @@ impl std::fmt::Display for WorkspaceId {
 /// let name = WorkspaceName::new("  My Workspace  ")?;
 /// assert_eq!(name.as_str(), "My Workspace"); // Trimmed
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/", type = "string")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct WorkspaceName(String);
 
@@ -152,8 +149,7 @@ impl From<WorkspaceName> for String {
 ///
 /// - `Private`: Visible only to owner (default)
 /// - `Public`: Visible to all authenticated users
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "domain/")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Visibility {
     /// Visible only to owner.
