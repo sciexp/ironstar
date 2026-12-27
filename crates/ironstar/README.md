@@ -103,7 +103,9 @@ One account is named in the settings, by its subject at the server. Whoever owns
 
 ### What needs a proof
 
-Whoever gives or takes rights, adds or takes off an account at `/you`, or makes a key at `/keys` has to prove anew who he is. The server is asked to have him sign in again, by an account that is his already, and its answer has to say `mfa`. At Rauthy that stands for a passkey, and the client needs `force_mfa`; at another server it can be something weaker.
+Whoever gives or takes rights, or adds or takes off an account at `/you`, has to prove anew who he is. The server is asked to have him sign in again, by an account that is his already, and its answer has to say `mfa`. At Rauthy that stands for a passkey, and the client needs `force_mfa`; at another server it can be something weaker.
+
+ironstar does not give out keys to programs yet, although [ironstar-door](../ironstar-door/README.md) can.
 
 ### What belongs to whom
 
