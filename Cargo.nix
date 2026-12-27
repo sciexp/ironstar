@@ -11107,6 +11107,7 @@ let
             features = [ "derive" ];
           }
           "serde_json"
+          "sha2"
           "thiserror"
           {
             name = "tokio";
@@ -11171,7 +11172,6 @@ let
               "json"
             ];
           }
-          "sha2"
           {
             name = "tokio";
             packageId = "tokio";

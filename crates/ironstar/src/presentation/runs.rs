@@ -24,7 +24,8 @@ use super::layout::page;
 use super::live::live;
 use crate::application::data::usable_data;
 use crate::application::runs::{
-    Answer, Computed, LONGEST, Question, Runs, RunsError, Shown, State as RunState, kept_as,
+    Answer, By, Computed, LONGEST, Question, Runs, RunsError, Says, Shown, State as RunState,
+    kept_as,
 };
 use crate::infrastructure::assets::AssetManifest;
 use crate::presentation::rights::{COMPUTE, READ};
@@ -119,6 +120,7 @@ async fn computed_page(
     let Computed {
         input,
         rows,
+        by,
         some,
         units,
     } = computed.ok_or(RunRefusal::NoSuchRun)?;
@@ -136,10 +138,29 @@ async fn computed_page(
             } @else {
                 p { "The table cannot be read. Without it, ask for the run again." }
             }
+            (computed_by(&by))
             p { a href="/runs" { "All runs" } }
         }
     };
     Ok(page(&assets, "What the worker has brought", content))
+}
+
+/// What the worker says is its own word. The checksum is what ironstar has seen.
+fn computed_by(By { checksum, says }: &By) -> impl Renderable {
+    maud! {
+        section class="stack" {
+            h2 { "What computed it" }
+            p {
+                @match says {
+                    Some(Says { name, version: Some(version) }) => { "The worker calls itself " (name) ", version " (version) "." }
+                    Some(Says { name, version: None }) => { "The worker calls itself " (name) ". It gave no version." }
+                    None => { "The worker did not say its name." }
+                }
+            }
+            p { "SHA-256 of the started file: " code { (checksum) } }
+            p { "The checksum covers this file alone, not what it loads." }
+        }
+    }
 }
 
 fn table(rows: &Rows, units: &HashMap<String, String>) -> impl Renderable {
@@ -251,7 +272,7 @@ fn drawn(state: &RunState) -> Option<Drawn> {
         Run::Ended(Outcome::Finished(Answer::Counted { rows })) => {
             (format!("{rows} rows"), Offer::Nothing)
         }
-        Run::Ended(Outcome::Finished(Answer::Computed { rows })) => {
+        Run::Ended(Outcome::Finished(Answer::Computed { rows, .. })) => {
             (format!("a table with {rows} rows"), Offer::Table)
         }
         Run::Ended(Outcome::Failed(why)) => (format!("failed: {why}"), Offer::Nothing),
@@ -330,4 +351,36 @@ async fn list_since(runs: Runs, known: i64) -> Result<(i64, Vec<Event>), RunsErr
         return Ok((known, Vec::new()));
     }
     Ok((last, vec![patch_at(shown(&all), last)]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_a_worker_says_is_shown_as_its_own_word_and_as_text() {
+        let says = |name: &str, version: Option<&str>| {
+            Some(Says {
+                name: name.into(),
+                version: version.map(Into::into),
+            })
+        };
+        for (says, words) in [
+            (
+                says("mean", Some("1.4")),
+                "calls itself mean, version 1.4.<",
+            ),
+            (
+                says("mean", None),
+                "calls itself mean. It gave no version.<",
+            ),
+            (says("<b>", None), "calls itself &lt;b&gt;. "),
+            (None, "The worker did not say its name.<"),
+        ] {
+            let checksum = "9eb1eb22".to_owned();
+            let page = computed_by(&By { checksum, says }).render().into_inner();
+            assert!(page.contains(words), "{page}");
+            assert!(page.contains("<code>9eb1eb22</code>"), "{page}");
+        }
+    }
 }

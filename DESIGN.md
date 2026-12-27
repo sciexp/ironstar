@@ -123,6 +123,7 @@ The ring is all that moves, and it stands still for a reader who has asked for l
 - Numbers stand to the right with digits of one width, to be compared down the column.
 - Words stand to the left.
 - Where data come from, their license and whom to ask stand on the page beside them, not behind a link.
+- A computed table says what computed it, and what of that is the worker's own word.
 - A missing value is an empty place, and never a zero.
 - A table that shows a part of its rows says how many there are.
 - The bars of a chart have the colors of its library, ECharts, which are made to be told apart.

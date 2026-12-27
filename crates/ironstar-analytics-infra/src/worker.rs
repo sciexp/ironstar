@@ -4,7 +4,6 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::process::Stdio;
-use std::sync::Arc;
 
 use datafusion::arrow::compute::concat_batches;
 use datafusion::arrow::ipc::reader::StreamReader;
@@ -25,6 +24,14 @@ pub struct Worker {
     pub program: PathBuf,
 }
 
+/// What a program has brought.
+#[derive(Debug)]
+pub struct Brought {
+    /// What it says about the table as a whole.
+    pub about: HashMap<String, String>,
+    pub columns: Vec<NewColumn>,
+}
+
 impl Worker {
     /// Starts the program for one job, and waits for its rows. Dropping the future ends it.
     ///
@@ -35,7 +42,7 @@ impl Worker {
         &self,
         about: HashMap<String, String>,
         columns: Vec<NewColumn>,
-    ) -> Result<Vec<NewColumn>, AnalyticsInfraError> {
+    ) -> Result<Brought, AnalyticsInfraError> {
         let sent = stream(about, columns)?;
         let mut child = Command::new(&self.program)
             // The settings of the server, and what they say of its secrets, are not for it.
@@ -74,7 +81,10 @@ impl Worker {
         let reader = StreamReader::try_new(brought.as_slice(), None).map_err(failed)?;
         let schema = reader.schema();
         let batches = reader.collect::<Result<Vec<_>, _>>().map_err(failed)?;
-        from_rows(&concat_batches(&Arc::clone(&schema), &batches).map_err(failed)?)
+        Ok(Brought {
+            about: schema.metadata().clone(),
+            columns: from_rows(&concat_batches(&schema, &batches).map_err(failed)?)?,
+        })
     }
 }
 
@@ -128,7 +138,7 @@ mod tests {
             Self(at)
         }
 
-        async fn work(&self, rows: u32) -> Result<Vec<NewColumn>, AnalyticsInfraError> {
+        async fn work(&self, rows: u32) -> Result<Brought, AnalyticsInfraError> {
             let columns = vec![
                 NewColumn {
                     name: "year".into(),
@@ -144,7 +154,8 @@ mod tests {
             let worker = Worker {
                 program: self.0.clone(),
             };
-            worker.work(HashMap::new(), columns).await
+            let about = HashMap::from([("said".into(), "of the whole".into())]);
+            worker.work(about, columns).await
         }
     }
 
@@ -158,7 +169,8 @@ mod tests {
     async fn rows_go_out_and_come_back_as_they_were() {
         // More than a pipe holds, so that both sides have to go on at the same time.
         let back = Script::new("back", "exec cat").work(100_000).await.unwrap();
-        let [years, amounts] = back.as_slice() else {
+        assert_eq!(back.about["said"], "of the whole");
+        let [years, amounts] = back.columns.as_slice() else {
             unreachable!("two columns went out")
         };
         assert!(matches!(&years.values, Values::Whole(v) if v.len() == 100_000 && v[7] == 7));

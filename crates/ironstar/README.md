@@ -219,6 +219,10 @@ Each column can say more in its metadata: `unit` and `meaning`. A column that a 
 
 ironstar asks only that the table has columns, each with a name of its own. It keeps the table as it is, under the name `run-<identifier of the run>`, with what it was made from. What the numbers mean, ironstar does not know. The page of the run shows at most 100 rows, in no promised order.
 
+With every table ironstar keeps the SHA-256 checksum of the file that `IRONSTAR_WORKER` names, and the page of the run shows it. So the file has to be readable, and an attempt fails when the file changes meanwhile. The checksum covers this file alone. It does not cover an interpreter, libraries, or anything else that the program reads or starts.
+
+A worker can also say what it is, in the metadata of the Arrow schema: `worker` for its name and `worker_version` for its version. ironstar keeps the first 200 characters of each and shows them as the worker's own word. A version without a name is not kept, and neither is anything else in that metadata.
+
 The smallest worker brings back what it got:
 
 ```sh

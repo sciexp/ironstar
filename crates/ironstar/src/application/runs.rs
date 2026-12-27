@@ -5,6 +5,7 @@
 //! step, by whoever looks at it, and a step that was done is not done twice.
 
 use std::collections::{HashMap, HashSet};
+use std::io::Read;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -12,10 +13,11 @@ use ironstar_database::DatabaseError;
 use ironstar_event_store::{Actor, EventRepository, EventStoreError, GiveError};
 use ironstar_run::{
     Analysis, Attempted, Carried, DataRef, Outcome, Plan, Run, RunCommand, RunEvent, RunId,
-    RunRefusal, Step, run_decider,
+    RunRefusal, Step, filled_in, run_decider,
 };
 use ironstar_workflow::{Workflows, start_in};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 use super::data::{DataLog, all_rows, usable_data};
 use ironstar_analytics_infra::{NewColumn, Readable, Rows, Tables, Worker};
@@ -52,13 +54,47 @@ pub enum Answer {
     /// What the worker has brought is in the table [`kept_as`] names, as it brought it.
     Computed {
         rows: u64,
+        by: By,
     },
+}
+
+/// Which worker has made a table.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct By {
+    /// SHA-256 of the file that was started, as 64 hexadecimal digits. It does not cover what that
+    /// program loads.
+    pub checksum: String,
+    /// Nothing when it has not said its name.
+    pub says: Option<Says>,
+}
+
+/// What a worker says of itself. Nobody has checked it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Says {
+    pub name: String,
+    pub version: Option<String>,
+}
+
+impl Says {
+    /// Of each word at most this many characters are kept, since they go into the log.
+    const MOST: usize = 200;
+
+    fn from(about: &HashMap<String, String>) -> Option<Self> {
+        let word = |key| {
+            let said: &String = about.get(key)?;
+            filled_in(said).then(|| said.trim().chars().take(Self::MOST).collect::<String>())
+        };
+        Some(Self {
+            name: word("worker")?,
+            version: word("worker_version"),
+        })
+    }
 }
 
 /// What an attempt brings, and what is kept of it.
 pub enum Made {
     Counted(u64),
-    Table(Vec<NewColumn>),
+    Table { columns: Vec<NewColumn>, by: By },
 }
 
 /// The table of a run that makes one. It is written once and never changed.
@@ -118,7 +154,7 @@ impl Plan for FirstPlan {
 
     fn check(&self, _: &Input, made: Made) -> Result<Made, Failure> {
         match made {
-            Made::Table(columns) if !is_a_table(&columns) => Err(Failure::NoTable),
+            Made::Table { columns, .. } if !is_a_table(&columns) => Err(Failure::NoTable),
             made => Ok(made),
         }
     }
@@ -126,10 +162,13 @@ impl Plan for FirstPlan {
     fn conclude(&self, _: &Input, table: &Made) -> Answer {
         match table {
             Made::Counted(rows) => Answer::Counted { rows: *rows },
-            Made::Table(columns) => {
+            Made::Table { columns, by } => {
                 let rows = columns.first().map_or(0, |column| column.values.rows());
                 let rows = u64::try_from(rows).unwrap_or(u64::MAX);
-                Answer::Computed { rows }
+                Answer::Computed {
+                    rows,
+                    by: by.clone(),
+                }
             }
         }
     }
@@ -161,6 +200,7 @@ pub struct Computed {
     pub input: Input,
     /// How many the table has.
     pub rows: u64,
+    pub by: By,
     /// At most [`MOST_SHOWN`] of them, in no promised order, or nothing when the table cannot be
     /// read.
     pub some: Option<Rows>,
@@ -327,12 +367,18 @@ impl Runs {
                 Ok(FirstPlan.conclude(input, &Made::Counted(rows)))
             }
             Question::Compute => {
-                let there = match kept(tables, run, input).await? {
+                let (there, by) = match kept(tables, run, input).await? {
                     Some(there) => there,
                     None => {
                         let made = self.compute(tables, &input.data).await?;
-                        if let Made::Table(columns) = FirstPlan.check(input, made)? {
-                            let kept = tables.keep(&kept_as(run), about(input), columns).await;
+                        if let Made::Table { columns, by } = FirstPlan.check(input, made)? {
+                            let mut about = about(input);
+                            let by = serde_json::to_string(&by);
+                            about.insert(
+                                MADE_BY.into(),
+                                by.map_err(|e| said(&e, Failure::NotKept))?,
+                            );
+                            let kept = tables.keep(&kept_as(run), about, columns).await;
                             kept.map_err(|e| said(&e, Failure::NotKept))?;
                         }
                         // Another attempt may have been the first to keep one.
@@ -342,7 +388,8 @@ impl Runs {
                 let rows = there.count(&rows_of(run)).await;
                 let rows = rows.map_err(|e| said(&e, Failure::NotKept))?;
                 let rows = u64::try_from(rows).unwrap_or(u64::MAX);
-                Ok(Answer::Computed { rows })
+                // From the table: after a crash the worker of now may be another one.
+                Ok(Answer::Computed { rows, by })
             }
         }
     }
@@ -353,9 +400,21 @@ impl Runs {
         let (data, all) = self.readable(tables, data).await?;
         let rows = data.columns(&all).await;
         let rows = rows.map_err(|e| said(&e, Failure::Unreadable))?;
+        let checksum = checksum_of(worker).await?;
+        // With nothing said of the whole, so that a worker that gives back what it got says nothing.
         let made = worker.work(HashMap::new(), rows).await;
         let made = made.map_err(|e| said(&e, Failure::WorkerFailed))?;
-        Ok(Made::Table(made))
+        if checksum_of(worker).await? != checksum {
+            tracing::warn!("The worker's file was changed while it computed");
+            return Err(Failure::WorkerFailed);
+        }
+        Ok(Made::Table {
+            by: By {
+                checksum,
+                says: Says::from(&made.about),
+            },
+            columns: made.columns,
+        })
     }
 
     /// What a run has computed, or nothing when it has not, or not for this person.
@@ -372,7 +431,7 @@ impl Runs {
         let state = events
             .iter()
             .fold(State::Absent, |state, (event, _)| state.evolve(event));
-        let (Some(input), State::Ended(Outcome::Finished(Answer::Computed { rows }))) =
+        let (Some(input), State::Ended(Outcome::Finished(Answer::Computed { rows, by }))) =
             (input, state)
         else {
             return Ok(None);
@@ -394,6 +453,7 @@ impl Runs {
         Ok(Some(Computed {
             input,
             rows,
+            by,
             some,
             units,
         }))
@@ -454,24 +514,53 @@ fn said(error: &dyn std::error::Error, failure: Failure) -> Failure {
     failure
 }
 
-/// The table that is kept for this run, if there is one.
-async fn kept(tables: &Tables, run: &RunId, input: &Input) -> Result<Option<Readable>, Failure> {
+/// SHA-256 of the worker's file, as 64 hexadecimal digits.
+async fn checksum_of(worker: &Worker) -> Result<String, Failure> {
+    let program = worker.program.clone();
+    let read = tokio::task::spawn_blocking(move || {
+        let mut file = std::fs::File::open(program)?;
+        let mut hash = Sha256::new();
+        let mut part = vec![0; 64 << 10];
+        loop {
+            match file.read(&mut part)? {
+                0 => return Ok(hash.finalize()),
+                read => hash.update(part.get(..read).unwrap_or_default()),
+            }
+        }
+    });
+    let hash: std::io::Result<_> = read.await.map_err(|e| said(&e, Failure::WorkerFailed))?;
+    let hash = hash.map_err(|e| said(&e, Failure::WorkerFailed))?;
+    Ok(hash.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+/// The table that is kept for this run, if there is one, and which worker has made it.
+async fn kept(
+    tables: &Tables,
+    run: &RunId,
+    input: &Input,
+) -> Result<Option<(Readable, By)>, Failure> {
     let name = kept_as(run);
     let found = tables.find(&name).await;
     let Some(found) = found.map_err(|e| said(&e, Failure::NotKept))? else {
         return Ok(None);
     };
     // After an older copy of the log was put back, a run of this name could be another one.
-    if found.about != about(input) {
+    if found.about.get(MADE_FROM) != about(input).get(MADE_FROM) {
         return Err(Failure::NotKept);
     }
-    Ok(Some(tables.only([(name, found.version)].into())))
+    let by = found.about.get(MADE_BY).ok_or(Failure::NotKept)?;
+    let by = serde_json::from_str(by).map_err(|e| said(&e, Failure::NotKept))?;
+    Ok(Some((tables.only([(name, found.version)].into()), by)))
 }
+
+/// The names under which a computed table says what it was made from, and by which worker.
+const MADE_FROM: &str = "made_from";
+const MADE_BY: &str = "made_by";
 
 /// What a table says of itself: which data in which version it was made from, and how.
 fn about(input: &Input) -> HashMap<String, String> {
     let input = serde_json::json!({ "data": input.data, "question": input.question });
-    HashMap::from([("made_from".to_owned(), input.to_string())])
+    HashMap::from([(MADE_FROM.to_owned(), input.to_string())])
 }
 
 fn rows_of(run: &RunId) -> String {
@@ -479,7 +568,7 @@ fn rows_of(run: &RunId) -> String {
 }
 
 async fn some_rows(tables: &Tables, run: &RunId, input: &Input) -> Result<Option<Rows>, Failure> {
-    let Some(there) = kept(tables, run, input).await? else {
+    let Some((there, _)) = kept(tables, run, input).await? else {
         return Ok(None);
     };
     let some = format!("{} limit {MOST_SHOWN}", rows_of(run));
@@ -592,11 +681,14 @@ mod tests {
             runs.step(&run, &Memory::fresh()).await.expect("a step");
         }
         let (state, _) = to_the_end(&runs, &run, Memory::fresh()).await;
-        let answer = Answer::Computed { rows: 3 };
-        assert_eq!(state, State::Ended(Outcome::Finished(answer)));
         assert_eq!(folder.asked(), 1);
         let computed = runs.computed(&run).await.expect("the log");
         let computed = computed.expect("a result");
+        let by = computed.by.clone();
+        assert_eq!((by.checksum.len(), by.says), (64, None));
+        let by = computed.by.clone();
+        let answer = Answer::Computed { rows: 3, by };
+        assert_eq!(state, State::Ended(Outcome::Finished(answer)));
         assert_eq!((computed.input, computed.rows), (compute(1), 3));
         let some = computed.some.expect("its table");
         assert_eq!(some.columns, ["day", "count"]);
@@ -609,6 +701,73 @@ mod tests {
         let tables = runs.tables.as_ref().expect("tables");
         let other = kept(tables, &run, &compute(2)).await;
         assert!(matches!(other, Err(Failure::NotKept)));
+    }
+
+    #[tokio::test]
+    async fn a_table_names_the_worker_that_made_it_and_not_the_one_of_today() {
+        let folder = Folder::new("by");
+        let mut runs = runs(Some(&folder)).await;
+        let saying = |words: &[(&str, &str)]| {
+            let column = NewColumn {
+                name: "twice".into(),
+                about: HashMap::new(),
+                values: Values::Whole(vec![1]),
+            };
+            let words = words.iter().map(|(k, v)| ((*k).into(), (*v).into()));
+            let rows = worker::stream(words.collect(), vec![column]);
+            std::fs::write(folder.0.join("rows"), rows.expect("a stream")).expect("written");
+        };
+        let does = "cat > /dev/null; exec cat rows";
+        let long = "x".repeat(300);
+        let mut runs_made = 0;
+        for (words, name, version) in [
+            (
+                vec![("worker", " mean "), ("worker_version", "1.4")],
+                Some("mean"),
+                Some("1.4"),
+            ),
+            (
+                vec![("worker", "mean"), ("worker_version", " ")],
+                Some("mean"),
+                None,
+            ),
+            (vec![("worker", " "), ("worker_version", "1.4")], None, None),
+            (vec![("worker", &long)], long.get(..200), None),
+        ] {
+            saying(&words);
+            runs.worker = Some(folder.worker(does));
+            let run = runs.request(compute(1)).await.expect("asked for");
+            for _ in 0..2 {
+                runs.step(&run, &Memory::fresh()).await.expect("a step");
+            }
+            let first = checksum_of(runs.worker.as_ref().expect("one")).await;
+            // Its table is kept. Before the log says so, the program is killed, and starts again
+            // with another worker.
+            saying(&[("worker", "another")]);
+            runs.worker = Some(folder.worker(&format!("{does} # another")));
+            to_the_end(&runs, &run, Memory::fresh()).await;
+            let computed = runs.computed(&run).await.expect("the log");
+            let by = computed.expect("a result").by;
+            assert_eq!(Ok(&by.checksum), first.as_ref());
+            let says = by.says.as_ref().map(|says| says.name.as_str());
+            assert_eq!(says, name);
+            assert_eq!(by.says.and_then(|says| says.version).as_deref(), version);
+            runs_made += 1;
+            assert_eq!(folder.asked(), runs_made);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_worker_whose_file_changes_while_it_computes_makes_no_table() {
+        let folder = Folder::new("changes");
+        let mut runs = runs(Some(&folder)).await;
+        runs.worker = Some(folder.worker("echo >> worker; exec cat"));
+        let run = runs.request(compute(1)).await.expect("asked for");
+        let failed = Outcome::Failed(Failure::WorkerFailed);
+        let (state, _) = to_the_end(&runs, &run, Memory::fresh()).await;
+        assert_eq!((state, folder.asked()), (State::Ended(failed), 3));
+        let tables = runs.tables.as_ref().expect("tables");
+        assert_eq!(tables.names().await.expect("names"), [DAYS]);
     }
 
     #[tokio::test]

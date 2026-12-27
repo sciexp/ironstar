@@ -8,4 +8,4 @@ pub mod worker;
 
 pub use error::{AnalyticsInfraError, AnalyticsInfraErrorKind};
 pub use tables::{Found, Limits, NewColumn, Readable, Rows, Stored, Tables, Take, Values};
-pub use worker::Worker;
+pub use worker::{Brought, Worker};
