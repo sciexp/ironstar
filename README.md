@@ -27,7 +27,7 @@ If several people use one ironstar, they can sign in through an OpenID Connect s
 
 **People cannot edit a workspace together.** It has one owner; others can read it once it is made public, but cannot change it.
 
-**It has not been tested whether the present code keeps every confirmed entry when the power fails.** [The last test](#the-power-failure-test) covered an earlier state.
+**A power failure was tried only while to-do entries were written.** In [the test](#the-power-failure-test) every confirmed entry was kept. The runs use the same log. What happens to the stored scientific tables has not been tried.
 
 **There are no versions yet.** If you build on ironstar, name the commit you use.
 
@@ -110,7 +110,15 @@ The test needs a Linux machine with KVM. It adds to-do entries and simulates a p
 
 To show that the test can find a loss, it is repeated with two deliberate faults. In one, the file system does not wait for the disk. In the other, ironstar confirms an entry before the disk has it.
 
-It last ran on 25 December 2026, with Turso 0.9.0-pre.10. ironstar kept every confirmed entry in all 100 cuts. Each deliberate fault lost data in 20 of 20 cuts. The code that stores events and the code that opens the database have changed since. So this result does not cover the present code.
+It last ran on 27 December 2026, with Turso 0.9.0-pre.10. ironstar kept every confirmed entry in all 100 cuts. Each deliberate fault lost data in 20 of 20 cuts.
+
+The result covers the code that was tested. This command shows whether you have the same code:
+
+```sh
+git rev-parse HEAD:crates/ironstar-database/src HEAD:crates/ironstar-event-store/src HEAD:Cargo.lock
+```
+
+For the tested code its three lines begin with `9a84fbd648fb`, `e23bbc2745f9` and `0c97b94bb115`. Other values mean that the code which writes the log, or a library, has changed since.
 
 ## Work on the code
 
