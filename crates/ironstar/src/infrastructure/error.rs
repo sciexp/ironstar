@@ -10,7 +10,7 @@
 //! adding UUID tracking. The `From` implementations enable
 //! ergonomic error propagation with the `?` operator.
 
-use crate::common::ErrorCode;
+use ironstar_core::ErrorCode;
 use ironstar_database::DatabaseError;
 use std::fmt;
 use uuid::Uuid;

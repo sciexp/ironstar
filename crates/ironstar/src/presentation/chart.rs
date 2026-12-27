@@ -21,8 +21,6 @@ use hypertext::Renderable;
 use tracing::{instrument, warn};
 
 use crate::application::data::{DataLog, all_rows, usable_data};
-use crate::domain::signals::ChartSignals;
-use crate::infrastructure::analytics::Tables;
 use crate::infrastructure::assets::AssetManifest;
 use crate::presentation::bar_chart_transformer::BarChartTransformer;
 use crate::presentation::chart_templates::chart_page;
@@ -30,7 +28,9 @@ use crate::presentation::chart_transformer::{
     ChartConfig, ChartTransformer, ChartType, QueryResult,
 };
 use crate::presentation::rights::READ;
+use crate::presentation::signals::ChartSignals;
 use crate::state::AppState;
+use ironstar_analytics_infra::Tables;
 use ironstar_database::Database;
 use ironstar_door::List;
 use ironstar_run::{Kind, Layout};
@@ -133,7 +133,7 @@ mod tests {
     use crate::application::data::days::{DAYS, days};
     use crate::application::data::let_be_used;
     use crate::application::data::tests::accepted;
-    use crate::infrastructure::analytics::{Limits, Stored, Take};
+    use ironstar_analytics_infra::{Limits, Stored, Take};
     use serde_json::json;
 
     struct Half {
@@ -171,7 +171,7 @@ mod tests {
 
         let database = Database::in_memory().await.expect("a database");
         database
-            .bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL])
+            .bring_up_to_date(&[ironstar_event_store::EVENTS_MIGRATION_SQL])
             .await
             .expect("its table");
         let log = DataLog::new(database);

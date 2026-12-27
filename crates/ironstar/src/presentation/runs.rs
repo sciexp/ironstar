@@ -23,10 +23,10 @@ use crate::application::data::usable_data;
 use crate::application::runs::{
     Answer, Computed, LONGEST, Question, Runs, RunsError, Shown, kept_as,
 };
-use crate::infrastructure::analytics::Rows;
 use crate::infrastructure::assets::AssetManifest;
 use crate::presentation::rights::{COMPUTE, READ};
 use crate::state::AppState;
+use ironstar_analytics_infra::Rows;
 
 impl ForGuest for Runs {
     fn of(self, guest: &Guest) -> Self {

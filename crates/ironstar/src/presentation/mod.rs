@@ -81,7 +81,7 @@
 //!
 //! The presentation layer should NOT contain:
 //!
-//! - Business logic (belongs in [`crate::domain`])
+//! - Business logic (belongs in the crate of its area, such as [`ironstar_todo`])
 //! - Database queries (belongs in [`crate::infrastructure`])
 //! - Service orchestration (belongs in [`crate::application`])
 //!
@@ -99,7 +99,7 @@
 //!
 //! # What does NOT belong here
 //!
-//! - Domain types or business rules (belongs in [`crate::domain`])
+//! - Domain types or business rules (belongs in the crate of its area, such as [`ironstar_todo`])
 //! - Database or network I/O (belongs in [`crate::infrastructure`])
 //! - Multi-step workflows (belongs in [`crate::application`])
 //! - Synchronous business logic (domain functions should be sync)
@@ -120,6 +120,7 @@ pub mod live;
 pub mod middleware;
 pub mod rights;
 pub mod runs;
+pub mod signals;
 pub mod start;
 pub mod todo;
 pub mod todo_templates;

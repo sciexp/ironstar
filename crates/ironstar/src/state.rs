@@ -27,24 +27,24 @@
 use crate::application::data::DataLog;
 use crate::application::query_session::RunningQuery;
 use crate::application::runs::Runs;
-use crate::domain::dashboard::{DashboardCommand, DashboardEvent};
-use crate::domain::saved_query::{SavedQueryCommand, SavedQueryEvent};
-use crate::domain::todo::commands::TodoCommand;
-use crate::domain::todo::events::TodoEvent;
-use crate::domain::user_preferences::{UserPreferencesCommand, UserPreferencesEvent};
-use crate::domain::workspace::{WorkspaceCommand, WorkspaceEvent};
-use crate::domain::workspace_preferences::{
-    WorkspacePreferencesCommand, WorkspacePreferencesEvent,
-};
-use crate::domain::{CatalogCommand, CatalogEvent, QuerySessionCommand, QuerySessionEvent};
-use crate::infrastructure::analytics::Worker;
-use crate::infrastructure::{AssetManifest, EventRepository, Tables, ZenohEventBus};
+use crate::infrastructure::AssetManifest;
 use crate::presentation::analytics::AnalyticsAppState;
 use crate::presentation::health::HealthState;
 use crate::presentation::todo::TodoAppState;
 use crate::presentation::workspace::WorkspaceAppState;
 use axum::extract::FromRef;
+use ironstar_analytics::catalog::{CatalogCommand, CatalogEvent};
+use ironstar_analytics::query_session::{QuerySessionCommand, QuerySessionEvent};
+use ironstar_analytics_infra::{Tables, Worker};
 use ironstar_database::Database;
+use ironstar_event_bus::ZenohEventBus;
+use ironstar_event_store::EventRepository;
+use ironstar_todo::{TodoCommand, TodoEvent};
+use ironstar_workspace::{
+    DashboardCommand, DashboardEvent, SavedQueryCommand, SavedQueryEvent, UserPreferencesCommand,
+    UserPreferencesEvent, WorkspaceCommand, WorkspaceEvent, WorkspacePreferencesCommand,
+    WorkspacePreferencesEvent,
+};
 use std::sync::Arc;
 
 /// Central application state container.

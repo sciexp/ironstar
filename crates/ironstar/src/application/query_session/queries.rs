@@ -4,10 +4,12 @@
 //! to compute current state on demand. QuerySession is a singleton aggregate
 //! ("default-session"), so queries do not require an aggregate ID parameter.
 
-use crate::domain::QuerySessionEvent;
-use crate::domain::views::{QueryHistoryEntry, QuerySessionViewState, query_session_view};
 use crate::infrastructure::error::InfrastructureError;
-use crate::infrastructure::event_store::EventRepository;
+use ironstar_analytics::query_session::QuerySessionEvent;
+use ironstar_analytics::views::query_session::{
+    QueryHistoryEntry, QuerySessionViewState, query_session_view,
+};
+use ironstar_event_store::EventRepository;
 
 /// Query the current session state by replaying events through the View.
 ///
@@ -50,16 +52,16 @@ pub async fn query_query_history<C>(
 mod tests {
     use super::*;
     use crate::application::give;
-    use crate::domain::QuerySessionCommand;
-    use crate::domain::{QueryId, SqlQuery};
-    use crate::infrastructure::event_bus::ZenohEventBus;
     use chrono::Utc;
+    use ironstar_analytics::query_session::QuerySessionCommand;
+    use ironstar_analytics::{QueryId, SqlQuery};
     use ironstar_database::Database;
+    use ironstar_event_bus::ZenohEventBus;
     use std::sync::Arc;
 
     async fn create_test_database() -> Database {
         let database = Database::in_memory().await.expect("a database");
-        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        let tables = database.bring_up_to_date(&[ironstar_event_store::EVENTS_MIGRATION_SQL]);
         tables.await.expect("its tables");
         database
     }

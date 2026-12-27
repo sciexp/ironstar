@@ -4,20 +4,16 @@
 //! compute current state on demand. This follows the same compute-on-demand
 //! pattern as the catalog and todo query handlers.
 
-use crate::domain::dashboard::events::DashboardEvent;
-use crate::domain::dashboard::values::DashboardId;
-use crate::domain::saved_query::events::SavedQueryEvent;
-use crate::domain::session::UserId;
-use crate::domain::user_preferences::events::UserPreferencesEvent;
-use crate::domain::views::{
-    DashboardLayoutViewState, SavedQueryListViewState, UserPreferencesViewState,
-    WorkspaceListViewState, dashboard_layout_view, saved_query_list_view, user_preferences_view,
-    workspace_list_view,
-};
-use crate::domain::workspace::events::WorkspaceEvent;
-use crate::domain::workspace::values::Visibility;
 use crate::infrastructure::error::InfrastructureError;
-use crate::infrastructure::event_store::EventRepository;
+use ironstar_event_store::EventRepository;
+use ironstar_session::UserId;
+use ironstar_workspace::dashboard::DashboardId;
+use ironstar_workspace::workspace::Visibility;
+use ironstar_workspace::{
+    DashboardEvent, DashboardLayoutViewState, SavedQueryEvent, SavedQueryListViewState,
+    UserPreferencesEvent, UserPreferencesViewState, WorkspaceEvent, WorkspaceListViewState,
+    dashboard_layout_view, saved_query_list_view, user_preferences_view, workspace_list_view,
+};
 
 /// Query workspace list state by replaying all workspace events through the view.
 ///
@@ -135,16 +131,16 @@ pub async fn query_user_preferences<C>(
 mod tests {
     use super::*;
     use crate::application::give;
-    use crate::domain::workspace::commands::WorkspaceCommand;
-    use crate::domain::workspace::values::{Visibility, WorkspaceId};
-    use crate::infrastructure::event_bus::ZenohEventBus;
     use chrono::Utc;
     use ironstar_database::Database;
+    use ironstar_event_bus::ZenohEventBus;
+    use ironstar_workspace::WorkspaceCommand;
+    use ironstar_workspace::workspace::{Visibility, WorkspaceId};
     use std::sync::Arc;
 
     async fn create_test_database() -> Database {
         let database = Database::in_memory().await.expect("a database");
-        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        let tables = database.bring_up_to_date(&[ironstar_event_store::EVENTS_MIGRATION_SQL]);
         tables.await.expect("its tables");
         database
     }

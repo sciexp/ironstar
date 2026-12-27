@@ -13,7 +13,7 @@ mod days;
 use ironstar::application::data::{DataLog, let_be_used};
 use ironstar::config::Config;
 use ironstar::infrastructure::MIGRATIONS;
-use ironstar::infrastructure::analytics::{Limits, Tables};
+use ironstar_analytics_infra::{Limits, Tables};
 use ironstar_database::Database;
 
 #[tokio::main]

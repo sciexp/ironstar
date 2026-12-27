@@ -89,7 +89,7 @@
                     -w crates/ironstar-session/src \
                     -w crates/ironstar-analytics/src \
                     -w crates/ironstar-workspace/src \
-                    -w crates/ironstar/src/domain \
+                    -w crates/ironstar/src/presentation \
                     -s 'cargo test --lib export_bindings 2>&1 || true'
                 '';
               };

@@ -1,35 +1,27 @@
 //! Giving a command to its area.
 
 use crate::application::error::CommandPipelineError;
-use crate::domain::catalog::{
+use crate::infrastructure::error::{InfrastructureError, InfrastructureErrorKind};
+use ironstar_analytics::catalog::{
     CatalogCommand, CatalogError, CatalogEvent, CatalogState, catalog_decider,
 };
-use crate::domain::dashboard::{
-    DashboardCommand, DashboardError, DashboardEvent, DashboardState, dashboard_decider,
-};
-use crate::domain::query_session::{
+use ironstar_analytics::query_session::{
     QuerySessionCommand, QuerySessionError, QuerySessionEvent, QuerySessionState,
     query_session_decider,
 };
-use crate::domain::saved_query::{
-    SavedQueryCommand, SavedQueryError, SavedQueryEvent, SavedQueryState, saved_query_decider,
-};
-use crate::domain::todo::{TodoCommand, TodoError, TodoEvent, TodoState, todo_decider};
-use crate::domain::user_preferences::{
-    UserPreferencesCommand, UserPreferencesError, UserPreferencesEvent, UserPreferencesState,
-    user_preferences_decider,
-};
-use crate::domain::workspace::{
-    WorkspaceCommand, WorkspaceError, WorkspaceEvent, WorkspaceState, workspace_decider,
-};
-use crate::domain::workspace_preferences::{
-    WorkspacePreferencesCommand, WorkspacePreferencesError, WorkspacePreferencesEvent,
-    WorkspacePreferencesState, workspace_preferences_decider,
-};
-use crate::infrastructure::error::{InfrastructureError, InfrastructureErrorKind};
-use crate::infrastructure::event_bus::{ZenohEventBus, publish_events_fire_and_forget};
-use crate::infrastructure::event_store::{EventRepository, GiveError};
 use ironstar_core::{Decider, DeciderType, EventType, Identifier, IsFinal};
+use ironstar_event_bus::{ZenohEventBus, publish_events_fire_and_forget};
+use ironstar_event_store::{EventRepository, GiveError};
+use ironstar_todo::{TodoCommand, TodoError, TodoEvent, TodoState, todo_decider};
+use ironstar_workspace::{
+    DashboardCommand, DashboardError, DashboardEvent, DashboardState, SavedQueryCommand,
+    SavedQueryError, SavedQueryEvent, SavedQueryState, UserPreferencesCommand,
+    UserPreferencesError, UserPreferencesEvent, UserPreferencesState, WorkspaceCommand,
+    WorkspaceError, WorkspaceEvent, WorkspacePreferencesCommand, WorkspacePreferencesError,
+    WorkspacePreferencesEvent, WorkspacePreferencesState, WorkspaceState, dashboard_decider,
+    saved_query_decider, user_preferences_decider, workspace_decider,
+    workspace_preferences_decider,
+};
 use serde::{Serialize, de::DeserializeOwned};
 
 /// A kind of command, with what decides on it.

@@ -2,10 +2,12 @@
 
 use crate::application::error::CommandPipelineError;
 use crate::application::give::give;
-use crate::domain::query_session::{QuerySessionCommand, QuerySessionEvent, query_session_decider};
-use crate::infrastructure::analytics::Readable;
-use crate::infrastructure::event_bus::ZenohEventBus;
-use crate::infrastructure::event_store::EventRepository;
+use ironstar_analytics::query_session::{
+    QuerySessionCommand, QuerySessionEvent, query_session_decider,
+};
+use ironstar_analytics_infra::Readable;
+use ironstar_event_bus::ZenohEventBus;
+use ironstar_event_store::EventRepository;
 use std::sync::Arc;
 
 use super::spawn::{QueryExecutionParams, RunningQuery, spawn_query_execution};
@@ -77,15 +79,15 @@ pub async fn end_interrupted_query(
 #[allow(clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
-    use crate::domain::analytics::{QueryId, SqlQuery};
-    use crate::domain::query_session::{QuerySessionErrorKind, QuerySessionEvent};
-    use crate::infrastructure::event_bus::ZenohEventBus;
     use chrono::Utc;
+    use ironstar_analytics::query_session::{QuerySessionErrorKind, QuerySessionEvent};
+    use ironstar_analytics::{QueryId, SqlQuery};
     use ironstar_database::Database;
+    use ironstar_event_bus::ZenohEventBus;
 
     async fn create_test_database() -> Database {
         let database = Database::in_memory().await.expect("a database");
-        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        let tables = database.bring_up_to_date(&[ironstar_event_store::EVENTS_MIGRATION_SQL]);
         tables.await.expect("its tables");
         database
     }

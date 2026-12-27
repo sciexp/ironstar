@@ -5,10 +5,10 @@
 
 use hypertext::prelude::*;
 
-use crate::domain::signals::TodoItemView;
 use crate::infrastructure::assets::AssetManifest;
 use crate::presentation::components::{button, checkbox, loading_spinner, text_field};
 use crate::presentation::layout::base_layout;
+use ironstar_todo::TodoItemView;
 
 /// Complete todo page with base layout.
 pub fn todo_page(manifest: &AssetManifest, todos: &[TodoItemView]) -> impl Renderable {

@@ -13,11 +13,9 @@
 //! For high-traffic read paths, consider persistent projections that maintain
 //! pre-computed state updated via event subscriptions.
 
-use crate::domain::todo::events::TodoEvent;
-use crate::domain::todo::values::TodoId;
-use crate::domain::views::{TodoViewState, todo_view};
 use crate::infrastructure::error::InfrastructureError;
-use crate::infrastructure::event_store::EventRepository;
+use ironstar_event_store::EventRepository;
+use ironstar_todo::{TodoEvent, TodoId, TodoViewState, todo_view};
 
 /// Query the complete state across all Todo aggregates.
 ///
@@ -93,7 +91,7 @@ pub async fn query_all_todos<C>(
 ///
 /// ```rust,ignore
 /// use ironstar::application::todo::query_todo_state;
-/// use ironstar::domain::TodoId;
+/// use ironstar_todo::TodoId;
 ///
 /// let state = query_todo_state(&repo, &todo_id).await?;
 /// println!("Todo count: {}", state.count);
@@ -125,15 +123,15 @@ pub async fn query_todo_state<C>(
 mod tests {
     use super::*;
     use crate::application::give;
-    use crate::domain::todo::commands::TodoCommand;
-    use crate::infrastructure::event_bus::ZenohEventBus;
     use chrono::Utc;
     use ironstar_database::Database;
+    use ironstar_event_bus::ZenohEventBus;
+    use ironstar_todo::TodoCommand;
     use std::sync::Arc;
 
     async fn create_test_database() -> Database {
         let database = Database::in_memory().await.expect("a database");
-        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        let tables = database.bring_up_to_date(&[ironstar_event_store::EVENTS_MIGRATION_SQL]);
         tables.await.expect("its tables");
         database
     }

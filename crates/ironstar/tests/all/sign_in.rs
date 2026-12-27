@@ -10,11 +10,7 @@ use crate::support::{CLIENT, Lie, SECRET, Server};
 use axum::middleware::from_fn_with_state;
 use chrono::Utc;
 use hypertext::prelude::*;
-use ironstar::domain::session::{Account, Trusted};
-use ironstar::infrastructure::{
-    AssetManifest, EVENTS_MIGRATION_SQL, KEYS_MIGRATION_SQL, SESSIONS_MIGRATION_SQL, ZenohEventBus,
-    open_embedded_session,
-};
+use ironstar::infrastructure::AssetManifest;
 use ironstar::presentation::app_router;
 use ironstar::presentation::layout::look;
 use ironstar::state::AppState;
@@ -24,8 +20,10 @@ use ironstar_door::{
     Door, Entrance, Guest, KeyNeeds, KeyRight, KeyText, List, Local, Name, People, SignInServer,
     Verb, own_pages_only,
 };
-use ironstar_event_store::{EventRepository, GiveError};
-use ironstar_session::UserId;
+use ironstar_event_bus::{ZenohEventBus, open_embedded_session};
+use ironstar_event_store::{EVENTS_MIGRATION_SQL, EventRepository, GiveError};
+use ironstar_session::{Account, Trusted, UserId};
+use ironstar_session_store::{KEYS_MIGRATION_SQL, SESSIONS_MIGRATION_SQL};
 use ironstar_workspace::workspace::{Visibility, WorkspaceId};
 use ironstar_workspace::{WorkspaceCommand, WorkspaceEvent, workspace_decider};
 use reqwest::{Method, RequestBuilder, StatusCode};

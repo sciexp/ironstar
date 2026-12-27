@@ -22,7 +22,7 @@
 //!
 //! ```rust,ignore
 //! use ironstar::presentation::chart_templates::echarts_chart_with_feedback;
-//! use ironstar::domain::signals::ChartSignals;
+//! use ironstar::presentation::signals::ChartSignals;
 //!
 //! let signals = ChartSignals {
 //!     chart_option: serde_json::json!({
@@ -41,9 +41,9 @@
 use hypertext::Raw;
 use hypertext::prelude::*;
 
-use crate::domain::signals::ChartSignals;
 use crate::infrastructure::assets::AssetManifest;
 use crate::presentation::layout::base_layout;
+use crate::presentation::signals::ChartSignals;
 
 /// Renders the ds-echarts custom element with Datastar attributes.
 ///

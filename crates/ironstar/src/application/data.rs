@@ -7,7 +7,7 @@ use ironstar_run::{
     Allow, DataRef, DataSet, DataSetId, InUnit, Kind, Layout, MayBeUsed, allow_decider, usable,
 };
 
-use crate::infrastructure::analytics::{NewColumn, Readable, Stored, Tables, Take};
+use ironstar_analytics_infra::{NewColumn, Readable, Stored, Tables, Take};
 
 pub type DataLog = EventRepository<Allow, MayBeUsed>;
 
@@ -147,9 +147,9 @@ pub mod days;
 pub mod tests {
     use super::days::{DAYS, days};
     use super::*;
-    use crate::infrastructure::EVENTS_MIGRATION_SQL;
-    use crate::infrastructure::analytics::{Limits, Values};
+    use ironstar_analytics_infra::{Limits, Values};
     use ironstar_database::Database;
+    use ironstar_event_store::EVENTS_MIGRATION_SQL;
     use ironstar_run::{Column, Download, Release, Shape, Unreadable, accept};
 
     /// Writes only into the log, for a table that need not be there.

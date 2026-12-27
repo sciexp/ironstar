@@ -32,13 +32,7 @@ use uuid::Uuid;
 
 use crate::application::give;
 use crate::application::todo::{query_all_todos, query_todo_state};
-use crate::domain::signals::TodoItemView;
-use crate::domain::todo::commands::TodoCommand;
-use crate::domain::todo::events::TodoEvent;
-use crate::domain::todo::values::TodoId;
 use crate::infrastructure::assets::AssetManifest;
-use crate::infrastructure::event_bus::ZenohEventBus;
-use crate::infrastructure::event_store::{EventRepository, EventStoreError};
 use crate::presentation::error::AppError;
 use crate::presentation::live::live;
 use crate::presentation::rights::{CHANGE, READ};
@@ -46,8 +40,10 @@ use crate::presentation::todo_templates::{todo_footer, todo_list, todo_page};
 use crate::state::AppState;
 use ironstar_door::Verb::{Delete, Post};
 use ironstar_door::{ForGuest, Guest, List, Mine};
+use ironstar_event_bus::ZenohEventBus;
+use ironstar_event_store::{EventRepository, EventStoreError};
 use ironstar_live::{NOTHING_SENT, patch, patch_at};
-use ironstar_todo::{TodoViewState, todo_view};
+use ironstar_todo::{TodoCommand, TodoEvent, TodoId, TodoItemView, TodoViewState, todo_view};
 
 /// Application state for Todo handlers.
 ///
@@ -483,18 +479,18 @@ pub async fn delete_todo(
 #[allow(clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
-    use crate::infrastructure::event_bus::ZenohEventBus;
     use axum::Router;
     use axum::body::Body;
     use axum::http::Request;
     use axum::routing::get;
     use chrono::Utc;
     use ironstar_database::Database;
+    use ironstar_event_bus::ZenohEventBus;
     use tower::ServiceExt;
 
     async fn create_test_database() -> Database {
         let database = Database::in_memory().await.expect("a database");
-        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        let tables = database.bring_up_to_date(&[ironstar_event_store::EVENTS_MIGRATION_SQL]);
         tables.await.expect("its tables");
         database
     }

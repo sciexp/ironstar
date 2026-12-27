@@ -57,7 +57,8 @@ pub type WorkspaceDecider<'a> =
 ///
 /// ```rust,ignore
 /// use fmodel_rust::decider::EventComputation;
-/// use ironstar::domain::workspace::{workspace_decider, WorkspaceCommand, WorkspaceId};
+/// use ironstar_workspace::{WorkspaceCommand, workspace_decider};
+/// use ironstar_workspace::workspace::WorkspaceId;
 /// use chrono::Utc;
 ///
 /// let decider = workspace_decider();

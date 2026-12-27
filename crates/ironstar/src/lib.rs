@@ -2,14 +2,15 @@
 //!
 //! # Module Organization
 //!
-//! - `common`: Shared types across all layers (error codes)
 //! - `commands`: What the commands do, and how they ask a server that is running
 //! - `config`: Application configuration from environment variables
-//! - `domain`: Algebraic types (aggregates, events, commands, values, signals)
 //! - `application`: Pure business logic (command/query handlers, projections)
-//! - `infrastructure`: Effect implementations (Turso, Lance, Zenoh)
+//! - `infrastructure`: Static files, telemetry, and the scripts for the tables
 //! - `presentation`: HTTP handlers and hypertext templates
 //! - `state`: Application state container with FromRef implementations
+//!
+//! The rules of each area are in crates of their own: `ironstar-todo`, `ironstar-workspace`,
+//! `ironstar-analytics`, `ironstar-session` and `ironstar-run`.
 
 // Whether a request can move between threads is asked through all layers of the database.
 #![recursion_limit = "256"]
@@ -23,16 +24,7 @@ pub const VERSION: &str = match option_env!("IRONSTAR_VERSION") {
 
 pub mod application;
 pub mod commands;
-pub mod common {
-    //! Common types shared across all layers.
-    pub mod error_code {
-        pub use ironstar_core::error_code::ErrorCode;
-    }
-
-    pub use error_code::ErrorCode;
-}
 pub mod config;
-pub mod domain;
 pub mod infrastructure;
 pub mod presentation;
 pub mod state;

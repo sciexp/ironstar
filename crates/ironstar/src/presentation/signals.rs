@@ -26,7 +26,7 @@
 //! # Example
 //!
 //! ```rust,ignore
-//! use ironstar::domain::signals::{TodoSignals, TodoFilter};
+//! use ironstar::presentation::signals::{TodoFilter, TodoSignals};
 //!
 //! let signals = TodoSignals {
 //!     input: None,

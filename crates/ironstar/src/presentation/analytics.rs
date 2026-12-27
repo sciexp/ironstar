@@ -36,21 +36,23 @@ use crate::application::give;
 use crate::application::query_session::{
     self, RunningQuery, query_query_history, query_session_state,
 };
-use crate::domain::views::{CatalogViewState, QueryHistoryEntry, QuerySessionViewState};
-use crate::domain::{
-    CatalogCommand, CatalogEvent, CatalogMetadata, CatalogRef, DatasetInfo, QueryId,
-    QuerySessionCommand, QuerySessionEvent, SqlQuery,
-};
-use crate::infrastructure::analytics::Tables;
 use crate::infrastructure::error::InfrastructureError;
-use crate::infrastructure::event_bus::ZenohEventBus;
-use crate::infrastructure::event_store::{EventRepository, EventStoreError};
 use crate::presentation::error::AppError;
 use crate::presentation::live::live;
 use crate::presentation::rights::{CHANGE, COMPUTE, READ};
 use crate::state::AppState;
+use ironstar_analytics::catalog::{
+    CatalogCommand, CatalogEvent, CatalogMetadata, CatalogRef, DatasetInfo,
+};
+use ironstar_analytics::query_session::{QuerySessionCommand, QuerySessionEvent};
+use ironstar_analytics::views::catalog::CatalogViewState;
+use ironstar_analytics::views::query_session::{QueryHistoryEntry, QuerySessionViewState};
+use ironstar_analytics::{QueryId, SqlQuery};
+use ironstar_analytics_infra::Tables;
 use ironstar_door::Verb::{Delete, Post};
 use ironstar_door::{ForGuest, Guest, List, Mine};
+use ironstar_event_bus::ZenohEventBus;
+use ironstar_event_store::{EventRepository, EventStoreError};
 
 /// Application state for Analytics handlers.
 ///
@@ -418,7 +420,7 @@ pub async fn start_query(
     let sql = SqlQuery::new(&request.sql)?;
     let dataset_ref = request
         .dataset_ref
-        .map(crate::domain::DatasetRef::new)
+        .map(ironstar_analytics::DatasetRef::new)
         .transpose()?;
 
     let command = QuerySessionCommand::StartQuery {
@@ -504,7 +506,7 @@ mod tests {
 
     async fn create_test_database() -> Database {
         let database = Database::in_memory().await.expect("a database");
-        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        let tables = database.bring_up_to_date(&[ironstar_event_store::EVENTS_MIGRATION_SQL]);
         tables.await.expect("its tables");
         database
     }
@@ -692,10 +694,7 @@ mod tests {
     }
 
     async fn state_with_tables(folder: &Folder) -> AnalyticsAppState {
-        let tables = Tables::open(
-            &folder.0,
-            crate::infrastructure::analytics::Limits::default(),
-        );
+        let tables = Tables::open(&folder.0, ironstar_analytics_infra::Limits::default());
         AnalyticsAppState {
             tables: Some(tables.await.expect("tables")),
             ..create_analytics_state(create_test_database().await)

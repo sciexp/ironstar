@@ -8,7 +8,7 @@ use axum::response::IntoResponse;
 use axum::response::sse::Event;
 use ironstar_door::Guest;
 
-use crate::infrastructure::event_bus::ZenohEventBus;
+use ironstar_event_bus::ZenohEventBus;
 
 /// Looks whenever something of these kinds was published. `look` is given the place in the log up to
 /// which the page knows it, and says the new place and what to send.

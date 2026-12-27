@@ -17,15 +17,14 @@ use axum::http::{Request, StatusCode};
 use chrono::Utc;
 use futures::StreamExt;
 use ironstar::application::give;
-use ironstar::domain::todo::commands::TodoCommand;
-use ironstar::domain::todo::events::TodoEvent;
-use ironstar::domain::todo::values::TodoId;
-use ironstar::infrastructure::event_store::EventRepository;
-use ironstar::infrastructure::{AssetManifest, ZenohEventBus, open_embedded_session};
+use ironstar::infrastructure::AssetManifest;
 use ironstar::presentation::todo;
 use ironstar::state::AppState;
 use ironstar_database::Database;
 use ironstar_door::List;
+use ironstar_event_bus::{ZenohEventBus, open_embedded_session};
+use ironstar_event_store::EventRepository;
+use ironstar_todo::{TodoCommand, TodoEvent, TodoId};
 use std::sync::Arc;
 use std::time::Duration;
 use tower::ServiceExt;
@@ -33,7 +32,7 @@ use tower::ServiceExt;
 /// A database in memory with an empty log.
 async fn create_test_database() -> Database {
     let database = Database::in_memory().await.expect("a database");
-    let tables = database.bring_up_to_date(&[ironstar::infrastructure::EVENTS_MIGRATION_SQL]);
+    let tables = database.bring_up_to_date(&[ironstar_event_store::EVENTS_MIGRATION_SQL]);
     tables.await.expect("its tables");
     database
 }

@@ -13,17 +13,15 @@ use axum::http::{Request, StatusCode};
 use chrono::Utc;
 use futures::StreamExt;
 use ironstar::application::give;
-use ironstar::domain::QuerySessionCommand;
-use ironstar::domain::todo::commands::TodoCommand;
-use ironstar::domain::todo::events::TodoEvent;
-use ironstar::domain::todo::values::TodoId;
-use ironstar::infrastructure::event_bus::EventBus;
-use ironstar::infrastructure::event_store::{EVENTS_MIGRATION_SQL, EventRepository};
-use ironstar::infrastructure::{AssetManifest, ZenohEventBus, open_embedded_session};
+use ironstar::infrastructure::AssetManifest;
 use ironstar::presentation::{analytics, todo};
 use ironstar::state::AppState;
+use ironstar_analytics::query_session::QuerySessionCommand;
 use ironstar_analytics::{QueryId, SqlQuery};
 use ironstar_database::Database;
+use ironstar_event_bus::{EventBus, ZenohEventBus, open_embedded_session};
+use ironstar_event_store::{EVENTS_MIGRATION_SQL, EventRepository};
+use ironstar_todo::{TodoCommand, TodoEvent, TodoId};
 use tower::ServiceExt;
 
 struct Program {

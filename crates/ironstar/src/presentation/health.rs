@@ -275,10 +275,10 @@ pub fn health_router(state: HealthState) -> Router {
 #[expect(clippy::expect_used, reason = "tests")]
 mod tests {
     use super::*;
-    use crate::infrastructure::EVENTS_MIGRATION_SQL;
     use axum::body::Body;
     use axum::http::Request;
     use ironstar_database::Database;
+    use ironstar_event_store::EVENTS_MIGRATION_SQL;
     use tower::ServiceExt;
 
     async fn ask(log: bool, live_pages: bool, uri: &str) -> (StatusCode, String) {

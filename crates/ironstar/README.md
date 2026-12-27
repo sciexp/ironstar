@@ -11,7 +11,7 @@ The composition root wires them together at startup and routes HTTP traffic to t
 
 ## Module structure
 
-The `src/` directory is organized into four layers plus configuration and state.
+The `src/` directory is organized into three layers plus configuration and state. The rules of each area are in crates of their own.
 
 ```
 src/
@@ -19,10 +19,6 @@ src/
   lib.rs               top-level module declarations
   config.rs            Config from environment variables (12-factor)
   state.rs             AppState container, FromRef implementations
-
-  domain/
-    mod.rs             re-exports from domain crates (todo, session, analytics, workspace, ...)
-    signals.rs         Datastar signal types (TodoSignals, ChartSignals)
 
   application/
     mod.rs             re-exports
@@ -34,7 +30,8 @@ src/
     workspace/         what workspaces, dashboards, saved queries and preferences show
 
   infrastructure/
-    mod.rs             re-exports from infrastructure crates
+    mod.rs             the scripts for the tables, in their order
+    unused_sessions.sql  a table that was never used, kept for the order
     assets.rs          AssetManifest, static file router (rust-embed)
     error.rs           InfrastructureError, InfrastructureErrorKind
     telemetry.rs       what the program tells a collector of itself
@@ -52,6 +49,7 @@ src/
     workspace.rs       Workspace HTTP handlers
     components.rs      Reusable UI components (button, checkbox, icon, ...)
     live.rs            the stream of an open page, when the event bus is heard
+    signals.rs         what the browser and the server tell each other about a chart
     rights.rs          what a key may be allowed
     start.rs           GET /, where one begins
     layout.rs          Page layout template
@@ -231,14 +229,14 @@ exec /bin/cat
 This crate is where the spec's pure/effectful split materializes in running code.
 The four-layer architecture enforces a strict async/sync boundary.
 
-The *domain layer* (`domain/`) re-exports pure, synchronous types from the domain crates.
+The *domain layer* is in crates of its own, with pure, synchronous types.
 These are aggregates, events, commands, and value objects, and they work without I/O.
 
 The *application layer* (`application/`) orchestrates async infrastructure calls around sync domain logic.
 Command handlers load state from the event store (async), call the decider's decide function (sync, pure), and persist resulting events (async).
 Query handlers fold events through views to compute read models on demand.
 
-The *infrastructure layer* (`infrastructure/`) re-exports effectful implementations from infrastructure crates. It has the asset serving, the error type and the telemetry of this program itself.
+The *infrastructure layer* is in crates of its own too. What is in `infrastructure/` is the asset serving, the error type and the telemetry of this program itself.
 
 The *presentation layer* (`presentation/`) maps HTTP requests to application commands. It answers with JSON, with HTML from hypertext templates, or with SSE events made by the `datastar` crate.
 

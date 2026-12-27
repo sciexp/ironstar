@@ -27,21 +27,21 @@
 //! ```
 
 use crate::application::error::{AggregateError, CommandPipelineError};
-use crate::common::ErrorCode;
-use crate::domain::analytics::{AnalyticsValidationError, AnalyticsValidationErrorKind};
-use crate::domain::catalog::{CatalogError, CatalogErrorKind};
-use crate::domain::dashboard::DashboardErrorKind;
-use crate::domain::error::{DomainError, DomainErrorKind, ValidationError, ValidationErrorKind};
-use crate::domain::query_session::QuerySessionErrorKind;
-use crate::domain::saved_query::SavedQueryErrorKind;
-use crate::domain::todo::TodoErrorKind;
-use crate::domain::user_preferences::UserPreferencesErrorKind;
-use crate::domain::workspace::WorkspaceErrorKind;
-use crate::domain::workspace_preferences::WorkspacePreferencesErrorKind;
 use crate::infrastructure::error::InfrastructureError;
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
+use ironstar_analytics::catalog::{CatalogError, CatalogErrorKind};
+use ironstar_analytics::query_session::QuerySessionErrorKind;
+use ironstar_analytics::{AnalyticsValidationError, AnalyticsValidationErrorKind};
+use ironstar_core::{
+    DomainError, DomainErrorKind, ErrorCode, ValidationError, ValidationErrorKind,
+};
+use ironstar_todo::TodoErrorKind;
+use ironstar_workspace::{
+    DashboardErrorKind, SavedQueryErrorKind, UserPreferencesErrorKind, WorkspaceErrorKind,
+    WorkspacePreferencesErrorKind,
+};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use uuid::Uuid;
@@ -75,9 +75,9 @@ pub struct AppError {
 /// Specific application error kinds.
 #[derive(Debug)]
 pub enum AppErrorKind {
-    /// Validation error from domain layer.
+    /// Validation error from a domain crate.
     Validation(ValidationError),
-    /// Business rule violation from domain layer.
+    /// Business rule violation from a domain crate.
     Domain(DomainError),
     /// Infrastructure failure (database, queries, event bus).
     Infrastructure(InfrastructureError),
@@ -598,7 +598,7 @@ impl IntoResponse for AppError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::error::{DomainErrorKind, ValidationErrorKind};
+    use ironstar_core::{DomainErrorKind, ValidationErrorKind};
 
     #[test]
     fn app_error_has_unique_id() {
@@ -640,7 +640,7 @@ mod tests {
 
     #[test]
     fn command_pipeline_error_preserves_error_id() {
-        use crate::domain::todo::{TodoError, TodoErrorKind};
+        use ironstar_todo::{TodoError, TodoErrorKind};
 
         // Create a TodoError with a known UUID
         let todo_err = TodoError::new(TodoErrorKind::NotFound);

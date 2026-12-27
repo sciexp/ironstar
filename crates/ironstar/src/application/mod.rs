@@ -24,7 +24,7 @@
 //! │  └─────────────────────────────────────────────────────────────┘│
 //! │      │                     │                                    │
 //! │      ▼                     ▼                                    │
-//! │  Domain Layer          Infrastructure Layer                     │
+//! │  Domain crates         Infrastructure                           │
 //! │  (sync, pure)          (async, effectful)                       │
 //! └─────────────────────────────────────────────────────────────────┘
 //! ```
@@ -36,7 +36,7 @@
 //!
 //! - Keeps domain logic testable without async runtimes or mocks
 //! - Makes effects explicit in type signatures (`async fn` = performs I/O)
-//! - Enables local reasoning about pure functions in the domain layer
+//! - Enables local reasoning about pure functions in the domain crates
 //!
 //! # Commands
 //!
@@ -56,7 +56,7 @@
 //!
 //! # What does NOT belong here
 //!
-//! - Domain logic (belongs in [`crate::domain`])
+//! - Domain logic (belongs in the crate of its area, such as [`ironstar_todo`])
 //! - Database queries or HTTP calls (belongs in [`crate::infrastructure`])
 //! - HTTP routing or request parsing (belongs in [`crate::presentation`])
 //! - Async primitives in domain types (domain must remain sync)

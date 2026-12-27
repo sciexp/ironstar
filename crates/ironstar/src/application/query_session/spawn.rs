@@ -18,13 +18,13 @@
 //! by the Decider's event bus integration.
 
 use crate::application::give;
-use crate::domain::analytics::{QueryId, SqlQuery};
-use crate::domain::query_session::{QuerySessionCommand, QuerySessionEvent};
-use crate::infrastructure::analytics::Readable;
-use crate::infrastructure::event_bus::ZenohEventBus;
-use crate::infrastructure::event_store::EventRepository;
 use crate::infrastructure::telemetry::measure_query;
 use chrono::Utc;
+use ironstar_analytics::query_session::{QuerySessionCommand, QuerySessionEvent};
+use ironstar_analytics::{QueryId, SqlQuery};
+use ironstar_analytics_infra::Readable;
+use ironstar_event_bus::ZenohEventBus;
+use ironstar_event_store::EventRepository;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::{Mutex, PoisonError};

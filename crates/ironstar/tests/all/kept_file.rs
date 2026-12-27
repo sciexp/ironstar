@@ -6,10 +6,10 @@ use chrono::Utc;
 use ironstar::application::give;
 use ironstar::application::todo::query_all_todos;
 use ironstar::infrastructure::MIGRATIONS;
-use ironstar::infrastructure::event_bus::ZenohEventBus;
-use ironstar::infrastructure::event_store::EventRepository;
 use ironstar_database::{Database, get};
 use ironstar_door::{Account, People};
+use ironstar_event_bus::ZenohEventBus;
+use ironstar_event_store::EventRepository;
 use ironstar_todo::{TodoCommand, TodoEvent, TodoId};
 
 /// What there is in the database, without what it keeps for itself.

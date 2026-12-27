@@ -4,10 +4,10 @@
 //! current state on demand. The Catalog is a singleton aggregate ("default-catalog"),
 //! so queries do not require an aggregate ID parameter.
 
-use crate::domain::views::{CatalogViewState, catalog_view};
-use crate::domain::{CatalogEvent, CatalogMetadata};
 use crate::infrastructure::error::InfrastructureError;
-use crate::infrastructure::event_store::EventRepository;
+use ironstar_analytics::catalog::{CatalogEvent, CatalogMetadata};
+use ironstar_analytics::views::catalog::{CatalogViewState, catalog_view};
+use ironstar_event_store::EventRepository;
 
 /// Query the current catalog state by replaying events through the View.
 ///
@@ -49,16 +49,15 @@ pub async fn query_catalog_metadata<C>(
 mod tests {
     use super::*;
     use crate::application::give;
-    use crate::domain::CatalogCommand;
-    use crate::domain::{CatalogRef, DatasetInfo};
-    use crate::infrastructure::event_bus::ZenohEventBus;
     use chrono::Utc;
+    use ironstar_analytics::catalog::{CatalogCommand, CatalogRef, DatasetInfo};
     use ironstar_database::Database;
+    use ironstar_event_bus::ZenohEventBus;
     use std::sync::Arc;
 
     async fn create_test_database() -> Database {
         let database = Database::in_memory().await.expect("a database");
-        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        let tables = database.bring_up_to_date(&[ironstar_event_store::EVENTS_MIGRATION_SQL]);
         tables.await.expect("its tables");
         database
     }

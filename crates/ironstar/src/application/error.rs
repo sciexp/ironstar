@@ -10,8 +10,7 @@
 //! event sourcing aggregates. This error type works equally well with fmodel-rust's
 //! Decider pattern and traditional aggregate patterns.
 
-use crate::common::ErrorCode;
-use crate::domain::error::{DomainError, ValidationError};
+use ironstar_core::{DomainError, ErrorCode, ValidationError};
 use std::fmt;
 
 /// Application-level errors combining validation and domain errors.
@@ -27,7 +26,7 @@ use std::fmt;
 ///
 /// ```rust,ignore
 /// use ironstar::application::error::AggregateError;
-/// use ironstar::domain::error::{ValidationError, ValidationErrorKind};
+/// use ironstar_core::{ValidationError, ValidationErrorKind};
 ///
 /// // Collect multiple validation errors
 /// let errors = vec![
@@ -119,15 +118,14 @@ impl AggregateError {
 // CommandPipelineError
 // =============================================================================
 
-use crate::domain::catalog::CatalogError;
-use crate::domain::dashboard::DashboardError;
-use crate::domain::query_session::QuerySessionError;
-use crate::domain::saved_query::SavedQueryError;
-use crate::domain::todo::TodoError;
-use crate::domain::user_preferences::UserPreferencesError;
-use crate::domain::workspace::WorkspaceError;
-use crate::domain::workspace_preferences::WorkspacePreferencesError;
 use crate::infrastructure::error::InfrastructureError;
+use ironstar_analytics::catalog::CatalogError;
+use ironstar_analytics::query_session::QuerySessionError;
+use ironstar_todo::TodoError;
+use ironstar_workspace::{
+    DashboardError, SavedQueryError, UserPreferencesError, WorkspaceError,
+    WorkspacePreferencesError,
+};
 use uuid::Uuid;
 
 /// Why a command did not write to the log: its area refused it, or the log could not be read or
@@ -278,7 +276,7 @@ impl From<UserPreferencesError> for CommandPipelineError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::error::{DomainErrorKind, ValidationErrorKind};
+    use ironstar_core::{DomainErrorKind, ValidationErrorKind};
 
     #[test]
     fn from_single_validation_error() {

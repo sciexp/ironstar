@@ -8,11 +8,11 @@ use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
 use ironstar::infrastructure::AssetManifest;
-use ironstar::infrastructure::event_store::EVENTS_MIGRATION_SQL;
 use ironstar::presentation::todo;
 use ironstar::state::AppState;
 use ironstar_database::Database;
 use ironstar_door::List;
+use ironstar_event_store::EVENTS_MIGRATION_SQL;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 

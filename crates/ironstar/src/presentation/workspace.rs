@@ -47,32 +47,25 @@ use crate::application::workspace::{
     query_dashboard_layout, query_saved_query_list, query_user_preferences,
     query_visible_workspaces, query_workspace_list,
 };
-use crate::domain::analytics::{DatasetRef, SqlQuery};
-use crate::domain::common::DashboardTitle;
-use crate::domain::dashboard::commands::DashboardCommand;
-use crate::domain::dashboard::events::DashboardEvent;
-use crate::domain::dashboard::values::{ChartPlacement, DashboardId};
-use crate::domain::saved_query::commands::SavedQueryCommand;
-use crate::domain::saved_query::events::SavedQueryEvent;
-use crate::domain::saved_query::values::{QueryName, SavedQueryId};
-use crate::domain::session::UserId;
-use crate::domain::user_preferences::commands::UserPreferencesCommand;
-use crate::domain::user_preferences::events::UserPreferencesEvent;
-use crate::domain::user_preferences::values::{Locale, PreferencesId, Theme};
-use crate::domain::views::WorkspaceListViewState;
-use crate::domain::workspace::commands::WorkspaceCommand;
-use crate::domain::workspace::events::WorkspaceEvent;
-use crate::domain::workspace::values::{Visibility, WorkspaceId, WorkspaceName};
-use crate::domain::workspace_preferences::commands::WorkspacePreferencesCommand;
-use crate::domain::workspace_preferences::events::WorkspacePreferencesEvent;
-use crate::domain::workspace_preferences::values::CatalogUri;
-use crate::infrastructure::event_bus::ZenohEventBus;
-use crate::infrastructure::event_store::EventRepository;
 use crate::presentation::error::AppError;
 use crate::presentation::rights::{CHANGE, READ};
 use crate::state::AppState;
+use ironstar_analytics::{DatasetRef, SqlQuery};
 use ironstar_door::Verb::Post;
 use ironstar_door::{ForGuest, Guest, List, Mine};
+use ironstar_event_bus::ZenohEventBus;
+use ironstar_event_store::EventRepository;
+use ironstar_session::UserId;
+use ironstar_workspace::dashboard::{ChartPlacement, DashboardId, DashboardTitle};
+use ironstar_workspace::saved_query::{QueryName, SavedQueryId};
+use ironstar_workspace::user_preferences::{Locale, PreferencesId, Theme};
+use ironstar_workspace::workspace::{Visibility, WorkspaceId, WorkspaceName};
+use ironstar_workspace::workspace_preferences::CatalogUri;
+use ironstar_workspace::{
+    DashboardCommand, DashboardEvent, SavedQueryCommand, SavedQueryEvent, UserPreferencesCommand,
+    UserPreferencesEvent, WorkspaceCommand, WorkspaceEvent, WorkspaceListViewState,
+    WorkspacePreferencesCommand, WorkspacePreferencesEvent,
+};
 
 /// Application state for Workspace bounded context handlers.
 ///
@@ -780,7 +773,7 @@ mod tests {
 
     async fn create_test_database() -> Database {
         let database = Database::in_memory().await.expect("a database");
-        let tables = database.bring_up_to_date(&[crate::infrastructure::EVENTS_MIGRATION_SQL]);
+        let tables = database.bring_up_to_date(&[ironstar_event_store::EVENTS_MIGRATION_SQL]);
         tables.await.expect("its tables");
         database
     }

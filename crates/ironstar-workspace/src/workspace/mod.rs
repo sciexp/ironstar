@@ -70,7 +70,7 @@ mod tests {
     /// Verify that UserId can be imported from the shared kernel.
     ///
     /// This test validates the cross-context dependency pattern:
-    /// Workspace context imports UserId from Session context via domain re-exports.
+    /// the workspaces take UserId from the shared kernel, and not from the sessions.
     #[test]
     fn shared_kernel_userid_import() {
         // UserId should be available through the workspace module

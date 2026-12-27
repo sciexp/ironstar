@@ -18,8 +18,8 @@ use ironstar_workflow::{Workflows, start_in};
 use serde::{Deserialize, Serialize};
 
 use super::data::{DataLog, all_rows, usable_data};
-use crate::infrastructure::analytics::{NewColumn, Readable, Rows, Tables, Worker};
-use crate::infrastructure::event_bus::{ZenohEventBus, publish_events_fire_and_forget};
+use ironstar_analytics_infra::{NewColumn, Readable, Rows, Tables, Worker};
+use ironstar_event_bus::{ZenohEventBus, publish_events_fire_and_forget};
 
 /// What can be asked of a data set.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -483,9 +483,9 @@ mod tests {
     use crate::application::data::days::{DAYS, days};
     use crate::application::data::let_be_used;
     use crate::application::data::tests::write_into_log;
-    use crate::infrastructure::EVENTS_MIGRATION_SQL;
-    use crate::infrastructure::analytics::{Limits, Values, worker};
+    use ironstar_analytics_infra::{Limits, Values, worker};
     use ironstar_database::Database;
+    use ironstar_event_store::EVENTS_MIGRATION_SQL;
     use ironstar_run::DataSetId;
     use ironstar_workflow::WORKFLOWS_MIGRATION_SQL;
     use serde_json::json;
