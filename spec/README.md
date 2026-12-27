@@ -42,7 +42,7 @@ A flow is a short story that the specification plays. Its picture has a column f
 | What all areas have in common | [Area.lean](Ironstar/Area.lean) | the handlers in `ironstar` |
 | To-do list | [Todo.lean](Ironstar/Todo.lean) | `ironstar-todo` |
 | Sign-in, people and rights | [Session.lean](Ironstar/Session.lean), [People.lean](Ironstar/People.lean), [Door.lean](Ironstar/Door.lean) | `ironstar-session`, `ironstar-shared-kernel` |
-| Keys that act as their person | [Keys.lean](Ironstar/Keys.lean) | not yet |
+| Keys that act as their person | [Keys.lean](Ironstar/Keys.lean) | `ironstar-session`, `ironstar-door`; the program `ironstar` does not offer them yet |
 | Workspaces | [Workspace.lean](Ironstar/Workspace.lean) | `ironstar-workspace` |
 | Catalogs and queries | [Analytics.lean](Ironstar/Analytics.lean) | `ironstar-analytics` |
 | Data sets and runs | [Data.lean](Ironstar/Data.lean), [Known.lean](Ironstar/Known.lean), [Layouts.lean](Ironstar/Layouts.lean), [Run.lean](Ironstar/Run.lean) | `ironstar-run` |

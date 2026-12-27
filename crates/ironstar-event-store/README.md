@@ -50,8 +50,8 @@ The global `id` column provides monotonic ordering across all aggregates for SSE
 | `event_type` | `TEXT NOT NULL` | Event variant name from `EventType` trait |
 | `schema_version` | `INTEGER NOT NULL DEFAULT 1` | The number of the event's form, `EventType::FORM`. A form that the program does not know is refused |
 | `payload` | `TEXT NOT NULL` | JSON event data, validated via `CHECK(json_valid(payload))` |
-| `command_id` | `TEXT` | Causation tracking (command UUID) |
-| `metadata` | `TEXT` | JSON correlation context |
+| `command_id` | `TEXT` | Always empty: no program writes it |
+| `metadata` | `TEXT` | JSON: the person who acted (`actor`), the key if one was used (`key`), and what the program adds (`beside`). Empty if there is none of them |
 | `final` | `INTEGER NOT NULL DEFAULT 0` | Terminal state marker from `IsFinal` trait |
 | `created_at` | `TEXT NOT NULL` | ISO 8601 UTC timestamp |
 
