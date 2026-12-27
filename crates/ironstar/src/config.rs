@@ -14,7 +14,7 @@
 //! | `IRONSTAR_DATABASE` | `./data/ironstar.db` | File with the log and the sign-ins |
 //! | `IRONSTAR_ENABLE_ZENOH` | true | Enable Zenoh event bus |
 //! | `IRONSTAR_DATA_DIR` | (none) | Folder with the tables; without it there are no queries and no charts |
-//! | `IRONSTAR_WORKER` | (none) | The program that computes, with its full path; without it nothing can be computed |
+//! | `IRONSTAR_WORKER` | (none) | The program that computes, with its full path; without it only rows can be counted |
 //! | `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` | 30 | Graceful shutdown timeout |
 //!
 //! Signing in. All of these are needed, or none; then nobody signs in, and ironstar listens on

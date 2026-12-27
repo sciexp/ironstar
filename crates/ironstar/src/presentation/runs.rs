@@ -90,7 +90,7 @@ async fn runs_page(
                     }
                 }
                 @if runs.worker.is_none() {
-                    p { "No worker is configured, so nothing can be computed. The setting " code { "IRONSTAR_WORKER" } " names the program that computes." }
+                    p { "Without a worker, ironstar only counts rows. To compute anything else, name the program that does it in the setting " code { "IRONSTAR_WORKER" } "." }
                 } @else if !usable.is_empty() {
                     form class="cluster" "data-on:submit__prevent"="@post('/runs/api', {payload: {data: $data, question: 'compute'}, requestCancellation: 'disabled'})" {
                         span { "Give the same data to the worker" }
