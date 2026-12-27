@@ -227,6 +227,20 @@ mod tests {
 
     // --- Initial state ---
 
+    /// Whoever asks for the list gets the entries by these names.
+    #[test]
+    fn todo_item_view_serializes() {
+        let item = TodoItemView {
+            id: Uuid::nil(),
+            text: "Test todo".to_owned(),
+            completed: false,
+        };
+        assert_eq!(
+            serde_json::to_value(&item).unwrap(),
+            serde_json::json!({ "id": Uuid::nil(), "text": "Test todo", "completed": false })
+        );
+    }
+
     #[test]
     fn initial_state_is_empty() {
         let view = todo_view();
