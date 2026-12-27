@@ -8,7 +8,8 @@ Each bounded context is classified per DDD strategic design.
 
 | Context | Classification | Rationale |
 |---------|---------------|-----------|
-| Analytics | Core domain | Primary value proposition: choosing a catalog, running queries, showing charts |
+| Data and runs | Core domain | Keeps scientific tables together with their origin, license and units, and runs a program of your own on them |
+| Analytics | Core domain | Shows the tables as charts. A query can be sent over HTTP, and its answer is only the number of rows |
 | Session | Supporting | Signing in by a trusted server, who somebody is, and what he may do |
 | Workspace | Supporting | User organization: dashboards, saved queries, preferences (user-scoped and workspace-scoped) |
 | Todo | Generic (example) | Canonical CQRS/ES demonstration validating the infrastructure works for any domain |
