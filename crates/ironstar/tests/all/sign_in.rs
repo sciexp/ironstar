@@ -717,6 +717,19 @@ async fn until_it_breaks(feed: &mut reqwest::Response) -> String {
     rest.await.expect("in time").expect("a broken connection")
 }
 
+/// Reads an open stream until it has said this.
+async fn until_it_says(feed: &mut reqwest::Response, what: &str) -> String {
+    let said = tokio::time::timeout(Duration::from_secs(20), async {
+        let mut said = String::new();
+        while !said.contains(what) {
+            let more = feed.chunk().await.expect("a stream").expect("no end");
+            said += &String::from_utf8_lossy(&more);
+        }
+        said
+    });
+    said.await.expect("in time")
+}
+
 impl Browser {
     async fn open(&self, feed: &str) -> reqwest::Response {
         let session = &self.cookies["ironstar-session"];
@@ -747,6 +760,9 @@ async fn an_open_page_shows_only_what_is_his_and_only_while_he_may() {
             .json(Method::POST, "/analytics/api/catalog/select", select)
             .await;
     }
+    // The program breaks a stream off without what it had not sent yet.
+    let seen = until_it_says(&mut list, "His").await;
+    let asked = until_it_says(&mut queries, "ducklake:his").await;
 
     let take = format!("take use {}", bob.number().await);
     let back = ada.by_way_of_server("/people", &[("wish", &take)]).await;
@@ -756,13 +772,10 @@ async fn an_open_page_shows_only_what_is_his_and_only_while_he_may() {
     let refresh = json!({ "datasets": [] });
     ada.json(Method::POST, "/analytics/api/catalog/refresh", refresh)
         .await;
-    let list = until_it_breaks(&mut list).await;
-    let queries = until_it_breaks(&mut queries).await;
-    assert!(list.contains("His") && !list.contains("Hers"), "{list}");
-    assert!(
-        queries.contains("ducklake:his") && !queries.contains("ducklake:hers"),
-        "{queries}"
-    );
+    let list = seen + &until_it_breaks(&mut list).await;
+    let queries = asked + &until_it_breaks(&mut queries).await;
+    assert!(!list.contains("Hers"), "{list}");
+    assert!(!queries.contains("ducklake:hers"), "{queries}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
