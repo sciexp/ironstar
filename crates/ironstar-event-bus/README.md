@@ -1,86 +1,38 @@
----
-title: ironstar-event-bus
----
-
 # ironstar-event-bus
 
-Infrastructure crate implementing event distribution via Zenoh for ironstar.
-It realizes the waking of followers in the [specification](../../spec/Ironstar/Feed.lean), providing fire-and-forget event publishing, key expression routing, and subscriber factories.
-See the [crate DAG](../README.md) for where this crate fits in the workspace dependency graph.
+An open page should show what is new without a reload, so something has to tell it when to look.
+After the program has saved an event, it publishes it here, and every open page that follows this kind of event gets a notice.
+The program [ironstar](../ironstar/README.md) uses the crate for its lists, such as the to-do list and the runs. The library [Zenoh](https://zenoh.io) carries the messages.
 
-## Module structure
+A notice only says that there is something new. The page then reads the log, so it does not become wrong when a notice is lost, late or repeated. The [specification](../../spec/Ironstar/Feed.lean) says this in Lean. The [overview of the crates](../README.md) shows where this one belongs.
 
-```mermaid
-flowchart TD
-    lib["lib.rs\n(re-exports)"]
-    eb["event_bus.rs\n(EventBus trait,\nZenohEventBus,\nembedded config)"]
-    ke["key_expr.rs\n(EventKeyExpr,\npattern constructors,\nparse/display)"]
-    ws["workspace.rs\n(WorkspaceSubscriberFactory)"]
-    err["error.rs\n(EventBusError,\nEventBusErrorKind)"]
+## Publishing and following
 
-    lib --> eb
-    lib --> ke
-    lib --> ws
-    lib --> err
-    eb --> ke
-    eb --> err
-    ws --> ke
-    ws --> err
-```
+| What | How |
+|------|-----|
+| Publish an event | `publish` of `ZenohEventBus`, from the trait `EventBus` |
+| Publish several | `publish_events_fire_and_forget`: a failure is logged, and the others are still tried |
+| Get notices | `ZenohEventBus::notices`: a stream without content, for the kinds of events that you name |
+| Follow by Zenoh's own means | `declare_subscriber` on `ZenohEventBus::session()` |
+| Follow workspaces | `WorkspaceSubscriberFactory`, which only tests use so far |
 
-## Interface realization
+The trait `EventBus` can only publish. A subscription of Zenoh ends when its `Subscriber` is dropped, so whoever follows has to hold that value.
 
-| What | Rust implementation | Key methods |
-|------|---------------------|-------------|
-| Publish an event | `ZenohEventBus` (via `EventBus` trait) | `publish` |
-| Publish several | `publish_events_fire_and_forget` | Iterates and publishes, logging failures without propagating |
-| Follow | `ZenohEventBus::session()` + Zenoh `declare_subscriber` | Direct session access for key-expression-filtered subscriptions |
-| Follow a workspace | `WorkspaceSubscriberFactory` | `subscribe_workspace`, `subscribe_dashboard`, `subscribe_saved_query`, `subscribe_user_preferences`, `subscribe_all` |
-
-The `EventBus` trait defines the publish-only interface:
-
-```rust
-pub trait EventBus: Send + Sync {
-    fn publish<E>(&self, event: &E) -> impl Future<Output = Result<(), EventBusError>> + Send
-    where
-        E: Identifier + DeciderType + Serialize + Sync;
-}
-```
-
-The trait intentionally omits a `subscribe` method.
-Zenoh's `Subscriber` type ties its lifecycle to `Drop`, which does not translate cleanly to a trait abstraction.
-Instead, `ZenohEventBus::session()` exposes the underlying `Arc<Session>` for direct subscription access, preserving Zenoh's zero-copy efficiency and key expression wildcards.
-
-`ZenohEventBus` runs in embedded mode by default (no network communication), configured via `zenoh_embedded_config()`.
-Its endpoints are fixed as empty in `zenoh_embedded_config()`.
+Zenoh runs inside the program and does not use the network: `zenoh_embedded_config()` gives it no address to listen at or to connect to.
 Sending events to other machines would need another configuration there, and only one program can have the database open.
 
-## Key expression utilities
+## Keys
 
-The `key_expr` module defines the hierarchical key expression schema used for Zenoh routing.
+An event is published under a key that names its kind and the thing it is about, such as `events/Todo/abc-123`. Whoever follows names a pattern of keys. `key_expr.rs` makes both:
 
-```text
-events/{aggregate_type}/{aggregate_id}/{sequence}
-  |         |                |              |
-  |         |                |              +-- Event sequence number (monotonic per aggregate)
-  |         |                +-- Aggregate instance ID (e.g., UUID)
-  |         +-- Aggregate type name (e.g., "Todo", "Session")
-  +-- Root namespace for domain events
-```
+| Function | Result | For |
+|----------|--------|-----|
+| `event_key_without_sequence("Todo", "abc-123")` | `events/Todo/abc-123` | The key under which `publish` sends |
+| `aggregate_type_pattern("Todo")` | `events/Todo/**` | All events of a kind; `notices` uses it |
+| `aggregate_instance_pattern("Todo", "abc-123")` | `events/Todo/abc-123/**` | The events of one thing |
+| `ALL_EVENTS` | `events/**` | All events |
+| `event_key("Todo", "abc-123", 5)` | `events/Todo/abc-123/5` | One event, by its number; nothing is published so yet |
 
-Pattern constructors build key expressions for common subscription scenarios:
+`EventKeyExpr` takes a key apart into these pieces and puts it together again.
 
-| Function | Pattern | Use case |
-|----------|---------|----------|
-| `aggregate_type_pattern("Todo")` | `events/Todo/**` | All Todo events (type-wide projection) |
-| `aggregate_instance_pattern("Todo", "abc-123")` | `events/Todo/abc-123/**` | Single aggregate SSE feed |
-| `event_key("Todo", "abc-123", 5)` | `events/Todo/abc-123/5` | Specific event (point lookup) |
-| `event_key_without_sequence("Todo", "abc-123")` | `events/Todo/abc-123` | Current publish format |
-| `ALL_EVENTS` | `events/**` | Global audit log |
-
-The `EventKeyExpr` type provides validated, parsed key expressions with `FromStr`/`Display` implementations and round-trip fidelity.
-
-## Cross-links
-
-- [Feed.lean](../../spec/Ironstar/Feed.lean) -- what a page shows, whatever is lost, repeated or late on the bus.
-- [ironstar-event-store](../ironstar-event-store/README.md) -- The log.
+The events themselves are kept by [ironstar-event-store](../ironstar-event-store/README.md).

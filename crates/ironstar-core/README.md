@@ -1,86 +1,38 @@
 # ironstar-core
 
-Foundation crate providing domain traits, error types, validated value objects, and fmodel-rust re-exports.
-This crate realizes `Decider` and `View` of the [specification](../../spec/Ironstar/Decider.lean) and is the root of the [crate dependency DAG](../README.md).
-Every domain crate depends on ironstar-core rather than on fmodel-rust directly, so that its version is managed in one place.
+Whether a command is allowed, and what follows from it, should be testable without a web server or a database.
+This crate has what such rules are built from. A `Decider` turns a command and the state so far into new events, or refuses it. A `View` turns events into what is shown.
+You need it when you write the rules for a new area of ironstar.
 
-## Module structure
+Both types come from the library fmodel-rust. The other crates take them from here, so its version is set in one place.
+The [specification](../../spec/Ironstar/Decider.lean) says what they do, and the [overview of the crates](../README.md) shows who uses this one.
 
-```mermaid
-flowchart TD
-    lib["lib.rs\n(public API, re-exports)"]
-    traits["traits\n(DeciderType, EventType, IsFinal)"]
-    values["values\n(BoundedString)"]
-    error["error\n(ValidationError, DomainError)"]
-    error_code["error_code\n(ErrorCode → HTTP status)"]
-    fmodel["fmodel-rust\n(Decider, View)"]
+## What it holds
 
-    lib --> traits
-    lib --> values
-    lib --> error
-    lib --> error_code
-    lib --> fmodel
-    error --> error_code
-    values --> error
-```
-
-## Key types
-
-The crate's public API falls into four categories.
-
-*Domain marker traits* define the behavioral contracts that every aggregate and event type must satisfy.
-`DeciderType` returns the aggregate type name for polymorphic routing.
-`EventType` returns the event variant name for JSON schema evolution.
-`IsFinal` marks the events after which the log takes no more events in the same stream.
-
-*fmodel-rust re-exports* centralize the framework's core abstractions so downstream crates never depend on fmodel-rust directly.
-The re-exported types are `Decider`, `View`, `Identifier`, `EventComputation`, `ViewStateComputation`, and `DeciderTestSpecification`.
-
-*Error types* provide UUID-tracked errors for distributed tracing.
-`ValidationError` covers field-level validation failures (empty field, format mismatch, length bounds, numeric range).
-`DomainError` covers business rule violations (invalid state transition, version conflict, not found, already exists).
-`ErrorCode` maps domain errors to HTTP status codes (400, 401, 403, 404, 409, 500, 503).
-
-*Validated value objects* implement the "parse, don't validate" principle.
-`BoundedString` enforces its invariants at construction time and is detailed in the next section.
+| File | What is in it |
+|------|---------------|
+| `lib.rs` | `Decider`, `View` and `Identifier` from fmodel-rust. For tests also `EventComputation`, `ViewStateComputation` and `DeciderTestSpecification`. |
+| `traits.rs` | `DeciderType` names the kind of thing that a command or an event is about, such as `Todo`. `EventType` names the event, and has the number of the form in which it is stored. `IsFinal` marks the events after which the log takes no more in the same stream. |
+| `error.rs` | `ValidationError` is for a value that is not allowed, such as a text that is too long. `DomainError` is for something that the present state does not allow. Each error gets a UUID of its own. |
+| `error_code.rs` | `ErrorCode` is the kind of error that an answer names, each with its HTTP status. |
+| `values.rs` | `BoundedString`, described below. |
 
 ## Correspondence to spec
 
-`Decider` and `View` in Lean are the structs of the same names in fmodel-rust: `decide`, `evolve` and the initial state, and a view without `decide`.
+The Lean has a `Decider` and a `View` too. A `Decider` consists of `decide`, `evolve` and the initial state, and a `View` is the same without `decide`.
 `IsFinal` is the trait of the same name.
-What follows from an event is not a saga here but a workflow, in [Workflow.lean](../../spec/Ironstar/Workflow.lean).
+When an event asks for further work, a workflow does it: see [Workflow.lean](../../spec/Ironstar/Workflow.lean).
 
 This crate does not keep the log or wake its readers: [ironstar-event-store](../ironstar-event-store/README.md) keeps it, and [ironstar-event-bus](../ironstar-event-bus/README.md) wakes them.
 
 ## BoundedString
 
-`BoundedString<const MIN: usize, const MAX: usize>` encodes string length constraints at the type level using const generics.
+`BoundedString<MIN, MAX>` is a text whose length is checked when it is made.
 
 ```rust
-pub struct BoundedString<const MIN: usize, const MAX: usize>(String);
-
-// Construction is fallible: invalid input is rejected at parse time
 let title: BoundedString<1, 200> = BoundedString::new("  Sales Overview  ", "title")?;
-assert_eq!(title.as_str(), "Sales Overview"); // trimmed automatically
-
-// Domain-specific newtypes wrap BoundedString with serde integration
-type DashboardTitle = BoundedString<1, 200>; // simplified; actual impl is a newtype struct
+assert_eq!(title.as_str(), "Sales Overview");
 ```
 
-The smart constructor trims whitespace, counts characters (not bytes) for Unicode correctness, and returns `ValidationError` with structured context (field name, bounds, actual length) on failure.
-Downstream newtypes like `DashboardTitle`, `TabTitle`, `TodoText`, and `WorkspaceName` wrap `BoundedString` with specific bounds and derive `Serialize`/`Deserialize` via `TryFrom<String>`, ensuring validation runs on deserialization.
-
-## Cross-links
-
-Spec: [Decider.lean](../../spec/Ironstar/Decider.lean)
-
-Domain crates that depend on ironstar-core:
-- [ironstar-run](../ironstar-run/src/lib.rs) (what must be known about data, and how a run goes)
-- [ironstar-todo](../ironstar-todo/README.md) (Todo aggregate)
-- [ironstar-session](../ironstar-session/README.md) (Session aggregate)
-- [ironstar-analytics](../ironstar-analytics/README.md) (Catalog, QuerySession aggregates)
-- [ironstar-workspace](../ironstar-workspace/README.md) (Workspace, Dashboard, SavedQuery, UserPreferences, WorkspacePreferences aggregates)
-
-Infrastructure crates that depend on ironstar-core:
-- [ironstar-event-store](../ironstar-event-store/README.md) (EventRepository)
-- [ironstar-event-bus](../ironstar-event-bus/README.md) (ZenohEventBus)
+`new` removes the blanks around the text and counts characters, not bytes. If the length is outside the bounds, it gives a `ValidationError` with the name of the field, the bound and the length.
+`DashboardTitle`, `TabTitle` and `QueryName` in [ironstar-workspace](../ironstar-workspace/README.md) are built on it. Their length is also checked when they are read from JSON.

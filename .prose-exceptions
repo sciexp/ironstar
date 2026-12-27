@@ -2,7 +2,6 @@
 # PATH | RULE | PHRASE | REASON
 .github/workflows/release.yaml | STE.SentenceLength | DISABLED | The YAML that is commented out below it is read as part of the sentence.
 Makefile | Prose.AmericanSpelling | optimise | The name of an option of Nix.
-crates/ironstar-shared-kernel/README.md | ai-tells.FusionMetaphors | coupling them to | Coupling is the technical term.
 crates/ironstar-workflow/src/store.rs | Slop.Metaphor | read as an | The column is read as an integer.
 crates/ironstar/src/presentation/components.rs | Slop.Overused | elevated | The name of a variant in the style sheet.
 crates/ironstar/tests/all/sign_in.rs | Slop.Ceremony | note that | The note is the thing described.

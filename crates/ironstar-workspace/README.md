@@ -1,17 +1,14 @@
----
-title: ironstar-workspace
----
-
 # ironstar-workspace
 
-Rust implementation of the Workspace bounded context with 5 sub-aggregates composed via fmodel-rust `Decider` instances.
-This is a supporting domain crate managing workspace lifecycle, dashboard layouts, saved queries, and user/workspace preferences.
+A workspace keeps dashboards and saved queries together, and its owner can show it to others.
+This crate decides what can be changed in a workspace, and in the settings of a person, such as the theme.
+The program [ironstar](../ironstar/README.md) uses it for the addresses below `/workspace/api`. There is no page for workspaces yet, and a saved query cannot be run.
 
-See the [specification](../../spec/Ironstar/Workspace.lean) in Lean and the [crate DAG](../README.md) for dependency relationships.
+The [specification](../../spec/Ironstar/Workspace.lean) has the rules in Lean. The [overview of the crates](../README.md) shows where this one belongs.
 
-## Module structure
+## Where to find what
 
-`workspace/`, `dashboard/`, `saved_query/`, `user_preferences/` and `workspace_preferences/` each hold the commands, events, state, decider, errors and values of one aggregate. `views/` makes from their events what the pages show of workspaces, dashboards, saved queries and the settings of a user.
+`workspace/`, `dashboard/`, `saved_query/`, `user_preferences/` and `workspace_preferences/` each have files for commands, events, state, decider, errors and values. The decider says which events follow from a command. `views/` builds from the events what the program answers about workspaces, dashboards, saved queries and the settings of a user.
 
 A workspace, from its beginning until others can see it:
 
@@ -22,12 +19,6 @@ A workspace, from its beginning until others can see it:
 
 ## Specification
 
-`spec/Ironstar/Workspace.lean` says what each command and event does, for each of the five kinds of streams. `tests/workspace_cases.rs` compares the five deciders and the short texts with it on the cases beside it, which the Lean prints. The identifiers and the times that the Rust types carry stand in the Lean in the stream and in the log.
+`spec/Ironstar/Workspace.lean` says what each command and event does, for each of the five kinds of streams. `tests/workspace_cases.rs` compares the five deciders and the short texts with it on the cases beside it, which the Lean prints. The Rust types carry identifiers and times. In the Lean these belong to the stream and the log.
 
-## Cross-links
-
-- [Specification](../../spec/Ironstar/Workspace.lean)
-- [Crate DAG](../README.md)
-- [ironstar-core](../ironstar-core/README.md) (Decider, View traits)
-- [ironstar-shared-kernel](../ironstar-shared-kernel/README.md) (UserId)
-- [ironstar-analytics](../ironstar-analytics/README.md) (ChartDefinitionRef supplier)
+The types for the SQL of a saved query, and for the kind of a chart, come from [ironstar-analytics](../ironstar-analytics/README.md).

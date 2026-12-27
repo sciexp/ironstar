@@ -1,14 +1,17 @@
 # ironstar-workflow
 
-Carries workflows on, also after the program was killed. [duroxide](https://github.com/microsoft/duroxide) does it; this crate gives it a place in ironstar's one database.
+A computation that somebody has asked for should be finished even if the program is killed meanwhile.
+This crate saves how far such work is, and carries it on when the program starts again. [ironstar](../ironstar/README.md) uses it for its runs.
+
+The library [duroxide](https://github.com/microsoft/duroxide) carries the work on, and this crate gives it a place in ironstar's one database. The rules are in the [specification](../../spec/Ironstar/Workflow.lean). The [overview of the crates](../README.md) shows where this one belongs.
 
 - **`start_in`** writes the start of a workflow in a transaction of the caller.
-- **`Workflows::carry_on`** takes up every workflow that has not ended.
+- **`Workflows::carry_on`** takes up every workflow that has not ended, and each one that is started later.
 - **`WorkflowStore`** is duroxide's own store for SQLite with its SQL, on `ironstar-database`.
 
 The caller of `start_in` writes the event that asks for the workflow in the same transaction, so both are saved, or neither.
 
-A workflow is a sequence of steps, and the caller of `carry_on` says what a step is. What a step leaves behind is saved, and the next one begins with it. A step that was broken off is done again, so it has to be safe to repeat.
+A workflow is a sequence of steps, and the caller of `carry_on` says what a step is. What a step leaves behind is saved, and the next one begins with it. A step that failed or was broken off is done again, so it has to be safe to repeat.
 
 `tests/duroxide.rs` runs duroxide's 234 tests for stores on `WorkflowStore`. A new version of duroxide can bring other tables; they come as a new migration.
 

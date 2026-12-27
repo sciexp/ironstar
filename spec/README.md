@@ -41,7 +41,8 @@ A flow is a short story that the specification plays. Its picture has a column f
 | Work that follows from an event | [Workflow.lean](Ironstar/Workflow.lean) | `ironstar-workflow`, `ironstar-run` |
 | What all areas have in common | [Area.lean](Ironstar/Area.lean) | the handlers in `ironstar` |
 | To-do list | [Todo.lean](Ironstar/Todo.lean) | `ironstar-todo` |
-| Sign-in, people and rights | [Session.lean](Ironstar/Session.lean), [People.lean](Ironstar/People.lean), [Door.lean](Ironstar/Door.lean) | `ironstar-session`, `ironstar-shared-kernel` |
+| Sign-in, people and rights | [Session.lean](Ironstar/Session.lean), [People.lean](Ironstar/People.lean), [Door.lean](Ironstar/Door.lean) | `ironstar-session` |
+| The number by which a person is known | `UserId` in [Names.lean](Ironstar/Names.lean) | `ironstar-shared-kernel` |
 | Keys that act as their person | [Keys.lean](Ironstar/Keys.lean) | `ironstar-session`, `ironstar-door`; the program `ironstar` does not offer them yet |
 | Workspaces | [Workspace.lean](Ironstar/Workspace.lean) | `ironstar-workspace` |
 | Catalogs and queries | [Analytics.lean](Ironstar/Analytics.lean) | `ironstar-analytics` |

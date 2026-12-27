@@ -1,20 +1,20 @@
----
-title: ironstar-analytics
----
-
 # ironstar-analytics
 
-Rust implementation of the Analytics bounded context: the catalog in use, the queries of a session, and the values of a chart.
-See the [specification](../../spec/Ironstar/Analytics.lean) in Lean.
-See the [crate dependency DAG](../README.md) for how this crate fits into the workspace.
+Whoever sends an SQL query has to learn what became of it.
+This crate decides when a query may start, and what is recorded of its end: a number of rows, an error, or a cancellation.
+The program [ironstar](../ironstar/README.md) uses it for the addresses below `/analytics/api`. [ironstar-workspace](../ironstar-workspace/README.md) takes from it the types for saved queries and charts.
 
-## Module structure
+The [specification](../../spec/Ironstar/Analytics.lean) has the rules in Lean. The [overview of the crates](../README.md) shows where this one belongs. The queries themselves are run by [ironstar-analytics-infra](../ironstar-analytics-infra/README.md).
 
-`catalog/` and `query_session/` each hold the commands, events, state, decider and errors of one aggregate, and `views/` what a page shows of them. `workflow.rs` brings a query from its request to its result and its rows into a chart, by way of traits that others implement.
+## Where to find what
+
+`query_session/` has the rules for the queries of a person, and `catalog/` those for the catalog in use. Each has files for its commands, events, state, decider and errors. The decider says which events follow from a command. `views/` builds from the events what the program answers about both.
 
 **The catalog in use has no effect today.** It is left from a version that asked DuckLake catalogs. `/analytics/api/catalog/select` stores a choice and `/analytics/api/catalog` gives it back, but no query uses it. Queries read the tables in `IRONSTAR_DATA_DIR`.
 
-Of the queries of a session one is under way at a time:
+**`workflow.rs` is not used today either.** It would check a query, run it and turn its rows into the values of a chart. No crate implements its traits `SchemaLoader` and `QueryExecutor`. The charts of the program are made in `ironstar` itself.
+
+Of the queries of a person one is under way at a time:
 
 <picture>
   <source media="(max-width: 600px)" srcset="../../spec/flows/analytics-2.narrow.svg">
@@ -23,9 +23,4 @@ Of the queries of a session one is under way at a time:
 
 ## Specification
 
-`spec/Ironstar/Analytics.lean` says what each command and event does, for the catalog in use and for the queries of a session. `tests/analytics_cases.rs` compares both deciders and the history of ended queries with it on the cases in `tests/analytics-cases.jsonl`, which the Lean prints. Not in the Lean: the charts, the times, and how a query is run.
-
-## Cross-links
-
-- [ironstar-analytics-infra](../ironstar-analytics-infra/README.md) for the tables, the queries on them, and infrastructure implementations of `SchemaLoader` and `QueryExecutor`.
-- [Specification](../../spec/Ironstar/Analytics.lean) in Lean; its laws are in `AnalyticsLaws.lean`.
+`spec/Ironstar/Analytics.lean` says what each command and event does, for the catalog in use and for the queries. Its laws are in `AnalyticsLaws.lean`. `tests/analytics_cases.rs` compares both deciders and the history of ended queries with it. The cases in `tests/analytics-cases.jsonl` are printed by the Lean. Not in the Lean: the charts, the times, and how a query is run.

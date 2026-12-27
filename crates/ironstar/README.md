@@ -1,13 +1,9 @@
-# ironstar (composition root)
+# ironstar, the program
 
-Binary crate that wires all domain and infrastructure crates together behind axum HTTP handlers, SSE endpoints, and hypertext templates.
-This crate has no spec counterpart -- it is the effect boundary where pure domain logic meets the outside world.
-See the [crate dependency DAG](../README.md) for how this crate relates to the library crates.
+This is the program that you start. On its pages people look at scientific tables, see them as charts, and run a program of their own on them.
+The rules, the storage and the signing in are in libraries, and this crate joins them. [Crates](../README.md) says what each library is for.
 
-The binary crate depends on the library crates, except for `ironstar-shared-kernel`, which it reaches through them.
-Foundation and domain crates provide pure types and logic.
-Infrastructure crates provide effectful implementations.
-The composition root wires them together at startup and routes HTTP traffic to the handlers.
+Read on if you run ironstar for others, load data into it or change its pages. To try it first, follow [Start it](../../README.md#start-it) in the README of the project.
 
 ## Module structure
 
@@ -17,6 +13,7 @@ The `src/` directory is organized into three layers plus configuration and state
 src/
   main.rs              startup sequence, graceful shutdown
   lib.rs               top-level module declarations
+  commands.rs          what `ironstar copy` asks of a running server
   config.rs            Config from environment variables (12-factor)
   state.rs             AppState container, FromRef implementations
 
@@ -24,6 +21,9 @@ src/
     mod.rs             re-exports
     error.rs           AggregateError, CommandPipelineError
     give.rs            give: decide on a command, save, tell the open pages
+    data.rs            how data come in, and which may be used
+    runs.rs            asking for a run, carrying it on and stopping it
+    checksum.rs        the SHA-256 checksum of a file
     todo/              query_all_todos, query_todo_state
     catalog/           query_catalog_state, query_catalog_metadata
     query_session/     start_query, end_interrupted_query, the queries of the history
@@ -43,8 +43,9 @@ src/
     analytics.rs       Analytics HTTP handlers
     chart.rs           A chart of a data set and the values for it
     data.rs            The page with the data that may be used
+    runs.rs            The page with the runs, and the table that a run has computed
     chart_templates.rs ECharts template rendering
-    chart_transformer.rs  QueryResult → ChartConfig transformation
+    chart_transformer.rs  what turns a QueryResult into the options of an ECharts chart
     bar_chart_transformer.rs  bar chart specialization
     workspace.rs       Workspace HTTP handlers
     components.rs      Reusable UI components (button, checkbox, icon, ...)
@@ -53,7 +54,7 @@ src/
     rights.rs          what a key may be allowed
     start.rs           GET /, where one begins
     layout.rs          Page layout template
-    health.rs          /health/ready, /health/live endpoints
+    health.rs          /health, /health/ready, /health/live endpoints
     middleware.rs      UUID v7 request ID generation
     hotreload.rs       Hot reload SSE endpoint (debug builds only)
     error.rs           AppError → HTTP response mapping
@@ -236,44 +237,21 @@ The smallest worker brings back what it got:
 exec /bin/cat
 ```
 
-## Effect boundary
+## How a request is answered
 
-This crate is where the spec's pure/effectful split materializes in running code.
-The four-layer architecture enforces a strict async/sync boundary.
+`presentation/` reads the request, and answers with JSON, with HTML, or with a stream of events that change an open page. For this it uses `application/`, which gives a command to the rules of its area, or reads from the log what a page shows.
 
-The *domain layer* is in crates of its own, with pure, synchronous types.
-These are aggregates, events, commands, and value objects, and they work without I/O.
+The rules are in the crate of the area, such as [ironstar-todo](../ironstar-todo/README.md). They get a command and the state so far, and use neither the database nor the network.
 
-The *application layer* (`application/`) orchestrates async infrastructure calls around sync domain logic.
-Command handlers load state from the event store (async), call the decider's decide function (sync, pure), and persist resulting events (async).
-Query handlers fold events through views to compute read models on demand.
+For a command, `give` in `application/give.rs` reads the events so far, asks the rules and saves what follows, all in one transaction. Then it tells the open pages. A request for a run is saved together with the start of its workflow, so `application/runs.rs` does this itself.
 
-The *infrastructure layer* is in crates of its own too. What is in `infrastructure/` is the asset serving, the error type and the telemetry of this program itself.
+What a page shows of the log is computed anew from its events each time, and not stored.
 
-The *presentation layer* (`presentation/`) maps HTTP requests to application commands. It answers with JSON, with HTML from hypertext templates, or with SSE events made by the `datastar` crate.
+`infrastructure/` has the static files, the telemetry, an error type, and the order of the scripts that make the tables of the database.
 
-The `AppState` struct holds all infrastructure dependencies and provides `FromRef` implementations so handlers extract only the state they need (e.g., `TodoAppState`, `AnalyticsAppState`, `WorkspaceAppState`, `HealthState`).
+`AppState` in `state.rs` holds what the program has opened, such as the database, the event bus and the folder with the tables. A handler gets only the part that it needs, such as `TodoAppState`.
 
-## Cross-links
+## Read more
 
-Foundation crates:
-- [ironstar-core](../ironstar-core/README.md) (domain traits, error types, BoundedString, fmodel-rust re-exports)
-- [ironstar-shared-kernel](../ironstar-shared-kernel/README.md) (UserId)
-
-Domain crates:
-- [ironstar-todo](../ironstar-todo/README.md) (Todo aggregate)
-- [ironstar-session](../ironstar-session/README.md) (Session aggregate)
-- [ironstar-analytics](../ironstar-analytics/README.md) (Catalog, QuerySession)
-- [ironstar-workspace](../ironstar-workspace/README.md) (Workspace, Dashboard, SavedQuery, UserPreferences, WorkspacePreferences)
-
-Infrastructure crates:
-- [ironstar-event-store](../ironstar-event-store/README.md) (EventRepository)
-- [ironstar-event-bus](../ironstar-event-bus/README.md) (ZenohEventBus, key expression utilities)
-- [ironstar-analytics-infra](../ironstar-analytics-infra/README.md) (tables in Lance, queries by DataFusion)
-- [ironstar-session-store](../ironstar-session-store/README.md) (which browser has which session)
-
-Shared with other programs:
-- [ironstar-door](../ironstar-door/README.md) (signing in, who may come in, the pages for both, and the list of what the program answers)
-- [ironstar-live](../ironstar-live/README.md) (the stream of an open page)
-
-Spec: [spec/](../../spec/README.md) (what is decided; this crate realizes the effects *around* it)
+- [Crates](../README.md): what each library is for, and which one uses which.
+- [Specification](../../spec/README.md): the rules in Lean, with pictures.

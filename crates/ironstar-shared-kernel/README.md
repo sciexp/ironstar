@@ -1,14 +1,12 @@
----
-title: ironstar-shared-kernel
----
-
 # ironstar-shared-kernel
 
-Foundation crate providing cross-context identity types for the ironstar workspace.
-These types form the shared kernel in DDD terms, imported by Session, Workspace, and Analytics contexts without coupling them to each other.
-`spec/Ironstar/Session.lean` specifies both types.
+A workspace has to say whose it is, without knowing anything about signing in.
+This crate therefore has the one type that both need: `UserId`, the number by which ironstar knows a person.
+[ironstar-session](../ironstar-session/README.md) uses it for who has signed in, and [ironstar-workspace](../ironstar-workspace/README.md) for who owns a workspace.
 
-## Types
+The [specification](../../spec/Ironstar/Names.lean) has the type as `UserId` too. The [overview of the crates](../README.md) shows where this one belongs.
+
+## The type
 
 ```rust
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -16,15 +14,9 @@ These types form the shared kernel in DDD terms, imported by Session, Workspace,
 pub struct UserId(Uuid);
 ```
 
-`UserId` wraps a UUID v4 as the canonical user identity reference, serializing transparently as a UUID string.
-Construction uses `UserId::new()` for fresh identities or `UserId::from_uuid(uuid)` when deserializing from storage.
+`UserId` wraps a UUID and stands in JSON as its text.
+`UserId::new()` makes a new random one (version 4), and `UserId::from_uuid(uuid)` takes one that is there already.
 
 ## Who somebody is
 
-`UserId` is an identifier of ironstar's own, and what he does is written under it only. Whose an account at a sign-in server is, the log says in one stream for each account. So another account can be linked to a person without changing any event that was written.
-
-## Cross-links
-
-- [Specification](../../spec/Ironstar/Session.lean) in Lean.
-- [ironstar-session](../ironstar-session/README.md) for session aggregate consuming `UserId`.
-- [ironstar-workspace](../ironstar-workspace/README.md) for workspace ownership consuming `UserId`.
+`UserId` is an identifier of ironstar's own, and what a person does is written under it only. Whose an account at a sign-in server is, the log says in one stream for each account. So another account can be linked to a person without changing any event that was written.
