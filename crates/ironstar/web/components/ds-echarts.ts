@@ -105,6 +105,14 @@ export class DsEcharts extends LitElement {
 		return echarts.init(container, theme, { renderer: this.renderer });
 	}
 
+	/** Neither the theme nor the renderer of a chart can change, so a new one takes its place. */
+	private renewChart() {
+		this.chart?.dispose();
+		this.chart = this.createChart(this.chartContainer!);
+		this.setupEventListeners();
+		this.updateOption();
+	}
+
 	private ensureDimensions() {
 		if (!this.chartContainer) return;
 
@@ -134,16 +142,12 @@ export class DsEcharts extends LitElement {
 		// Handle theme changes (requires chart reinit)
 		if (changedProperties.has("theme") && this.theme !== this.currentTheme) {
 			this.currentTheme = this.theme;
-			this.chart.dispose();
-			this.chart = this.createChart(this.chartContainer!);
-			this.updateOption();
+			this.renewChart();
 		}
 
 		// Handle renderer changes (requires chart reinit)
 		if (changedProperties.has("renderer")) {
-			this.chart.dispose();
-			this.chart = this.createChart(this.chartContainer!);
-			this.updateOption();
+			this.renewChart();
 		}
 	}
 
@@ -215,9 +219,7 @@ export class DsEcharts extends LitElement {
 
 			// Only reinit if using default theme (which should respond to system preference)
 			if (this.theme === "default") {
-				this.chart.dispose();
-				this.chart = this.createChart(this.chartContainer);
-				this.updateOption();
+				this.renewChart();
 			}
 		};
 

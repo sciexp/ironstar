@@ -764,6 +764,63 @@ describe("ds-echarts", () => {
 			}
 		});
 
+		describe("after a new chart has taken the place of the old", () => {
+			const clicksHeardAfter = async (
+				change: (element: DsEcharts) => void,
+			) => {
+				// As in ECharts, the handlers go with the chart.
+				mockChartInstance.dispose.mockImplementation(() =>
+					mockChartInstance.clearHandlers(),
+				);
+				const element = await renderWithAttrs<DsEcharts>("ds-echarts", {
+					events: "mouse",
+					option: JSON.stringify({ title: { text: "Test" } }),
+				});
+				await waitForInit();
+				const clicked = vi.fn();
+				element.addEventListener("chart-click", clicked);
+				const before = mockChartInstance.dispose.mock.calls.length;
+				change(element);
+				await waitForLitUpdate(element);
+				expect(mockChartInstance.dispose.mock.calls.length).toBe(before + 1);
+				for (const handler of mockChartInstance.getHandlers("click")) {
+					handler({ name: "a bar" });
+				}
+				mockChartInstance.dispose.mockReset();
+				return clicked.mock.calls.length;
+			};
+
+			it("hears a click after another theme", async () => {
+				expect(
+					await clicksHeardAfter((element) => {
+						element.theme = "dark";
+					}),
+				).toBe(1);
+			});
+
+			it("hears a click after another renderer", async () => {
+				expect(
+					await clicksHeardAfter((element) => {
+						element.renderer =
+							element.renderer === "svg" ? "canvas" : "svg";
+					}),
+				).toBe(1);
+			});
+
+			it("hears a click after the reader's change between light and dark", async () => {
+				const listen = vi.fn();
+				const matchMedia = vi.mocked(window.matchMedia);
+				const usual = matchMedia.getMockImplementation()!;
+				matchMedia.mockImplementation((query) => ({
+					...usual(query),
+					addEventListener: listen,
+				}));
+				const heard = await clicksHeardAfter(() => listen.mock.calls[0][1]());
+				matchMedia.mockImplementation(usual);
+				expect(heard).toBe(1);
+			});
+		});
+
 		it("registers component event handlers when component category enabled", async () => {
 			const element = await renderWithAttrs<DsEcharts>("ds-echarts", {
 				events: "lifecycle,component",
