@@ -1,0 +1,4 @@
+# Where this project sets a rule otherwise than modules/prose-gate/rules.ini:
+# RULE | error, warning, NO or max NUMBER | REASON
+ai-tells.NegatedObject | NO | "proves nothing" and "need no network" are the shortest true form.
+Prose.ChangesNothing | error | Finds the empty form that the rule above is for: "changes nothing about it".

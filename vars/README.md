@@ -41,7 +41,7 @@ To deploy to Cloudflare Workers, you need:
 
 6. **CI_AGE_KEY**: Private age key for CI to decrypt secrets
    - This should be the private key corresponding to the CI public key in `.sops.yaml`
-   - The public key in `.sops.yaml` is: `age1m9m8h5vqr7dqlmvnzcwshmm4uk8umcllazum6eaulkdp3qc88ugs22j3p8`
+   - The public key is the one named `ci` in `.sops.yaml`
 
 ## GitHub Automation Secrets
 

@@ -1,15 +1,15 @@
 ---
 title: Testing guide
-description: Comprehensive testing with Vitest and Playwright
+description: Unit, component and E2E tests with Vitest and Playwright
 ---
 
-Comprehensive testing documentation for the ironstar project.
+How the ironstar project is tested, and how to write and run its tests.
 
 ## Overview
 
-This project uses a robust testing stack with type-safe patterns and functional programming principles:
+The tests follow type-safe patterns and functional programming principles, and use these tools:
 
-- **Vitest 3.x**: Fast unit and component testing with Astro integration
+- **Vitest 5.x**: Fast unit and component testing with Astro integration
 - **Playwright**: Multi-browser E2E testing with type-safe APIs
 - **Astro Container API**: Component rendering and testing
 - **Nix**: Reproducible test environments with browser binaries
@@ -101,7 +101,7 @@ just docs test-coverage
 Follow these patterns for unit tests:
 
 - **Pure functions**: Test inputs and outputs without side effects
-- **Type safety**: No `any` types, leverage TypeScript inference
+- **Type safety**: No `any` types, let TypeScript infer types
 - **Descriptive names**: Use `describe` blocks for organization
 - **Edge cases**: Test empty, null, and boundary conditions
 - **Co-location**: Place tests next to source files
@@ -142,7 +142,7 @@ describe("Card component", () => {
 
 - **Props validation**: Test all prop variations
 - **Slot rendering**: Verify slot content appears correctly
-- **Conditional rendering**: Test dynamic element rendering
+- **Conditional rendering**: Test elements that are rendered only under a condition
 - **Class application**: Verify CSS class logic
 - **Type safety**: Use proper prop types from component
 
@@ -192,7 +192,7 @@ bun run test:e2e --project=firefox
 - **Page objects**: Use locators for maintainability
 - **Accessibility**: Use `getByRole` for semantic selectors
 - **Assertions**: Use Playwright's async assertions
-- **Multi-browser**: Tests run in Chromium, Firefox, WebKit
+- **Multi-browser**: Tests run in Chromium in CI, and in Chromium and Firefox locally
 - **Visual regression**: Use screenshots for visual testing
 
 ## Test Configuration
@@ -212,52 +212,45 @@ Key configuration in `vitest.config.ts`:
 Key configuration in `playwright.config.ts`:
 
 - **Test directory**: `./e2e`
-- **Browsers**: Chromium, Firefox, WebKit
-- **Workers**: 1 in CI, unlimited locally
+- **Browsers**: Chromium in CI, Chromium and Firefox locally
+- **Workers**: 3 in CI, one for each CPU core locally
 - **Retries**: 2 in CI, 0 locally
 - **Base URL**: `http://localhost:4321`
-- **Web server**: Starts Astro preview automatically
+- **Web server**: Starts `astro preview` in CI and `astro dev` locally
 
 ### Nix Integration
 
-Playwright browsers are managed by Nix for reproducibility:
+The browsers of the development shell come from the flake input `playwright-web-flake`.
+On Linux the check `ironstar-docs-e2e` uses the Chromium of nixpkgs instead.
+The shell is defined in `modules/dev-shell.nix` and points Playwright to its browsers:
 
 ```nix
-# nix/modules/devshell.nix
-packages = [ playwright-driver.browsers ];
-
-shellHook = ''
-  export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
-  export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
-'';
+export PLAYWRIGHT_BROWSERS_PATH="${playwrightDriver.browsers}"
+export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
 ```
 
 ## CI/CD Integration
 
-Tests run automatically in GitHub Actions on pull requests and pushes to main.
+The tests are checks of the flake:
 
-### CI Test Job
+| Check | What it does |
+|-------|--------------|
+| `ironstar-docs` | Builds the site |
+| `ironstar-docs-unit` | Runs the unit and component tests with Vitest |
+| `ironstar-docs-e2e` | Runs the browser tests in Chromium against the built site |
 
-The test job runs after `nixci` and before `build`:
-
-1. Install Nix and dependencies
-2. Run unit tests with Vitest
-3. Install Playwright browsers
-4. Build site for E2E testing
-5. Run E2E tests across all browsers
-6. Upload test results and coverage artifacts
-
-### Viewing CI Results
+The build server runs them; the [CI/CD setup guide](/guides/ci-cd-setup) says when.
+Run one yourself with the name of your system, for example:
 
 ```bash
-# Check workflow status
-gh run list --limit 5
+nix build -L .#checks.x86_64-linux.ironstar-docs-unit
+```
 
-# View logs for latest run
-gh run view --log
+This shows the results on a pull request:
 
-# Download test artifacts from GitHub
-gh run download
+```bash
+gh pr checks
 ```
 
 ## Writing New Tests
@@ -306,8 +299,10 @@ gh run download
 ### Playwright Issues
 
 **Browsers not installed**
+
+The browsers come with the development shell, so run the tests inside it:
 ```bash
-bunx playwright install --with-deps
+nix develop
 ```
 
 **Port already in use**
@@ -316,8 +311,9 @@ bunx playwright install --with-deps
 
 **Nix environment issues**
 ```bash
-# Rebuild nix shell
-nix develop --rebuild
+# Leave the Nix shell and enter it again
+exit
+nix develop
 
 # Verify environment variables
 echo $PLAYWRIGHT_BROWSERS_PATH
@@ -327,7 +323,6 @@ echo $PLAYWRIGHT_BROWSERS_PATH
 
 **Low coverage warnings**
 - Add tests for uncovered files
-- Check coverage thresholds in `vitest.config.ts`
 - Review coverage report in `coverage/index.html`
 
 **Coverage not generated**
@@ -339,7 +334,7 @@ bun install @vitest/coverage-v8
 just docs test-coverage
 ```
 
-## Best Practices
+## Conventions for tests
 
 ### Type Safety
 
@@ -350,7 +345,7 @@ just docs test-coverage
 ### Functional Patterns
 
 - **Pure functions**: Test functions without side effects
-- **Immutable data**: Use const and readonly where appropriate
+- **Immutable data**: Use `const` and `readonly` for data that does not change
 - **Composition**: Build complex tests from simple, reusable pieces
 
 ### Test Organization
@@ -364,7 +359,7 @@ just docs test-coverage
 
 - **Parallel execution**: Tests run in parallel by default
 - **Watch mode**: Use for rapid feedback during development
-- **CI optimization**: Tests run with retries and proper workers in CI
+- **CI optimization**: Browser tests run with 2 retries and 3 workers in CI
 
 ## Resources
 

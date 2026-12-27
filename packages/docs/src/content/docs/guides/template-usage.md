@@ -7,20 +7,7 @@ This guide explains how to use ironstar as a starting point for your TypeScript 
 
 ## Quick start
 
-### Option 1: GitHub template
-
-1. Click "Use this template" button on GitHub
-2. Create your new repository
-3. Clone to your local machine
-4. Follow customization steps below
-
-### Option 2: Nix flake (coming soon)
-
-```bash
-nix flake init --template github:sciexp/ironstar
-```
-
-### Option 3: Manual fork
+### Option 1: Clone it
 
 ```bash
 git clone https://github.com/sciexp/ironstar.git my-project
@@ -31,7 +18,15 @@ git add .
 git commit -m "chore: initial commit from ironstar"
 ```
 
-## Understanding the naming pattern
+Then follow the customization steps below.
+
+### Option 2: Nix flake (coming soon)
+
+```bash
+nix flake init --template github:sciexp/ironstar
+```
+
+## Package names
 
 This template uses framework-agnostic, purpose-based naming that works for both the template itself and your forked projects.
 
@@ -43,13 +38,13 @@ This template uses framework-agnostic, purpose-based naming that works for both 
 
 1. **Framework independence:** No mention of Astro/Starlight - these are implementation details
 2. **Template perspective:** Most projects need documentation - immediately useful
-3. **Brevity:** Shortest meaningful name
+3. **Brevity:** Shortest name that still says what the package is for
 4. **Pattern clarity:** `@{scope}/{purpose}` scales to multiple packages
 5. **Template duality:** Works as both a working deployment and a forkable template
 
 ### For your project
 
-When you fork this template, you'll rename packages to match your organization and project:
+When you fork this template, rename the packages to match your organization and project:
 
 **Single-package projects:**
 ```
@@ -70,7 +65,7 @@ When you fork this template, you'll rename packages to match your organization a
 
 ## Deployment subdomain patterns
 
-Understanding how to structure your deployment URLs is important for scalability.
+Structure your deployment URLs so that you can add projects and components later.
 
 ### Subdomain hierarchy
 
@@ -86,7 +81,7 @@ api.example.com          # Org-wide API gateway
 blog.example.com         # Org blog
 ```
 
-#### Project-level (scalable)
+#### Project-level (one subdomain for each project, its components below it)
 
 Use project subdomains for individual applications:
 
@@ -134,7 +129,7 @@ If your project has multiple public-facing components:
 
 **Rationale:**
 - Preserves `docs.*` for actual org documentation
-- `ts-nix` is short identifier for the template project
+- `ironstar` is the identifier of the template project
 - Shows project-level subdomain pattern
 
 ## Customization checklist
@@ -208,11 +203,10 @@ Update `packages/my-package-name/wrangler.jsonc`:
 }
 ```
 
-### 5. GitHub Actions workflows
+### 5. Workflow, Nix files and recipes
 
-Update workflow matrices in `.github/workflows/`:
+Update the matrix in `.github/workflows/release.yaml`:
 
-**ci.yaml:**
 ```yaml
 matrix:
   package:
@@ -220,36 +214,28 @@ matrix:
       path: packages/my-package-name
 ```
 
-**release.yaml:**
-```yaml
-matrix:
-  package:
-    - name: my-package-name
-      path: packages/my-package-name
+The directory and the names of the package also appear in recipes, scripts and Nix files.
+Find them and replace them with yours:
+
+```bash
+git grep -nE 'packages/docs|ironstar-docs|@ironstar/docs|IRONSTAR_DOCS|pkg_dirname='
 ```
 
-### 6. Justfile
+Do not edit `bun.lock` and `bun.nix`, which the search also finds: run `bun install` and `just nix bun-nix`.
 
-Update filter patterns:
+Rename the directories `pkgs/by-name/ironstar-docs` and `pkgs/by-name/ironstar-docs-deps` too.
 
-```just
-# Before
-bun run --filter '@ironstar/docs' dev
+The effects in `modules/effects/herculesCI/` take the names of the packages from the directories in `packages/`.
+They pass `ironstar-<directory>` to the scripts, so use that name there, or change `pkgArg` in both effects.
+The release effect clones `https://github.com/sciexp/ironstar.git`, so put the address of your repository there.
 
-# After
-bun run --filter '@yourorg/my-package-name' dev
-```
-
-Search and replace `@ironstar/docs` with your package name.
-
-### 7. Documentation
+### 6. Documentation
 
 Update:
 - `README.md` - Project name and description
-- `CONTRIBUTING.md` - Scope examples in commit message section
 - `packages/my-package-name/README.md` - Package-specific docs
 
-### 8. Flake description
+### 7. Flake description
 
 Update `flake.nix`:
 
@@ -301,20 +287,8 @@ just release dry-run
 
 If using SOPS for secrets management:
 
-```bash
-# Generate new age keys
-just secrets bootstrap dev
-just secrets bootstrap ci
-
-# Add secrets
-just secrets edit
-
-# Upload to GitHub
-just secrets upload-github-key
-just secrets setup-github
-```
-
-See [Secrets management guide](/guides/secrets-management) for details.
+Follow [Initial bootstrap](/guides/secrets-management#initial-bootstrap-new-project) in the secrets management guide.
+Do not run `just secrets bootstrap` before the preparation described there: the script would break off and delete the new key without having shown it.
 
 ## Adding more packages
 
@@ -356,9 +330,9 @@ cd packages/new-package
 }
 ```
 
-### 3. Update workflow matrices
+### 3. Add the package to the release and the deployment
 
-Add to `.github/workflows/ci.yaml` and `.github/workflows/release.yaml`:
+Add to `.github/workflows/release.yaml`:
 
 ```yaml
 matrix:
@@ -368,6 +342,19 @@ matrix:
     - name: new-package
       path: packages/new-package
 ```
+
+The effects in `modules/effects/herculesCI/` deploy and release every directory in `packages/`, and call it `ironstar-<directory>`.
+The scripts in `modules/apps/deploy-sites/`, `modules/apps/preview-version/` and `modules/apps/release-packages/` know only `ironstar-docs`.
+For a new package you need:
+
+- a case in each script
+- its paths in the `.nix` file beside each script
+- packages like `ironstar-docs` and `ironstar-docs-deps` in `pkgs/by-name/`
+- a check with the name of each of these packages, or an entry in `excluded` in `modules/checks/package-set-invariant.nix`, as `ironstar-docs-deps` has
+- a new `bun.nix`, which names each package: `just nix bun-nix` makes it from the `bun.lock` that `bun install` writes
+
+Until then its effects fail, and `.github/mergify.yml` requires `nixbot/effects` for a merge.
+If the package is not a site, leave it out of `packageNames` in `modules/effects/herculesCI/deploy-sites.nix`.
 
 ### 4. Create package-specific config
 
@@ -395,7 +382,6 @@ After forking, you may want to remove template-specific documentation:
 
 ### Keep these
 
-- `CONTRIBUTING.md` - Conventional commit guidelines
 - `.github/workflows/` - CI/CD automation
 - `justfile` - Task automation (customize commands)
 - Nix configuration - Development environment
@@ -414,9 +400,10 @@ Ensure your team understands and uses [conventional commit format](/reference/ar
 just release dry-run
 ```
 
-### 3. Enable workflow
+### 3. Enable the release
 
-Uncomment triggers in `.github/workflows/release.yaml`:
+Where a build server runs the effects, `release-<package>` already releases on each push to `main`.
+To release from GitHub Actions instead, uncomment the triggers in `.github/workflows/release.yaml`:
 
 ```yaml
 # Change from:
@@ -439,13 +426,15 @@ on:
 
 ### 4. Verify first release
 
-Push a conventional commit and watch the release workflow:
+Push a conventional commit:
 
 ```bash
 git commit -m "feat(my-package): add initial functionality"
 git push
-gh run watch
 ```
+
+If GitHub Actions releases, watch it with `gh run watch`.
+On a build server, look at the effect `release-<package>`.
 
 See [Architecture decisions](/reference/architecture#release-configuration) for release strategy details.
 

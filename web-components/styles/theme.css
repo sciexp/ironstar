@@ -45,4 +45,4 @@
 }
 
 /* Dark mode handled automatically by light-dark() function - no JavaScript needed */
-/* Browser respects prefers-color-scheme and/or color-scheme meta tag */
+/* `color-scheme: light dark` above allows light and dark, and the browser takes the one that the reader prefers (prefers-color-scheme). */

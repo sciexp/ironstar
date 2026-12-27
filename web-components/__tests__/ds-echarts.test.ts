@@ -414,7 +414,7 @@ describe("ds-echarts", () => {
 					);
 				});
 
-				// Set theme attribute BEFORE element is added to DOM so it's used during initialization
+				// Set the theme BEFORE the element is added to the DOM, so that initialization uses it
 				await renderWithAttrs<DsEcharts>("ds-echarts", {
 					theme: "dark",
 					option: JSON.stringify({ title: { text: "Test" } }),
@@ -938,8 +938,8 @@ describe("ds-echarts", () => {
 			const mouseoverHandlers = mockChartInstance.getHandlers("mouseover");
 			const mouseoutHandlers = mockChartInstance.getHandlers("mouseout");
 
-			// mouseover/mouseout should not be registered
-			// (they're no longer in mouse category either)
+			// The mouse category, which is on by default, does not contain
+			// mouseover and mouseout.
 			expect(mouseoverHandlers.length).toBe(0);
 			expect(mouseoutHandlers.length).toBe(0);
 		});

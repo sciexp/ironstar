@@ -14,7 +14,6 @@ This template uses a single `packages/` directory rather than separating `apps/`
 **Rationale:**
 - Simpler structure appropriate for current scope
 - Follows python-nix-template pattern for consistency
-- Both packages are relatively equal in importance
 - Clear package naming indicates purpose without directory-level categorization
 - Can refactor later if needed without breaking the pattern
 
@@ -31,25 +30,19 @@ This template uses [semantic-release](https://semantic-release.gitbook.io/) for 
 
 **Key decisions:**
 
-#### Disabled by default
-- All semantic-release configuration is in place
-- GitHub Actions workflow exists but triggers are commented out
-- Releases are disabled initially to allow template customization
-- Enable later by uncommenting workflow triggers
+#### Two ways to release
+- The GitHub Actions workflow `release.yaml` starts only by hand, by default as a dry run; its other triggers are commented out
+- A build server that runs the effects releases on each push to `main`, with the effect `release-docs`
 
-**Rationale:** Template users need time to customize before public releases.
+**Rationale:** The workflow is off by default because template users need time to customize before public releases.
 
-#### Changelog and git plugins
-- Includes `@semantic-release/changelog` plugin - generates CHANGELOG.md
-- Includes `@semantic-release/git` plugin - commits CHANGELOG.md back with `[skip ci]`
+#### Changelog and versions
+- Includes `@semantic-release/changelog` plugin - generates CHANGELOG.md, which is not committed back
 - Package.json version remains `"0.0.0-development"`
 - Semantic-release determines actual version from commits
 - No npm publishing (`npmPublish: false`)
-- Git plugin commits only CHANGELOG.md (no package.json version updates)
 
 **Rationale:**
-- Provides complete audit trail in repository
-- Automated commits are minimal and skip CI to prevent loops
 - Version in package.json stays as development placeholder
 - Actual version comes from git tags
 
@@ -62,13 +55,13 @@ This template uses [semantic-release](https://semantic-release.gitbook.io/) for 
 - Plugin handles per-package change detection automatically
 - Scales to multiple packages without workflow complexity
 
-#### Main branch only
-- Single `main` branch (no beta branch initially)
-- Versions stand in tags alone; every manifest says `0.0.0`
+#### Branches
+- Releases come from `main`; `packages/docs` also names `beta` for pre-releases
+- Versions stand in tags alone; `Cargo.toml` says `0.0.0`, and the `package.json` at the root and in `packages/docs` say `0.0.0-development`
 
 **Rationale:**
 - Simpler for template users starting out
-- Can add beta/next branches later if needed
+- Can add other branches later if needed
 
 ## Tag strategy
 
@@ -77,17 +70,17 @@ This template uses [semantic-release](https://semantic-release.gitbook.io/) for 
 Following python-nix-template pattern with scoped tags:
 
 **Root-level tags:**
-- `v1.0.0`, `v1.0`, `v1` (from semantic-release-major-tag)
+- The root package is set up for the tags `v1.0` and `v1` (`semantic-release-major-tag`), but nothing releases it, so they do not exist
 
 **Package-specific tags:**
-- `docs-v1.0.0`, `docs-v1.0`, `docs-v1`
-- Future packages: `{package-name}-v1.0.0`, etc.
+- `@ironstar/docs-v1.0.0`, and the moving tags `docs-v1.0` and `docs-v1`
+- A future package gets `{name in its package.json}-v1.0.0`; the moving tags have to be listed in its `customTags`
 
 **Rationale:**
-- Root tags track overall template versioning
+- Root tags are meant for the version of the whole template
 - Package tags track individual package versions
 - Clear separation in multi-package repositories
-- All tags created automatically by semantic-release
+- Package tags are created by semantic-release
 
 ## Commit message conventions
 
@@ -187,14 +180,14 @@ This template uses Nix flakes for reproducible development environments.
 
 **Key components:**
 - `flake.nix` - Flake configuration and inputs
-- `nix/modules/` - Modular Nix configuration
+- `modules/` - Modular Nix configuration
 - `.envrc` - direnv integration for automatic shell activation
 
 **Provided tools:**
 - Bun (package manager and runtime)
 - Node.js (for compatibility)
 - Playwright browsers (for E2E testing)
-- Development tools (just, gh, sops, etc.)
+- Development tools, among them just, gh and sops
 
 **Rationale:**
 - Reproducible environments across machines
@@ -204,7 +197,7 @@ This template uses Nix flakes for reproducible development environments.
 
 ## Testing architecture
 
-### Comprehensive testing stack
+### Vitest and Playwright
 
 **Unit and component testing:** Vitest
 - Fast test execution
@@ -212,7 +205,7 @@ This template uses Nix flakes for reproducible development environments.
 - Built-in coverage reporting
 
 **E2E testing:** Playwright
-- Multi-browser testing (Chromium, Firefox, WebKit)
+- Chromium in CI; Chromium and Firefox locally
 - Type-safe APIs
 - Managed by Nix for reproducibility
 
@@ -227,7 +220,7 @@ This template uses Nix flakes for reproducible development environments.
 - Playwright provides reliable cross-browser testing
 - Nix ensures consistent Playwright browser versions
 
-See [Testing guide](/guides/testing) for comprehensive documentation.
+See [Testing guide](/guides/testing) for how to write and run tests.
 
 ## Secrets management
 
@@ -248,8 +241,8 @@ This template uses SOPS (Secrets OPerationS) with age encryption for managing se
 - Still requires dev key to decrypt
 - Bitwarden serves as offline backup
 
-#### Why separate sops-upload-github-key from ghsecrets?
-- Avoids chicken-and-egg: can't use SOPS to get key needed to use SOPS
+#### Why separate `just secrets upload-github-key` from `just secrets setup-github`?
+- Avoids a circular dependency: SOPS cannot supply the key that SOPS itself needs
 - During rotation, new key may not be in vars/shared.yaml yet
 - Supports pasting from Bitwarden during initial bootstrap
 
@@ -257,43 +250,18 @@ See [Secrets management guide](/guides/secrets-management) for workflows and set
 
 ## CI/CD pipeline
 
-### GitHub Actions workflows
+### nixbot and GitHub Actions
 
-This template includes three main workflows:
+The checks are Nix builds, and nixbot, a build server, is set up to run them.
+The address in `wrangler.jsonc` does not answer yet.
+Once there is a Cloudflare account and the server has the secrets, two effects in `modules/effects/herculesCI/` do the rest:
+- `deploy-docs` deploys the site to Cloudflare Workers from `main`
+- `release-docs` runs semantic-release from `main`
 
-**ci.yaml:**
-- Runs on PRs and pushes to main
-- GitGuardian secret scanning
-- Nix flake checks
-- Unit and E2E tests across packages
-- Build artifacts uploaded for deployment
+A new directory in `packages/` gets the same two effects under its own name.
+They work only once the scripts in `modules/apps/` know the package.
 
-**release.yaml:**
-- Disabled by default (triggers commented out)
-- Runs semantic-release for each package
-- Creates GitHub releases and tags
-- Commits CHANGELOG.md back to repository
-
-**deploy-docs.yaml:**
-- Deploys docs package to Cloudflare Workers
-- Manual trigger or on successful CI completion
-
-**Design decisions:**
-
-#### Test job uses matrix for packages
-- Each package tested independently
-- Parallel execution when possible
-- Artifacts uploaded per package
-
-#### Build job reuses test artifacts
-- Avoids redundant builds
-- Faster CI execution
-- Build happens during test job
-
-**Rationale:**
-- Modular workflows are easier to understand and modify
-- Matrix strategy scales to multiple packages
-- Reusing artifacts reduces CI time and cost
+GitHub Actions has the workflow `release.yaml`, which starts by hand, and others for pull requests, lock files, flake inputs, labels and the bootstrap script.
 
 See [CI/CD setup guide](/guides/ci-cd-setup) for detailed configuration.
 
@@ -315,7 +283,7 @@ The docs package deploys as a Cloudflare Worker using the Astro Cloudflare adapt
 
 **Rationale:**
 - Cloudflare Workers provide global edge deployment
-- SSR capabilities for dynamic content
+- SSR is possible for content that is computed for each request; this site is prerendered
 - Cost-effective for documentation sites
 - Wrangler provides excellent deployment experience
 
@@ -330,7 +298,7 @@ The template avoids framework-specific naming:
 ### Template duality
 
 This repository serves two purposes:
-1. Working deployment for sciexp demonstrating semantic-release
+1. Source of ironstar's own documentation site, which is not yet online at the address in `wrangler.jsonc`
 2. Forkable template for TypeScript monorepo projects
 
 **Design approach:**
@@ -340,7 +308,7 @@ This repository serves two purposes:
 
 ### Type safety and functional patterns
 
-Following user preferences from global CLAUDE.md:
+The TypeScript code aims at these patterns:
 - Type-safe patterns throughout
 - Functional programming where feasible
 - No `any` types

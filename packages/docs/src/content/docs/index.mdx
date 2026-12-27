@@ -24,7 +24,7 @@ import { Card, CardGrid } from "@astrojs/starlight/components";
 <CardGrid stagger>
   <Card title="Nix development environments" icon="puzzle">
     Reproducible development environments with all tools managed by Nix flakes.
-    No manual installation needed.
+    You do not install them by hand.
   </Card>
   <Card title="Bun workspaces" icon="rocket">
     Fast monorepo package management with Bun workspaces.
@@ -34,13 +34,13 @@ import { Card, CardGrid } from "@astrojs/starlight/components";
     Semantic-release automation with conventional commits.
     Automated changelog generation and GitHub releases.
   </Card>
-  <Card title="Comprehensive testing" icon="magnifier">
+  <Card title="Unit and E2E tests" icon="magnifier">
     Vitest for unit tests, Playwright for E2E.
     Type-safe testing patterns throughout.
   </Card>
   <Card title="CI/CD ready" icon="github">
-    GitHub Actions workflows for testing and deployment.
-    Cloudflare Workers deployment included.
+    A build server of your own can run the Nix checks and release the packages.
+    It can also deploy the site to Cloudflare Workers once it has your account's secrets.
   </Card>
   <Card title="Secrets management" icon="lock">
     SOPS with age encryption for secure secrets.
@@ -78,7 +78,7 @@ See [Template usage guide](/guides/template-usage/) for customization instructio
 
 <CardGrid>
   <Card title="Set up CI/CD" icon="github">
-    Configure GitHub Actions for automated testing and deployment.
+    See what checks, deploys and releases, and what a copy has to set up.
     [CI/CD setup guide →](/guides/ci-cd-setup/)
   </Card>
   <Card title="Configure secrets" icon="lock">

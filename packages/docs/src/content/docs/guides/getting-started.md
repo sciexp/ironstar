@@ -3,8 +3,8 @@ title: Getting started
 description: Quick start guide for using ironstar
 ---
 
-Welcome to ironstar!
-This guide will help you get started quickly whether you're using this template for a new project or exploring its features.
+This guide sets up ironstar on your machine and starts the development server of the documentation site.
+It is for you whether you use this template for a new project or explore its features.
 
 ## Prerequisites
 
@@ -17,7 +17,7 @@ Before you begin, ensure you have:
 
 ### Enabling Nix flakes
 
-If you haven't enabled flakes yet, add this to `~/.config/nix/nix.conf`:
+If you have not enabled flakes yet, add this to `~/.config/nix/nix.conf`:
 
 ```
 experimental-features = nix-command flakes
@@ -33,16 +33,8 @@ nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
 ### 1. Get the template
 
-Choose one of these methods:
+Clone it and begin a history of your own:
 
-**Option A: Use as GitHub template**
-```bash
-# Click "Use this template" on GitHub, then:
-git clone https://github.com/YOUR_USERNAME/YOUR_REPO.git
-cd YOUR_REPO
-```
-
-**Option B: Fork manually**
 ```bash
 git clone https://github.com/sciexp/ironstar.git my-project
 cd my-project
@@ -76,7 +68,7 @@ just docs dev
 
 Visit `http://localhost:4321` in your browser to see your site.
 
-## Understanding the structure
+## Repository layout
 
 This is a Bun workspace monorepo:
 
@@ -90,8 +82,7 @@ ironstar/
 │       └── package.json     # Package configuration
 ├── package.json             # Workspace root
 ├── flake.nix                # Nix development environment
-├── justfile                 # Task automation
-└── CONTRIBUTING.md          # Contribution guidelines
+└── justfile                 # Task automation
 ```
 
 See [Architecture decisions](/reference/architecture) for design rationale.
@@ -127,7 +118,7 @@ just docs test-e2e
 just docs test-watch
 ```
 
-See [Testing guide](/guides/testing) for comprehensive documentation.
+See [Testing guide](/guides/testing) for how to write and run tests.
 
 ### Code quality
 
@@ -159,17 +150,17 @@ nix flake update
 
 ### For template users
 
-If you're using this as a template for your project:
+If you use this as a template for your project:
 
 1. **Customize the template** - Follow [Template usage guide](/guides/template-usage) to rename packages and update configuration
-2. **Set up CI/CD** - Follow [CI/CD setup guide](/guides/ci-cd-setup) for GitHub Actions automation
+2. **Set up CI/CD** - Follow [CI/CD setup guide](/guides/ci-cd-setup) for the checks, the deployment and the releases
 3. **Configure secrets** - Follow [Secrets management guide](/guides/secrets-management) for SOPS setup
 4. **Write tests** - Follow [Testing guide](/guides/testing) to add your own tests
 5. **Deploy** - Deploy to Cloudflare Workers or your preferred platform
 
 ### For contributors
 
-If you're contributing to this template:
+If you contribute to this template:
 
 1. **Understand architecture** - Read [Architecture decisions](/reference/architecture)
 2. **Follow conventions** - Use conventional commits for semantic versioning
@@ -226,6 +217,9 @@ bun run --filter '@ironstar/docs' dev
 
 ### Deploying to Cloudflare Workers
 
+Both commands put the site into production at once, under the name and the address in `packages/docs/wrangler.jsonc`, which are those of ironstar.
+First do steps 1 to 3 of the [CI/CD setup guide](/guides/ci-cd-setup).
+
 ```bash
 # Build and deploy
 cd packages/docs
@@ -259,16 +253,17 @@ eval "$(direnv hook bash)"  # or zsh
 
 **Problem:** "error: getting status of '/nix/store/...': No such file or directory"
 
-**Solution:** Rebuild the flake:
+**Solution:** Leave the shell and enter it again. With direnv, run `direnv reload`.
 ```bash
-nix develop --rebuild
+exit
+nix develop
 ```
 
 ### Bun issues
 
 **Problem:** "command not found: bun"
 
-**Solution:** Ensure you're in the Nix development shell:
+**Solution:** Ensure that you are in the Nix development shell:
 ```bash
 nix develop
 ```
@@ -296,10 +291,10 @@ just docs fix  # Run biome check
 
 **Problem:** Playwright browsers not found
 
-**Solution:** The browsers are managed by Nix. Rebuild the development shell:
+**Solution:** The browsers are managed by Nix. Leave the development shell and enter it again:
 ```bash
 exit  # Exit current shell
-nix develop --rebuild
+nix develop
 ```
 
 ### Test issues
@@ -324,7 +319,7 @@ just docs test-e2e
 
 - [Template usage guide](/guides/template-usage) - Forking and customization
 - [CI/CD setup guide](/guides/ci-cd-setup) - Automated deployment
-- [Testing guide](/guides/testing) - Comprehensive testing
+- [Testing guide](/guides/testing) - Unit, component and E2E tests
 - [Secrets management guide](/guides/secrets-management) - SOPS workflow
 - [Architecture decisions](/reference/architecture) - Design rationale
 
@@ -341,12 +336,10 @@ just docs test-e2e
 
 - [GitHub Issues](https://github.com/sciexp/ironstar/issues) - Ask questions, report bugs or request features
 
-## What's next?
+## After the setup
 
-Now that you're set up, you can:
+You can now:
 
 - **Explore the codebase** - Look at example components and tests
 - **Customize for your needs** - Follow the template usage guide
-- **Build something awesome** - Start creating your project
-
-Happy coding!
+- **Start your own project** - Build it from this template

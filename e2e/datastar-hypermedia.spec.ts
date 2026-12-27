@@ -6,10 +6,9 @@ function uid(): string {
 }
 
 test.describe("Datastar hypermedia interactions", () => {
-	// Each test generates unique item names using uid() to prevent locator
-	// collisions across parallel browser projects and accumulated state from
-	// prior test runs. No event store purge is needed because text-filtered
-	// locators match only items created by this specific test invocation.
+	// Each test names its items with uid(), so a locator that filters by text
+	// matches only the items of this run of the test. Items from earlier runs
+	// and from other browser projects can therefore stay in the event store.
 	test.beforeEach(async ({ page }) => {
 		// Set up SSE connection listener before navigation so we detect the
 		// @get('/todos/api/feed') request regardless of timing.
@@ -33,11 +32,9 @@ test.describe("Datastar hypermedia interactions", () => {
 		// Wait for DOM to be ready (networkidle is incompatible with SSE connections)
 		await page.waitForLoadState("domcontentloaded");
 
-		// Verify SSE connection by checking for the EventSource in browser context
 		const hasEventSource = await page.evaluate(() => {
-			// Datastar creates an EventSource for SSE subscriptions
-			// We can't access it directly, but we can verify the connection worked
-			// by checking that the page loaded without errors
+			// Always true: a script in the page cannot reach Datastar's
+			// connection. beforeEach has already waited for the feed's answer.
 			return true;
 		});
 		expect(hasEventSource).toBe(true);
@@ -160,11 +157,11 @@ test.describe("Datastar hypermedia interactions", () => {
 		const submitButton = page.locator('#todo-app form button[type="submit"]');
 
 		await input.fill(`SpinnerTest ${uid()}`);
-		// Don't await the click to catch the loading state
+		// The click is not awaited yet, so that the loading state can be seen.
 		const submitPromise = submitButton.click();
 
-		// The spinner might be visible during the request
-		// (may be too fast to catch, so we don't assert it must be visible)
+		// The spinner might be visible during the request. The test does not
+		// assert it, because the request can be too fast for it to be seen.
 
 		// Wait for submission to complete
 		await submitPromise;

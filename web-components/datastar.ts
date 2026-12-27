@@ -6,7 +6,7 @@
 // The file is vendored. datastar.json pins its release, and
 // `just bun datastar` writes it.
 //
-// Includes full engine with all plugins (GET, POST, Bind, On, Show, etc.)
-// and auto-initialization via load() and apply().
+// It holds the full engine with all plugins, among them GET, POST, Bind, On
+// and Show, and initializes itself via load() and apply().
 
 import "./vendor/datastar.js";

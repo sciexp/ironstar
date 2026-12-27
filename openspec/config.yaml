@@ -2,7 +2,7 @@ schema: spec-driven
 
 # Project context (optional)
 # This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
+# Add facts about the project, such as its tech stack, conventions, style guides and domain knowledge.
 # Example:
 #   context: |
 #     Tech stack: TypeScript, React, Node.js

@@ -50,11 +50,11 @@ export default defineConfig({
 
 	// Configure projects for major browsers.
 	// CI: chromium only for speed.
-	// Local: chromium + firefox. Webkit is omitted because the webkit binary
-	// shipped by playwright-web-flake/1.59.1 fails the inspector handshake
-	// with @playwright/test 1.59.1 ("Protocol error (Console.enable):
-	// 'Console' domain was not found"). Re-enable once the flake's webkit
-	// revision aligns with playwright's expected protocol.
+	// Local: chromium + firefox. Webkit is left out because with version 1.59.1
+	// of playwright-web-flake and of @playwright/test its binary failed the
+	// inspector handshake. The error was "Protocol error (Console.enable):
+	// 'Console' domain was not found". This has not been tried again with a
+	// later version.
 	projects: process.env.CI
 		? [
 				{
@@ -75,10 +75,10 @@ export default defineConfig({
 
 	// Run local dev server before starting tests.
 	// In CI astro preview serves the built site, by node: on bun Cloudflare's plugin fails.
-	// In dev: invoke astro dev under node (not bun) because bun's incomplete
-	// ws shim causes @cloudflare/vite-plugin's configureServer →
-	// startOrUpdateMiniflare to silently stall during dev startup, leaving
-	// astro's listen socket unbound.
+	// In dev: astro dev runs under node, because bun's ws shim is incomplete.
+	// Under bun, configureServer of @cloudflare/vite-plugin calls
+	// startOrUpdateMiniflare, which stalls without an error during startup, so
+	// astro never binds its listen socket.
 	webServer: {
 		command: process.env.CI
 			? "node ./node_modules/.bin/astro preview --host 127.0.0.1 --port 4321"

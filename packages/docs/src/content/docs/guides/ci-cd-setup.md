@@ -1,18 +1,56 @@
 ---
 title: CI/CD setup
-description: Setting up GitHub Actions CI/CD pipeline with Cloudflare Workers deployment
+description: What checks, deploys and releases ironstar, and what a copy of it has to set up
 ---
 
-This guide walks through setting up the GitHub Actions CI/CD pipeline for automated Cloudflare Workers deployment.
+The checks of ironstar are Nix builds.
+[nixbot](https://github.com/Mic92/nixbot), a build server, is set up to run them, to deploy the documentation site to Cloudflare Workers, and to release the packages.
+It can deploy only once there is a Cloudflare account and the server has its secrets; the address in `wrangler.jsonc` does not answer yet.
+GitHub Actions does only a few smaller tasks.
+
+:::caution[Before you give secrets to a build server]
+The effects described below run for the default branch only.
+If you set `effects_on_pull_requests = true` in `nixbot.toml`, they also run for pull requests, with the same secrets.
+Whoever can open a pull request can then change an effect so that it sends your secrets away.
+Set it only if you trust everybody who can open a pull request.
+:::
+
+## What runs where
+
+Where nixbot serves the repository, it runs these:
+
+| What | When |
+|------|------|
+| All checks in `checks.x86_64-linux` of the flake | Before a merge; `.github/mergify.yml` requires them |
+| The effect `deploy-docs` | A push to `main` deploys the site |
+| The effect `release-docs` | A push to `main` releases with semantic-release |
+
+An effect is a script that the build server runs. The two are in `modules/effects/herculesCI/`.
+`nixbot.toml` says which checks run. With `effects_branches` it can also name other branches for which the effects run.
+There `deploy-docs` uploads a preview, and `release-docs` computes the next version.
+
+GitHub Actions runs these workflows from `.github/workflows/`:
+
+| Workflow | What it does | When |
+|----------|--------------|------|
+| `release.yaml` | Runs semantic-release, by default as a dry run | By hand |
+| `cd.yaml` | Tests `scripts/bootstrap.sh` on a fresh GitHub runner | By hand |
+| `pr-check.yaml` | Checks that a pull request can be merged fast-forward | On each pull request |
+| `pr-merge.yaml` | Merges a pull request fast-forward | On a comment with `/fast-forward` |
+| `regenerate-lock-files.yaml` | Regenerates lock files | On pull requests of Renovate |
+| `update-flake-inputs.yaml` | Proposes new versions of the flake inputs | Each Monday, and by hand |
+| `labeler.yml` | Sets the labels of the repository | On each push to `main` |
+
+The workflows do not run the checks.
+If you have no build server, run `just nix check` before you merge, and change `required_checks` in `.github/mergify.yml`, which names the checks of nixbot.
 
 ## Prerequisites
 
 1. Cloudflare account with Workers enabled
 2. GitHub repository with Actions enabled
-3. SOPS installed locally (`nix profile install nixpkgs#sops`)
-4. Age key pair for encryption
+3. The development shell of ironstar (`nix develop`), which has SOPS, age and gh
 
-## Step 1: Create and Encrypt Secrets
+## Step 1: Get a Cloudflare token
 
 ### 1.1 Create Cloudflare API Token
 
@@ -30,184 +68,97 @@ This guide walks through setting up the GitHub Actions CI/CD pipeline for automa
 3. Go to Workers & Pages
 4. Find Account ID in the right sidebar
 
-### 1.3 Get Other Service Tokens
+## Step 2: Encrypt your secrets
 
-Optional but recommended for full CI functionality:
-
-- **GITGUARDIAN_API_KEY**: Get from https://dashboard.gitguardian.com/api/personal-access-tokens
-- **CACHIX_AUTH_TOKEN**: Get from https://app.cachix.org/cache/YOUR_CACHE/settings
-- **CACHIX_CACHE_NAME**: Your Cachix cache name
-
-### 1.4 Create Unencrypted Secrets File
-
-Create `vars/shared.yaml` with your secrets:
+The `vars/shared.yaml` in the repository is encrypted for the keys of this project, so a copy has to make its own.
+The [secrets management guide](/guides/secrets-management#initial-bootstrap-new-project) says how.
+Then enter your values with `just secrets edit`:
 
 ```yaml
 CLOUDFLARE_ACCOUNT_ID: your-actual-account-id
 CLOUDFLARE_API_TOKEN: your-actual-api-token
-GITGUARDIAN_API_KEY: your-actual-gitguardian-key
-CACHIX_AUTH_TOKEN: your-actual-cachix-token
-CACHIX_CACHE_NAME: your-cache-name
-CI_AGE_KEY: age-secret-key-1... # CI age private key from .sops.yaml
 ```
 
-The `CI_AGE_KEY` should be the private key corresponding to the public key:
-`age1m9m8h5vqr7dqlmvnzcwshmm4uk8umcllazum6eaulkdp3qc88ugs22j3p8` <!-- gitleaks:allow - age public key -->
+The file also has fields for GitGuardian and Cachix, which no workflow reads.
 
-### 1.5 Encrypt the Secrets File
+Commit the encrypted file:
 
 ```bash
-# Verify you have the correct age keys configured
-cat .sops.yaml
-
-# Encrypt the file in place
-sops --encrypt --in-place vars/shared.yaml
-
-# Verify encryption succeeded
-head vars/shared.yaml
-# Should show encrypted content starting with ENC[...]
+git add .sops.yaml vars/shared.yaml
+git commit -m "build: add encrypted secrets"
 ```
 
-### 1.6 Commit Encrypted Secrets
+## Step 3: Deploy the site
+
+First put your own names in two files:
+
+- `packages/docs/wrangler.jsonc`: the name of the worker and its route
+- `modules/apps/deploy-sites/deploy-sites.sh`: the name of the worker again (`preview_host_segment`), the address of the site (`production_url`), and the subdomain of the Cloudflare account, which is `sciexp`
+
+The two recipes below work only once the worker exists at Cloudflare.
+In a new Cloudflare account, create it first.
+This builds the site and puts it into production at once:
 
 ```bash
-git add vars/shared.yaml
-git commit -m "build: add encrypted secrets for CI/CD"
-git push
+just secrets run 'cd packages/docs && bun run deploy'
 ```
 
-## Step 2: Configure GitHub Repository
+This first deployment has not been tried on a new account.
 
-### 2.1 Upload SOPS Age Key to GitHub Secrets
-
-The CI needs the private age key to decrypt `vars/shared.yaml`:
+After that, deploy by hand with the recipes:
 
 ```bash
-# Extract the CI_AGE_KEY from the encrypted file
-sops --decrypt --extract '["CI_AGE_KEY"]' vars/shared.yaml | gh secret set SOPS_AGE_KEY
+# Upload a preview under the name of the branch.
+# Commit everything first: `git status` has to show no changes.
+just docs deploy-preview
+
+# Put the site into production: the preview of this commit if there is one, else a new build
+just docs deploy-production
 ```
 
-Or manually:
-1. Decrypt the file: `sops vars/shared.yaml`
-2. Copy the `CI_AGE_KEY` value
-3. Go to https://github.com/YOUR_USERNAME/YOUR_REPO/settings/secrets/actions
-4. Click "New repository secret"
-5. Name: `SOPS_AGE_KEY`
-6. Value: Paste the age private key
-7. Click "Add secret"
+:::caution[Make the preview from a clean checkout]
+A preview also contains uncommitted changes to tracked files, but it is marked with the last commit.
+`just docs deploy-production` takes the preview with that mark, so the uncommitted changes go into production too.
+If you have uploaded such a preview, make a new commit before you deploy.
+A second preview of the same commit does not replace the first.
+New files are left out until you `git add` them.
+:::
 
-### 2.2 Set GitHub Variables (Optional)
+Both recipes take the Cloudflare secrets from `vars/shared.yaml`.
 
-If using Cachix, set these as repository variables (not secrets):
+A build server that runs the effects does the same by itself.
+It has to supply `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and, for the releases, `GITHUB_TOKEN`, because the effects do not read `vars/shared.yaml`.
+The release effect clones `https://github.com/sciexp/ironstar.git`, so put the address of your repository into `modules/effects/herculesCI/release-packages.nix`.
+Put it into `repository.url` in `packages/docs/package.json` too, because semantic-release pushes the tags there, and into the `package.json` at the root to match.
 
-1. Go to https://github.com/YOUR_USERNAME/YOUR_REPO/settings/variables/actions
-2. Add variable `CACHIX_CACHE_NAME` with your cache name
+## Step 4: Set up the GitHub workflows
 
-Alternatively, the workflow will read from the encrypted `vars/shared.yaml`.
+These workflows need secrets or variables of the repository:
 
-### 2.3 Configure Production Environment
+| Workflow | Secrets | Variables |
+|----------|---------|-----------|
+| `pr-merge.yaml` | `FAST_FORWARD_PAT` | `FAST_FORWARD_ACTOR` |
+| `update-flake-inputs.yaml` | `FLAKE_UPDATER_APP_ID`, `FLAKE_UPDATER_PRIVATE_KEY` | |
 
-1. Go to https://github.com/YOUR_USERNAME/YOUR_REPO/settings/environments
-2. Click "New environment"
-3. Name: `production`
-4. Add protection rules as desired (e.g., required reviewers)
-5. Save
+Set them with `gh secret set <name>` and `gh variable set <name>`.
+What each of the secrets has to be is described in `vars/README.md`.
+`FAST_FORWARD_ACTOR` is the GitHub name of the account that `FAST_FORWARD_PAT` belongs to.
+`release.yaml` also passes on `SOPS_AGE_KEY`, but nothing uses it, so you do not have to set it.
 
-## Step 3: Test the Workflow
-
-### 3.1 Manual Test with workflow_dispatch
-
-Test the workflow manually before enabling automatic deployment:
-
-```bash
-# Trigger workflow with deployment disabled (safe test)
-gh workflow run ci.yaml
-
-# Or with deployment enabled
-gh workflow run ci.yaml -f deploy_enabled=true
-```
-
-### 3.2 Monitor Workflow Execution
+Try the release as a dry run:
 
 ```bash
-# Watch the workflow run
+gh workflow run release.yaml
 gh run watch
-
-# Or view in browser
-gh run view --web
 ```
-
-### 3.3 Verify Each Job
-
-The workflow should complete these jobs in order:
-1. ✅ **scan**: GitGuardian secret scanning
-2. ✅ **set-variables**: Configure workflow variables
-3. ✅ **nixci**: Nix flake checks
-4. ✅ **build**: Build Astro documentation site
-5. ✅ **deploy**: Deploy to Cloudflare Workers (only if enabled)
-
-### 3.4 Check Deployment
-
-If deployment succeeded, verify at:
-- Cloudflare Dashboard: https://dash.cloudflare.com/
-- Your Workers URL (shown in workflow deployment step)
-
-## Step 4: Enable Automatic Deployment
-
-Once manual testing succeeds, automatic deployment on push to main is already configured.
-
-Push to main branch:
-```bash
-git checkout main
-git pull
-# Make changes...
-git add .
-git commit -m "your changes"
-git push
-```
-
-The workflow will automatically:
-1. Run all CI checks
-2. Build the site
-3. Deploy to Cloudflare Workers
-
-## Workflow Triggers
-
-The CI/CD workflow runs on:
-
-1. **Manual dispatch** (`workflow_dispatch`)
-   - `debug_enabled`: Enable tmate debugging session
-   - `deploy_enabled`: Force deployment even on non-main branch
-
-2. **Pull requests** (`pull_request`)
-   - Runs CI checks only (no deployment)
-   - Skip with label: `skip-ci`
-   - Enable debug with label: `actions-debug`
-
-3. **Push to main** (`push` to `main` branch)
-   - Runs full CI
-   - Automatically deploys to production
 
 ## Troubleshooting
-
-### Workflow fails at "Decrypt secrets"
-
-Check:
-- `SOPS_AGE_KEY` is set correctly in GitHub secrets
-- `vars/shared.yaml` exists and is encrypted
-- Age key has permissions to decrypt the file
-
-```bash
-# Test decryption locally
-export SOPS_AGE_KEY_FILE=/path/to/your/age/key
-sops --decrypt vars/shared.yaml
-```
 
 ### Deployment fails with "Invalid API token"
 
 Check:
 - Token has correct permissions (Workers Scripts Edit, Workers Routes Edit)
-- Token hasn't expired
+- Token has not expired
 - Account ID matches your Cloudflare account
 
 ### Build fails with "Module not found"
@@ -221,21 +172,19 @@ Run locally:
 ```bash
 nix develop
 bun install
-bun run build
+just docs build
 ```
 
-### SOPS decryption shows wrong age key
+### SOPS cannot decrypt with the CI key
 
-Ensure the `CI_AGE_KEY` in `vars/shared.yaml` matches the public key in `.sops.yaml`:
-```yaml
-keys:
-  - &ci age1m9m8h5vqr7dqlmvnzcwshmm4uk8umcllazum6eaulkdp3qc88ugs22j3p8
-```
+The public key that belongs to `CI_AGE_KEY` has to be the `ci` key in `.sops.yaml`:
 
-Generate the public key from private key:
 ```bash
-echo "YOUR_PRIVATE_KEY" | age-keygen -y
+just secrets get CI_AGE_KEY | age-keygen -y
+grep '&ci ' .sops.yaml
 ```
+
+`just secrets validate` says whether you can read each encrypted file yourself.
 
 ## Security Notes
 
@@ -244,7 +193,6 @@ echo "YOUR_PRIVATE_KEY" | age-keygen -y
 3. Use minimal required permissions for tokens
 4. Enable branch protection on main branch
 5. Review workflow logs for exposed secrets
-6. Use environment protection rules for production
 
 ## Next Steps
 
@@ -254,7 +202,7 @@ After successful setup:
 2. Set up monitoring and alerts
 3. Add status badges to README
 4. Configure additional environments (staging, preview)
-5. Add deployment notifications (Slack, Discord, etc.)
+5. Add deployment notifications, for example to Slack or Discord
 
 ## Useful Commands
 
@@ -263,16 +211,13 @@ After successful setup:
 gh workflow list
 
 # View workflow runs
-gh run list --workflow=ci.yaml
+gh run list --workflow=release.yaml
 
-# Trigger manual deployment
-gh workflow run ci.yaml -f deploy_enabled=true
+# Start a dry run of the release
+gh workflow run release.yaml
 
 # View latest run
 gh run view
-
-# Download workflow artifacts
-gh run download
 
 # Re-run failed workflow
 gh run rerun <run-id>

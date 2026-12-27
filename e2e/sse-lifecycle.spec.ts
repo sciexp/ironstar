@@ -12,10 +12,9 @@ function uid(): string {
 }
 
 test.describe("SSE connection lifecycle", () => {
-	// Tests that create items use uid() to generate unique names, preventing
-	// locator collisions across parallel browser projects and prior test runs.
-	// No event store purge is needed because text-filtered locators match
-	// only items created by this specific test invocation.
+	// Tests that create items name them with uid(), so a locator that filters by
+	// text matches only the items of this run of the test. Items from earlier runs
+	// and from other browser projects can therefore stay in the event store.
 
 	test("establishes SSE connection on page load", async ({ page }) => {
 		await page.goto("/todos");
@@ -113,7 +112,8 @@ test.describe("SSE connection lifecycle", () => {
 			}
 
 			// With entries already there, the page learns their place in the log, and names
-			// it when it comes back. Nothing new has been written then.
+			// it when it comes back. This test does not write after the reload, so the page
+			// has to learn the place without a new event.
 			numbered = 0;
 			await page.reload();
 			await expect.poll(() => numbered).toBeGreaterThan(0);
@@ -158,10 +158,9 @@ test.describe("SSE connection lifecycle", () => {
 				if (response.body) {
 					const reader = response.body.getReader();
 
-					// Drain initial SSE data (replay + any queued events).
-					// Read chunks until one takes longer than 200ms, indicating
-					// we've exhausted the buffered data and the next read will
-					// block waiting for a new SSE event.
+					// Drain the first SSE data: the replay and any queued events.
+					// When a chunk takes longer than 200ms, we take the buffered data
+					// to be used up. The next read then waits for a new event.
 					let drained = false;
 					while (!drained) {
 						const readResult = await Promise.race([
@@ -175,9 +174,8 @@ test.describe("SSE connection lifecycle", () => {
 						}
 					}
 
-					// Now start a read that will block on the next event, then
-					// abort while it is pending. This ensures the AbortError
-					// fires on an in-progress read.
+					// Start a read that waits for the next event, and abort while it
+					// is pending, so that the AbortError hits a read in progress.
 					const pendingRead = reader.read();
 					controller.abort();
 					await pendingRead;
@@ -201,7 +199,6 @@ test.describe("SSE connection lifecycle", () => {
 	test("connection stays open without events", async ({ page }) => {
 		await page.goto("/todos");
 
-		// Verify the connection can stay open for several seconds even without data events
 		const result = await page.evaluate(async () => {
 			const controller = new AbortController();
 			const timeout = setTimeout(() => controller.abort(), 5000);

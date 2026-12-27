@@ -9,9 +9,9 @@ export default getViteConfig({
 		// Test environment
 		environment: "node",
 
-		// Inline astro and zod so vitest resolves them through Vite's
-		// module graph rather than the filesystem — required for bun's
-		// isolated linker mode used in nix derivations.
+		// Inline astro and zod, so that vitest resolves them through Vite's
+		// module graph rather than the filesystem. Bun's isolated linker mode,
+		// which the nix derivations use, requires this.
 		server: {
 			deps: {
 				inline: ["astro", "zod"],

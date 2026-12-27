@@ -21,11 +21,15 @@ If several people use one ironstar, they can sign in through an OpenID Connect s
 
 ## What is missing
 
-- ironstar is not ready for the open internet. Signing in has not been tried in public, and nothing limits how often somebody can start to sign in. Until both are settled, let only a network of your own reach ironstar.
-- A costly SQL query can use up the machine's memory. ironstar answers or stops a query after 60 seconds at the latest. But a call such as `repeat('x', 1000000000)` is not covered by the memory limit and can go on after that time. Everybody who may use ironstar can send queries, so give access only to people you trust.
-- People cannot edit a workspace together. It has one owner; others can read it once it is made public, but cannot change it.
-- It has not been tested whether the present code keeps every confirmed entry when the power fails. [The last test](#the-power-failure-test) covered an earlier state.
-- There are no versions yet. If you build on ironstar, name the commit you use.
+**It is not ready for the open internet.** Signing in has not been tried in public, and nothing limits how often somebody can start to sign in. Until both are settled, let only a network of your own reach ironstar.
+
+**A costly SQL query can use up the machine's memory.** ironstar answers or stops a query after 60 seconds at the latest. But a call such as `repeat('x', 1000000000)` is not covered by the memory limit and can go on after that time. Everybody who may use ironstar can send queries, so give access only to people you trust.
+
+**People cannot edit a workspace together.** It has one owner; others can read it once it is made public, but cannot change it.
+
+**It has not been tested whether the present code keeps every confirmed entry when the power fails.** [The last test](#the-power-failure-test) covered an earlier state.
+
+**There are no versions yet.** If you build on ironstar, name the commit you use.
 
 ## Start it
 
@@ -106,7 +110,7 @@ The test needs a Linux machine with KVM. It adds to-do entries and simulates a p
 
 To show that the test can find a loss, it is repeated with two deliberate faults. In one, the file system does not wait for the disk. In the other, ironstar confirms an entry before the disk has it.
 
-It last ran on 25 December 2026, with Turso 0.9.0-pre.10. ironstar kept every confirmed entry in all 100 cuts, and each deliberate fault lost data in 20 of 20 cuts. The code that stores events and the code that opens the database have changed since. So this result does not cover the present code.
+It last ran on 25 December 2026, with Turso 0.9.0-pre.10. ironstar kept every confirmed entry in all 100 cuts. Each deliberate fault lost data in 20 of 20 cuts. The code that stores events and the code that opens the database have changed since. So this result does not cover the present code.
 
 ## Work on the code
 
@@ -131,7 +135,7 @@ ironstar is developed in another repository and published here from it.
 - [Crates](crates/README.md): how the Rust code is divided.
 - [Reporting a vulnerability](.github/SECURITY.md).
 
-The [guides](packages/docs/src/content/docs/guides) and the [older notes](docs/notes) are out of date. Most of them describe an earlier form of this repository or plans that were not carried out.
+The [guides](packages/docs/src/content/docs/guides) cover development, tests, secrets and deployment. The [older notes](docs/notes) are out of date. Most of them describe an earlier form of this repository or plans that were not carried out.
 
 ## Licence
 

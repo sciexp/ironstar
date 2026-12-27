@@ -9,15 +9,16 @@ This guide documents the complete workflow for managing SOPS keys and secrets fo
 
 ### Key roles
 
-1. **Dev key** (`age1dn8...ghptu3`): Developer workstation key
+1. **Dev key** (`dev` in `.sops.yaml`): Developer workstation key
    - Stored in `~/.config/sops/age/keys.txt`
    - Can be shared among small team (or individual per developer)
    - Can decrypt all secrets in vars/
 
-2. **CI key** (`age1m9m...22j3p8`): GitHub Actions key
+2. **CI key** (`ci` in `.sops.yaml`): Key for GitHub Actions
    - Stored in GitHub Secrets as `SOPS_AGE_KEY`
    - Backup stored in Bitwarden
    - Can decrypt all secrets in vars/
+   - No workflow decrypts with it at present
 
 ### Secret categories
 
@@ -26,14 +27,15 @@ This guide documents the complete workflow for managing SOPS keys and secrets fo
    - Uploaded directly via `gh secret set`
 
 2. **SOPS-managed secrets** (in `vars/shared.yaml`):
-   - `CACHIX_AUTH_TOKEN` - Nix binary cache auth
-   - `GITGUARDIAN_API_KEY` - Secret scanning
    - `CLOUDFLARE_API_TOKEN` - Cloudflare Workers deployment
    - `CLOUDFLARE_ACCOUNT_ID` - Cloudflare account
    - `CI_AGE_KEY` - Backup of CI private key (for re-uploading)
+   - `FLAKE_UPDATER_APP_ID`, `FLAKE_UPDATER_PRIVATE_KEY` - GitHub App that updates the flake inputs
+   - `CACHIX_AUTH_TOKEN`, `GITGUARDIAN_API_KEY` - Nix binary cache and secret scanning, which no workflow uses at present
 
 3. **GitHub variables** (non-secret):
    - `CACHIX_CACHE_NAME` - Name of cachix cache
+   - `FAST_FORWARD_ACTOR` - Used by `pr-merge.yaml`
 
 ### Design decisions
 
@@ -42,8 +44,8 @@ This guide documents the complete workflow for managing SOPS keys and secrets fo
 - Still requires dev key to decrypt
 - Bitwarden serves as offline backup
 
-**Why separate `sops-upload-github-key` from `ghsecrets`?**
-- Avoids chicken-and-egg: can't use SOPS to get key needed to use SOPS
+**Why separate `just secrets upload-github-key` from `just secrets setup-github`?**
+- Avoids a circular dependency: SOPS cannot supply the key that SOPS itself needs
 - During rotation, new key may not be in vars/shared.yaml yet
 - Supports pasting from Bitwarden during initial bootstrap
 
@@ -56,6 +58,16 @@ This guide documents the complete workflow for managing SOPS keys and secrets fo
 
 ### Initial bootstrap (new project)
 
+The `vars/shared.yaml` and `.sops.yaml` in the repository belong to the keys of this project.
+In a copy, delete `vars/shared.yaml`, and replace the two public keys in `.sops.yaml` with the placeholders `PLACEHOLDER_DEV` and `PLACEHOLDER_CI` from `scripts/sops-bootstrap.sh`.
+If the script finds any other key, it assumes that the key is in use, and adds a second key beside it.
+
+:::caution[The old keys have to go]
+An old key that still stands in `.sops.yaml` opens the secrets of your new project to whoever holds it.
+If you have already run `just secrets bootstrap` without this preparation, restore the original `.sops.yaml` from git and start with the preparation.
+Then replace every secret that you had stored, at the service it belongs to.
+:::
+
 ```bash
 # 1. Generate dev key
 just secrets bootstrap dev
@@ -63,17 +75,20 @@ just secrets bootstrap dev
 # Output shows private key - copy to password manager
 # Then install locally:
 just secrets add-key
-# Paste the private key when prompted
+# Paste the age private key when prompted, the line that begins with AGE-SECRET-KEY-
+# On a Mac, tell sops where the key file is, here and in each later shell:
+export SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt
 
 # 2. Generate CI key
 just secrets bootstrap ci
 
 # Output shows private key - save to Bitwarden
-# The recipe automatically adds it to vars/shared.yaml
 
 # 3. Edit secrets with actual values
 just secrets edit
-# Replace all REPLACE_ME values with actual secrets
+# Replace the REPLACE_ME values with actual secrets,
+# CI_AGE_KEY with the age private key of step 2, the line that begins with AGE-SECRET-KEY-
+# The Cachix and GitGuardian values can stay as they are; nothing uses them at present
 
 # 4. Check requirements
 just secrets requirements
@@ -84,16 +99,14 @@ just secrets upload-github-key
 # Choose option 2 to extract from vars/shared.yaml
 
 # 6. Upload other secrets to GitHub
+# No workflow needs these at present, so you can leave this step out
 just secrets setup-github
-# Uploads CACHIX_AUTH_TOKEN, GITGUARDIAN_API_KEY, etc.
+# Uploads the variable CACHIX_CACHE_NAME, and the Cachix, GitGuardian and Cloudflare secrets
 
 # 7. Verify
 gh secret list
 gh variable list
 just secrets show
-
-# 8. Test CI
-gh workflow run release.yaml  # a dry run, which needs the key
 ```
 
 ### Key rotation (dev key)
@@ -101,6 +114,7 @@ gh workflow run release.yaml  # a dry run, which needs the key
 ```bash
 # Option A: Quick rotation (guided)
 just secrets rotate-key dev
+# Before you let it remove the old key, compare the keys as in step 3 below
 
 # Option B: Manual steps
 # 1. Bootstrap new dev key
@@ -109,10 +123,12 @@ just secrets bootstrap dev
 
 # 2. Install new key locally
 just secrets add-key
-# Paste the new private key
+# Paste the new age private key (AGE-SECRET-KEY-...)
 
-# 3. Verify decryption works with new key
-just secrets show
+# 3. Check that you saved the new key: its public key has to be in both outputs
+# (`just secrets show` also works with the old key, so it does not show this)
+age-keygen -y ~/.config/sops/age/keys.txt
+grep '&dev-next ' .sops.yaml
 
 # 4. Finalize rotation (remove old key)
 just secrets finalize-rotation dev
@@ -129,25 +145,24 @@ just secrets bootstrap ci
 
 # 2. Add new key to vars/shared.yaml
 just secrets edit
-# Update CI_AGE_KEY field with new private key
+# Update CI_AGE_KEY field with the new age private key (AGE-SECRET-KEY-...)
 
-# 3. Upload new key to GitHub
+# 3. Check that it is the new key: both show the same public key
+just secrets get CI_AGE_KEY | age-keygen -y
+grep '&ci-next ' .sops.yaml
+
+# 4. Upload new key to GitHub
 just secrets upload-github-key
 # Choose option 1, paste from Bitwarden
 
-# 4. Test CI with new key
-gh workflow run release.yaml  # a dry run, which needs the key
-
-# 5. Verify workflow succeeds with new key
-gh run list --limit 5
+# 5. The date shows that the secret is new
+gh secret list | grep SOPS_AGE_KEY
 
 # 6. Finalize rotation (remove old key)
 just secrets finalize-rotation ci
-
-# 7. Update vars/shared.yaml to remove old CI_AGE_KEY
-just secrets edit
-# (The old value is fine to keep or remove)
 ```
+
+A successful run of a workflow does not show that the new key works, because no workflow decrypts with it.
 
 ### Adding new secrets
 
@@ -162,7 +177,7 @@ just secrets edit
 sops exec-env vars/shared.yaml \
   'gh secret set NEW_SECRET_NAME --body="$NEW_SECRET_NAME"'
 
-# Or add to ghsecrets recipe
+# Or add it to scripts/sops-setup-github.sh
 ```
 
 ### Onboarding new developer
@@ -174,13 +189,9 @@ just secrets add-key
 # Paste the shared dev key
 
 # Option 2: Generate individual dev key (recommended)
-# 1. Add developer's public key to .sops.yaml
-cat >> .sops.yaml << EOF
-  - &dev-alice age1abc...xyz
-EOF
-
-# Update creation_rules
-sed -i '/- \*dev/a\          - \*dev-alice' .sops.yaml
+# 1. In .sops.yaml, add the developer's public key under `keys`:
+#      - &dev-alice age1abc...xyz
+#    and `- *dev-alice` below each `- *dev` in creation_rules
 
 # 2. Re-encrypt all files with new key
 just secrets update-keys
@@ -201,7 +212,7 @@ just secrets add-key
 mkdir -p ~/.config/sops/age
 cat >> ~/.config/sops/age/keys.txt << EOF
 # Temporary CI key
-# public key: age1m9m...22j3p8
+# public key: age1...
 AGE-SECRET-KEY-...
 EOF
 
@@ -231,15 +242,12 @@ just secrets bootstrap dev
 ### GitHub integration
 - `just secrets requirements` - Analyze workflows and show required secrets
 - `just secrets upload-github-key [repo]` - Upload SOPS_AGE_KEY to GitHub
-- `just secrets setup-github [repo]` - Upload all secrets and variables (except SOPS_AGE_KEY)
+- `just secrets setup-github [repo]` - Upload the Cloudflare, Cachix and GitGuardian secrets and `CACHIX_CACHE_NAME`
 
 ### Key management
 - `make setup-user` - Generate new age key for current user
 - `just secrets add-key` - Add existing age key to local config
 - `just secrets update-keys` - Update all encrypted files with current keys from .sops.yaml
-
-### Testing
-- `gh workflow run release.yaml` - Start a dry run of the release on GitHub, which needs the key
 
 ## File structure
 
@@ -249,9 +257,9 @@ just secrets bootstrap dev
 ├── vars/
 │   ├── shared.yaml              # Encrypted secrets (committed)
 │   └── README.md                # Documentation
-├── .github/workflows/
-│   └── ci.yaml                  # CI workflow that uses SOPS_AGE_KEY
-└── justfile                     # Recipes for secret management
+├── scripts/                     # Scripts that the recipes call
+└── justfiles/
+    └── secrets.just             # Recipes for secret management
 ```
 
 ## Security checklist
@@ -262,7 +270,7 @@ just secrets bootstrap dev
 - [ ] No unencrypted secrets committed to git
 - [ ] `.sops.yaml` only contains public keys
 - [ ] All secrets in `vars/shared.yaml` have non-REPLACE_ME values
-- [ ] GitHub Actions logs don't expose `SOPS_AGE_KEY` or decrypted secrets
+- [ ] GitHub Actions logs do not expose `SOPS_AGE_KEY` or decrypted secrets
 - [ ] Key rotation procedure documented and tested
 - [ ] Recovery procedure documented (CI key in Bitwarden)
 
@@ -284,7 +292,7 @@ head vars/shared.yaml  # Should show SOPS metadata
 SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt sops -d vars/shared.yaml
 ```
 
-### CI fails with "could not decrypt data key"
+### Check the CI key
 
 ```bash
 # Verify SOPS_AGE_KEY is set in GitHub
@@ -394,6 +402,8 @@ done
 #### First-time setup
 
 ```bash
+# In a copy, first prepare .sops.yaml and vars/shared.yaml as under "Initial bootstrap"
+
 # 1. Generate and install dev key
 just secrets bootstrap dev
 just secrets add-key  # Paste private key
@@ -404,16 +414,15 @@ just secrets bootstrap ci
 
 # 3. Edit secrets
 just secrets edit
-# Replace all REPLACE_ME values
+# Replace the REPLACE_ME values, CI_AGE_KEY with the age private key of step 2
 
 # 4. Upload to GitHub
 just secrets upload-github-key  # Option 2: from vars/shared.yaml
-just secrets setup-github       # Other secrets and variables
+just secrets setup-github       # Cloudflare, Cachix and GitGuardian
 
 # 5. Verify
 just secrets requirements
 gh secret list
-gh workflow run release.yaml  # a dry run, which needs the key
 ```
 
 #### Daily usage
@@ -444,7 +453,7 @@ just secrets rotate-key dev    # or 'ci'
 # Manual rotation
 just secrets bootstrap dev
 just secrets add-key
-just secrets show  # Verify works
+age-keygen -y ~/.config/sops/age/keys.txt  # Has to list the dev-next key of .sops.yaml
 just secrets finalize-rotation dev
 ```
 
@@ -457,7 +466,7 @@ just secrets requirements
 # Upload SOPS_AGE_KEY
 just secrets upload-github-key
 
-# Upload all other secrets and the variables
+# Upload the Cloudflare, Cachix and GitGuardian secrets and CACHIX_CACHE_NAME
 just secrets setup-github
 ```
 
@@ -471,9 +480,8 @@ cat .sops.yaml  # Is your key listed?
 # Update keys after changing .sops.yaml
 just secrets update-keys
 
-# CI failing?
+# Is the CI key in GitHub?
 gh secret list | grep SOPS_AGE_KEY
-gh run view --log-failed  # Asks which run
 ```
 
 ### Recipe quick reference
@@ -493,7 +501,7 @@ gh run view --log-failed  # Asks which run
 | `just secrets update-keys` | Update encrypted files after key changes |
 | `just secrets requirements` | Show required secrets from workflows |
 | `just secrets upload-github-key` | Upload SOPS_AGE_KEY to GitHub |
-| `just secrets setup-github` | Upload all secrets/vars to GitHub |
+| `just secrets setup-github` | Upload the Cloudflare, Cachix and GitGuardian secrets and `CACHIX_CACHE_NAME` |
 
 ### File locations
 
@@ -504,29 +512,30 @@ gh run view --log-failed  # Asks which run
 | `~/.config/sops/age/keys.txt` | Your private keys (NOT committed) |
 | GitHub Secrets: `SOPS_AGE_KEY` | CI private key |
 
-### Key public keys (from .sops.yaml)
-
-- **Dev**: `age1dn8w7y4t4h23fmeenr3dghfz5qh53jcjq9qfv26km3mnv8l44g0sghptu3`
-- **CI**: `age1m9m8h5vqr7dqlmvnzcwshmm4uk8umcllazum6eaulkdp3qc88ugs22j3p8`
-
-### Required secrets (from ci.yaml)
+### Secrets and where they are used
 
 | Secret | Location | Purpose |
 |--------|----------|---------|
-| `SOPS_AGE_KEY` | GitHub Secret | CI age private key |
-| `CACHIX_AUTH_TOKEN` | vars/shared.yaml → GitHub Secret | Nix cache auth |
-| `CACHIX_CACHE_NAME` | vars/shared.yaml → GitHub Variable | Nix cache name |
-| `GITGUARDIAN_API_KEY` | vars/shared.yaml → GitHub Secret | Secret scanning |
-| `CLOUDFLARE_API_TOKEN` | vars/shared.yaml | Cloudflare deploy |
-| `CLOUDFLARE_ACCOUNT_ID` | vars/shared.yaml | Cloudflare account |
+| `SOPS_AGE_KEY` | GitHub Secret | CI age private key; no workflow decrypts with it at present |
+| `CLOUDFLARE_API_TOKEN` | vars/shared.yaml → GitHub Secret | Cloudflare deploy with `just docs` |
+| `CLOUDFLARE_ACCOUNT_ID` | vars/shared.yaml → GitHub Secret | Cloudflare account |
 | `CI_AGE_KEY` | vars/shared.yaml | Backup of SOPS_AGE_KEY |
+| `FAST_FORWARD_PAT` | GitHub Secret | `pr-merge.yaml` |
+| `FLAKE_UPDATER_APP_ID`, `FLAKE_UPDATER_PRIVATE_KEY` | vars/shared.yaml, GitHub Secret | `update-flake-inputs.yaml` |
+| `CACHIX_AUTH_TOKEN` | vars/shared.yaml → GitHub Secret | Not used at present |
+| `CACHIX_CACHE_NAME` | vars/shared.yaml → GitHub Variable | Not used at present |
+| `GITGUARDIAN_API_KEY` | vars/shared.yaml → GitHub Secret | Not used at present |
 
-### Emergency contacts
+`just secrets setup-github` uploads the rows with an arrow (→).
+The other GitHub secrets are set with `gh secret set <name>`, and `SOPS_AGE_KEY` with `just secrets upload-github-key`.
+
+### For recovery
 
 - Bitwarden: CI key backup
-- `.sops.yaml.backup`: Rollback point
-- `vars/shared.yaml.backup`: Rollback point
-- SOPS-WORKFLOW-GUIDE.md: Full documentation
+- `.sops.yaml.backup`: `.sops.yaml` before the last `just secrets bootstrap`
+- `.sops.yaml.pre-finalize`: `.sops.yaml` before the last `just secrets finalize-rotation`
+
+The two backups do not contain `vars/shared.yaml`; restore it from the git commit of the same time.
 
 ## References
 

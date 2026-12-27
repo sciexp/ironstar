@@ -52,7 +52,7 @@ vi.mock("echarts", () => ({
 }));
 
 // Mock clientWidth and clientHeight for happy-dom
-// These are always 0 in happy-dom because it doesn't perform layout.
+// These are always 0 in happy-dom because it does not perform layout.
 // The ds-echarts component requires non-zero dimensions to initialize,
 // otherwise it retries indefinitely causing tests to hang.
 Object.defineProperty(HTMLElement.prototype, "clientWidth", {
