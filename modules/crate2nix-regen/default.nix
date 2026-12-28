@@ -17,42 +17,80 @@ let
   inherit (lib) mkOption types;
   cfg = config.crate2nix-regen;
   crates = cfg.root + "/${cfg.crates}";
-  # Cargo finds these by their place, so a new one changes no manifest.
-  targets = lib.concatMap (
-    file:
+  # What Cargo finds in a crate by its place, so that no manifest changes with it:
+  # the README, the build script, the programs, tests, examples and benchmarks.
+  # The paths are joined with +, since a path in a string is copied to the store.
+  found =
+    crate:
     let
-      place = lib.removePrefix "${toString crates}/" (toString file);
-      found = builtins.match "[^/]+/((tests|examples|benches)/([^/]+|[^/]+/main)[.]rs)" place;
+      list =
+        below:
+        if builtins.pathExists (crate + "/${below}") then builtins.readDir (crate + "/${below}") else { };
+      programs =
+        below:
+        lib.concatLists (
+          lib.mapAttrsToList (
+            name: kind:
+            if kind == "directory" then
+              lib.optional (builtins.pathExists (crate + "/${below}/${name}/main.rs")) "${below}/${name}/main.rs"
+            else
+              lib.optional (lib.hasSuffix ".rs" name) "${below}/${name}"
+          ) (list below)
+        );
     in
-    lib.optional (found != null) (builtins.head found)
-  ) (lib.fileset.toList crates);
+    lib.filter (file: builtins.pathExists (crate + "/${file}")) [
+      "README.md"
+      "README.txt"
+      "README"
+      "build.rs"
+      "src/lib.rs"
+      "src/main.rs"
+    ]
+    ++ lib.concatMap programs [
+      "src/bin"
+      "tests"
+      "examples"
+      "benches"
+    ];
+  places = shown: crate: map (file: "place  ${shown}/${file}") (found crate);
+
+  own = lib.concatMap (crate: places "${cfg.crates}/${crate}" (crates + "/${crate}")) (
+    lib.filter (crate: builtins.pathExists (crates + "/${crate}/Cargo.toml")) (
+      lib.attrNames (builtins.readDir crates)
+    )
+  );
 
   # The crates that Cargo.lock names without saying where they are from.
   nearby = map (package: package.name) (
     lib.filter (package: !(package ? source)) (lib.importTOML (cfg.root + "/Cargo.lock")).package
   );
-  # As sha256sum writes them. The app writes this list down and the check compares
-  # it, so the two cannot choose different crates; crate2nix leaves Cargo.lock as
+  # The sums as sha256sum writes them. The app writes this list down and the check
+  # compares it, so the two cannot choose different crates; crate2nix leaves Cargo.lock as
   # it is, so the list is still right after it ran. The files are read here, so
   # that the check is not built again for every other change beside it.
-  sums = lib.concatLists (
-    lib.mapAttrsToList (
-      path: other:
-      assert lib.assertMsg (lib.hasPrefix "../" path)
-        "crate2nix-regen.besides: ${path} does not begin with ../; a workspace below the root is no other workspace";
-      let
-        manifest = crate: "${other.crates}/${crate}/Cargo.toml";
-        used = lib.filter (
-          crate:
-          builtins.pathExists "${other.source}/${manifest crate}"
-          && lib.elem (lib.importTOML "${other.source}/${manifest crate}").package.name nearby
-        ) (lib.attrNames (builtins.readDir "${other.source}/${other.crates}"));
-      in
-      map (file: "${builtins.hashFile "sha256" "${other.source}/${file}"}  ${path}/${file}") (
-        [ "Cargo.toml" ] ++ map manifest used
-      )
-    ) cfg.besides
-  );
+  more =
+    own
+    ++ lib.concatLists (
+      lib.mapAttrsToList (
+        path: other:
+        assert lib.assertMsg (lib.hasPrefix "../" path)
+          "crate2nix-regen.besides: ${path} does not begin with ../; a workspace below the root is no other workspace";
+        let
+          manifest = crate: "${other.crates}/${crate}/Cargo.toml";
+          used = lib.filter (
+            crate:
+            builtins.pathExists "${other.source}/${manifest crate}"
+            && lib.elem (lib.importTOML "${other.source}/${manifest crate}").package.name nearby
+          ) (lib.attrNames (builtins.readDir "${other.source}/${other.crates}"));
+        in
+        map (file: "${builtins.hashFile "sha256" "${other.source}/${file}"}  ${path}/${file}") (
+          [ "Cargo.toml" ] ++ map manifest used
+        )
+        ++ lib.concatMap (
+          crate: places "${path}/${other.crates}/${crate}" "${other.source}/${other.crates}/${crate}"
+        ) used
+      ) cfg.besides
+    );
 in
 {
   options.crate2nix-regen = {
@@ -194,8 +232,8 @@ in
                 + ''
                   sha256sum Cargo.nix Cargo.lock Cargo.toml ${lib.escapeShellArg cfg.crates}/*/Cargo.toml > cargo-nix.sum
                 ''
-                + lib.optionalString (sums != [ ]) ''
-                  printf '%s' ${lib.escapeShellArg (lib.concatLines sums)} >> cargo-nix.sum
+                + ''
+                  printf '%s' ${lib.escapeShellArg (lib.concatLines more)} >> cargo-nix.sum
                 '';
               }
             );
@@ -220,12 +258,10 @@ in
               ''
                 cd $src
                 again() { echo "$1; run "${lib.escapeShellArg "`${cfg.command}`"} >&2; exit 1; }
-                grep -v '  \.\./' cargo-nix.sum | sha256sum --check --quiet || again "Cargo.nix is not what these files give"
-                diff <(grep '  \.\./' cargo-nix.sum | sort) <(printf '%s' ${lib.escapeShellArg (lib.concatLines sums)} | sort) ||
-                  again "Cargo.nix was made from other manifests of the crates beside it"
-                sed -n 's/^ *"\(\(tests\|examples\|benches\)\/.*\.rs\)"$/\1/p' Cargo.nix | sort > $TMPDIR/listed
-                diff $TMPDIR/listed <(printf '%s\n' ${lib.escapeShellArgs targets} | sort) ||
-                  again "Cargo.nix lists other tests or examples than there are"
+                theirs='^place  |  \.\./'
+                grep -vE "$theirs" cargo-nix.sum | sha256sum --check --quiet || again "Cargo.nix is not what these files give"
+                diff <(grep -E "$theirs" cargo-nix.sum) <(printf '%s' ${lib.escapeShellArg (lib.concatLines more)}) ||
+                  again "Cargo.nix was made when other files were there, or from other manifests of the crates beside it"
                 touch $out
               '';
         };
