@@ -2,16 +2,14 @@
 # modules, each recipe is a call and not a program, and every `just` command
 # named in the project's texts exists.
 #
-# The original is kit/justfile in the repository this comes from. A project
-# that has to build alone holds a copy in its modules/checks/justfile and sets
-# `justfile` in a file of its own beside it; the copy itself is not edited.
+# A copy of this directory inside another project is not edited there.
 { config, lib, ... }:
 let
-  cfg = config.justfile;
+  cfg = config.justfile-lint;
   types = lib.types;
 in
 {
-  options.justfile = {
+  options.justfile-lint = {
     root = lib.mkOption {
       type = types.path;
       description = "The project's directory, which holds its justfile.";
@@ -52,7 +50,7 @@ in
     { pkgs, ... }:
     let
       python = pkgs.python3.interpreter;
-      json = name: value: pkgs.writeText "justfile-${name}.json" (builtins.toJSON value);
+      json = name: value: pkgs.writeText "justfile-lint-${name}.json" (builtins.toJSON value);
       files = map (lib.path.append cfg.root);
       existing = map lib.fileset.maybeMissing;
       source = lib.fileset.toSource {
@@ -86,7 +84,7 @@ in
         '';
     in
     {
-      checks.justfile-entry-points = check "justfile-entry-points" ''
+      checks.justfile-lint-recipes = check "justfile-lint-recipes" ''
         fixture=${./entry-points/fixture}
         just --justfile $fixture/justfile --dump --dump-format json > fixture.json
         ${python} ${./entry-points/judge.py} --dump fixture.json \
@@ -101,7 +99,7 @@ in
         ${python} ${./entry-points/only-modules.py} ${source}/justfile >> findings.txt
         judged findings.txt /dev/null "the lines with + have to go"
       '';
-      checks.justfile-references = check "justfile-references" ''
+      checks.justfile-lint-references = check "justfile-lint-references" ''
         fixture=${./references/fixture}
         targets $fixture/Makefile > planted-targets.txt
         just --justfile $fixture/justfile --dump --dump-format json > fixture.json

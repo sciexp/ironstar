@@ -2,18 +2,16 @@
 # break one of the project's rules for writing: the commit hooks `prose-gate`
 # and `prose-gate-message`, the package `prose-gate`, and a check that tests it.
 #
-# The original is kit/prose-gate in the repository this comes from. A project
-# that has to build alone holds a copy and sets `proseGate` in a file of its own
-# beside it; the copy itself is not edited, the list of rules included. What is
-# particular to the project stands in its .gitattributes, for paths that are not
-# judged, and in .prose-exceptions. It needs the flake module of git-hooks.nix.
+# What is particular to the project stands in its .gitattributes, for paths that
+# are not judged, in .prose-rules and in .prose-exceptions. A copy of this
+# directory inside another project is not edited there, the list of rules included.
 { config, lib, ... }:
 let
   inherit (lib) mkOption types;
-  cfg = config.proseGate;
+  cfg = config.prose-gate;
 in
 {
-  options.proseGate = {
+  options.prose-gate = {
     projectHas = mkOption {
       type = types.nullOr types.str;
       default = null;
@@ -23,26 +21,34 @@ in
   };
 
   config.perSystem =
-    { pkgs, ... }:
+    { options, pkgs, ... }:
     let
       prose-gate = pkgs.callPackage ./_package.nix { inherit (cfg) projectHas; };
     in
-    {
-      packages = { inherit prose-gate; };
-      checks.prose-gate = prose-gate.tests.self-test;
-      # No filter for files here: the gate names what it does not judge.
-      pre-commit.settings.hooks.prose-gate = {
-        enable = true;
-        name = "prose-gate";
-        entry = "${lib.getExe prose-gate} --hook";
-        pass_filenames = true;
-        verbose = true;
-      };
-      pre-commit.settings.hooks.prose-gate-message = {
-        enable = true;
-        name = "prose-gate-message";
-        entry = "${lib.getExe prose-gate} --message";
-        stages = [ "commit-msg" ];
-      };
-    };
+    # Within mkMerge, since a module may not ask for the options before it is one.
+    lib.mkMerge [
+      (
+        if !(options ? pre-commit) then
+          throw "prose-gate sets commit hooks and needs the flake module of git-hooks.nix: name it as an input and add its `flakeModule` to `imports`"
+        else
+          {
+            packages = { inherit prose-gate; };
+            checks.prose-gate = prose-gate.tests.self-test;
+            # No filter for files here: the gate names what it does not judge.
+            pre-commit.settings.hooks.prose-gate = {
+              enable = true;
+              name = "prose-gate";
+              entry = "${lib.getExe prose-gate} --hook";
+              pass_filenames = true;
+              verbose = true;
+            };
+            pre-commit.settings.hooks.prose-gate-message = {
+              enable = true;
+              name = "prose-gate-message";
+              entry = "${lib.getExe prose-gate} --message";
+              stages = [ "commit-msg" ];
+            };
+          }
+      )
+    ];
 }

@@ -1,7 +1,7 @@
 # The working notes and the archived changes are records of their time and are
 # not scanned.
 {
-  justfile = {
+  justfile-lint = {
     root = ../..;
     scan = [
       ".github/workflows"

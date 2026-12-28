@@ -12,7 +12,7 @@ crates/ironstar/web/vendor/** linguist-vendored
 crates/ironstar/web/styles/look/fonts/** linguist-vendored
 .github/CODE_OF_CONDUCT.md linguist-vendored
 # Copies that are changed at their origin, not here.
-modules/checks/justfile/** linguist-vendored
+modules/checks/justfile-lint/** linguist-vendored
 modules/apps/recheck/** linguist-vendored
 modules/datastar/** linguist-vendored
 modules/lift/** linguist-vendored

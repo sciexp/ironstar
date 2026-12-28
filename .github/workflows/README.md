@@ -37,7 +37,7 @@ Each of our crates has three: `<crate>-tests`, `<crate>-clippy`, and `<crate>-cl
 | `lints-refuse` | clippy lets a planted fault pass |
 | `structure-package-set-invariant` | a package has no check |
 | `recheck` | a test of the program behind `just nix recheck` fails |
-| `justfile-entry-points`, `justfile-references` | a recipe is missing, or a text names one that does not exist |
+| `justfile-lint-recipes`, `justfile-lint-references` | a recipe is missing, or a text names one that does not exist |
 | `effect-run-context` | a pull request would be published as if it were the main branch, or the main branch as a preview |
 | `dev-platform` | the services for development do not build |
 | **The guides** | |

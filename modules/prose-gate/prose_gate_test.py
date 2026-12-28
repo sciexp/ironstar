@@ -160,8 +160,8 @@ class Gate(unittest.TestCase):
             "The invariant is preserved, and each aggregate is a consistency boundary.",
             "A robust estimator limits the weight of an outlier; the lock is held until the commit.",
             "A refused command produces no event, and nothing about it is stored.",
-            "`totum-rules` performs no I/O, reads no clock and depends only on `chrono` and `thiserror`.",
-            "That `totum-rules` stays free of an I/O library such as `tokio` rests on review.",
+            "`shop-rules` performs no I/O, reads no clock and depends only on `chrono` and `thiserror`.",
+            "That `shop-rules` stays free of an I/O library such as `tokio` rests on review.",
             "A command that was refused, or that changed nothing, leaves no trace of its key and is decided anew when it is sent again.",
             "An answer carries the wording it responds to, is accepted if the question had that wording at some position up to `knew`, "
             "and counts only while that wording is current, so a client that sends a delayed copy cannot change what a person has "
@@ -456,7 +456,7 @@ class Gate(unittest.TestCase):
 
     def test_a_slash_in_a_path_or_a_name_is_not_ambiguous(self):
         self.configure(["STE.Ambiguity"])
-        self.commit(**{"a.md": "The reader/writer pair stops.\n\nSee apps/ironstar/docs, NixOS/nix, docs/notes.md and https://example.org/some/page.\n"})
+        self.commit(**{"a.md": "The reader/writer pair stops.\n\nSee apps/server/docs, NixOS/nix, docs/notes.md and https://example.org/some/page.\n"})
         self.assert_findings(self.gate(), [("a.md", 1, "STE.Ambiguity")])
 
     def test_a_section_for_some_paths_holds(self):
