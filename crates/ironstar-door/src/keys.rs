@@ -78,7 +78,7 @@ pub struct HisKey {
 }
 
 /// Where the log is read: by itself, or within the step that writes.
-enum Reads<'a> {
+pub(crate) enum Reads<'a> {
     Database(&'a Database),
     Writing(&'a Writing<'a>),
 }
@@ -90,7 +90,39 @@ const OF_THE_DOOR: &str = "
     ORDER BY id
 ";
 
+const OF_THE_DOOR_OF_A_KIND: &str = "
+    SELECT payload, schema_version FROM events
+    WHERE aggregate_type = ? AND metadata ->> 'actor' IS NULL
+    ORDER BY id
+";
+
 impl Reads<'_> {
+    /// Whose this account is.
+    pub(crate) async fn owner(&self, account: &Account) -> Result<Option<UserId>, EventStoreError> {
+        let links: Vec<(i64, LinkEvent)> = self.events("Account", &account.stream()).await?;
+        Ok(replay(&link_decider(), &links))
+    }
+
+    /// The accounts by which this person can come in.
+    pub(crate) async fn accounts_of(
+        &self,
+        person: UserId,
+    ) -> Result<Vec<Account>, EventStoreError> {
+        let rows = match self {
+            Self::Database(database) => database.rows(OF_THE_DOOR_OF_A_KIND, ["Account"]).await?,
+            Self::Writing(writing) => writing.rows(OF_THE_DOOR_OF_A_KIND, ["Account"]).await?,
+        };
+        let mut his = Vec::new();
+        for row in &rows {
+            match event_from(&get::<String>(row, 0)?, get(row, 1)?)? {
+                LinkEvent::Linked { account, person: p } if p == person => his.push(account),
+                LinkEvent::Linked { .. } => {}
+                LinkEvent::Unlinked { account } => his.retain(|a| *a != account),
+            }
+        }
+        Ok(his)
+    }
+
     async fn rows(&self, kind: &str, stream: &str) -> Result<Vec<Row>, DatabaseError> {
         match self {
             Self::Database(database) => database.rows(OF_THE_DOOR, [kind, stream]).await,
@@ -125,15 +157,14 @@ impl Reads<'_> {
         let (Some((made, _)), Key::Made { person, .. }) = (events.first(), &key) else {
             return Ok(None);
         };
-        if let Some(named) = named {
-            let links: Vec<(i64, LinkEvent)> = self.events("Account", &named.stream()).await?;
-            if replay(&link_decider(), &links) == Some(*person) {
-                let always = MayEnter {
-                    now: true,
-                    lost: false,
-                };
-                return Ok(key.guest(hash, now, always));
-            }
+        if let Some(named) = named
+            && self.owner(named).await? == Some(*person)
+        {
+            let always = MayEnter {
+                now: true,
+                lost: false,
+            };
+            return Ok(key.guest(hash, now, always));
         }
         let rights: Vec<(i64, RightEvent)> = self.events("Rights", &person.to_string()).await?;
         let taken = |(place, event): &(i64, RightEvent)| {

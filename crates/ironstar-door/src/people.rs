@@ -14,6 +14,8 @@ use ironstar_session::{
 use ironstar_session_store::{Kept, SessionStore, SessionStoreError, random_text};
 use serde::{Serialize, de::DeserializeOwned};
 
+use crate::keys::Reads;
+
 #[derive(Debug, thiserror::Error)]
 pub enum PeopleError {
     #[error(transparent)]
@@ -210,15 +212,7 @@ impl People {
     ///
     /// When the log cannot be read.
     pub async fn accounts_of(&self, person: UserId) -> Result<Vec<Account>, PeopleError> {
-        let mut his = Vec::new();
-        for (event, _) in self.links.fetch_all_events_by_type("Account").await? {
-            match event {
-                LinkEvent::Linked { account, person: p } if p == person => his.push(account),
-                LinkEvent::Linked { .. } => {}
-                LinkEvent::Unlinked { account } => his.retain(|a| *a != account),
-            }
-        }
-        Ok(his)
+        Ok(Reads::Database(&self.database).accounts_of(person).await?)
     }
 
     /// Takes an account off a person, and ends the sessions that it has begun.
@@ -232,10 +226,7 @@ impl People {
         person: UserId,
         now: DateTime<Utc>,
     ) -> Result<(), PeopleError> {
-        if self.accounts_of(person).await? == [account.clone()] {
-            return Err(PeopleError::OnlyAccount);
-        }
-        self.take_off(account, person, now).await
+        self.take_off(account, person, Leaves::Another, now).await
     }
 
     /// The sign-in server calls somebody `new` who was `old`, because it has lost its own data. He
@@ -270,10 +261,10 @@ impl People {
             if !has_nothing {
                 return Err(LinkRefusal::SomeoneElses.into());
             }
-            self.take_off(new, other, now).await?;
+            self.take_off(new, other, Leaves::MaybeNone, now).await?;
         }
         self.came(new, Some(person)).await?;
-        self.take_off(old, person, now).await?;
+        self.take_off(old, person, Leaves::Another, now).await?;
         Ok(person)
     }
 
@@ -281,20 +272,30 @@ impl People {
         &self,
         account: &Account,
         person: UserId,
+        leaves: Leaves,
         now: DateTime<Utc>,
     ) -> Result<(), PeopleError> {
         let unlink = LinkCommand::Unlink {
             account: account.clone(),
             person,
         };
-        self.links
-            .give(&link_decider(), &unlink.identifier(), &unlink)
+        let unsaved = self
+            .links
+            .write(&link_decider(), &unlink.identifier(), &unlink)
             .await
             .map_err(|e| match e {
                 GiveError::Store(e) => PeopleError::from(e),
                 GiveError::Refused(why) => why.into(),
                 GiveError::NotYours | GiveError::NoMore => PeopleError::NotOurs,
             })?;
+        // Asked in the step that writes: his other account can be taken off at the same moment.
+        if leaves == Leaves::Another {
+            let left = Reads::Writing(&unsaved.writing).accounts_of(person).await?;
+            if left.is_empty() {
+                return Err(PeopleError::OnlyAccount);
+            }
+        }
+        unsaved.save().await?;
         for kept in self.kept.all().await? {
             let session = self.session(&kept.session).await?;
             if matches!(&session, SessionState::Active { account: a, .. } if a == account) {
@@ -308,7 +309,7 @@ impl People {
     ///
     /// # Errors
     ///
-    /// When the log cannot be written.
+    /// When the account is not his any more, or the log cannot be written.
     pub async fn begin_session(
         &self,
         person: UserId,
@@ -318,19 +319,33 @@ impl People {
     ) -> Result<String, PeopleError> {
         let session_id = SessionId::new();
         let ends = now + session::LASTS;
-        self.give_session(&SessionCommand::Create {
+        let create = SessionCommand::Create {
             session_id,
             user_id: person,
-            account,
+            account: account.clone(),
             created_at: now,
             expires_at: ends,
-        })
-        .await?;
+        };
+        let unsaved = self
+            .sessions
+            .write(&session_decider(), &create.identifier(), &create)
+            .await
+            .map_err(|e| match e {
+                GiveError::Store(e) => PeopleError::from(e),
+                GiveError::Refused(why) => PeopleError::Unreadable(why.to_string()),
+                GiveError::NotYours | GiveError::NoMore => PeopleError::NotOurs,
+            })?;
+        // It can have been taken off him since he came by it.
+        if Reads::Writing(&unsaved.writing).owner(&account).await? != Some(person) {
+            return Err(PeopleError::NotAllowed);
+        }
         let kept = Kept {
             session: session_id.to_string(),
             there,
         };
-        Ok(self.kept.open(&kept, now, ends).await?)
+        let token = self.kept.open(&unsaved.writing, &kept, now, ends).await?;
+        unsaved.save().await?;
+        Ok(token)
     }
 
     /// Ends the session of a browser, if it has one.
@@ -432,31 +447,30 @@ impl People {
 
     async fn end(&self, id: &str, now: DateTime<Utc>) -> Result<(), PeopleError> {
         if let Some(session_id) = self.session(id).await?.session_id() {
-            self.give_session(&SessionCommand::Invalidate {
+            let end = SessionCommand::Invalidate {
                 session_id,
                 invalidated_at: now,
-            })
-            .await?;
+            };
+            let ended = self
+                .sessions
+                .give(&session_decider(), &end.identifier(), &end)
+                .await;
+            match ended {
+                // One that has ended already may be ended again.
+                Ok(_) | Err(GiveError::Refused(_)) => {}
+                Err(GiveError::Store(e)) => return Err(e.into()),
+                Err(GiveError::NotYours | GiveError::NoMore) => return Err(PeopleError::NotOurs),
+            }
         }
         Ok(self.kept.close(id).await?)
     }
+}
 
-    /// A session that has ended already may be ended again.
-    async fn give_session(&self, command: &SessionCommand) -> Result<(), PeopleError> {
-        match self
-            .sessions
-            .give(&session_decider(), &command.identifier(), command)
-            .await
-        {
-            Ok(_) => Ok(()),
-            Err(GiveError::Store(e)) => Err(e.into()),
-            Err(GiveError::NotYours | GiveError::NoMore) => Err(PeopleError::NotOurs),
-            Err(GiveError::Refused(why)) if matches!(command, SessionCommand::Create { .. }) => {
-                Err(PeopleError::Unreadable(why.to_string()))
-            }
-            Err(GiveError::Refused(_)) => Ok(()),
-        }
-    }
+/// What a person has to keep when an account is taken off him.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Leaves {
+    Another,
+    MaybeNone,
 }
 
 #[expect(clippy::needless_pass_by_value, reason = "for map_err")]

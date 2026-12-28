@@ -11532,6 +11532,7 @@ let
         integrationTestNames = [
           "kept_log"
           "mark"
+          "races"
           "renamed"
         ];
         testTargets = [
@@ -11546,6 +11547,11 @@ let
             requiredFeatures = [ ];
           }
           {
+            name = "races";
+            path = "tests/races.rs";
+            requiredFeatures = [ ];
+          }
+          {
             name = "renamed";
             path = "tests/renamed.rs";
             requiredFeatures = [ ];
@@ -11557,6 +11563,7 @@ let
           "src/lib.rs"
           "tests/kept_log.rs"
           "tests/mark.rs"
+          "tests/races.rs"
           "tests/renamed.rs"
         ];
         localCrate = "/crates/ironstar-door";

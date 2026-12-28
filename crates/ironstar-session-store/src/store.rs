@@ -7,7 +7,7 @@
 
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{DateTime, Utc};
-use ironstar_database::{Database, get};
+use ironstar_database::{Database, Writing, get};
 use rand::RngExt;
 use sha2::{Digest, Sha256};
 
@@ -43,23 +43,25 @@ impl SessionStore {
         Self { database }
     }
 
-    /// Keeps a session, and gives the text for the browser. It cannot be got again.
+    /// Keeps a session, and gives the text for the browser. It cannot be got again. It is kept
+    /// with the event that begins it, so whoever looks for sessions to end misses none.
     ///
     /// # Errors
     ///
     /// When the database cannot be written.
     pub async fn open(
         &self,
+        writing: &Writing<'_>,
         kept: &Kept,
         now: DateTime<Utc>,
         ends: DateTime<Utc>,
     ) -> Result<String, SessionStoreError> {
         let token = random_text();
-        self.forget_what_is_over(now).await?;
+        forget_what_is_over(writing, now).await?;
         let sql = "INSERT INTO sessions (hash, session, there, ends) VALUES (?, ?, ?, ?)";
         let there = kept.there.as_deref();
         let with = (hash(&token), kept.session.as_str(), there, ends.timestamp());
-        self.database.change(sql, with).await?;
+        writing.change(sql, with).await?;
         Ok(token)
     }
 
@@ -111,11 +113,12 @@ impl SessionStore {
         now: DateTime<Utc>,
         ends: DateTime<Utc>,
     ) -> Result<(), SessionStoreError> {
-        self.forget_what_is_over(now).await?;
+        let writing = self.database.write().await?;
+        forget_what_is_over(&writing, now).await?;
         let sql = "INSERT INTO asked (state, asked, ends) VALUES (?, ?, ?)";
         let with = (state, asked, ends.timestamp());
-        self.database.change(sql, with).await?;
-        Ok(())
+        writing.change(sql, with).await?;
+        Ok(writing.commit().await?)
     }
 
     /// Takes it back. Of two answers with the same `state` only one finds it.
@@ -128,16 +131,19 @@ impl SessionStore {
         let rows = self.database.rows(sql, [state]).await?;
         Ok(rows.first().map(|row| get(row, 0)).transpose()?)
     }
+}
 
-    async fn forget_what_is_over(&self, now: DateTime<Utc>) -> Result<(), SessionStoreError> {
-        for table in [
-            "DELETE FROM sessions WHERE ends <= ?",
-            "DELETE FROM asked WHERE ends <= ?",
-        ] {
-            self.database.change(table, [now.timestamp()]).await?;
-        }
-        Ok(())
+async fn forget_what_is_over(
+    writing: &Writing<'_>,
+    now: DateTime<Utc>,
+) -> Result<(), SessionStoreError> {
+    for table in [
+        "DELETE FROM sessions WHERE ends <= ?",
+        "DELETE FROM asked WHERE ends <= ?",
+    ] {
+        writing.change(table, [now.timestamp()]).await?;
     }
+    Ok(())
 }
 
 /// The tables. A program runs them as one of its scripts, so once this was published, what it
@@ -169,7 +175,9 @@ mod tests {
             there: None,
         };
         let ends = now + TimeDelta::hours(1);
-        let token = store.open(&kept, now, ends).await.expect("open");
+        let writing = store.database.write().await.expect("to write");
+        let token = store.open(&writing, &kept, now, ends).await.expect("open");
+        writing.commit().await.expect("kept");
         assert_eq!(store.find(&token).await.expect("find"), Some("s1".into()));
 
         let rows = store.database.rows("SELECT hash FROM sessions", ()).await;
