@@ -312,7 +312,9 @@ impl People {
             Ok(_) => Ok(()),
             Err(GiveError::Store(e)) => Err(e.into()),
             Err(GiveError::Refused(why)) => Err(why.into()),
-            Err(GiveError::NotYours | GiveError::NoMore) => Err(PeopleError::NotOurs),
+            Err(GiveError::NotYours | GiveError::NoMore | GiveError::Another) => {
+                Err(PeopleError::NotOurs)
+            }
         }
     }
 

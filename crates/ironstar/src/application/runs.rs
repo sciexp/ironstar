@@ -183,6 +183,8 @@ pub enum RunsError {
     NoMore,
     #[error("no worker is configured")]
     NoWorker,
+    #[error("this idempotency key was used before, for another request, and that one was stored")]
+    KeyReused,
     #[error(transparent)]
     Log(#[from] EventStoreError),
 }
@@ -543,6 +545,7 @@ fn refused(e: GiveError<RunRefusal>) -> RunsError {
         // To him it does not exist.
         GiveError::NotYours => RunsError::Refused(RunRefusal::NoSuchRun),
         GiveError::NoMore => RunsError::NoMore,
+        GiveError::Another => RunsError::KeyReused,
         GiveError::Store(e) => RunsError::Log(e),
     }
 }

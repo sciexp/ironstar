@@ -1,0 +1,584 @@
+{"answers":["wrote 1"],"sendings":[["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1"],"sendings":[["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1"],"sendings":[["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1"],"sendings":[["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2"],"sendings":[["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2"],"sendings":[["ada","l","q","Seat","write 2"]]}
+{"answers":["refused"],"sendings":[["ada","k","q","Seat","refuse"]]}
+{"answers":["nothing"],"sendings":[["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["refused","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"]]}
+{"answers":["nothing","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["refused","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"]]}
+{"answers":["nothing","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","another"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","before s0 1"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["refused","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"]]}
+{"answers":["nothing","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 1"],"sendings":[["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1"],"sendings":[["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1"],"sendings":[["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1"],"sendings":[["","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["refused","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"]]}
+{"answers":["nothing","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","before s0 2"],"sendings":[["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 2"],"sendings":[["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["refused","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"]]}
+{"answers":["nothing","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 2"],"sendings":[["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","before s0 2"],"sendings":[["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["refused","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"]]}
+{"answers":["nothing","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","refused"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","refused"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","refused"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["refused","refused"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"]]}
+{"answers":["nothing","refused"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","nothing"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","nothing"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","nothing"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["refused","nothing"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"]]}
+{"answers":["nothing","nothing"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","before s0 1","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","before s1 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","before s1 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","before s1 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["refused","wrote 1","before s1 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["nothing","wrote 1","before s1 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["refused","wrote 1","another"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["nothing","wrote 1","another"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["refused","wrote 1","another"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["nothing","wrote 1","another"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["refused","wrote 1","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["nothing","wrote 1","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","before s0 2","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 2","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["refused","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["nothing","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 2","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","before s0 2","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["refused","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["nothing","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","refused","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","refused","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","refused","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"]]}
+{"answers":["refused","refused","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"]]}
+{"answers":["nothing","refused","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","nothing","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","nothing","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","nothing","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"]]}
+{"answers":["refused","nothing","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"]]}
+{"answers":["nothing","nothing","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","another"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","another","before s0 1"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["refused","wrote 1","another"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["nothing","wrote 1","another"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","before s0 1"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","before s1 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","before s1 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","before s1 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["refused","wrote 1","before s1 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["nothing","wrote 1","before s1 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","another","before s0 1"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["refused","wrote 1","another"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["nothing","wrote 1","another"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","before s0 1"],"sendings":[["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["refused","wrote 1","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["nothing","wrote 1","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","before s0 1"],"sendings":[["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","before s0 2","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 2","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["refused","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["nothing","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","before s0 1"],"sendings":[["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 2","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","before s0 2","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["refused","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["nothing","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","another"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","another","before s0 1"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","refused","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","refused","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","refused","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"]]}
+{"answers":["refused","refused","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"]]}
+{"answers":["nothing","refused","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","another"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","another","before s0 1"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","nothing","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","nothing","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 2","nothing","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"]]}
+{"answers":["refused","nothing","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"]]}
+{"answers":["nothing","nothing","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","another"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","another","before s0 1"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["refused","wrote 1","another"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["nothing","wrote 1","another"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","before s0 1","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","another","before s0 1"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["refused","wrote 1","another"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["nothing","wrote 1","another"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","before s0 1","before s0 1"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 1","before s1 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","wrote 1","before s1 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","wrote 1","before s1 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["refused","wrote 1","before s1 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["nothing","wrote 1","before s1 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 1","before s0 1"],"sendings":[["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","before s0 1","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","wrote 1","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","wrote 1","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["refused","wrote 1","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["nothing","wrote 1","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 2","before s0 1"],"sendings":[["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 2","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","before s0 2","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","wrote 2","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["refused","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["nothing","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 2","before s0 1"],"sendings":[["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","wrote 2","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","wrote 2","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","before s0 2","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["refused","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["nothing","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","before s0 1","another"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","another","before s0 1"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","refused","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","refused","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","refused","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"]]}
+{"answers":["refused","refused","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"]]}
+{"answers":["nothing","refused","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","before s0 1","another"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","another","before s0 1"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","nothing","wrote 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","nothing","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 2","nothing","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"]]}
+{"answers":["refused","nothing","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"]]}
+{"answers":["nothing","nothing","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"]]}
+{"answers":["wrote 1","before s0 1","wrote 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","wrote 1"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","wrote 1"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","before s0 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["refused","wrote 1","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["nothing","wrote 1","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","wrote 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","wrote 1"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","wrote 1"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","before s0 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["refused","wrote 1","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["nothing","wrote 1","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","wrote 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","wrote 1"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","wrote 1"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","before s0 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["refused","wrote 1","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["nothing","wrote 1","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","before s1 1"],"sendings":[["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","before s1 1"],"sendings":[["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 1","before s1 1"],"sendings":[["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","before s0 1"],"sendings":[["","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","before s1 1"],"sendings":[["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 1","before s1 1"],"sendings":[["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["refused","wrote 1","before s1 1"],"sendings":[["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["nothing","wrote 1","before s1 1"],"sendings":[["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","wrote 1"],"sendings":[["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","wrote 1"],"sendings":[["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","before s0 1"],"sendings":[["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","before s0 2","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 2","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["refused","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["nothing","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","wrote 1"],"sendings":[["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","wrote 1"],"sendings":[["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","wrote 2","before s0 1"],"sendings":[["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","wrote 2","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","before s0 2","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["refused","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["nothing","wrote 2","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","wrote 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","wrote 1"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","wrote 1"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","refused","before s0 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","refused","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","refused","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"]]}
+{"answers":["refused","refused","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"]]}
+{"answers":["nothing","refused","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","wrote 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","wrote 1"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","another","wrote 1"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","nothing","before s0 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","nothing","wrote 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 2","nothing","wrote 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"]]}
+{"answers":["refused","nothing","wrote 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"]]}
+{"answers":["nothing","nothing","wrote 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"]]}
+{"answers":["wrote 1","before s0 1","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 1","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","before s0 2"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","wrote 2"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["refused","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["nothing","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","before s0 1","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 1","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","before s0 2"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","wrote 2"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["refused","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["nothing","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","before s0 1","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 1","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","before s0 2"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","wrote 2"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["refused","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["nothing","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 1","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 1","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","before s0 1","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","before s0 2"],"sendings":[["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","wrote 2"],"sendings":[["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["refused","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["nothing","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","before s1 2"],"sendings":[["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","before s1 2"],"sendings":[["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","before s1 2"],"sendings":[["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","before s1 2"],"sendings":[["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","before s0 2","before s0 2"],"sendings":[["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 2","before s1 2"],"sendings":[["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["refused","wrote 2","before s1 2"],"sendings":[["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["nothing","wrote 2","before s1 2"],"sendings":[["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 2","before s0 2"],"sendings":[["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","before s0 2","wrote 2"],"sendings":[["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["refused","wrote 2","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["nothing","wrote 2","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","before s0 1","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","refused","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","refused","before s0 2"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","refused","wrote 2"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"]]}
+{"answers":["refused","refused","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"]]}
+{"answers":["nothing","refused","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","before s0 1","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","nothing","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","nothing","before s0 2"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 2","nothing","wrote 2"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"]]}
+{"answers":["refused","nothing","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"]]}
+{"answers":["nothing","nothing","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"]]}
+{"answers":["wrote 1","before s0 1","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 1","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","wrote 2"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","before s0 2"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["refused","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["nothing","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","before s0 1","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 1","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","wrote 2"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","before s0 2"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["refused","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["nothing","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","before s0 1","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 1","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","wrote 2"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","before s0 2"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["refused","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["nothing","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 1","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 1","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","before s0 1","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","wrote 2"],"sendings":[["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 1","before s0 2"],"sendings":[["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["refused","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["nothing","wrote 1","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","before s0 2","wrote 2"],"sendings":[["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 2","before s0 2"],"sendings":[["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["refused","wrote 2","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["nothing","wrote 2","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","before s1 2"],"sendings":[["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","before s1 2"],"sendings":[["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","before s1 2"],"sendings":[["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","wrote 2","before s1 2"],"sendings":[["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","wrote 2","before s1 2"],"sendings":[["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","before s0 2","before s0 2"],"sendings":[["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["refused","wrote 2","before s1 2"],"sendings":[["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["nothing","wrote 2","before s1 2"],"sendings":[["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","before s0 1","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","refused","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","refused","wrote 2"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","refused","before s0 2"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"]]}
+{"answers":["refused","refused","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"]]}
+{"answers":["nothing","refused","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","before s0 1","wrote 2"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","another","wrote 2"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","nothing","wrote 2"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","nothing","wrote 2"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 2","nothing","before s0 2"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"]]}
+{"answers":["refused","nothing","wrote 2"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"]]}
+{"answers":["nothing","nothing","wrote 2"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"]]}
+{"answers":["wrote 1","before s0 1","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","wrote 1","before s1 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","wrote 1","before s1 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","wrote 1","before s1 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["refused","wrote 1","before s1 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["nothing","wrote 1","before s1 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","another","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","before s0 1","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["refused","wrote 1","another"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["nothing","wrote 1","another"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","another","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","before s0 1","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["refused","wrote 1","another"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["nothing","wrote 1","another"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","wrote 1","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","before s0 1","refused"],"sendings":[["","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","wrote 1","refused"],"sendings":[["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","wrote 1","refused"],"sendings":[["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["refused","wrote 1","refused"],"sendings":[["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["nothing","wrote 1","refused"],"sendings":[["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","wrote 2","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","wrote 2","refused"],"sendings":[["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","before s0 2","refused"],"sendings":[["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","wrote 2","refused"],"sendings":[["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["refused","wrote 2","refused"],"sendings":[["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["nothing","wrote 2","refused"],"sendings":[["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","wrote 2","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","wrote 2","refused"],"sendings":[["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","wrote 2","refused"],"sendings":[["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","before s0 2","refused"],"sendings":[["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["refused","wrote 2","refused"],"sendings":[["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["nothing","wrote 2","refused"],"sendings":[["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","before s0 1","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","refused","refused"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","refused","refused"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","refused","refused"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"]]}
+{"answers":["refused","refused","refused"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"]]}
+{"answers":["nothing","refused","refused"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","before s0 1","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","nothing","refused"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","nothing","refused"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 2","nothing","refused"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"]]}
+{"answers":["refused","nothing","refused"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"]]}
+{"answers":["nothing","nothing","refused"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"]]}
+{"answers":["wrote 1","before s0 1","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","wrote 1","before s1 1"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","wrote 1","before s1 1"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","wrote 1","before s1 1"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["refused","wrote 1","before s1 1"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["nothing","wrote 1","before s1 1"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","another","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","before s0 1","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["","k","q","Seat","write 1"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["refused","wrote 1","another"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["nothing","wrote 1","another"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","another","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","before s0 1","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","wrote 1","another"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["refused","wrote 1","another"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["nothing","wrote 1","another"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","wrote 1","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["ada","k","r","Seat","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","wrote 1","another"],"sendings":[["ada","k","q","Table","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","before s0 1","nothing"],"sendings":[["","k","q","Seat","write 1"],["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","wrote 1","nothing"],"sendings":[["bob","k","q","Seat","write 2"],["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","wrote 1","nothing"],"sendings":[["ada","l","q","Seat","write 2"],["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["refused","wrote 1","nothing"],"sendings":[["ada","k","q","Seat","refuse"],["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["nothing","wrote 1","nothing"],"sendings":[["ada","k","q","Seat","nothing"],["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","wrote 2","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","r","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","q","Table","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","wrote 2","nothing"],"sendings":[["","k","q","Seat","write 1"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","before s0 2","nothing"],"sendings":[["bob","k","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","wrote 2","nothing"],"sendings":[["ada","l","q","Seat","write 2"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["refused","wrote 2","nothing"],"sendings":[["ada","k","q","Seat","refuse"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["nothing","wrote 2","nothing"],"sendings":[["ada","k","q","Seat","nothing"],["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","wrote 2","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","wrote 2","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","wrote 2","nothing"],"sendings":[["","k","q","Seat","write 1"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","wrote 2","nothing"],"sendings":[["bob","k","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","before s0 2","nothing"],"sendings":[["ada","l","q","Seat","write 2"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["refused","wrote 2","nothing"],"sendings":[["ada","k","q","Seat","refuse"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["nothing","wrote 2","nothing"],"sendings":[["ada","k","q","Seat","nothing"],["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","before s0 1","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","refused","nothing"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","refused","nothing"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","refused","nothing"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"]]}
+{"answers":["refused","refused","nothing"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"]]}
+{"answers":["nothing","refused","nothing"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","before s0 1","before s0 1"],"sendings":[["ada","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","r","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","another","another"],"sendings":[["ada","k","q","Table","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 1","nothing","nothing"],"sendings":[["","k","q","Seat","write 1"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","nothing","nothing"],"sendings":[["bob","k","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"]]}
+{"answers":["wrote 2","nothing","nothing"],"sendings":[["ada","l","q","Seat","write 2"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"]]}
+{"answers":["refused","nothing","nothing"],"sendings":[["ada","k","q","Seat","refuse"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"]]}
+{"answers":["nothing","nothing","nothing"],"sendings":[["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"],["ada","k","q","Seat","nothing"]]}

@@ -11766,9 +11766,20 @@ let
           };
         };
         hasLib = true;
+        integrationTestNames = [ "sent_cases" ];
+        testTargets = [
+          {
+            name = "sent_cases";
+            path = "tests/sent_cases.rs";
+            requiredFeatures = [ ];
+          }
+        ];
         examples = [ ];
         benches = [ ];
-        sourceRoots = [ "src/lib.rs" ];
+        sourceRoots = [
+          "src/lib.rs"
+          "tests/sent_cases.rs"
+        ];
         localCrate = "/crates/ironstar-event-store";
         libDoctest = false;
         dependencies = [

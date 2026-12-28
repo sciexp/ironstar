@@ -44,6 +44,7 @@ impl IntoResponse for RunsError {
             Self::Refused(RunRefusal::NoSuchRun) => StatusCode::NOT_FOUND,
             Self::Refused(_) | Self::NoWorker => StatusCode::CONFLICT,
             Self::NoMore => StatusCode::UNAUTHORIZED,
+            Self::KeyReused => StatusCode::PRECONDITION_FAILED,
             Self::Log(error) => {
                 tracing::error!(%error, "Could not read or write a run");
                 return StatusCode::INTERNAL_SERVER_ERROR.into_response();

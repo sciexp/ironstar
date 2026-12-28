@@ -52,6 +52,8 @@ pub enum InfrastructureErrorKind {
     NotFound { resource: String, id: String },
     /// What he came by ended while his command was under way.
     NoMore,
+    /// The idempotency key of the command was stored before with another request.
+    KeyReused,
 }
 
 impl InfrastructureError {
@@ -88,6 +90,7 @@ impl InfrastructureError {
             InfrastructureErrorKind::Analytics(_) => ErrorCode::ServiceUnavailable,
             InfrastructureErrorKind::NotFound { .. } => ErrorCode::NotFound,
             InfrastructureErrorKind::NoMore => ErrorCode::Unauthorized,
+            InfrastructureErrorKind::KeyReused => ErrorCode::IdempotencyKeyReused,
         }
     }
 
@@ -131,6 +134,10 @@ impl fmt::Display for InfrastructureError {
                 write!(f, "{resource} {id} not found")
             }
             InfrastructureErrorKind::NoMore => write!(f, "what you came by has ended"),
+            InfrastructureErrorKind::KeyReused => write!(
+                f,
+                "this idempotency key was used before, for another request, and that one was stored"
+            ),
         }
     }
 }

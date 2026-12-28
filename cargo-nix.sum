@@ -1,4 +1,4 @@
-4b21ab5df4dbf5796d7f1a2613da9e89b001a1641b856887639987002c319bd9  Cargo.nix
+495b02f6a2f60fc7e0eb20e2b14f79af1e1ecb04863840c6061a10e30053adc4  Cargo.nix
 afac409ee9166ebefb7d365ea620ca9fc4280721b8951a59e74b7c64c6249af9  Cargo.lock
 486c853d1f1024cf511a3b4e2432c119492320af6ee10805c6e3ea4c513892c8  Cargo.toml
 1c4f603423b28a73520f88229361525f2bfda3d092ef259c6da31b996bddbed0  crates/ironstar-analytics-infra/Cargo.toml
@@ -42,6 +42,7 @@ place  crates/ironstar-event-bus/README.md
 place  crates/ironstar-event-bus/src/lib.rs
 place  crates/ironstar-event-store/README.md
 place  crates/ironstar-event-store/src/lib.rs
+place  crates/ironstar-event-store/tests/sent_cases.rs
 place  crates/ironstar-live/README.md
 place  crates/ironstar-live/src/lib.rs
 place  crates/ironstar-run/README.md

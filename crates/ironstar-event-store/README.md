@@ -9,7 +9,8 @@ This crate does something simpler, which the constraint of [one process per data
 A command is therefore always decided on everything that was committed before it, and there is no conflict to report and no retry loop to write.
 
 What that buys ends where the transaction ends.
-A command carries no expected version and no idempotency key, so the crate cannot tell that a command was composed from an outdated reading, or that it is the retry of one that was already stored.
+A command carries no expected version, so the crate cannot tell that it was composed from an outdated reading.
+It can carry an idempotency key, and only then does the crate recognize the retry of a command that was already stored; see [A command that may arrive again](#a-command-that-may-arrive-again).
 [`../README.md`](../README.md#one-write-transaction-per-command-and-no-optimistic-concurrency-control) says what that means for the application; this page says what the crate does.
 
 ## Names on this page
@@ -28,11 +29,14 @@ These are the further identifiers of this crate.
 | `everybodys`, `everybodys_stream`, `all` | reads that bypass the scoping to a principal |
 | `event_from`, `EventStoreErrorKind::UnknownForm` | deserialization of one payload after a check of its schema version; the error when the version is not the one the program knows |
 | `EVENTS_MIGRATION_SQL` | the migration script that creates the table |
+| `COMMAND_IDS_MIGRATION_SQL` | the migration script that adds the index by which an idempotency key is found |
+| `Sent`, `write_once`, `decide_once`, `Unsaved::before`, `GiveError::Another` | an idempotency key with a checksum of the request it came with; `write` and `decide` for a command that has one; the stream of the events that were stored when the command came the first time; the error when the key was used for another request |
 
 ## The table
 
 `src/events_migration.sql` creates the table, its indexes and its triggers.
 It is adapted from [fstore-sql](https://github.com/fraktalio/fstore-sql), and several of its comments describe that origin and not this crate.
+`src/command_ids_migration.sql` adds one index, on `command_id`, by which an idempotency key is found.
 
 | Column | Written with | Read by |
 |---|---|---|
@@ -44,10 +48,10 @@ It is adapted from [fstore-sql](https://github.com/fraktalio/fstore-sql), and se
 | `event_type` | `EventType::event_type` of the event | returned by `fetch_since` only; deserialization does not look at it |
 | `schema_version` | `EventType::FORM` of the event type | `event_from`, before the payload is deserialized |
 | `payload` | the event as JSON through serde | every read |
-| `metadata` | a JSON object with `actor`, `key` and `beside`, or `NULL` when there is no principal and no metadata | ownership reads `actor`; `noted` returns `beside` |
+| `metadata` | a JSON object with `actor`, `key`, `beside` and `request`, or `NULL` when there is no principal, no metadata and no idempotency key | ownership reads `actor`; `noted` returns `beside`; `decide_once` compares `request` |
 | `final` | `IsFinal::is_final` of the event | the trigger `check_not_final` |
 | `created_at` | the column default `datetime('now', 'utc')`, to the second | `noted` |
-| `command_id` | never; the `INSERT` leaves it out | nothing |
+| `command_id` | the idempotency key in `write_once` and `decide_once`, `NULL` without one; the other methods leave it `NULL` | `decide_once`, before it decides |
 
 Five triggers hold what the application code is not trusted with.
 `prevent_event_update` and `prevent_event_delete` abort every `UPDATE` and `DELETE` statement, the program's own included.
@@ -61,7 +65,7 @@ Under the write lock that rejection cannot happen, because `append` takes the pr
 
 ## Appending
 
-A program appends through one of three methods, which are one path with two entry points in front of it.
+A program appends through one of five methods, which are one path with four entry points in front of it.
 
 ```rust
 // with a Decider: load, fold, decide, append, commit
@@ -76,17 +80,26 @@ pub async fn write<S, W>(&self, decider: &Decider<'_, C, S, E, W>, stream: &str,
 pub async fn decide<W>(&self, aggregate_type: &str, stream: &str, beside: Option<&str>,
     rules: impl FnOnce(&[(E, String)]) -> Result<Vec<E>, W>)
     -> Result<Unsaved<'_, E>, GiveError<W>>
+
+// `write` and `decide` for a command with an idempotency key, which may arrive again
+pub async fn write_once<S, W>(&self, decider: &Decider<'_, C, S, E, W>, stream: &str, command: &C,
+    sent: Option<&Sent>) -> Result<Unsaved<'_, E>, GiveError<W>>
+pub async fn decide_once<W>(&self, aggregate_type: &str, stream: &str, beside: Option<&str>,
+    sent: Option<&Sent>, rules: impl FnOnce(&[(E, String)]) -> Result<Vec<E>, W>)
+    -> Result<Unsaved<'_, E>, GiveError<W>>
 ```
 
-`decide` is where everything happens, in this order.
+`decide_once` is where everything happens, in this order.
 It begins a write transaction with `Database::write`.
 If the repository's `Actor` has a `CameBy`, it asks `still_holds` on that transaction, and returns `GiveError::NoMore` if the answer is no.
+If it was given an idempotency key, it looks for events that were stored under that key; if there are any, it returns them, or `GiveError::Another`, and does none of what follows.
 It selects the whole stream, ordered by `id`, and deserializes every event.
 It calls `rules` with those events, or with an empty slice if the stream belongs to another principal.
 It inserts the events that `rules` returned, each with the previous one as its predecessor.
 It returns the open transaction and the inserted events as an `Unsaved`.
 
-`write` calls `decide` with a closure that folds `evolve` over the events from `initial_state` and then calls the decider's `decide`.
+`write_once` calls `decide_once` with a closure that folds `evolve` over the events from `initial_state` and then calls the decider's `decide`.
+`write` and `decide` are `write_once` and `decide_once` without a key.
 `give` calls `write` and then `Unsaved::save`, which commits.
 
 ### A complete program with a `Decider`
@@ -159,8 +172,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Ok(events) => println!("{events:?}"),
         // The decider's own error. Nothing was stored. A second start of this program ends here.
         Err(GiveError::Refused(why)) => println!("refused: {why}"),
-        // Neither can happen to a repository without a principal and a credential.
-        Err(GiveError::NotYours | GiveError::NoMore) => unreachable!(),
+        // None of these can happen to a repository without a principal and a credential
+        // that gives its command without an idempotency key.
+        Err(GiveError::NotYours | GiveError::NoMore | GiveError::Another) => unreachable!(),
         // See "What `GiveError::Store` lets you conclude" below.
         Err(GiveError::Store(e)) => return Err(e.into()),
     }
@@ -184,6 +198,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 `DeciderType` on the event type is needed only to publish it on [`ironstar-event-bus`](../ironstar-event-bus/README.md), and fmodel-rust's `Identifier` is not needed at all, because the stream identifier is an argument.
 The error and value types of [`ironstar-core`](../ironstar-core/README.md) are not needed either.
 `CameBy`, `NoMore` and `NotYours` concern only a program that scopes repositories to principals with `of`; a program for one person never meets them.
+`Another` concerns only a command that is given with an idempotency key.
 
 ### What the program's manifest needs
 
@@ -220,6 +235,39 @@ The aggregate type is not checked against the type parameters.
 A program names its own aggregate types and must avoid `Account`, `Rights`, `Session` and `Key` if it also uses [`ironstar-door`](../ironstar-door/README.md), which writes streams under these names into the same table.
 Within this repository only tests call `decide` and `noted` directly.
 
+### A command that may arrive again
+
+`write_once` and `decide_once` take an idempotency key beside the command, as a `Sent`.
+
+```rust
+// None when the key is empty or longer than Sent::LONGEST, 200 bytes
+pub fn new(id: &str, request: impl Into<String>) -> Option<Sent>
+```
+
+`id` is the key: a string that the sender makes once and sends again with every repetition of the command.
+The crate compares it and does not interpret it.
+`request` is a checksum of the request as the sender sent it, which the caller computes; `ironstar` takes SHA-256 over the method, the path and the body.
+It is not taken over the command, because a handler puts a new id into a command that begins something.
+
+Inside the transaction, after `still_holds` and before the stream is read, `decide_once` selects the events whose `command_id` is the key and whose `actor` is the repository's principal, in the streams of every aggregate type.
+
+| What it finds | What the crate does | What the caller sees |
+|---|---|---|
+| Nothing | It decides and appends as without a key, and writes the key into `command_id` and the checksum into `request` in the metadata of every event. | An `Unsaved` whose `before` is `None`. |
+| Events with the same checksum, in a stream of the aggregate type it was called with | The rules are not called and nothing is inserted. | An `Unsaved` with the events of the first time, each with its `event_id`, and with their stream in `before`. `save` commits a transaction that wrote nothing and counts no event. |
+| Events with another checksum, or in a stream of another aggregate type | Nothing. | `GiveError::Another`. |
+
+The key is kept on the events and nowhere else, and four things follow from that.
+
+- A command that stored no event leaves no key. Refused, or answered with an empty list, it is decided again when it arrives again, and its key can then go with another request.
+- The stream is not compared. A repeated command that begins something names a new stream, and is answered with the events of the stream that the first one began; take the identifier from those events or from `before`, not from the command.
+- A key is one principal's, and a repository without a principal has the keys of the events that have none. Two people can use the same string.
+- A key is known for as long as its events exist, which is as long as the file does. None expires.
+
+A caller that puts more into the transaction, as `Runs::request` does, does so only when `before` is `None`; otherwise that was committed with the first command.
+The lookup uses the index of `COMMAND_IDS_MIGRATION_SQL`, which the test `a_key_is_found_by_its_index` reads from the query plan.
+Without that script in the program's list of migrations the same answers come from a search of the whole table, as the tests in `ironstar` that leave it out show; how long that takes was not measured.
+
 ## What happens when
 
 | Situation | What the crate does | What the caller sees |
@@ -233,7 +281,9 @@ Within this repository only tests call `decide` and `noted` directly.
 | The rules return events for a stream that has a final event | The trigger `check_not_final` aborts the insert. | `GiveError::Store`, a storage error and not a refusal. The rules are expected to refuse a command on a closed stream themselves. |
 | A stored event has another `schema_version` than `E::FORM` | `event_from` fails before deserializing. | `GiveError::Store` with `UnknownForm`, for every command on that stream and every read that returns the event. |
 | The process is killed before the commit reaches the disk | The transaction was never committed. | No answer. After a restart the events are absent. |
-| The process is killed, or the connection is lost, after the commit reached the disk and before the caller has its answer, which includes the moment before `commit` returns | The events are stored. | No answer. The caller cannot tell this case from the one above: the events are absent or whole, so read the stream before repeating. A blind retry is a new command and is decided again, on a state that may include the first attempt. |
+| The process is killed, or the connection is lost, after the commit reached the disk and before the caller has its answer, which includes the moment before `commit` returns | The events are stored. | No answer. The caller cannot tell this case from the one above: the events are absent or whole. Given again under its idempotency key, the command is answered with the stored events, or decided if there are none. Without a key, read the stream before repeating: a blind retry is a new command and is decided again, on a state that may include the first attempt. |
+| A command arrives again under its idempotency key | The key is found before the stream is read. The rules are not called, and nothing is written. | `Ok` with the events that were stored the first time; `Unsaved::before` names their stream. |
+| Another request arrives under a key whose command stored events | Nothing is decided and nothing is written. | `GiveError::Another`. |
 | `Unsaved::save` returns an error | Either nothing was stored, or the disk failed during the commit and it is not known. | `EventStoreError`, which `give` returns as `GiveError::Store`. |
 | Power is lost | A transaction whose commit had returned is in the file; one that was under way is absent or whole. | Every answered command is stored, and at most the one that was being answered besides. This is the tested claim, for ironstar's own commands; see [Evidence](#evidence). |
 
@@ -243,7 +293,7 @@ Within this repository only tests call `decide` and `noted` directly.
 Before the commit are the lock that did not come, a row that could not be read, an event of an unknown form, and an insert that a trigger aborted; after all of these nothing is stored.
 A failed commit leaves it unknown.
 `EventStoreError::kind()` separates serde's errors and `UnknownForm`, which can only come before the commit, from `Database`, which can come from either side.
-So after `GiveError::Store` with the kind `Database`, treat the outcome as unknown and read the stream before giving the command again.
+So after `GiveError::Store` with the kind `Database`, treat the outcome as unknown: give the command again under the same idempotency key, or, if it has none, read the stream first.
 A program that needs to tell the two apart calls `write` and `save` itself: an error from `write` means that nothing is stored, and only an error from `save` is in doubt.
 
 ### Three further consequences
@@ -254,7 +304,7 @@ A browser session is checked when the request arrives and not again inside the t
 `NotYours` appears only when the rules would write on an empty stream.
 A handler that creates a stream under an identifier the client chose therefore tells a client that the identifier is taken by someone else; `ironstar` turns `NotYours` into "not found".
 
-Only the read inside `decide` is protected by the lock.
+Only the read inside `decide_once` is protected by the lock.
 A handler that reads with one of the methods below and then gives a command based on what it read has an ordinary race between the two, and nothing here detects it.
 
 ## Ownership
@@ -268,7 +318,7 @@ A repository reads and writes the streams whose owner equals its own principal, 
 The rule is equality, so an unscoped repository is not an administrator: it cannot see or extend a stream that a person began.
 `all`, `everybodys` and `everybodys_stream` ignore the owner, and `owners` lists the owners of one aggregate type; whoever calls these decides what a person gets to see.
 
-The specification states this rule as `Log.begunBy` in `spec/Ironstar/People.lean`, and its list of Rust counterparts names a planned `ironstar_core::Log::begun_by` that does not exist; the rule is implemented here, in `decide` and in the SQL of the reads.
+The specification states this rule as `Log.begunBy` in `spec/Ironstar/People.lean`, and its list of Rust counterparts names a planned `ironstar_core::Log::begun_by` that does not exist; the rule is implemented here, in `decide_once` and in the SQL of the reads.
 
 ## Reading, and what it costs
 
@@ -356,10 +406,12 @@ What the absence of the field means for an old event is decided in the code that
 | An event of an unknown form is refused by every read and by `give` | `an_event_of_a_form_that_is_not_known_is_refused` | Open |
 | A command under a revoked API key is not stored | `what_was_under_way_is_not_written_after_the_end` in `ironstar/tests/all/sign_in.rs` | Open |
 | Events stored by an earlier version are read as they were written | `kept_file.rs` in `ironstar`, `kept_log.rs` in `ironstar-door` | Open, for six aggregate types |
+| A command that arrives again under its idempotency key is not decided again and is answered with the stored events; another request under the key is refused; a key is one principal's; a command that stored nothing leaves none | the tests from `a_command_that_comes_again_is_answered_with_what_was_stored` to `a_key_has_a_longest_length_and_is_not_empty` here; `tests/sent_cases.rs`, which replays the 584 cases that the specification prints; `sent_again.rs` in `ironstar/tests/all` | Tested: eight faults were planted by hand in `decide_once`, the lookup, the `INSERT` and the list of scripts, and each made one of these fail, five of them the replay. No such fault is kept. |
 
 The specification describes a different append, `Log.append` in `spec/Ironstar/Log.lean`, with an expected version, a command identifier that is recognized when it comes again, and an identity of the log that changes with a restore.
 `spec/Ironstar/Realization.lean` lists it among what the Rust does not have, under the name `ironstar_event_store::EventStore::append`.
 The theorems about it are results about that design and say nothing about this crate.
+The recognition of a command that comes again is the exception: `Log.before` in the same file is what `decide_once` does, `Realization.lean` lists it among what is in force, and `tests/sent_cases.rs` compares the two.
 
 ### The power-failure result is about ironstar, not about your program
 
@@ -385,9 +437,9 @@ nix build .#legacyPackages.x86_64-linux.power-cut
 | What changes | Where | What stops a mistake | What nothing guards |
 |---|---|---|---|
 | The table: a column, an index, a trigger. A new field of an event is not this; see [The schema version of an event](#the-schema-version-of-an-event). | a new script beside `events_migration.sql`, exported as a constant and appended to the program's list of migrations; see [`ironstar-database`](../ironstar-database/README.md). To have the column filled, `append` and `INSERT` in `src/event_store.rs` change too, and a read to get it back. | In `ironstar`, the test `no_script_has_changed_since_it_was_published` pins the SHA-256 of `EVENTS_MIGRATION_SQL`. | Existing rows cannot be backfilled, because the table rejects `UPDATE`: the column is `NULL` or a default for every old event, and that has to be right. A program other than `ironstar` has no such pin. Whether Turso accepts `ALTER TABLE` on this table was not tried; no script here does it. |
-| What is written with an event | `append` and `INSERT` in `src/event_store.rs` | `kept_file.rs` fails if events of the six recorded aggregate types are no longer read as before. | The keys of `metadata` are written in one SQL expression and read in four others; nothing ties them together but the tests above. |
+| What is written with an event | `append` and `INSERT` in `src/event_store.rs` | `kept_file.rs` fails if events of the six recorded aggregate types are no longer read as before. | The keys of `metadata` are written in one SQL expression and read in seven others; nothing ties them together but the tests above. |
 | A read | the methods of `EventRepository` | | Whether a new read is scoped. A read written without the subquery on the first event returns everybody's events, and the type system does not distinguish the two kinds. |
-| The transaction | `decide`, `Unsaved::save` | the power-failure test, if it is run | Continuous integration cannot run it. |
+| The transaction | `decide_once`, `Unsaved::save` | the power-failure test, if it is run | Continuous integration cannot run it. |
 
 Further things that nothing guards, by reading the source:
 
@@ -402,6 +454,5 @@ Further things that nothing guards, by reading the source:
 A program that depends on this crate can add a column to `events` by a script of its own, and the crate's `INSERT` will never fill it.
 Without a fork, the way to store something more with an event is `beside`, or a table of the program's own that is written on `Unsaved::writing` in the same transaction and names the `event_id`.
 
-Two comments in the source are to be disregarded when changing it.
-The crate comment in `src/lib.rs` says that `EventRepository` implements fmodel-rust's `EventRepository` trait; the type implements no trait of fmodel-rust and only takes its `Decider` struct as an argument.
+One comment in the source is to be disregarded when changing it.
 The comments in `events_migration.sql` speak of optimistic locking through `previous_id`; no caller supplies a version.

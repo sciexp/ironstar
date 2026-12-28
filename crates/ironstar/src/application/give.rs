@@ -11,7 +11,7 @@ use ironstar_analytics::query_session::{
 };
 use ironstar_core::{Decider, DeciderType, EventType, Identifier, IsFinal};
 use ironstar_event_bus::{ZenohEventBus, publish_events_fire_and_forget};
-use ironstar_event_store::{EventRepository, GiveError};
+use ironstar_event_store::{EventRepository, GiveError, Sent};
 use ironstar_todo::{TodoCommand, TodoError, TodoEvent, TodoState, todo_decider};
 use ironstar_workspace::{
     DashboardCommand, DashboardError, DashboardEvent, DashboardState, SavedQueryCommand,
@@ -70,6 +70,15 @@ commands! {
     UserPreferencesCommand: UserPreferencesState, UserPreferencesEvent, UserPreferencesError, user_preferences_decider, false;
 }
 
+/// What came of a command.
+pub struct Given<E> {
+    /// The events that follow from it, each with its id.
+    pub events: Vec<(E, String)>,
+    /// Whether the command came before under its idempotency key. Then the events are those that
+    /// were stored the first time, and nothing was decided or written now.
+    pub before: bool,
+}
+
 /// Decides on a command, saves what follows from it, and tells the open pages. That they are
 /// told can fail without harm: the log says what is true, and a page looks by itself too.
 ///
@@ -81,14 +90,30 @@ pub async fn give<C: Command>(
     bus: Option<&ZenohEventBus>,
     command: C,
 ) -> Result<Vec<(C::Event, String)>, CommandPipelineError> {
+    Ok(given(log, bus, command, None).await?.events)
+}
+
+/// As [`give`], for a command that was sent under an idempotency key and may come again. It is
+/// stored once, however often it comes, and answered each time with the events of the first
+/// time; [`Given::before`] says whether this was the first. Without a key it is [`give`].
+///
+/// # Errors
+///
+/// When the command is refused, or the log cannot be read or written.
+pub async fn given<C: Command>(
+    log: &EventRepository<C, C::Event>,
+    bus: Option<&ZenohEventBus>,
+    command: C,
+    sent: Option<&Sent>,
+) -> Result<Given<C::Event>, CommandPipelineError> {
     let stream = command.identifier();
     let stream = if C::ONE_EACH {
         log.own(&stream)
     } else {
         stream
     };
-    let events = log
-        .give(&C::decider(), &stream, &command)
+    let unsaved = log
+        .write_once(&C::decider(), &stream, &command, sent)
         .await
         .map_err(|e| match e {
             GiveError::Refused(why) => why.into(),
@@ -96,10 +121,15 @@ pub async fn give<C: Command>(
                 InfrastructureError::not_found(command.decider_type(), command.identifier()).into()
             }
             GiveError::NoMore => InfrastructureError::new(InfrastructureErrorKind::NoMore).into(),
+            GiveError::Another => {
+                InfrastructureError::new(InfrastructureErrorKind::KeyReused).into()
+            }
             GiveError::Store(e) => e.into(),
         })?;
+    let before = unsaved.before.is_some();
+    let events = unsaved.save().await?;
     if let Some(bus) = bus {
         publish_events_fire_and_forget(bus, &events).await;
     }
-    Ok(events)
+    Ok(Given { events, before })
 }

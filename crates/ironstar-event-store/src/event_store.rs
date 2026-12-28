@@ -59,6 +59,10 @@ pub enum GiveError<W> {
     /// He came by something that has ended since he was let in.
     #[error("what he came by has ended")]
     NoMore,
+    /// Under its idempotency key something else was stored before: another request, or events of
+    /// another kind.
+    #[error("under this key something else was stored before")]
+    Another,
     #[error(transparent)]
     Store(#[from] EventStoreError),
 }
@@ -111,6 +115,32 @@ impl Actor {
     #[must_use]
     pub fn name(&self) -> Option<Arc<str>> {
         self.person.clone()
+    }
+}
+
+/// The idempotency key of a command, and a checksum of the request that brought it.
+///
+/// Whoever sends a command makes the key once and sends it again with every repetition. The
+/// checksum is taken over the request as it was sent, and not over the command, into which
+/// whoever handles it may have put an id of his own making.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sent {
+    id: String,
+    request: String,
+}
+
+impl Sent {
+    /// A key is at most so many bytes long.
+    pub const LONGEST: usize = 200;
+
+    /// The key is kept as it is and only ever compared. `None` when it is empty or longer than
+    /// [`Self::LONGEST`].
+    #[must_use]
+    pub fn new(id: &str, request: impl Into<String>) -> Option<Self> {
+        (!id.is_empty() && id.len() <= Self::LONGEST).then(|| Self {
+            id: id.to_owned(),
+            request: request.into(),
+        })
     }
 }
 
@@ -408,8 +438,25 @@ where
         stream: &str,
         command: &C,
     ) -> Result<Unsaved<'_, E>, GiveError<W>> {
+        self.write_once(decider, stream, command, None).await
+    }
+
+    /// As [`Self::write`], for a command that was sent under an idempotency key and may come
+    /// again: see [`Self::decide_once`]. Without a key it is [`Self::write`].
+    ///
+    /// # Errors
+    ///
+    /// When the command is refused, when its key stands for something else, or when the log cannot
+    /// be written.
+    pub async fn write_once<S, W>(
+        &self,
+        decider: &Decider<'_, C, S, E, W>,
+        stream: &str,
+        command: &C,
+        sent: Option<&Sent>,
+    ) -> Result<Unsaved<'_, E>, GiveError<W>> {
         let aggregate_type = command.decider_type();
-        self.decide(&aggregate_type, stream, None, |before| {
+        self.decide_once(&aggregate_type, stream, None, sent, |before| {
             let state = before
                 .iter()
                 .fold((decider.initial_state)(), |state, (event, _)| {
@@ -440,11 +487,65 @@ where
         beside: Option<&str>,
         rules: impl FnOnce(&[(E, String)]) -> Result<Vec<E>, W>,
     ) -> Result<Unsaved<'_, E>, GiveError<W>> {
+        self.decide_once(aggregate_type, stream, beside, None, rules)
+            .await
+    }
+
+    /// As [`Self::decide`], for a command that was sent under an idempotency key and may come
+    /// again. Without a key it is [`Self::decide`].
+    ///
+    /// The key is looked for first, among the events that this person has written to streams of
+    /// every kind: a command that begins something names a new stream each time it comes. That
+    /// is done in the step that writes, where nobody else can write in between, and after it was
+    /// asked whether what he came by still holds.
+    ///
+    /// - Where the key is not found, the command is decided, and its events are stored with the
+    ///   key and the checksum of its request.
+    /// - Where it is found with the same checksum, on a stream of this kind, the rules are not
+    ///   asked and nothing is written. The events that were stored the first time come back, and
+    ///   [`Unsaved::before`] names their stream.
+    /// - Where it is found with another checksum or on a stream of another kind, that is
+    ///   [`GiveError::Another`].
+    ///
+    /// A command that stores no event leaves no key: refused, or with nothing to do, it is decided
+    /// again when it comes again, and its key can then stand for another request.
+    ///
+    /// # Errors
+    ///
+    /// When the rules refuse, when the key stands for something else, or when the log cannot be
+    /// written.
+    pub async fn decide_once<W>(
+        &self,
+        aggregate_type: &str,
+        stream: &str,
+        beside: Option<&str>,
+        sent: Option<&Sent>,
+        rules: impl FnOnce(&[(E, String)]) -> Result<Vec<E>, W>,
+    ) -> Result<Unsaved<'_, E>, GiveError<W>> {
         let writing = self.database.write().await?;
         if let Some(came_by) = &self.actor.came_by
             && !came_by.still_holds(&writing).await?
         {
             return Err(GiveError::NoMore);
+        }
+        if let Some(sent) = sent {
+            let with = (sent.id.as_str(), self.actor.person.as_deref());
+            let rows = writing.rows(SENT_BEFORE, with).await?;
+            if let Some(first) = rows.first() {
+                let kind: String = get(first, 3)?;
+                let request: Option<String> = get(first, 5)?;
+                if kind != aggregate_type || request.as_deref() != Some(sent.request.as_str()) {
+                    return Err(GiveError::Another);
+                }
+                let before = Some(get(first, 4)?);
+                let events = rows.iter().map(event_and_id).collect::<Result<_, _>>()?;
+                return Ok(Unsaved {
+                    writing,
+                    events,
+                    before,
+                    aggregate_type: aggregate_type.to_owned(),
+                });
+            }
         }
         let rows = writing.rows(OF_A_STREAM, [aggregate_type, stream]).await?;
         let (owner, before) = owner_and_events::<E>(&rows)?;
@@ -462,12 +563,14 @@ where
             person: self.actor.person.as_deref(),
             key: self.actor.came_by.as_ref().map(|by| by.name()),
             beside,
+            sent,
         };
         let last = before.into_iter().next_back().map(|(_, id)| id);
         let events = append(&writing, &to, last, events).await?;
         Ok(Unsaved {
             writing,
             events,
+            before: None,
             aggregate_type: aggregate_type.to_owned(),
         })
     }
@@ -478,6 +581,9 @@ pub struct Unsaved<'a, E> {
     pub writing: Writing<'a>,
     /// Each with its id.
     pub events: Vec<(E, String)>,
+    /// The stream of the events, when the command came before under its idempotency key: they
+    /// were stored then, and nothing was written now.
+    pub before: Option<String>,
     aggregate_type: String,
 }
 
@@ -487,7 +593,7 @@ impl<E> Unsaved<'_, E> {
     /// When it cannot be saved. Then nothing is.
     pub async fn save(self) -> Result<Vec<(E, String)>, EventStoreError> {
         self.writing.commit().await?;
-        if !self.events.is_empty() {
+        if self.before.is_none() && !self.events.is_empty() {
             let count = u64::try_from(self.events.len()).unwrap_or(u64::MAX);
             let kind = KeyValue::new("ironstar.kind", self.aggregate_type);
             EVENTS.add(count, &[kind]);
@@ -517,6 +623,16 @@ const EVERYBODYS_OF_A_KIND: &str = "
         WHERE f.aggregate_type = e.aggregate_type AND f.aggregate_id = e.aggregate_id
         AND f.previous_id IS NULL AND f.metadata ->> 'actor' IS NOT NULL
     )
+    ORDER BY id
+";
+
+/// The events of a command by its idempotency key, in the streams of every kind: a command that
+/// begins something names a new stream each time it comes. A key is one person's, and nobody's
+/// where there is none.
+const SENT_BEFORE: &str = "
+    SELECT event_id, payload, schema_version, aggregate_type, aggregate_id, metadata ->> 'request'
+    FROM events
+    WHERE command_id = ? AND metadata ->> 'actor' IS ?
     ORDER BY id
 ";
 
@@ -573,6 +689,7 @@ struct Stream<'a> {
     person: Option<&'a str>,
     key: Option<&'a str>,
     beside: Option<&'a str>,
+    sent: Option<&'a Sent>,
 }
 
 /// The kind is that of the command. Were it asked of the event, and the two differed, the next
@@ -589,7 +706,7 @@ where
     let mut written = Vec::with_capacity(events.len());
     for event in events {
         let event_id = Uuid::new_v4().to_string();
-        let with: [Value; 11] = [
+        let with: [Value; 13] = [
             event_id.as_str().into(),
             to.aggregate_type.into(),
             to.stream.into(),
@@ -601,6 +718,8 @@ where
             to.beside.into(),
             to.key.into(),
             E::FORM.into(),
+            to.sent.map(|sent| sent.id.as_str()).into(),
+            to.sent.map(|sent| sent.request.as_str()).into(),
         ];
         writing.change(INSERT, with).await?;
         last = Some(event_id.clone());
@@ -612,19 +731,28 @@ where
 const INSERT: &str = "
     INSERT INTO events (
         event_id, aggregate_type, aggregate_id, previous_id, event_type, payload, final, metadata,
-        schema_version
+        schema_version, command_id
     )
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, CASE
+        WHEN ?13 IS NOT NULL AND ?10 IS NOT NULL AND ?9 IS NOT NULL
+            THEN json_object('actor', ?8, 'key', ?10, 'beside', json(?9), 'request', ?13)
+        WHEN ?13 IS NOT NULL AND ?10 IS NOT NULL THEN json_object('actor', ?8, 'key', ?10, 'request', ?13)
+        WHEN ?13 IS NOT NULL AND ?9 IS NOT NULL THEN json_object('actor', ?8, 'beside', json(?9), 'request', ?13)
+        WHEN ?13 IS NOT NULL THEN json_object('actor', ?8, 'request', ?13)
         WHEN ?10 IS NOT NULL AND ?9 IS NOT NULL THEN json_object('actor', ?8, 'key', ?10, 'beside', json(?9))
         WHEN ?10 IS NOT NULL THEN json_object('actor', ?8, 'key', ?10)
         WHEN ?9 IS NOT NULL THEN json_object('actor', ?8, 'beside', json(?9))
         WHEN ?8 IS NOT NULL THEN json_object('actor', ?8)
-    END, ?11)
+    END, ?11, ?12)
 ";
 
 /// The table of the events. A program runs it as one of its scripts, so once it was
 /// published, what it does never changes: something new gets a script of its own.
 pub const EVENTS_MIGRATION_SQL: &str = include_str!("events_migration.sql");
+
+/// The index by which a command is found that came before under its idempotency key. A program
+/// runs it as a script after [`EVENTS_MIGRATION_SQL`].
+pub const COMMAND_IDS_MIGRATION_SQL: &str = include_str!("command_ids_migration.sql");
 
 #[cfg(test)]
 mod tests {
@@ -712,9 +840,225 @@ mod tests {
 
     async fn in_memory() -> EventRepository<Take, Seat> {
         let database = Database::in_memory().await.unwrap();
-        let tables = database.bring_up_to_date(&[EVENTS_MIGRATION_SQL]);
+        let tables = database.bring_up_to_date(&SCRIPTS);
         tables.await.unwrap();
         EventRepository::new(database)
+    }
+
+    const SCRIPTS: [&str; 2] = [EVENTS_MIGRATION_SQL, COMMAND_IDS_MIGRATION_SQL];
+
+    /// A file that the test has for itself.
+    struct File(std::path::PathBuf);
+
+    impl File {
+        fn new(name: &str) -> Self {
+            let folder = format!("ironstar-store-{name}-{}", std::process::id());
+            let folder = std::env::temp_dir().join(folder);
+            let _ = std::fs::remove_dir_all(&folder);
+            std::fs::create_dir_all(&folder).unwrap();
+            Self(folder)
+        }
+
+        async fn open(&self) -> EventRepository<Take, Seat> {
+            let database = Database::open(&self.0.join("log.db")).await.unwrap();
+            let tables = database.bring_up_to_date(&SCRIPTS);
+            tables.await.unwrap();
+            EventRepository::new(database)
+        }
+    }
+
+    impl Drop for File {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn key(id: &str, request: &str) -> Sent {
+        Sent::new(id, request).unwrap()
+    }
+
+    /// The stream where the events stand, if the command came before, and the events.
+    type Once = Result<(Option<String>, Vec<(Seat, String)>), GiveError<&'static str>>;
+
+    /// Gives a command under a key, and saves what follows.
+    async fn once(
+        log: &EventRepository<Take, Seat>,
+        stream: &str,
+        who: &'static str,
+        sent: &Sent,
+    ) -> Once {
+        let (rules, command) = (decider(), Take(who));
+        let unsaved = log.write_once(&rules, stream, &command, Some(sent)).await?;
+        let before = unsaved.before.clone();
+        Ok((before, unsaved.save().await?))
+    }
+
+    /// The answer was lost and the command comes again. Whoever handles it has made a new stream
+    /// for it, as for everything that begins something.
+    #[tokio::test]
+    async fn a_command_that_comes_again_is_answered_with_what_was_stored() {
+        let log = in_memory().await;
+        let sent = key("k", "a seat for ada");
+        let (before, stored) = once(&log, "1", "ada", &sent).await.unwrap();
+        assert_eq!(before, None);
+
+        let again = once(&log, "2", "ada", &sent).await.unwrap();
+        assert_eq!(again, (Some("1".to_owned()), stored.clone()));
+        assert_eq!(log.all("Seat").await.unwrap(), stored);
+        // On its own stream it would be refused by now.
+        let again = once(&log, "1", "ada", &sent).await.unwrap();
+        assert_eq!(again, (Some("1".to_owned()), stored.clone()));
+        // Without the key it is a new command.
+        let new = log.give(&decider(), "2", &Take("ada")).await.unwrap();
+        assert_ne!(new, stored);
+    }
+
+    #[tokio::test]
+    async fn something_else_under_a_key_that_was_used_is_refused() {
+        let log = in_memory().await;
+        let sent = key("k", "a seat for ada");
+        once(&log, "1", "ada", &sent).await.unwrap();
+
+        let refused = once(&log, "2", "bob", &key("k", "a seat for bob")).await;
+        assert!(matches!(refused, Err(GiveError::Another)));
+        // Events of another kind were not asked for by this request, whatever its checksum says.
+        let table = |_: &[(Seat, String)]| Ok::<_, ()>(vec![Seat::Closed]);
+        let refused = log.decide_once("Table", "1", None, Some(&sent), table);
+        assert!(matches!(refused.await.err(), Some(GiveError::Another)));
+        assert_eq!(log.all("Seat").await.unwrap().len(), 1);
+        assert!(log.all("Table").await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn of_twenty_at_once_under_one_key_one_is_stored() {
+        let file = File::new("at-once");
+        let log = file.open().await;
+        let sent = key("k", "a seat");
+        let answers = (0..20).map(|n: usize| {
+            let (log, sent) = (&log, &sent);
+            async move {
+                let stream = n.to_string();
+                let (before, events) = once(log, &stream, "somebody", sent).await.unwrap();
+                (before.unwrap_or(stream), events)
+            }
+        });
+        let answers = futures::future::join_all(answers).await;
+        let stored = log.all("Seat").await.unwrap();
+        assert_eq!(stored.len(), 1);
+        assert!(answers.iter().all(|answer| *answer == answers[0]));
+        assert_eq!(answers[0].1, stored);
+    }
+
+    /// Nobody is one of them: without signing in, the key counts among what nobody owns.
+    #[tokio::test]
+    async fn the_same_key_from_two_people_is_two_commands() {
+        let nobody = in_memory().await;
+        let ada = nobody.of(Actor::person("ada"));
+        let bob = nobody.of(Actor::person("bob"));
+        let sent = key("k", "a seat");
+        for (log, stream) in [(&ada, "1"), (&nobody, "2"), (&bob, "3")] {
+            let (before, _) = once(log, stream, "x", &sent).await.unwrap();
+            assert_eq!(before, None);
+        }
+        for (log, stream) in [(&ada, "1"), (&nobody, "2"), (&bob, "3")] {
+            let (before, _) = once(log, "9", "x", &sent).await.unwrap();
+            assert_eq!(before.as_deref(), Some(stream));
+        }
+        assert_eq!(nobody.all("Seat").await.unwrap().len(), 3);
+    }
+
+    /// A command that stored nothing left nothing, not even its key.
+    #[tokio::test]
+    async fn a_key_whose_command_stored_nothing_serves_again() {
+        let log = in_memory().await;
+        log.give(&decider(), "1", &Take("ada")).await.unwrap();
+
+        let refused = once(&log, "1", "bob", &key("k", "bob")).await;
+        assert!(matches!(refused, Err(GiveError::Refused("taken"))));
+        let nothing = once(&log, "2", "nobody", &key("k", "nobody")).await;
+        assert_eq!(nothing.unwrap(), (None, Vec::new()));
+        let (rules, cy) = (decider(), key("k", "cy"));
+        let dropped = log.write_once(&rules, "2", &Take("cy"), Some(&cy)).await;
+        drop(dropped.unwrap());
+
+        let (_, stored) = once(&log, "2", "dan", &key("k", "dan")).await.unwrap();
+        assert_eq!(stored[0].0, Seat::Taken("dan".to_owned()));
+        // From now on the key stands for that request.
+        let late = once(&log, "3", "bob", &key("k", "bob")).await;
+        assert!(matches!(late, Err(GiveError::Another)));
+    }
+
+    #[tokio::test]
+    async fn a_key_is_known_after_the_file_was_closed_and_opened() {
+        let file = File::new("opened-again");
+        let sent = key("k", "a seat");
+        let (_, stored) = once(&file.open().await, "1", "ada", &sent).await.unwrap();
+        let again = once(&file.open().await, "2", "ada", &sent).await.unwrap();
+        assert_eq!(again, (Some("1".to_owned()), stored));
+    }
+
+    #[tokio::test]
+    async fn what_stands_beside_an_event_is_kept_with_a_key_too() {
+        let log = in_memory().await.of(Actor::person("ada"));
+        let beside = Some(r#"{"name":"Ada"}"#);
+        let sent = key("k", "a seat");
+        let seat = |_: &[(Seat, String)]| Ok::<_, ()>(vec![Seat::Taken("ada".into())]);
+        let first = log.decide_once("Seat", "1", beside, Some(&sent), seat);
+        let stored = first.await.unwrap().save().await.unwrap();
+
+        let noted = log.noted("Seat", "1").await.unwrap();
+        assert_eq!(noted[0].beside.as_deref(), beside);
+        let again = log.decide_once("Seat", "2", beside, Some(&sent), seat);
+        let again = again.await.unwrap();
+        assert_eq!(
+            (again.before.as_deref(), &again.events),
+            (Some("1"), &stored)
+        );
+    }
+
+    /// It is looked for while nobody else can write, so not in the whole log.
+    #[tokio::test]
+    async fn a_key_is_found_by_its_index() {
+        let log = in_memory().await;
+        let plan = format!("EXPLAIN QUERY PLAN {SENT_BEFORE}");
+        let plan = log.database.rows(&plan, ("k", None::<&str>)).await.unwrap();
+        let plan: String = get(&plan[0], 3).unwrap();
+        assert!(plan.contains("USING INDEX idx_events_command"), "{plan}");
+    }
+
+    #[derive(Debug)]
+    struct Ended;
+
+    impl CameBy for Ended {
+        fn name(&self) -> &str {
+            "ended"
+        }
+
+        fn still_holds<'a>(
+            &'a self,
+            _: &'a Writing<'_>,
+        ) -> Pin<Box<dyn Future<Output = Result<bool, EventStoreError>> + Send + 'a>> {
+            Box::pin(async { Ok(false) })
+        }
+    }
+
+    /// He does not learn what was stored either.
+    #[tokio::test]
+    async fn what_somebody_came_by_is_asked_before_his_key_is_looked_for() {
+        let ada = in_memory().await.of(Actor::person("ada"));
+        let sent = key("k", "a seat");
+        once(&ada, "1", "ada", &sent).await.unwrap();
+
+        let ended = ada.of(Actor::person("ada").by(Arc::new(Ended)));
+        let again = once(&ended, "2", "ada", &sent).await;
+        assert!(matches!(again, Err(GiveError::NoMore)));
+    }
+
+    #[test]
+    fn a_key_has_a_longest_length_and_is_not_empty() {
+        assert!(Sent::new(&"k".repeat(Sent::LONGEST), "").is_some());
+        assert!(Sent::new(&"k".repeat(Sent::LONGEST + 1), "").is_none());
+        assert!(Sent::new("", "").is_none());
     }
 
     #[tokio::test]
@@ -804,7 +1148,7 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         let _ = std::fs::remove_file(folder.join("log.db"));
         let database = Database::open(&folder.join("log.db")).await.unwrap();
-        let tables = database.bring_up_to_date(&[EVENTS_MIGRATION_SQL]);
+        let tables = database.bring_up_to_date(&SCRIPTS);
         tables.await.unwrap();
         let log: EventRepository<Take, Seat> = EventRepository::new(database);
 
@@ -815,7 +1159,9 @@ mod tests {
                 match log.give(&decider(), &seat, &Take("somebody")).await {
                     Ok(_) => "got it".to_owned(),
                     Err(GiveError::Refused(why)) => why.to_owned(),
-                    Err(why @ (GiveError::NotYours | GiveError::NoMore)) => why.to_string(),
+                    Err(why @ (GiveError::NotYours | GiveError::NoMore | GiveError::Another)) => {
+                        why.to_string()
+                    }
                     Err(GiveError::Store(e)) => e.to_string(),
                 }
             }

@@ -168,7 +168,9 @@ impl People {
             .map_err(|e| match e {
                 GiveError::Store(e) => PeopleError::from(e),
                 GiveError::Refused(why) => why.into(),
-                GiveError::NotYours | GiveError::NoMore => PeopleError::NotOurs,
+                GiveError::NotYours | GiveError::NoMore | GiveError::Another => {
+                    PeopleError::NotOurs
+                }
             })?;
         Ok(())
     }
@@ -201,7 +203,9 @@ impl People {
                 Err(GiveError::Refused(LinkRefusal::SomeoneElses)) if owner.is_none() => {}
                 Err(GiveError::Refused(why)) => return Err(why.into()),
                 Err(GiveError::Store(e)) => return Err(e.into()),
-                Err(GiveError::NotYours | GiveError::NoMore) => return Err(PeopleError::NotOurs),
+                Err(GiveError::NotYours | GiveError::NoMore | GiveError::Another) => {
+                    return Err(PeopleError::NotOurs);
+                }
             }
         }
     }
@@ -286,7 +290,9 @@ impl People {
             .map_err(|e| match e {
                 GiveError::Store(e) => PeopleError::from(e),
                 GiveError::Refused(why) => why.into(),
-                GiveError::NotYours | GiveError::NoMore => PeopleError::NotOurs,
+                GiveError::NotYours | GiveError::NoMore | GiveError::Another => {
+                    PeopleError::NotOurs
+                }
             })?;
         // Asked in the step that writes: his other account can be taken off at the same moment.
         if leaves == Leaves::Another {
@@ -333,7 +339,9 @@ impl People {
             .map_err(|e| match e {
                 GiveError::Store(e) => PeopleError::from(e),
                 GiveError::Refused(why) => PeopleError::Unreadable(why.to_string()),
-                GiveError::NotYours | GiveError::NoMore => PeopleError::NotOurs,
+                GiveError::NotYours | GiveError::NoMore | GiveError::Another => {
+                    PeopleError::NotOurs
+                }
             })?;
         // It can have been taken off him since he came by it.
         if Reads::Writing(&unsaved.writing).owner(&account).await? != Some(person) {
@@ -459,7 +467,9 @@ impl People {
                 // One that has ended already may be ended again.
                 Ok(_) | Err(GiveError::Refused(_)) => {}
                 Err(GiveError::Store(e)) => return Err(e.into()),
-                Err(GiveError::NotYours | GiveError::NoMore) => return Err(PeopleError::NotOurs),
+                Err(GiveError::NotYours | GiveError::NoMore | GiveError::Another) => {
+                    return Err(PeopleError::NotOurs);
+                }
             }
         }
         Ok(self.kept.close(id).await?)
