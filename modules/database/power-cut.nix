@@ -86,8 +86,11 @@ _: {
             fi
             IRONSTAR_DATABASE=/mnt/cut/log.db ironstar copy /tmp/c.db >/tmp/copy.log 2>&1 || { tail -2 /tmp/copy.log; echo "cut $1: cannot be opened"; exit 1; }
             [ "$(sqlite3 /tmp/c.db 'pragma integrity_check')" = ok ] || { echo "cut $1: damaged"; exit 1; }
-            there=$(sqlite3 /tmp/c.db "select count(*) from events where aggregate_type='Todo'")
-            last=$(sqlite3 /tmp/c.db "select count(distinct json_extract(payload,'$.text')) from events where aggregate_type='Todo'")
+            # A cut can take the table of the events as well.
+            there=0
+            if [ "$(sqlite3 /tmp/c.db "select count(*) from sqlite_schema where name='events'")" = 1 ]; then
+              there=$(sqlite3 /tmp/c.db "select count(*) from events where aggregate_type='Todo'")
+            fi
             [ $there -ge $2 ] || { echo "cut $1: $2 were answered, $there are there"; exit 1; }
             [ $there -le $(($2 + 1)) ] || { echo "cut $1: $2 were answered, $there are there, too many"; exit 1; }
             if [ $3 = 1 ]; then
