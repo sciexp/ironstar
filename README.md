@@ -223,7 +223,7 @@ It then rebuilds the disk as it would be after a power cut at 100 points spread 
 The database must pass SQLite's integrity check and hold every answered event and at most one more, the one whose answer the cut prevented: never fewer, never two more.
 Where the backup was complete before the cut, it must pass the integrity check as well.
 
-Last run: 27 December 2026, with Turso 0.9.0-pre.10.
+Last run: 28 December 2026, with Turso 0.9.0-pre.10 at its commit `c1021adcf0f9`.
 Every answered event was present after each of the 100 cuts.
 The test was also seen to fail when it should: with the file system's flushes turned off (`barrier=0`), and with a build of ironstar whose database does not wait for the disk at a commit (`PRAGMA synchronous = NORMAL`), data was lost in 20 of 20 cuts each.
 
@@ -236,7 +236,7 @@ Compare your checkout with it:
 git rev-parse HEAD:crates/ironstar-database/src HEAD:crates/ironstar-event-store/src HEAD:Cargo.lock
 ```
 
-The three hashes of the tested code begin with `9a84fbd648fb`, `e23bbc2745f9` and `0c97b94bb115`.
+The three hashes of the tested code begin with `9a84fbd648fb`, `312985923688` and `17299fe7ec52`.
 If one of yours differs, the database layer, the event store or a dependency has changed since, and the result above does not cover your code until the test is run again.
 It needs an x86_64 Linux machine with KVM:
 
