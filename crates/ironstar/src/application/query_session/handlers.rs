@@ -1,21 +1,22 @@
 //! Starting a query, and ending one that was cut off.
 
 use crate::application::error::CommandPipelineError;
-use crate::application::give::give;
+use crate::application::give::{Given, give, given};
 use ironstar_analytics::query_session::{
     QuerySessionCommand, QuerySessionEvent, query_session_decider,
 };
 use ironstar_analytics_infra::Readable;
 use ironstar_event_bus::ZenohEventBus;
-use ironstar_event_store::EventRepository;
+use ironstar_event_store::{EventRepository, Sent};
 use std::sync::Arc;
 
 use super::spawn::{QueryExecutionParams, RunningQuery, spawn_query_execution};
 
 /// Gives a command to the query session, and runs the query that it starts.
 ///
-/// [`give`] saves the events and publishes them. For each `QueryStarted` among them, this
-/// function then spawns a task that runs the query. That task gives the commands that follow
+/// [`given`] saves the events and publishes them. For each `QueryStarted` among them, this
+/// function then spawns a task that runs the query. A command that came before under its
+/// idempotency key starts nothing: its query was started then. That task gives the commands that follow
 /// (`BeginExecution`, then `CompleteQuery` or `FailQuery`) with [`give`] itself, which does not
 /// spawn anything. So a handler has to give `StartQuery` here: with [`give`] alone the query
 /// would be in the log and never run.
@@ -25,9 +26,16 @@ pub async fn start_query(
     tables: Readable,
     running_query: &RunningQuery,
     command: QuerySessionCommand,
+    sent: Option<&Sent>,
 ) -> Result<Vec<(QuerySessionEvent, String)>, CommandPipelineError> {
     let bus_ref = event_bus.as_deref();
-    let saved_events = give(&event_repository, bus_ref, command).await?;
+    let Given {
+        events: saved_events,
+        before,
+    } = given(&event_repository, bus_ref, command, sent).await?;
+    if before {
+        return Ok(saved_events);
+    }
 
     // A query is run only after its `QueryStarted` is in the log.
     for (event, _version) in &saved_events {

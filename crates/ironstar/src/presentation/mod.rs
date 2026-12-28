@@ -118,6 +118,7 @@ pub mod hotreload;
 pub mod layout;
 pub mod live;
 pub mod middleware;
+pub mod once;
 pub mod rights;
 pub mod runs;
 pub mod signals;

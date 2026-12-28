@@ -52,8 +52,8 @@ Everything else is one `List<AppState>`, assembled in `presentation::list()` fro
 Static files under `/static` and, in debug builds only, the hot-reload endpoint `/reload` are merged in beside them.
 
 A handler takes its state through `Mine<T>`, which builds `T` from `AppState` by `FromRef` and scopes its repositories to the principal (`ForGuest::of`).
-A command handler builds the command, taking the time from `Utc::now()` and a new id where one is needed, and calls `application::give`.
-`give` looks up the `Decider` for the command's type through the trait `Command`, which the macro `commands!` in `application/give.rs` implements for eight command types, calls `EventRepository::give`, and publishes the stored events on the Zenoh session.
+A command handler builds the command, taking the time from `Utc::now()` and a new id where one is needed, and calls `application::give`, or `application::given` with the idempotency key of the request.
+Both look up the `Decider` for the command's type through the trait `Command`, which the macro `commands!` in `application/give.rs` implements for eight command types, call `EventRepository::write_once` and `Unsaved::save`, and publish the stored events on the Zenoh session.
 The handler answers 202 with the id and the number of events, or for the catalog commands with the number alone; the page learns the new state through its feed.
 A failed publication is logged and ignored, because every feed also reads the log by itself.
 
@@ -62,13 +62,27 @@ A feed handler calls `presentation::live::live` with the aggregate types it list
 Without a Zenoh session `live` answers 503.
 
 Errors reach the client in two forms.
-Handlers that return `AppError` answer JSON with a code and a status from `ErrorCode::http_status` in `ironstar-core`: 400 for a validation failure, 404, 409, 401 for a credential that ended, 500 for a database error (a write lock that was not obtained in time is one of these), 503 for missing tables or notifications.
-The runs handlers return `RunsError`, which answers plain text with 404, 409, 401 or 500, and 422 for a body that names no dataset version or question.
+Handlers that return `AppError` answer JSON with a code and a status from `ErrorCode::http_status` in `ironstar-core`: 400 for a validation failure, 404, 409, 412 for an idempotency key that was used for another request, 401 for a credential that ended, 500 for a database error (a write lock that was not obtained in time is one of these), 503 for missing tables or notifications.
+The runs handlers return `RunsError`, which answers plain text with 404, 409, 412, 401 or 500, and 422 for a body that names no dataset version or question.
+
+A request that gives a command may carry the header `Idempotency-Key`, a string of 1 to 200 visible ASCII characters that its sender makes once and sends again with every repetition.
+`Once` in `presentation/once.rs` takes it with a SHA-256 checksum of the method, the path and the body, and `given` hands both to the event store.
+A request that arrives again under its key is answered as the first time, with the same status, the same id and the same number of events, and nothing is decided or stored again; this holds after a restart too, because the key is kept with the events.
+Another request under a key whose command stored events is answered 412, and a key of another length or with other characters 400.
+A command that was refused, or that had nothing to do, leaves no key and is decided again.
+A key is one person's, and a request without the header is decided as often as it arrives.
+Every route that gives one command honors the header; a handler that first gives a command of its own, such as the one that begins a person's preferences, hands the key with the last one.
+`DELETE /todos/api/completed` gives one command per entry and ignores it.
+
+The pages send a key from the forms that begin something, which are Add on `/todos` and Start and Compute on `/runs`.
+`Keyed` in the same file renders a random id into the form, and the form sends that id, a slash and a count.
+The count goes up when the page has heard what became of the request, a success or a status below 500, and stays when no answer came or the server answered 500 or above, so that what Datastar repeats by itself and what the next press sends go out under the key of the request whose outcome is unknown.
+The other controls ask for what a repetition leaves as it is, and send no key.
 
 Three paths do not go through `application::give`, and a change has to know them.
 
-- Runs. `Runs::request` uses `EventRepository::write` so that the start of the workflow is committed with the event, and the workflow's steps give their commands through `Runs::give`.
-- SQL queries. A handler must call `application::query_session::start_query`, which gives the command and then spawns the task that runs the query. With `give` alone, the query would be in the log and never run.
+- Runs. `Runs::request` uses `EventRepository::write_once` so that the start of the workflow is committed with the event, and enqueues none for a request that came before under its key; the workflow's steps give their commands through `Runs::give`.
+- SQL queries. A handler must call `application::query_session::start_query`, which gives the command and then spawns the task that runs the query, unless the request came before under its key. With `give` alone, the query would be in the log and never run.
 - Datasets. `let_be_used` is called by a separate program, not by a handler.
 
 ## Adding to it
@@ -189,6 +203,7 @@ The comment of `at_once.rs` says its test fails twenty-fold when a command is de
 | A killed server resumes its runs: three events per run, one computed table | `a_killed_server_takes_its_runs_up_again` in `runs.rs`, against the built binary with a worker |
 | A run whose attempt the server never survives ends as failed, with three events | `a_run_that_the_server_never_survives_ends_as_failed` in `runs.rs`, against the built binary |
 | Concurrent identical commands are decided one after the other | `the_same_wish_twenty_times_is_written_once` in `at_once.rs` |
+| A request that arrives again under its idempotency key is stored once and answered as the first time, also twenty at once and after a restart; another request under the key is answered 412; a refused one leaves its key free | the eight tests in `sent_again.rs`; `a_request_that_comes_again_asks_for_one_run_and_starts_one_workflow` in `application/runs.rs`; `a_query_that_is_sent_again_under_its_key_is_started_once` in `presentation/analytics.rs` |
 | A database written by an earlier version opens, receives the newer scripts and its events can still be read | `a_file_with_four_scripts_gets_the_fifth_and_keeps_its_content` in `kept_file.rs` |
 | No migration script was changed | `no_script_has_changed_since_it_was_published` in `infrastructure/mod.rs` |
 | Every command has a name and a declared key right | `every_command_stands_here_with_its_right` in `commands.rs` |

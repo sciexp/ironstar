@@ -12,6 +12,7 @@ mod kept_file;
 mod layout_integration;
 mod one_program;
 mod runs;
+mod sent_again;
 mod sign_in;
 #[allow(clippy::expect_used, clippy::indexing_slicing)]
 mod support;

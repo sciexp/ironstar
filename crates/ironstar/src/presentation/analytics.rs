@@ -32,13 +32,14 @@ use uuid::Uuid;
 
 use crate::application::catalog::query_catalog_state;
 use crate::application::data::{DataLog, readable};
-use crate::application::give;
+use crate::application::given;
 use crate::application::query_session::{
-    self, RunningQuery, query_query_history, query_session_state,
+    self, QueryExecutionParams, RunningQuery, query_query_history, query_session_state,
 };
 use crate::infrastructure::error::InfrastructureError;
 use crate::presentation::error::AppError;
 use crate::presentation::live::live;
+use crate::presentation::once::Once;
 use crate::presentation::rights::{CHANGE, COMPUTE, READ};
 use crate::state::AppState;
 use ironstar_analytics::catalog::{
@@ -240,7 +241,7 @@ pub struct AnalyticsCommandResponse {
 #[instrument(name = "handler.catalog.select", skip_all)]
 pub async fn select_catalog(
     Mine(state): Mine<AnalyticsAppState>,
-    Json(request): Json<SelectCatalogRequest>,
+    Once(sent, Json(request)): Once<Json<SelectCatalogRequest>>,
 ) -> Result<(StatusCode, Json<AnalyticsCommandResponse>), AppError> {
     let catalog_ref = CatalogRef::new(request.catalog_ref)?;
     let command = CatalogCommand::SelectCatalog {
@@ -249,7 +250,8 @@ pub async fn select_catalog(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = give(&state.catalog_repo, event_bus_ref, command).await?;
+    let given = given(&state.catalog_repo, event_bus_ref, command, sent.as_ref()).await?;
+    let events = given.events;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -270,7 +272,7 @@ pub struct RefreshCatalogRequest {
 #[instrument(name = "handler.catalog.refresh", skip_all)]
 pub async fn refresh_catalog(
     Mine(state): Mine<AnalyticsAppState>,
-    Json(request): Json<RefreshCatalogRequest>,
+    Once(sent, Json(request)): Once<Json<RefreshCatalogRequest>>,
 ) -> Result<(StatusCode, Json<AnalyticsCommandResponse>), AppError> {
     let now = Utc::now();
     let metadata = CatalogMetadata {
@@ -283,7 +285,8 @@ pub async fn refresh_catalog(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = give(&state.catalog_repo, event_bus_ref, command).await?;
+    let given = given(&state.catalog_repo, event_bus_ref, command, sent.as_ref()).await?;
+    let events = given.events;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -406,7 +409,7 @@ pub struct StartQueryRequest {
 #[instrument(name = "handler.query_session.start", skip_all)]
 pub async fn start_query(
     Mine(state): Mine<AnalyticsAppState>,
-    Json(request): Json<StartQueryRequest>,
+    Once(sent, Json(request)): Once<Json<StartQueryRequest>>,
 ) -> Result<(StatusCode, Json<StartQueryResponse>), AppError> {
     let Some(tables) = state.tables.clone() else {
         return Err(InfrastructureError::analytics("there is no folder with tables").into());
@@ -437,8 +440,14 @@ pub async fn start_query(
         tables,
         &state.running_query,
         command,
+        sent.as_ref(),
     )
     .await?;
+    // Sent again under its idempotency key, it is the query of the first time.
+    let started = events
+        .iter()
+        .find_map(|(event, _)| QueryExecutionParams::from_event(event));
+    let query_id = started.map_or(query_id, |started| started.query_id);
 
     Ok((
         StatusCode::ACCEPTED,
@@ -470,7 +479,7 @@ pub struct CancelQueryRequest {
 pub async fn cancel_query(
     Mine(state): Mine<AnalyticsAppState>,
     Path(id): Path<Uuid>,
-    body: Option<Json<CancelQueryRequest>>,
+    Once(sent, body): Once<Option<Json<CancelQueryRequest>>>,
 ) -> Result<(StatusCode, Json<AnalyticsCommandResponse>), AppError> {
     let query_id = QueryId::from_uuid(id);
     let reason = body.and_then(|b| b.0.reason);
@@ -481,7 +490,10 @@ pub async fn cancel_query(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = give(&state.query_session_repo, event_bus_ref, command).await?;
+    let log = &state.query_session_repo;
+    let events = given(log, event_bus_ref, command, sent.as_ref())
+        .await?
+        .events;
 
     state.running_query.stop(query_id);
 
@@ -497,6 +509,7 @@ pub async fn cancel_query(
 #[allow(clippy::expect_used)]
 mod tests {
     use super::*;
+    use crate::application::give;
     use axum::Router;
     use axum::body::Body;
     use axum::http::Request;
@@ -722,6 +735,41 @@ mod tests {
         );
         let next = ending(&app, "select 1").await;
         assert!(next.starts_with("Completed { row_count: 1"), "{next}");
+    }
+
+    /// Without the key the second one is refused while the first is under way, and is a query of
+    /// its own afterwards.
+    #[tokio::test]
+    async fn a_query_that_is_sent_again_under_its_key_is_started_once() {
+        let folder = Folder::new("sent-again");
+        let app = create_router(state_with_tables(&folder).await);
+        let start = || {
+            let request = Request::post("/api/queries")
+                .header("content-type", "application/json")
+                .header("idempotency-key", "form/0")
+                .body(Body::from(r#"{"sql":"select 1"}"#))
+                .expect("a request");
+            let app = app.clone();
+            async move {
+                let answer = app.oneshot(request).await.expect("an answer");
+                let status = answer.status();
+                let body = axum::body::to_bytes(answer.into_body(), usize::MAX).await;
+                let body = serde_json::from_slice(&body.expect("a body")).expect("json");
+                (status, body)
+            }
+        };
+        let first: (_, serde_json::Value) = start().await;
+        assert_eq!(first.0, StatusCode::ACCEPTED);
+        assert_eq!(start().await, first);
+        for _ in 0..200 {
+            if ask(&app, "GET", "").await.1["session"]["isInProgress"] == false {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        assert_eq!(start().await, first);
+        let (_, now) = ask(&app, "GET", "").await;
+        assert_eq!(now["history"].as_array().expect("a history").len(), 1);
     }
 
     #[tokio::test]

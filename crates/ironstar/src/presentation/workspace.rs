@@ -32,6 +32,7 @@
 //! - `POST /api/user/preferences/locale` - Set user locale
 
 use axum::Json;
+use axum::body::Bytes;
 use axum::extract::Path;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
@@ -42,12 +43,13 @@ use tracing::instrument;
 use uuid::Uuid;
 
 use crate::application::error::CommandPipelineError;
-use crate::application::give;
 use crate::application::workspace::{
     query_dashboard_layout, query_saved_query_list, query_user_preferences,
     query_visible_workspaces, query_workspace_list,
 };
+use crate::application::{give, given};
 use crate::presentation::error::AppError;
+use crate::presentation::once::Once;
 use crate::presentation::rights::{CHANGE, READ};
 use crate::state::AppState;
 use ironstar_analytics::{DatasetRef, SqlQuery};
@@ -442,7 +444,7 @@ pub struct SetLocaleRequest {
 pub async fn create_workspace(
     Mine(state): Mine<WorkspaceAppState>,
     guest: Guest,
-    Json(request): Json<CreateWorkspaceRequest>,
+    Once(sent, Json(request)): Once<Json<CreateWorkspaceRequest>>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let id = WorkspaceId::new();
     let command = WorkspaceCommand::Create {
@@ -454,7 +456,10 @@ pub async fn create_workspace(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = give(&state.workspace_repo, event_bus_ref, command).await?;
+    let given = given(&state.workspace_repo, event_bus_ref, command, sent.as_ref()).await?;
+    let events = given.events;
+    // Sent again under its idempotency key, it is the workspace of the first time.
+    let id = events.first().map_or(id, |(event, _)| event.aggregate_id());
 
     Ok((
         StatusCode::ACCEPTED,
@@ -470,7 +475,7 @@ pub async fn create_workspace(
 pub async fn rename_workspace(
     Mine(state): Mine<WorkspaceAppState>,
     Path(id): Path<Uuid>,
-    Json(request): Json<RenameWorkspaceRequest>,
+    Once(sent, Json(request)): Once<Json<RenameWorkspaceRequest>>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let workspace_id = WorkspaceId::from_uuid(id);
     let command = WorkspaceCommand::Rename {
@@ -480,7 +485,8 @@ pub async fn rename_workspace(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = give(&state.workspace_repo, event_bus_ref, command).await?;
+    let given = given(&state.workspace_repo, event_bus_ref, command, sent.as_ref()).await?;
+    let events = given.events;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -496,7 +502,7 @@ pub async fn rename_workspace(
 pub async fn set_visibility(
     Mine(state): Mine<WorkspaceAppState>,
     Path(id): Path<Uuid>,
-    Json(request): Json<SetVisibilityRequest>,
+    Once(sent, Json(request)): Once<Json<SetVisibilityRequest>>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let workspace_id = WorkspaceId::from_uuid(id);
     let command = WorkspaceCommand::SetVisibility {
@@ -506,7 +512,8 @@ pub async fn set_visibility(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = give(&state.workspace_repo, event_bus_ref, command).await?;
+    let given = given(&state.workspace_repo, event_bus_ref, command, sent.as_ref()).await?;
+    let events = given.events;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -526,7 +533,7 @@ pub async fn set_visibility(
 pub async fn create_dashboard(
     Mine(state): Mine<WorkspaceAppState>,
     Path(workspace_id): Path<Uuid>,
-    Json(request): Json<CreateDashboardRequest>,
+    Once(sent, Json(request)): Once<Json<CreateDashboardRequest>>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let workspace_id = state.own(workspace_id).await?;
     let dashboard_id = DashboardId::new();
@@ -538,7 +545,11 @@ pub async fn create_dashboard(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = give(&state.dashboard_repo, event_bus_ref, command).await?;
+    let given = given(&state.dashboard_repo, event_bus_ref, command, sent.as_ref()).await?;
+    let events = given.events;
+    // Sent again under its idempotency key, it is the dashboard of the first time.
+    let first = events.first().map(|(event, _)| event.dashboard_id());
+    let dashboard_id = first.unwrap_or(dashboard_id);
 
     Ok((
         StatusCode::ACCEPTED,
@@ -554,7 +565,7 @@ pub async fn create_dashboard(
 pub async fn add_chart(
     Mine(state): Mine<WorkspaceAppState>,
     Path((workspace_id, dashboard_id)): Path<(Uuid, Uuid)>,
-    Json(request): Json<AddChartRequest>,
+    Once(sent, Json(request)): Once<Json<AddChartRequest>>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     state.own(workspace_id).await?;
     let db_id = DashboardId::from_uuid(dashboard_id);
@@ -565,7 +576,8 @@ pub async fn add_chart(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = give(&state.dashboard_repo, event_bus_ref, command).await?;
+    let given = given(&state.dashboard_repo, event_bus_ref, command, sent.as_ref()).await?;
+    let events = given.events;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -585,7 +597,7 @@ pub async fn add_chart(
 pub async fn save_query(
     Mine(state): Mine<WorkspaceAppState>,
     Path(workspace_id): Path<Uuid>,
-    Json(request): Json<SaveQueryRequest>,
+    Once(sent, Json(request)): Once<Json<SaveQueryRequest>>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let workspace_id = state.own(workspace_id).await?;
     let query_id = SavedQueryId::new();
@@ -599,7 +611,18 @@ pub async fn save_query(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = give(&state.saved_query_repo, event_bus_ref, command).await?;
+    let given = given(
+        &state.saved_query_repo,
+        event_bus_ref,
+        command,
+        sent.as_ref(),
+    )
+    .await?;
+    let events = given.events;
+    // Sent again under its idempotency key, it is the query of the first time.
+    let query_id = events
+        .first()
+        .map_or(query_id, |(event, _)| event.query_id());
 
     Ok((
         StatusCode::ACCEPTED,
@@ -619,7 +642,7 @@ pub async fn save_query(
 pub async fn set_default_catalog(
     Mine(state): Mine<WorkspaceAppState>,
     Path(id): Path<Uuid>,
-    Json(request): Json<SetDefaultCatalogRequest>,
+    Once(sent, Json(request)): Once<Json<SetDefaultCatalogRequest>>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let workspace_id = state.own(id).await?;
 
@@ -644,7 +667,14 @@ pub async fn set_default_catalog(
         set_at: Utc::now(),
     };
 
-    let events = give(&state.workspace_preferences_repo, event_bus_ref, command).await?;
+    let given = given(
+        &state.workspace_preferences_repo,
+        event_bus_ref,
+        command,
+        sent.as_ref(),
+    )
+    .await?;
+    let events = given.events;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -660,6 +690,7 @@ pub async fn set_default_catalog(
 pub async fn clear_default_catalog(
     Mine(state): Mine<WorkspaceAppState>,
     Path(id): Path<Uuid>,
+    Once(sent, _): Once<Bytes>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let workspace_id = state.own(id).await?;
     let command = WorkspacePreferencesCommand::ClearDefaultCatalog {
@@ -668,7 +699,14 @@ pub async fn clear_default_catalog(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = give(&state.workspace_preferences_repo, event_bus_ref, command).await?;
+    let given = given(
+        &state.workspace_preferences_repo,
+        event_bus_ref,
+        command,
+        sent.as_ref(),
+    )
+    .await?;
+    let events = given.events;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -688,7 +726,7 @@ pub async fn clear_default_catalog(
 pub async fn set_theme(
     Mine(state): Mine<WorkspaceAppState>,
     guest: Guest,
-    Json(request): Json<SetThemeRequest>,
+    Once(sent, Json(request)): Once<Json<SetThemeRequest>>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let user_id = guest.person;
     let prefs_id = PreferencesId::new();
@@ -709,7 +747,14 @@ pub async fn set_theme(
         set_at: Utc::now(),
     };
 
-    let events = give(&state.user_preferences_repo, event_bus_ref, command).await?;
+    let given = given(
+        &state.user_preferences_repo,
+        event_bus_ref,
+        command,
+        sent.as_ref(),
+    )
+    .await?;
+    let events = given.events;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -725,7 +770,7 @@ pub async fn set_theme(
 pub async fn set_locale(
     Mine(state): Mine<WorkspaceAppState>,
     guest: Guest,
-    Json(request): Json<SetLocaleRequest>,
+    Once(sent, Json(request)): Once<Json<SetLocaleRequest>>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let user_id = guest.person;
     let prefs_id = PreferencesId::new();
@@ -745,7 +790,14 @@ pub async fn set_locale(
         set_at: Utc::now(),
     };
 
-    let events = give(&state.user_preferences_repo, event_bus_ref, command).await?;
+    let given = given(
+        &state.user_preferences_repo,
+        event_bus_ref,
+        command,
+        sent.as_ref(),
+    )
+    .await?;
+    let events = given.events;
 
     Ok((
         StatusCode::ACCEPTED,

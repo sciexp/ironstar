@@ -19,6 +19,7 @@
 //! - `DELETE /todos/api/completed` - Delete all completed todos
 
 use axum::Json;
+use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::sse::Event;
@@ -30,11 +31,12 @@ use std::sync::Arc;
 use tracing::instrument;
 use uuid::Uuid;
 
-use crate::application::give;
 use crate::application::todo::{query_all_todos, query_todo_state};
+use crate::application::{give, given};
 use crate::infrastructure::assets::AssetManifest;
 use crate::presentation::error::AppError;
 use crate::presentation::live::live;
+use crate::presentation::once::Once;
 use crate::presentation::rights::{CHANGE, READ};
 use crate::presentation::todo_templates::{todo_footer, todo_list, todo_page};
 use crate::state::AppState;
@@ -316,7 +318,7 @@ pub struct CommandResponse {
 #[instrument(name = "handler.todo.create", skip_all)]
 pub async fn create_todo(
     Mine(state): Mine<TodoAppState>,
-    Json(request): Json<CreateTodoRequest>,
+    Once(sent, Json(request)): Once<Json<CreateTodoRequest>>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let id = TodoId::new();
     let command = TodoCommand::Create {
@@ -327,7 +329,10 @@ pub async fn create_todo(
 
     // Convert Arc<ZenohEventBus> to &ZenohEventBus for the generic call
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = give(&state.repo, event_bus_ref, command).await?;
+    let given = given(&state.repo, event_bus_ref, command, sent.as_ref()).await?;
+    let events = given.events;
+    // Sent again under its idempotency key, it is the todo of the first time.
+    let id = events.first().map_or(id, |(event, _)| event.aggregate_id());
 
     let response = CommandResponse {
         id: id.into_inner(),
@@ -361,6 +366,7 @@ pub async fn create_todo(
 pub async fn complete_todo(
     Mine(state): Mine<TodoAppState>,
     Path(id): Path<Uuid>,
+    Once(sent, _): Once<Bytes>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let todo_id = TodoId::from_uuid(id);
     let command = TodoCommand::Complete {
@@ -369,7 +375,8 @@ pub async fn complete_todo(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = give(&state.repo, event_bus_ref, command).await?;
+    let given = given(&state.repo, event_bus_ref, command, sent.as_ref()).await?;
+    let events = given.events;
 
     let response = CommandResponse {
         id,
@@ -386,12 +393,16 @@ pub async fn complete_todo(
 pub async fn uncomplete_todo(
     Mine(state): Mine<TodoAppState>,
     Path(id): Path<Uuid>,
+    Once(sent, _): Once<Bytes>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let command = TodoCommand::Uncomplete {
         id: TodoId::from_uuid(id),
         uncompleted_at: Utc::now(),
     };
-    let events = give(&state.repo, state.event_bus.as_deref(), command).await?;
+    let bus = state.event_bus.as_deref();
+    let events = given(&state.repo, bus, command, sent.as_ref())
+        .await?
+        .events;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -457,6 +468,7 @@ pub async fn clear_completed(
 pub async fn delete_todo(
     Mine(state): Mine<TodoAppState>,
     Path(id): Path<Uuid>,
+    Once(sent, _): Once<Bytes>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let todo_id = TodoId::from_uuid(id);
     let command = TodoCommand::Delete {
@@ -465,7 +477,8 @@ pub async fn delete_todo(
     };
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
-    let events = give(&state.repo, event_bus_ref, command).await?;
+    let given = given(&state.repo, event_bus_ref, command, sent.as_ref()).await?;
+    let events = given.events;
 
     let response = CommandResponse {
         id,
