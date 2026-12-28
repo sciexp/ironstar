@@ -222,7 +222,7 @@ Key configuration in `playwright.config.ts`:
 
 The browsers of the development shell come from the flake input `playwright-web-flake`.
 On Linux the check `ironstar-docs-e2e` uses the Chromium of nixpkgs instead.
-The shell is defined in `modules/dev-shell.nix` and points Playwright to its browsers:
+The shell is defined in `modules/devshell.nix` and points Playwright to its browsers:
 
 ```nix
 export PLAYWRIGHT_BROWSERS_PATH="${playwrightDriver.browsers}"

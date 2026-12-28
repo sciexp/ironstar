@@ -16,7 +16,7 @@ flowchart TD
 
 So a change builds the crate it is in and those that use it, and nothing else. A new version of a dependency builds that dependency and whatever uses it. `crates/ironstar/web/` is built into the crate `ironstar` alone, which holds the finished styles and scripts.
 
-`Cargo.nix` is made from `Cargo.lock` by `just nix cargo-nix` and committed. The build is described in [modules/rust.nix](../../modules/rust.nix).
+`Cargo.nix` is made from `Cargo.lock` by `just nix cargo-nix` and committed. The build is described in [modules/rust/workspace.nix](../../modules/rust/workspace.nix).
 
 ## The checks
 

@@ -23,7 +23,7 @@ _: {
       # An ironstar that does not wait for the disk before it answers.
       hasty = config.ironstar.withCrates {
         ironstar-database.src = pkgs.runCommand "hasty-database" { } ''
-          cp -r ${../crates/ironstar-database} $out
+          cp -r ${../../crates/ironstar-database} $out
           chmod -R u+w $out
           substituteInPlace $out/src/lib.rs --replace-fail \
             'connection.pragma_update("foreign_keys", "ON").await?;' \

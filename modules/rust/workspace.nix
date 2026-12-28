@@ -33,11 +33,11 @@
       ...
     }:
     let
-      rustToolchainFor = p: p.rust-bin.fromRustupToolchainFile ../rust-toolchain.toml;
+      rustToolchainFor = p: p.rust-bin.fromRustupToolchainFile ../../rust-toolchain.toml;
 
       rustToolchain = rustToolchainFor pkgs;
 
-      web = ../crates/ironstar/web;
+      web = ../../crates/ironstar/web;
       webTests = lib.fileset.unions [
         (web + "/__tests__")
         (web + "/vitest.config.ts")
@@ -102,10 +102,10 @@
       ironstarSrc = pkgs.runCommand "ironstar-crate-source" { } ''
         cp -r ${
           lib.fileset.toSource {
-            root = ../crates/ironstar;
+            root = ../../crates/ironstar;
             fileset = lib.fileset.difference (lib.fileset.fileFilter (
               file: !file.hasExt "md"
-            ) ../crates/ironstar) ../crates/ironstar/web;
+            ) ../../crates/ironstar) ../../crates/ironstar/web;
           }
         } $out
         chmod u+w $out
@@ -113,9 +113,9 @@
         cp -r ${frontendAssets} $out/web/dist
       '';
 
-      memberNames = map baseNameOf (lib.importTOML ../Cargo.toml).workspace.members;
+      memberNames = map baseNameOf (lib.importTOML ../../Cargo.toml).workspace.members;
 
-      # The committed ../Cargo.nix gives one derivation for each crate. A
+      # The committed ../../Cargo.nix gives one derivation for each crate. A
       # setting under `localCrates` reaches our crates only, so it never
       # rebuilds a dependency; one under `allCrates`, the toolchain, or an
       # entry for a dependency does.
@@ -136,8 +136,8 @@
           localCrates = {
             # A member's source does not hold the workspace's clippy.toml.
             env.CLIPPY_CONF_DIR = "${lib.fileset.toSource {
-              root = ../.;
-              fileset = ../clippy.toml;
+              root = ../../.;
+              fileset = ../../clippy.toml;
             }}";
             checks = {
               clippy = {
@@ -226,7 +226,7 @@
 
       importCargoNix =
         settings:
-        import ../Cargo.nix {
+        import ../../Cargo.nix {
           inherit pkgs;
           crate2nixLib = inputs.crate2nix.lib;
           crate2nixConfig = [
