@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 
 use axum::Json;
+use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::sse::Event;
@@ -22,6 +23,7 @@ use serde::Deserialize;
 use super::components::loading_spinner;
 use super::layout::{keep, page};
 use super::live::live;
+use super::once::{Keyed, Once};
 use crate::application::data::usable_data;
 use crate::application::runs::{
     Answer, By, Computed, LONGEST, Question, Runs, RunsError, Says, Shown, State as RunState,
@@ -70,6 +72,8 @@ async fn runs_page(
     let mut usable = usable_data(&runs.data).await?;
     usable.reverse();
     let (all, _) = runs.all().await?;
+    // Each form sends its request under an idempotency key: sent again, it asks for one run.
+    let (start, hand) = (Keyed::new("_started"), Keyed::new("_handed"));
     let content = maud! {
         main class="center stack" {
             h1 { "Runs" }
@@ -78,7 +82,7 @@ async fn runs_page(
                 @if usable.is_empty() {
                     p { "No data may be used yet, so no run can start. " a href="/data" { "Data" } }
                 } @else {
-                    form class="cluster" "data-on:submit__prevent"="@post('/runs/api', {payload: {data: $data, seconds: $seconds}, requestCancellation: 'disabled'})" "data-indicator"="starting" {
+                    form class="cluster" "data-signals"=(format!("{{{}}}", start.signal())) "data-on:submit__prevent"=(format!("@post('/runs/api', {{payload: {{data: $data, seconds: $seconds}}, {}, requestCancellation: 'disabled'}})", start.header())) "data-on:datastar-fetch"=(start.heard()) "data-indicator"="starting" {
                         label {
                             "Count the rows of "
                             select "data-bind:data" {
@@ -98,7 +102,7 @@ async fn runs_page(
                 @if runs.worker.is_none() {
                     p { "Without a worker, ironstar only counts rows. To compute anything else, name the program that does it in the setting " code { "IRONSTAR_WORKER" } "." }
                 } @else if !usable.is_empty() {
-                    form class="cluster" "data-on:submit__prevent"="@post('/runs/api', {payload: {data: $data, question: 'compute'}, requestCancellation: 'disabled'})" "data-indicator"="handing" {
+                    form class="cluster" "data-signals"=(format!("{{{}}}", hand.signal())) "data-on:submit__prevent"=(format!("@post('/runs/api', {{payload: {{data: $data, question: 'compute'}}, {}, requestCancellation: 'disabled'}})", hand.header())) "data-on:datastar-fetch"=(hand.heard()) "data-indicator"="handing" {
                         span { "Give the same data to the worker" }
                         button class="button filled" type="submit" { "Compute" }
                         (loading_spinner("handing"))
@@ -314,7 +318,10 @@ enum Named {
     Compute,
 }
 
-async fn request(Mine(runs): Mine<Runs>, Json(asked): Json<Asked>) -> Result<Response, RunsError> {
+async fn request(
+    Mine(runs): Mine<Runs>,
+    Once(sent, Json(asked)): Once<Json<Asked>>,
+) -> Result<Response, RunsError> {
     let data = asked.data.rsplit_once('@').and_then(|(name, version)| {
         Some(DataRef {
             data: DataSetId(name.to_owned()),
@@ -331,12 +338,17 @@ async fn request(Mine(runs): Mine<Runs>, Json(asked): Json<Asked>) -> Result<Res
     let (Some(data), Some(question)) = (data, question) else {
         return Ok(StatusCode::UNPROCESSABLE_ENTITY.into_response());
     };
-    let run = runs.request(Analysis { data, question }).await?;
+    let asked = Analysis { data, question };
+    let run = runs.request(asked, sent.as_ref()).await?;
     Ok((StatusCode::ACCEPTED, Json(serde_json::json!({ "id": run }))).into_response())
 }
 
-async fn cancel(Mine(runs): Mine<Runs>, Path(run): Path<String>) -> Result<StatusCode, RunsError> {
-    runs.ask_cancel(&RunId(run)).await?;
+async fn cancel(
+    Mine(runs): Mine<Runs>,
+    Path(run): Path<String>,
+    Once(sent, _): Once<Bytes>,
+) -> Result<StatusCode, RunsError> {
+    runs.ask_cancel(&RunId(run), sent.as_ref()).await?;
     Ok(StatusCode::ACCEPTED)
 }
 

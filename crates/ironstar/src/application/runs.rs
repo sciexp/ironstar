@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use ironstar_database::DatabaseError;
-use ironstar_event_store::{Actor, EventRepository, EventStoreError, GiveError};
+use ironstar_event_store::{Actor, EventRepository, EventStoreError, GiveError, Sent};
 use ironstar_run::{
     Analysis, Attempted, Carried, DataRef, Outcome, Plan, Run, RunCommand, RunEvent, RunId,
     RunRefusal, Step, filled_in, run_decider,
@@ -230,12 +230,13 @@ impl Runs {
         }
     }
 
-    /// Asks for a run, and gives its name.
+    /// Asks for a run, and gives its name. A request that came before under its idempotency key
+    /// asks for nothing new, and gives the name of the run of the first time.
     ///
     /// # Errors
     ///
     /// When the data may not be used, there is no worker for it, or the log cannot be written.
-    pub async fn request(&self, input: Input) -> Result<RunId, RunsError> {
+    pub async fn request(&self, input: Input, sent: Option<&Sent>) -> Result<RunId, RunsError> {
         if input.question == Question::Compute && self.worker.is_none() {
             return Err(RunsError::NoWorker);
         }
@@ -247,8 +248,15 @@ impl Runs {
             input,
         };
         let decider = run_decider(usable);
-        let unsaved = self.log.write(&decider, &run.0, &request).await;
+        let unsaved = self.log.write_once(&decider, &run.0, &request, sent);
+        let unsaved = unsaved.await;
         let unsaved = unsaved.map_err(refused)?;
+        // Sent again under its idempotency key: it is the run of the first time, which has its
+        // workflow.
+        if let Some(first) = unsaved.before.clone() {
+            unsaved.save().await?;
+            return Ok(RunId(first));
+        }
         // With the request, so that nobody can ask for a run that never starts.
         let work = Asked {
             run: run.clone(),
@@ -297,9 +305,9 @@ impl Runs {
     /// # Errors
     ///
     /// When there is no such run, it has ended, or the log cannot be written.
-    pub async fn ask_cancel(&self, run: &RunId) -> Result<(), RunsError> {
-        self.give(RunCommand::AskCancel { run: run.clone() }, Vec::new())
-            .await
+    pub async fn ask_cancel(&self, run: &RunId, sent: Option<&Sent>) -> Result<(), RunsError> {
+        let command = RunCommand::AskCancel { run: run.clone() };
+        self.give(command, Vec::new(), sent).await
     }
 
     /// All runs, in the order in which they were asked for, and the place in the log of the
@@ -350,7 +358,7 @@ impl Runs {
                 outcome,
             },
         };
-        match self.give(command, Vec::new()).await {
+        match self.give(command, Vec::new(), None).await {
             // Something else was written since it was read, a wish to stop for example. The
             // next step looks again.
             Ok(()) | Err(RunsError::Refused(_)) => Ok(Some(memory.clone())),
@@ -381,7 +389,7 @@ impl Runs {
                 },
                 Step::Work { .. } | Step::Done => return Ok(()),
             };
-            self.give(command, Vec::new()).await?;
+            self.give(command, Vec::new(), None).await?;
         }
     }
 
@@ -513,11 +521,17 @@ impl Runs {
         Ok((tables.only([found_at(what)].into()), all))
     }
 
-    async fn give(&self, command: Command, usable: Vec<DataRef>) -> Result<(), RunsError> {
+    async fn give(
+        &self,
+        command: Command,
+        usable: Vec<DataRef>,
+        sent: Option<&Sent>,
+    ) -> Result<(), RunsError> {
         let stream = ironstar_core::Identifier::identifier(&command);
         let decider = run_decider(usable);
-        let events = self.log.give(&decider, &stream, &command).await;
-        self.tell(events.map_err(refused)?).await;
+        let unsaved = self.log.write_once(&decider, &stream, &command, sent);
+        let unsaved = unsaved.await.map_err(refused)?;
+        self.tell(unsaved.save().await?).await;
         Ok(())
     }
 
@@ -704,7 +718,7 @@ mod tests {
         let mut runs = runs(Some(&folder)).await;
         // It brings back what it got.
         runs.worker = Some(folder.worker("exec cat"));
-        let run = runs.request(compute(1)).await.expect("asked for");
+        let run = runs.request(compute(1), None).await.expect("asked for");
         assert!(runs.computed(&run).await.expect("the log").is_none());
         // Start and the attempt. Then it is killed, before the end is in the log.
         for _ in 0..2 {
@@ -772,7 +786,7 @@ mod tests {
         ] {
             saying(&words);
             runs.worker = Some(folder.worker(does));
-            let run = runs.request(compute(1)).await.expect("asked for");
+            let run = runs.request(compute(1), None).await.expect("asked for");
             for _ in 0..2 {
                 runs.step(&run, &Memory::fresh()).await.expect("a step");
             }
@@ -825,7 +839,10 @@ mod tests {
         }
         assert_eq!(described.first(), described.last());
         let computed = async |version| {
-            let run = runs.request(compute(version)).await.expect("asked for");
+            let run = runs
+                .request(compute(version), None)
+                .await
+                .expect("asked for");
             let (state, _) = to_the_end(&runs, &run, Memory::fresh()).await;
             let computed = runs.computed(&run).await.expect("the log");
             (state, computed.and_then(|c| c.some).map(|some| some.rows))
@@ -844,7 +861,7 @@ mod tests {
         let folder = Folder::new("changes");
         let mut runs = runs(Some(&folder)).await;
         runs.worker = Some(folder.worker("echo >> worker; exec cat"));
-        let run = runs.request(compute(1)).await.expect("asked for");
+        let run = runs.request(compute(1), None).await.expect("asked for");
         let failed = Outcome::Failed(Failure::WorkerFailed);
         let (state, _) = to_the_end(&runs, &run, Memory::fresh()).await;
         assert_eq!((state, folder.asked()), (State::Ended(failed), 3));
@@ -869,7 +886,7 @@ mod tests {
         ] {
             let before = folder.asked();
             runs.worker = Some(folder.worker(does));
-            let run = runs.request(compute(1)).await.expect("asked for");
+            let run = runs.request(compute(1), None).await.expect("asked for");
             let (state, memory) = to_the_end(&runs, &run, Memory::fresh()).await;
             assert_eq!(state, State::Ended(Outcome::Failed(why)));
             assert_eq!(memory.tried, tried);
@@ -883,13 +900,13 @@ mod tests {
     async fn without_a_worker_nothing_starts() {
         let folder = Folder::new("no-worker");
         let mut runs = runs(Some(&folder)).await;
-        let refused = runs.request(compute(1)).await;
+        let refused = runs.request(compute(1), None).await;
         assert!(matches!(refused, Err(RunsError::NoWorker)));
         assert!(runs.all().await.expect("the runs").0.is_empty());
 
         // Asked for while there was one, and the program is started again without.
         runs.worker = Some(folder.worker("exec cat"));
-        let run = runs.request(compute(1)).await.expect("asked for");
+        let run = runs.request(compute(1), None).await.expect("asked for");
         runs.worker = None;
         let (state, memory) = to_the_end(&runs, &run, Memory::fresh()).await;
         assert_eq!(state, State::Ended(Outcome::Failed(Failure::NoWorker)));
@@ -920,7 +937,7 @@ mod tests {
         let folder = Folder::new("count");
         let runs = runs(Some(&folder)).await;
         for steps_before in 0..=4 {
-            let run = runs.request(count(1)).await.expect("asked for");
+            let run = runs.request(count(1), None).await.expect("asked for");
             let mut memory = Memory::fresh();
             for _ in 0..steps_before {
                 memory = match runs.step(&run, &memory).await.expect("a step") {
@@ -940,7 +957,7 @@ mod tests {
     #[tokio::test]
     async fn what_cannot_be_read_is_tried_three_times() {
         let runs = runs(None).await;
-        let run = runs.request(count(1)).await.expect("asked for");
+        let run = runs.request(count(1), None).await.expect("asked for");
         let (state, memory) = to_the_end(&runs, &run, Memory::fresh()).await;
         assert_eq!(state, State::Ended(Outcome::Failed(Failure::Unreadable)));
         assert_eq!(memory.tried, 3);
@@ -949,22 +966,44 @@ mod tests {
     #[tokio::test]
     async fn a_run_that_is_stopped_before_it_began_does_nothing() {
         let runs = runs(None).await;
-        let run = runs.request(count(1)).await.expect("asked for");
-        runs.ask_cancel(&run).await.expect("asked to stop");
+        let run = runs.request(count(1), None).await.expect("asked for");
+        runs.ask_cancel(&run, None).await.expect("asked to stop");
         let (state, memory) = to_the_end(&runs, &run, Memory::fresh()).await;
         assert_eq!(state, State::Ended(Outcome::Canceled));
         assert_eq!(memory.tried, 0);
-        let again = runs.ask_cancel(&run).await;
+        let again = runs.ask_cancel(&run, None).await;
         assert!(matches!(
             again,
             Err(RunsError::Refused(RunRefusal::HasEnded))
         ));
     }
 
+    /// Its answer was lost, and it comes again under its idempotency key.
+    #[tokio::test]
+    async fn a_request_that_comes_again_asks_for_one_run_and_starts_one_workflow() {
+        let runs = runs(None).await;
+        let sent = |request: &str| Sent::new("form/0", request);
+        let first = runs.request(count(1), sent("count").as_ref()).await;
+        let run = first.expect("asked for");
+        let again = runs.request(count(1), sent("count").as_ref()).await;
+        let again = again.expect("known");
+        assert_eq!(again, run);
+        assert_eq!(runs.all().await.expect("all").0.len(), 1);
+        let started = "SELECT instance_id FROM orchestrator_queue";
+        let started = runs.log.database().rows(started, ()).await;
+        assert_eq!(started.expect("the queue").len(), 1);
+
+        let other = runs
+            .request(count(1), sent("something else").as_ref())
+            .await;
+        assert!(matches!(other, Err(RunsError::KeyReused)));
+        assert_eq!(runs.all().await.expect("all").0.len(), 1);
+    }
+
     #[tokio::test]
     async fn a_run_needs_data_that_may_be_used_and_belongs_to_whoever_asked() {
         let runs = runs(None).await;
-        let unknown = runs.request(count(2)).await;
+        let unknown = runs.request(count(2), None).await;
         assert!(matches!(
             unknown,
             Err(RunsError::Refused(RunRefusal::DataNotUsable(_)))
@@ -973,10 +1012,10 @@ mod tests {
             runs.clone().of(Actor::person("ada")),
             runs.of(Actor::person("bob")),
         );
-        let hers = ada.request(count(1)).await.expect("asked for");
+        let hers = ada.request(count(1), None).await.expect("asked for");
         assert_eq!(ada.all().await.expect("hers").0.len(), 1);
         assert!(bob.all().await.expect("his").0.is_empty());
-        let not_his = bob.ask_cancel(&hers).await;
+        let not_his = bob.ask_cancel(&hers, None).await;
         assert!(matches!(
             not_his,
             Err(RunsError::Refused(RunRefusal::NoSuchRun))
