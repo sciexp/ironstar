@@ -174,3 +174,29 @@ async fn a_killed_server_takes_its_runs_up_again() {
     tables.sort();
     assert_eq!(tables, ["days-1".to_owned(), format!("run-{compute}")]);
 }
+
+/// A computation that brings the server down each time would do so for ever.
+#[tokio::test]
+async fn a_run_that_the_server_never_survives_ends_as_failed() {
+    let folder = Folder::new().await;
+    let server = folder.start();
+    let run = server
+        .ask(json!({ "data": "days@1", "seconds": 600 }))
+        .await;
+    drop(server);
+    // Which kill is one too many depends on how soon the step begins again, so there are some more.
+    for _ in 0..14 {
+        let server = folder.start();
+        server.until("days, version 1").await;
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        drop(server);
+    }
+    let server = folder.start();
+    server.until("it could not be carried on").await;
+    drop(server);
+
+    let database = folder.database().await;
+    let sql = "SELECT event_type FROM events WHERE aggregate_id = ? ORDER BY id";
+    let events = database.rows(sql, [run.as_str()]).await.expect("events");
+    assert_eq!(events.len(), 3, "asked for, begun, ended");
+}

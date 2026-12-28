@@ -1,3 +1,344 @@
+{"before":[],"state":"absent","steps":["done","done"]}
+{"before":["requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["started"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["started","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","started"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","started"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","started"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["started","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["started","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","started","requested 1"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","started","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","started","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","started","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","cancelAsked","requested 1"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","cancelAsked","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","cancelAsked","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","cancelAsked","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["started","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["cancelAsked","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["ended finished 7","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["requested 1","started","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","started","started"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","started","started"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","started","started"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","cancelAsked","started"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","cancelAsked","started"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","cancelAsked","started"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","cancelAsked","started"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","ended finished 7","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","ended finished 7","started"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","ended finished 7","started"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","ended finished 7","started"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["cancelAsked","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["ended finished 7","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["requested 1","started","cancelAsked"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","started","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","started","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","started","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","cancelAsked","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","cancelAsked","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","cancelAsked","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","cancelAsked","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","ended finished 7","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","ended finished 7","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","ended finished 7","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","ended finished 7","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["started","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","started","ended finished 7"],"state":"ended finished 7","steps":["done","done"]}
+{"before":["started","started","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","started","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","started","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","cancelAsked","ended finished 7"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","cancelAsked","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","cancelAsked","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","cancelAsked","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","ended finished 7","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["started","ended finished 7","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","ended finished 7","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","ended finished 7","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","requested 1","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["started","requested 1","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","requested 1","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","requested 1","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","started","requested 1","requested 1"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","started","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","started","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","started","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","cancelAsked","requested 1","requested 1"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","cancelAsked","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","cancelAsked","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","cancelAsked","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","ended finished 7","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["started","ended finished 7","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","ended finished 7","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","ended finished 7","requested 1","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","requested 1","started","requested 1"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","requested 1","started","requested 1"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["cancelAsked","requested 1","started","requested 1"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["ended finished 7","requested 1","started","requested 1"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["requested 1","started","started","requested 1"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","started","started","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","started","started","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","started","started","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","cancelAsked","started","requested 1"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","cancelAsked","started","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","cancelAsked","started","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","cancelAsked","started","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","ended finished 7","started","requested 1"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","ended finished 7","started","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","ended finished 7","started","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","ended finished 7","started","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","requested 1","cancelAsked","requested 1"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","requested 1","cancelAsked","requested 1"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["cancelAsked","requested 1","cancelAsked","requested 1"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["ended finished 7","requested 1","cancelAsked","requested 1"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["requested 1","started","cancelAsked","requested 1"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","started","cancelAsked","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","started","cancelAsked","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","started","cancelAsked","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","cancelAsked","cancelAsked","requested 1"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","cancelAsked","cancelAsked","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","cancelAsked","cancelAsked","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","cancelAsked","cancelAsked","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","ended finished 7","cancelAsked","requested 1"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","ended finished 7","cancelAsked","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","ended finished 7","cancelAsked","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","ended finished 7","cancelAsked","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","requested 1","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["started","requested 1","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","requested 1","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","requested 1","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","started","ended finished 7","requested 1"],"state":"ended finished 7","steps":["done","done"]}
+{"before":["started","started","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","started","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","started","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","cancelAsked","ended finished 7","requested 1"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","cancelAsked","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","cancelAsked","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","cancelAsked","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","ended finished 7","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["started","ended finished 7","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","ended finished 7","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","ended finished 7","ended finished 7","requested 1"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","requested 1","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","requested 1","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["cancelAsked","requested 1","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["ended finished 7","requested 1","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["requested 1","started","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","started","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["cancelAsked","started","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["ended finished 7","started","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["requested 1","cancelAsked","requested 1","started"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","cancelAsked","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["cancelAsked","cancelAsked","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["ended finished 7","cancelAsked","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["requested 1","ended finished 7","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","ended finished 7","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["cancelAsked","ended finished 7","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["ended finished 7","ended finished 7","requested 1","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["requested 1","requested 1","started","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","requested 1","started","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["cancelAsked","requested 1","started","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["ended finished 7","requested 1","started","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["requested 1","started","started","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","started","started","started"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","started","started","started"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","started","started","started"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","cancelAsked","started","started"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","cancelAsked","started","started"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","cancelAsked","started","started"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","cancelAsked","started","started"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","ended finished 7","started","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","ended finished 7","started","started"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","ended finished 7","started","started"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","ended finished 7","started","started"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","requested 1","cancelAsked","started"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","requested 1","cancelAsked","started"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["cancelAsked","requested 1","cancelAsked","started"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["ended finished 7","requested 1","cancelAsked","started"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["requested 1","started","cancelAsked","started"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","started","cancelAsked","started"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","started","cancelAsked","started"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","started","cancelAsked","started"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","cancelAsked","cancelAsked","started"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","cancelAsked","cancelAsked","started"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","cancelAsked","cancelAsked","started"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","cancelAsked","cancelAsked","started"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","ended finished 7","cancelAsked","started"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","ended finished 7","cancelAsked","started"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","ended finished 7","cancelAsked","started"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","ended finished 7","cancelAsked","started"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","requested 1","ended finished 7","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","requested 1","ended finished 7","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["cancelAsked","requested 1","ended finished 7","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["ended finished 7","requested 1","ended finished 7","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["requested 1","started","ended finished 7","started"],"state":"ended finished 7","steps":["done","done"]}
+{"before":["started","started","ended finished 7","started"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","started","ended finished 7","started"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","started","ended finished 7","started"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","cancelAsked","ended finished 7","started"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","cancelAsked","ended finished 7","started"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","cancelAsked","ended finished 7","started"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","cancelAsked","ended finished 7","started"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","ended finished 7","ended finished 7","started"],"state":"ended failed too often","steps":["finish failed too often","done"]}
+{"before":["started","ended finished 7","ended finished 7","started"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","ended finished 7","ended finished 7","started"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","ended finished 7","ended finished 7","started"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","requested 1","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","requested 1","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["cancelAsked","requested 1","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["ended finished 7","requested 1","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["requested 1","started","requested 1","cancelAsked"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","started","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["cancelAsked","started","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["ended finished 7","started","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["requested 1","cancelAsked","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","cancelAsked","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["cancelAsked","cancelAsked","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["ended finished 7","cancelAsked","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["requested 1","ended finished 7","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","ended finished 7","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["cancelAsked","ended finished 7","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["ended finished 7","ended finished 7","requested 1","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["requested 1","requested 1","started","cancelAsked"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","requested 1","started","cancelAsked"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["cancelAsked","requested 1","started","cancelAsked"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["ended finished 7","requested 1","started","cancelAsked"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["requested 1","started","started","cancelAsked"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","started","started","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","started","started","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","started","started","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","cancelAsked","started","cancelAsked"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","cancelAsked","started","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","cancelAsked","started","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","cancelAsked","started","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","ended finished 7","started","cancelAsked"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","ended finished 7","started","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","ended finished 7","started","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","ended finished 7","started","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","requested 1","cancelAsked","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","requested 1","cancelAsked","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["cancelAsked","requested 1","cancelAsked","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["ended finished 7","requested 1","cancelAsked","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["requested 1","started","cancelAsked","cancelAsked"],"state":"ended canceled","steps":["finish canceled","done"]}
+{"before":["started","started","cancelAsked","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","started","cancelAsked","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","started","cancelAsked","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","cancelAsked","cancelAsked","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","cancelAsked","cancelAsked","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","cancelAsked","cancelAsked","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","cancelAsked","cancelAsked","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","ended finished 7","cancelAsked","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","ended finished 7","cancelAsked","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","ended finished 7","cancelAsked","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","ended finished 7","cancelAsked","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","requested 1","ended finished 7","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","requested 1","ended finished 7","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["cancelAsked","requested 1","ended finished 7","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["ended finished 7","requested 1","ended finished 7","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["requested 1","started","ended finished 7","cancelAsked"],"state":"ended finished 7","steps":["done","done"]}
+{"before":["started","started","ended finished 7","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","started","ended finished 7","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","started","ended finished 7","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","cancelAsked","ended finished 7","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","cancelAsked","ended finished 7","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","cancelAsked","ended finished 7","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","cancelAsked","ended finished 7","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","ended finished 7","ended finished 7","cancelAsked"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","ended finished 7","ended finished 7","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","ended finished 7","ended finished 7","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","ended finished 7","ended finished 7","cancelAsked"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","requested 1","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["started","requested 1","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","requested 1","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","requested 1","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","started","requested 1","ended finished 7"],"state":"ended finished 7","steps":["done","done"]}
+{"before":["started","started","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","started","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","started","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","cancelAsked","requested 1","ended finished 7"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","cancelAsked","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","cancelAsked","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","cancelAsked","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","ended finished 7","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["started","ended finished 7","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","ended finished 7","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","ended finished 7","requested 1","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","requested 1","started","ended finished 7"],"state":"ended finished 7","steps":["done","done"]}
+{"before":["started","requested 1","started","ended finished 7"],"state":"ended finished 7","steps":["done","done"]}
+{"before":["cancelAsked","requested 1","started","ended finished 7"],"state":"ended finished 7","steps":["done","done"]}
+{"before":["ended finished 7","requested 1","started","ended finished 7"],"state":"ended finished 7","steps":["done","done"]}
+{"before":["requested 1","started","started","ended finished 7"],"state":"ended finished 7","steps":["done","done"]}
+{"before":["started","started","started","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","started","started","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","started","started","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","cancelAsked","started","ended finished 7"],"state":"ended finished 7","steps":["done","done"]}
+{"before":["started","cancelAsked","started","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","cancelAsked","started","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","cancelAsked","started","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","ended finished 7","started","ended finished 7"],"state":"ended finished 7","steps":["done","done"]}
+{"before":["started","ended finished 7","started","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","ended finished 7","started","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","ended finished 7","started","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","requested 1","cancelAsked","ended finished 7"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","requested 1","cancelAsked","ended finished 7"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["cancelAsked","requested 1","cancelAsked","ended finished 7"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["ended finished 7","requested 1","cancelAsked","ended finished 7"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["requested 1","started","cancelAsked","ended finished 7"],"state":"ended finished 7","steps":["done","done"]}
+{"before":["started","started","cancelAsked","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","started","cancelAsked","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","started","cancelAsked","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","cancelAsked","cancelAsked","ended finished 7"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","cancelAsked","cancelAsked","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","cancelAsked","cancelAsked","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","cancelAsked","cancelAsked","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","ended finished 7","cancelAsked","ended finished 7"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","ended finished 7","cancelAsked","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","ended finished 7","cancelAsked","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","ended finished 7","cancelAsked","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","requested 1","ended finished 7","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["started","requested 1","ended finished 7","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["cancelAsked","requested 1","ended finished 7","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["ended finished 7","requested 1","ended finished 7","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["requested 1","started","ended finished 7","ended finished 7"],"state":"ended finished 7","steps":["done","done"]}
+{"before":["started","started","ended finished 7","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","started","ended finished 7","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","started","ended finished 7","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","cancelAsked","ended finished 7","ended finished 7"],"state":"ended canceled","steps":["start","finish canceled"]}
+{"before":["started","cancelAsked","ended finished 7","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","cancelAsked","ended finished 7","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","cancelAsked","ended finished 7","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["requested 1","ended finished 7","ended finished 7","ended finished 7"],"state":"ended failed too often","steps":["start","finish failed too often"]}
+{"before":["started","ended finished 7","ended finished 7","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["cancelAsked","ended finished 7","ended finished 7","ended finished 7"],"state":"absent","steps":["done","done"]}
+{"before":["ended finished 7","ended finished 7","ended finished 7","ended finished 7"],"state":"absent","steps":["done","done"]}
 {"answers":["requested 1"],"commands":["request 1"],"goesOn":true,"state":"waiting false"}
 {"answers":["noSuchRun"],"commands":["start"],"goesOn":false,"state":"absent"}
 {"answers":["noSuchRun"],"commands":["cancel"],"goesOn":false,"state":"absent"}

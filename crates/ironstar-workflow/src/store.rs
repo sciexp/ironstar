@@ -19,8 +19,8 @@ use ironstar_database::{Database, DatabaseError, Row, Value, Writing, get};
 use std::collections::HashMap;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-/// The tables of the workflows. A program runs them as one of its scripts, so once this was in a
-/// release, what it does never changes: something new gets a script of its own.
+/// The tables of the workflows. A program runs them as one of its scripts, so once a
+/// file was made with it, what it does never changes: something new gets a script of its own.
 pub const WORKFLOWS_MIGRATION_SQL: &str = include_str!("workflows_migration.sql");
 
 const DEFAULT_BULK_OPERATION_LIMIT: u32 = 1000;
@@ -247,6 +247,54 @@ impl WorkflowStore {
             writing.change(&sql, ()).await?;
         }
         writing.commit().await
+    }
+
+    /// Lets go of what this program held when it was stopped, as if it had not been fetched. duroxide
+    /// ends a workflow whose step was fetched too often, and that is meant for steps that bring
+    /// the program down, which never get here.
+    ///
+    /// # Errors
+    ///
+    /// When the database cannot be written.
+    pub async fn give_back(&self) -> Result<(), DatabaseError> {
+        let writing = self.database.write().await?;
+        writing.change("DELETE FROM instance_locks", ()).await?;
+        for queue in ["orchestrator_queue", "worker_queue"] {
+            let sql = format!(
+                "UPDATE {queue} SET lock_token = NULL, locked_until = NULL, \
+                 attempt_count = MAX(0, attempt_count - 1) WHERE lock_token IS NOT NULL"
+            );
+            writing.change(&sql, ()).await?;
+        }
+        writing.commit().await
+    }
+
+    /// With what a workflow was begun that has failed, and why it has.
+    pub(crate) async fn given_up(&self, workflow: &str) -> Result<(String, String), String> {
+        let first = self
+            .database
+            .row(
+                "SELECT event_data FROM history WHERE instance_id = ?
+                 ORDER BY execution_id, event_id LIMIT 1",
+                [workflow],
+            )
+            .await
+            .map_err(|e| e.to_string())?;
+        let first = first.map(|row| text(&row, 0)).unwrap_or_default();
+        let first: Event = serde_json::from_str(&first).map_err(|e| e.to_string())?;
+        let EventKind::OrchestrationStarted { input, .. } = first.kind else {
+            return Err("its history does not begin with its start".into());
+        };
+        let why = self
+            .database
+            .row(
+                "SELECT output FROM executions WHERE instance_id = ?
+                 ORDER BY execution_id DESC LIMIT 1",
+                [workflow],
+            )
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok((input, why.map(|row| text(&row, 0)).unwrap_or_default()))
     }
 
     /// Writes the start of a workflow in a transaction that the caller commits. It begins when

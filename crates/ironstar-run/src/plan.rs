@@ -96,6 +96,23 @@ pub trait Plan {
     }
 }
 
+impl<I: Clone, T, F> Run<I, T, F> {
+    /// What is left to do for a run whose workflow goes on no more. duroxide gives one up whose
+    /// step brought the program down again and again. A run that only waited is begun first,
+    /// since only a run that has begun can end.
+    #[must_use]
+    pub fn broken_off(&self, failure: F) -> Step<I, T, F> {
+        match self {
+            Self::Absent | Self::Ended(_) => Step::Done,
+            Self::Waiting { .. } => Step::Start,
+            Self::Running {
+                cancel_asked: true, ..
+            } => Step::Finish(Outcome::Canceled),
+            Self::Running { .. } => Step::Finish(Outcome::Failed(failure)),
+        }
+    }
+}
+
 /// What the workflow itself remembers. It is saved with the workflow, so it is
 /// still known after the program was killed.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -31,6 +31,11 @@ enum Case {
         state: String,
         tried: u32,
     },
+    BrokenOff {
+        before: Vec<String>,
+        steps: Vec<String>,
+        state: String,
+    },
 }
 
 fn run() -> RunId {
@@ -166,6 +171,15 @@ fn attempted(text: &str) -> Attempted<u32, String> {
     }
 }
 
+fn step_text(step: &Step<Input, String, String>) -> String {
+    match step {
+        Step::Start => "start".into(),
+        Step::Work { attempt, .. } => format!("work {attempt}"),
+        Step::Finish(outcome) => format!("finish {}", outcome_text(outcome)),
+        Step::Done => "done".into(),
+    }
+}
+
 fn compare(case: Case) {
     let usable = vec![years("1").data];
     let decider = run_decider::<Input, String, String>(usable);
@@ -210,13 +224,7 @@ fn compare(case: Case) {
             let mut carried = Carried::fresh();
             for (what, expected) in happens.iter().zip(steps) {
                 let step = Tried.next(&carried, &now);
-                let text = match &step {
-                    Step::Start => "start".into(),
-                    Step::Work { attempt, .. } => format!("work {attempt}"),
-                    Step::Finish(outcome) => format!("finish {}", outcome_text(outcome)),
-                    Step::Done => "done".into(),
-                };
-                assert_eq!(text, expected, "{happens:?}: {what}");
+                assert_eq!(step_text(&step), expected, "{happens:?}: {what}");
                 if what == "cancel" {
                     let _ = give(&command("cancel"), &mut now);
                     continue;
@@ -238,6 +246,29 @@ fn compare(case: Case) {
             }
             assert_eq!(state_text(&now), state, "{happens:?}");
             assert_eq!(carried.tried, tried, "{happens:?}");
+        }
+        Case::BrokenOff {
+            before,
+            steps,
+            state,
+        } => {
+            for text in &before {
+                now = now.evolve(&event(text));
+            }
+            for expected in steps {
+                let step = now.broken_off("too often".to_owned());
+                assert_eq!(step_text(&step), expected, "{before:?}");
+                let command = match step {
+                    Step::Start => command("start"),
+                    Step::Finish(outcome) => RunCommand::Finish {
+                        run: run(),
+                        outcome,
+                    },
+                    Step::Work { .. } | Step::Done => continue,
+                };
+                give(&command, &mut now).unwrap();
+            }
+            assert_eq!(state_text(&now), state, "{before:?}");
         }
     }
 }

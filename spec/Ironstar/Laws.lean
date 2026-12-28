@@ -619,6 +619,20 @@ theorem Plan.every_run_ends (plan : Plan Input Made Table Result Failure) (event
       have more : ((Happens.carried answer :: es).filter (·.isStep)).length = (es.filter (·.isStep)).length + 1 := rfl
       omega
 
+omit [UsesData Input] [DecidableEq Result] [DecidableEq Failure] in
+/-- **A run that is given up ends too,** after two steps at most: as canceled where somebody has asked for
+that, and otherwise with the failure. An end that it has already stands. -/
+theorem Run.broken_off_ends [UsesData Input] [DecidableEq Result] [DecidableEq Failure] (failure : Failure)
+    (run : Run Input Result Failure) (exists_ : run ≠ .absent) :
+    (run.breakOff failure).breakOff failure = match run with
+      | .waiting _ asked | .running _ asked => .ended (if asked then .canceled else .failed failure)
+      | r => r := by
+  cases run with
+  | absent => exact absurd rfl exists_
+  | ended o => rfl
+  | waiting i a => cases a <;> rfl
+  | running i a => cases a <;> rfl
+
 end Path
 
 end Ironstar

@@ -568,7 +568,16 @@ def carried (all : List (Happens Nat String)) : String := Id.run do
   return (Json.mkObj [("happens", toJson (all.map happens)), ("steps", toJson steps), ("state", state now.1),
     ("tried", toJson now.2.tried)]).compress
 
+/-- A run in any state, and then its workflow is given up. -/
+def brokenOff (events : List (RunEvent (Analysis String) String String)) : String :=
+  let run := events.foldl Run.evolve .absent
+  let next := run.breakOff "too often"
+  (Json.mkObj [("before", toJson (events.map event)), ("steps", toJson [step (run.brokenOff "too often"), step (next.brokenOff "too often")]),
+    ("state", state (next.breakOff "too often"))]).compress
+
 def print : IO Unit := do
+  for n in [0, 1, 2, 3, 4] do
+    for es in lists [.requested (years 1), .started, .cancelAsked, .ended (.finished "7")] n do IO.println (brokenOff es)
   for n in [1, 2, 3, 4] do
     for cs in lists [.request (years 1), .start, .askCancel, .finish (.finished "7"), .finish (.failed "bad"), .finish .canceled] n do
       IO.println (decided cs)

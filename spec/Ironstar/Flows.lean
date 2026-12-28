@@ -60,6 +60,14 @@ def all : List F := [answered, notAllowed, again, stopped, killed]
   | .started | .ended _ => p.act.actor = .program
   | .requested _ | .cancelAsked => p.act.actor = .person
 
+-- A run whose workflow is given up.
+def givenUp (run : Run (Analysis String) String String) := (run.breakOff "too often").breakOff "too often"
+#guard (Run.waiting analysis false : Run (Analysis String) String String).brokenOff "too often" = .start
+#guard givenUp (.waiting analysis false) = .ended (.failed "too often")
+#guard givenUp (.running analysis false) = .ended (.failed "too often")
+#guard givenUp (.running analysis true) = .ended .canceled
+#guard givenUp (.ended (.finished "b")) = .ended (.finished "b")
+
 /-- A command from somebody who may not give it changes nothing. -/
 def asked : File (RunEvent (Analysis String) (Drawn String) String) (Analysis String) :=
   File.give ⟨⟨⟨"first"⟩, []⟩, []⟩ ⟨"r1"⟩ (.given ⟨"ada"⟩ "a") (.request analysis) ⟨0⟩ [first]

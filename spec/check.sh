@@ -126,6 +126,8 @@ P=Ironstar/Path.lean
 broken "one attempt too many" Tried $P '(plan.retries + 1 - carried.tried)' '(plan.retries + 2 - carried.tried)'
 broken "a step that was done is done again" Tried $P '  | .waiting _ _ => .start' '  | .waiting _ _ => .finish .canceled'
 broken "a page takes events of other runs" Tried $P 'if r.stream = run.stream then state.evolve r.event else state' 'if r.stream = run.stream then state else state.evolve r.event'
+broken "a run that was given up stays open because it only waited" Flows $P '| .waiting .. => .start' '| .waiting .. => .done'
+broken "a run that was given up counts as failed though its stop was asked for" Flows $P 'if asked then .canceled else .failed failure' 'if asked && !asked then .canceled else .failed failure'
 V=Ironstar/Verdict.lean
 broken "a missing result hides a misfit" VerdictTried $V '.misfit, .worseThanControl, .resultMissing,' '.resultMissing, .misfit, .worseThanControl,'
 broken "an unsound fit speaks of the model" VerdictTried $V '[.noSense, .notSound, .misfit,' '[.noSense, .misfit, .notSound,'

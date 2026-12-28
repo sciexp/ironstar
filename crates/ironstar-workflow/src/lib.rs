@@ -15,10 +15,11 @@
 )]
 mod store;
 
+use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Duration;
 
-use duroxide::providers::Provider;
+use duroxide::providers::{Provider, ProviderAdmin};
 use duroxide::runtime::Runtime;
 use duroxide::runtime::registry::ActivityRegistry;
 use duroxide::{ActivityContext, OrchestrationContext, OrchestrationRegistry};
@@ -32,7 +33,8 @@ pub use store::{WORKFLOWS_MIGRATION_SQL, WorkflowStore};
 const WORKFLOW: &str = "steps";
 const STEP: &str = "step";
 
-/// How long until a step that could not be done is tried again.
+/// How long until something that could not be done is tried again: a step, or telling of a workflow
+/// that was given up.
 const AGAIN: Duration = Duration::from_secs(5);
 
 /// What a step begins with.
@@ -45,7 +47,8 @@ pub struct Place {
 }
 
 /// Writes the start of a workflow in a transaction of the caller. It begins when that is
-/// saved, and never without it. The name belongs to it alone, for ever.
+/// saved, and never without it. A name is given once; that nobody uses it a second time is not
+/// checked here.
 ///
 /// # Errors
 ///
@@ -64,6 +67,8 @@ pub async fn start_in(
 /// Those that are carried on by this program.
 pub struct Workflows {
     runtime: Arc<Runtime>,
+    store: Arc<WorkflowStore>,
+    looks: tokio::task::JoinHandle<()>,
 }
 
 impl Workflows {
@@ -72,13 +77,25 @@ impl Workflows {
     /// `step` does one step and answers what to remember, or nothing when it was the last. An
     /// error says that the step could not be done; it is done again, without limit.
     ///
+    /// duroxide gives a workflow up whose step was begun more than ten times and never came to an
+    /// answer, because the program was killed each time. An orderly [`Self::stop`] does not count.
+    /// It also gives one up whose record it cannot read or write.
+    /// Such a workflow never goes on. `given_up` is told what it was asked for, and says when that is
+    /// taken care of. Until then it is told again, so it can be told twice.
+    ///
     /// # Errors
     ///
     /// When the database cannot be written.
-    pub async fn carry_on<S, F>(database: Database, step: S) -> Result<Self, DatabaseError>
+    pub async fn carry_on<S, F, G, H>(
+        database: Database,
+        step: S,
+        given_up: G,
+    ) -> Result<Self, DatabaseError>
     where
         S: Fn(Place) -> F + Send + Sync + 'static,
         F: Future<Output = Result<Option<Value>, String>> + Send + 'static,
+        G: Fn(Value) -> H + Send + Sync + 'static,
+        H: Future<Output = Result<(), String>> + Send + 'static,
     {
         let store = WorkflowStore::new(database);
         store.free_all().await?;
@@ -96,16 +113,80 @@ impl Workflows {
         let workflows = OrchestrationRegistry::builder()
             .register(WORKFLOW, carry)
             .build();
-        let store: Arc<dyn Provider> = Arc::new(store);
-        let runtime = Runtime::start_with_store(store, steps, workflows).await;
-        Ok(Self { runtime })
+        let store = Arc::new(store);
+        let provider: Arc<dyn Provider> = Arc::<WorkflowStore>::clone(&store);
+        let runtime = Runtime::start_with_store(provider, steps, workflows).await;
+        let looks = tokio::spawn({
+            let store = Arc::clone(&store);
+            async move {
+                let mut logged = HashSet::new();
+                loop {
+                    if let Err(error) = tell(&store, &given_up, &mut logged).await {
+                        tracing::warn!(error, "Could not look for workflows that were given up");
+                    }
+                    tokio::time::sleep(AGAIN).await;
+                }
+            }
+        });
+        Ok(Self {
+            runtime,
+            store,
+            looks,
+        })
     }
 
     /// Lets go of everything. A step that has not ended soon is broken off, and is done again by
     /// the next program.
     pub async fn stop(self) {
+        self.looks.abort();
         self.runtime.shutdown(Some(1000)).await;
+        if let Err(error) = self.store.give_back().await {
+            tracing::warn!(%error, "The steps that were broken off count as failed");
+        }
     }
+}
+
+/// Tells of every workflow that duroxide has given up, and forgets it once that is taken care of.
+/// The log names each one once in a program, however often it is told.
+async fn tell<G, H>(
+    store: &WorkflowStore,
+    given_up: &G,
+    logged: &mut HashSet<String>,
+) -> Result<(), String>
+where
+    G: Fn(Value) -> H,
+    H: Future<Output = Result<(), String>>,
+{
+    let said = |e: duroxide::providers::ProviderError| e.to_string();
+    for name in store
+        .list_instances_by_status("Failed")
+        .await
+        .map_err(said)?
+    {
+        let first = logged.insert(name.clone());
+        let told = async {
+            let (begun, why) = store.given_up(&name).await?;
+            if first {
+                tracing::error!(workflow = name, why, "A workflow was given up");
+            }
+            let place: Place = serde_json::from_str(&begun).map_err(|e| e.to_string())?;
+            given_up(place.work).await
+        };
+        match told.await {
+            Ok(()) => {
+                let one = std::slice::from_ref(&name);
+                store
+                    .delete_instances_atomic(one, false)
+                    .await
+                    .map_err(said)?;
+            }
+            Err(error) if first => {
+                tracing::warn!(workflow = name, error, "It is told again later");
+            }
+            Err(_) => {}
+        }
+    }
+    Ok(())
 }
 
 /// duroxide runs this from the beginning after every step, with the answers that are saved. So

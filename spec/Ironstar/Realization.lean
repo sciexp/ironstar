@@ -34,7 +34,7 @@ namespace Ironstar
 here only in the change that brings that comparison. Until then the older specification
 describes the Rust. -/
 def inForce : List (Lean.Name × String) :=
-  [ (``Day, "ironstar_run::Day"), (``License, "ironstar_run::License"),
+  [ (``Run.brokenOff, "ironstar_run::Run::broken_off"), (``Day, "ironstar_run::Day"), (``License, "ironstar_run::License"),
     (``SourceFile, "ironstar_run::SourceFile"), (``Kind, "ironstar_run::Kind"),
     (``InUnit, "ironstar_run::InUnit"), (``Column, "ironstar_run::Column"),
     (``Layout, "ironstar_run::Layout"), (``Description, "ironstar_run::Description"),
@@ -315,7 +315,7 @@ def specOnly : List (Lean.Name × String) :=
     (``Crate.builtAgain, manifests), (``Crate.edgeLines, manifests), (``Crate.today, manifests), (``Crate.edgeLinesToday, manifests),
     (``Log, table), (``Log.lastPosition, table), (``Log.ofStream, table),
     (``Log.versionOf, table), (``Log.run, table), (``File, table), (``File.append, "`Log.append` as the store does it, with the workflows; the Rust has the one `append`"), (``Log.isClosed, table), (``Log.record, table),
-    (``Happens, law), (``Happens.isStep, law), (``Run.given, law), (``Plan.happen, law), (``Plan.stepsLeft, law),
+    (``Happens, law), (``Happens.isStep, law), (``Run.given, law), (``Plan.happen, law), (``Run.breakOff, law), (``Plan.stepsLeft, law),
     (``Log.Ordered, law), (``Log.Counted, law), (``Log.appendAll, law), (``Page.Right, law), (``File.Complete, law),
     (``afterAttempt.ifNotMade, "a step inside `afterAttempt`") ]
 

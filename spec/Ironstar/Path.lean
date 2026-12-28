@@ -57,6 +57,14 @@ def Plan.next (plan : Plan Input Made Table Result Failure) (carried : Carried R
     | .attempt => .work input (carried.tried + 1)
     | .finish outcome => .finish outcome
 
+/-- What is left to do for a run whose workflow goes on no more. Whatever carries the workflows gives
+one up whose step brought the program down again and again. A run that only waited is begun first,
+since only a run that has begun can end. -/
+def Run.brokenOff (failure : Failure) : Run Input Result Failure → Step Input Result Failure
+  | .absent | .ended _ => .done
+  | .waiting .. => .start
+  | .running _ asked => .finish (if asked then .canceled else .failed failure)
+
 /-- The plan for analyses. A result cannot come without the name of its data, and it is
 the name that the analysis was asked for with. -/
 def Plan.forAnalysis {Question : Type} (retries : Nat) (again : Failure → Bool) (timeout : Failure)
@@ -159,6 +167,14 @@ def Plan.happen [UsesData Input] [DecidableEq Result] [DecidableEq Failure] (pla
     | .work input _ => (state.1, state.2.after (plan.concluded input answer))
     | .finish outcome => (state.1.given (.finish outcome), state.2)
     | .done => state
+
+/-- The run after that. -/
+def Run.breakOff [UsesData Input] [DecidableEq Result] [DecidableEq Failure] (failure : Failure)
+    (run : Run Input Result Failure) : Run Input Result Failure :=
+  match run.brokenOff failure with
+  | .start => run.given .start
+  | .finish outcome => run.given (.finish outcome)
+  | .work .. | .done => run
 
 /-- How many steps are left at most. -/
 def Plan.stepsLeft (plan : Plan Input Made Table Result Failure) :

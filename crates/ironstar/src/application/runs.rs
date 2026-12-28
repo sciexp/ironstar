@@ -14,7 +14,7 @@ use ironstar_run::{
     Analysis, Attempted, Carried, DataRef, Outcome, Plan, Run, RunCommand, RunEvent, RunId,
     RunRefusal, Step, filled_in, run_decider,
 };
-use ironstar_workflow::{Workflows, start_in};
+use ironstar_workflow::{Place, Workflows, start_in};
 use serde::{Deserialize, Serialize};
 
 use super::checksum_of;
@@ -117,6 +117,8 @@ pub enum Failure {
     NoTable,
     #[error("the result could not be kept")]
     NotKept,
+    #[error("it could not be carried on; ask for it again")]
+    BrokenOff,
 }
 
 pub type Input = Analysis<Question>;
@@ -265,20 +267,27 @@ impl Runs {
     /// When the log cannot be written.
     pub async fn carry_on(self) -> Result<Workflows, DatabaseError> {
         let database = self.log.database().clone();
-        Workflows::carry_on(database, move |place| {
+        let others = self.clone();
+        let step = move |place: Place| {
             let runs = self.clone();
             async move {
-                let asked: Asked = serde_json::from_value(place.work).map_err(said_so)?;
+                let (runs, run) = runs.whose(place.work)?;
                 let memory = match place.memory {
                     None => Memory::fresh(),
                     Some(memory) => serde_json::from_value(memory).map_err(said_so)?,
                 };
-                let runs = runs.of(asked.person.map(Actor::person).unwrap_or_default());
-                let after = runs.step(&asked.run, &memory).await.map_err(said_so)?;
+                let after = runs.step(&run, &memory).await.map_err(said_so)?;
                 after.map(serde_json::to_value).transpose().map_err(said_so)
             }
-        })
-        .await
+        };
+        let given_up = move |work| {
+            let runs = others.clone();
+            async move {
+                let (runs, run) = runs.whose(work)?;
+                runs.broken_off(&run).await.map_err(said_so)
+            }
+        };
+        Workflows::carry_on(database, step, given_up).await
     }
 
     /// Asks a run to stop. It does so before its next attempt.
@@ -322,11 +331,7 @@ impl Runs {
     ///
     /// When the log cannot be read or written. The step can be done again.
     pub async fn step(&self, run: &RunId, memory: &Memory) -> Result<Option<Memory>, RunsError> {
-        let events = self.log.fetch_events_by_aggregate("Run", &run.0).await?;
-        let state = events
-            .iter()
-            .fold(State::Absent, |state, (event, _)| state.evolve(event));
-        let command = match FirstPlan.next(memory, &state) {
+        let command = match FirstPlan.next(memory, &self.state(run).await?) {
             Step::Done => return Ok(None),
             Step::Work { input, .. } => {
                 let attempt = self.attempt(run, &input);
@@ -349,6 +354,40 @@ impl Runs {
             Ok(()) | Err(RunsError::Refused(_)) => Ok(Some(memory.clone())),
             Err(e) => Err(e),
         }
+    }
+
+    /// The run that a workflow was asked for, and the runs of who asked for it.
+    fn whose(self, work: serde_json::Value) -> Result<(Self, RunId), String> {
+        let asked: Asked = serde_json::from_value(work).map_err(said_so)?;
+        let person = asked.person.map(Actor::person).unwrap_or_default();
+        Ok((self.of(person), asked.run))
+    }
+
+    /// Ends a run whose workflow goes on no more. One that waited is begun first.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be read or written. It refuses where something else was written since the
+    /// run was read; who carries the workflows asks again then.
+    pub async fn broken_off(&self, run: &RunId) -> Result<(), RunsError> {
+        loop {
+            let command = match self.state(run).await?.broken_off(Failure::BrokenOff) {
+                Step::Start => RunCommand::Start { run: run.clone() },
+                Step::Finish(outcome) => RunCommand::Finish {
+                    run: run.clone(),
+                    outcome,
+                },
+                Step::Work { .. } | Step::Done => return Ok(()),
+            };
+            self.give(command, Vec::new()).await?;
+        }
+    }
+
+    async fn state(&self, run: &RunId) -> Result<State, RunsError> {
+        let events = self.log.fetch_events_by_aggregate("Run", &run.0).await?;
+        Ok(events
+            .iter()
+            .fold(State::Absent, |state, (event, _)| state.evolve(event)))
     }
 
     /// One attempt. A table that is kept for this run already is taken, and nothing is
