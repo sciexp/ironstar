@@ -87,15 +87,20 @@ def Carried.after (carried : Carried Result Failure) (attempted : Attempted Resu
   ⟨carried.tried + 1, some attempted⟩
 
 /-- Gives a command to a run: reads its stream, decides, and saves. From somebody who may
-not give it, it changes nothing. Only a request needs `usable`. -/
+not give it, it changes nothing, and neither does a command that was saved before under
+its id, whichever run it names now. Only a request needs `usable`. `request` is the
+checksum of the request that brought it. -/
 def File.give [UsesData Input] [DecidableEq Result] [DecidableEq Failure]
     (file : File (RunEvent Input Result Failure) Input) (run : RunId) (id : CommandId)
-    (command : RunCommand Input Result Failure) (now : Time) (usable : List DataRef := []) :
-    File (RunEvent Input Result Failure) Input :=
+    (command : RunCommand Input Result Failure) (now : Time) (usable : List DataRef := [])
+    (request : String := "") : File (RunEvent Input Result Failure) Input :=
   if id.actor = command.giver then
-    match decideOn (Run.decider usable) run.stream (file.log.read run.stream) id command with
-    | .append request => (file.append request now).1
-    | _ => file
+    match file.log.before run.stream.kind ⟨id, request⟩ with
+    | .same .. | .another => file
+    | .never =>
+      match decideOn (Run.decider usable) run.stream (file.log.read run.stream) id command request with
+      | .append request => (file.append request now).1
+      | _ => file
   else file
 
 /-- One attempt, with the tables. If one is kept for this run already, the worker is not

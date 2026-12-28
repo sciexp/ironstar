@@ -154,7 +154,7 @@ def drawArea {Command State Event Refusal : Type} [IsFinal Event] (area : Area C
     (if program.all (·.isEmpty) then [] else [{ name := "the program", words := program }]) ++
     [{ name := "written in the log", kept := true, listed := true, words := done.map fun d => match d.answer with | .wrote es => es.map say.event | _ => [] },
      { name := "the answer", words := done.map fun d => match d.answer with
-      | .wrote _ => ["done"] | .nothingToDo => ["nothing to do"] | .known => ["was done", "before"]
+      | .wrote _ => ["done"] | .nothingToDo => ["nothing to do"] | .known => ["was done", "before"] | .another => ["refused:", "sent before", "with something else"]
       | .refused r => ["refused:", say.refusal r] | .notYours => ["refused:", "not his to ask"] | .notSaved => ["not saved"] },
      { name := "the page shows", listed := true, words := done.map fun d => say.page d.page }])
 

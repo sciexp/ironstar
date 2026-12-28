@@ -49,7 +49,7 @@ P
 [ -n "$(manifests)" ] || { echo "no crates were compared"; exit 1; }
 cases=../crates/ironstar-run/tests/data-cases.jsonl
 diff "$cases" <(.lake/build/bin/cases) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases > $cases"; exit 1; }
-for pair in run:run todo:todo session:session session:door session:key workspace:workspace workspace:name analytics:analytics; do
+for pair in run:run todo:todo session:session session:door session:key workspace:workspace workspace:name analytics:analytics event-store:sent; do
   area=${pair#*:} file=../crates/ironstar-${pair%:*}/tests/${pair#*:}-cases.jsonl
   diff "$file" <(.lake/build/bin/cases $area) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases $area > $file"; exit 1; }
   echo "$(wc -l < "$file") $area cases are as the Lean prints them"
@@ -107,6 +107,14 @@ broken "a reader of another life gets events" Tried $L 'if place.life = log.life
 broken "a reader ahead of the log is told that he is up to date" Tried $L '∧ place.position ≤ log.lastPosition then' '∧ place.position ≤ log.lastPosition + 9 then'
 broken "a command sent again is decided again" Tried $L '| some receipt => .known receipt' '| some _ => .nothingToDo'
 broken "the request names another version" Tried $L 'expected := read.events.length' 'expected := read.events.length + 1'
+broken "a command sent again begins a second stream" TodoTried $L 'match log.events.filter (·.command = sent.id) with' 'match (log.ofStream ⟨kind, ""⟩).filter (·.command = sent.id) with'
+broken "something else passes under an id that was used" TodoTried $L 'if first.request = sent.request ∧ first.stream.kind = kind then' 'if first.stream.kind = kind then'
+broken "an id that was used is free for something else" TodoTried $L '      else .another' '      else .never'
+broken "an id passes for another kind of stream" Tried $L '∧ first.stream.kind = kind then' '∧ (first.stream.kind = kind ∨ kind = "run") then'
+broken "a step of the program is looked for in the whole log" Tried $L '  | .step _ => .never
+  | .given .. =>
+    match' '  | _ =>
+    match'
 broken "a stream takes events after its end" Tried $L '(log.ofStream stream).any (IsFinal.isFinal ·.event)' '(log.ofStream stream).getLast?.any (IsFinal.isFinal ·.event)'
 F=Ironstar/Feed.lean
 broken "a page of another life is added to" Tried $F '| .events all => (Page.blank v life).add v all' '| .events all => { page with place := ⟨life, 0⟩ }.add v all'
@@ -124,6 +132,8 @@ broken "a run ends as canceled though nobody asked" Tried Ironstar/Run.lean '  |
 ' ''
 P=Ironstar/Path.lean
 broken "one attempt too many" Tried $P '(plan.retries + 1 - carried.tried)' '(plan.retries + 2 - carried.tried)'
+broken "a request sent again starts a second run" Flows $P '    | .same .. | .another => file
+    | .never =>' '    | _ =>'
 broken "a step that was done is done again" Tried $P '  | .waiting _ _ => .start' '  | .waiting _ _ => .finish .canceled'
 broken "a page takes events of other runs" Tried $P 'if r.stream = run.stream then state.evolve r.event else state' 'if r.stream = run.stream then state else state.evolve r.event'
 broken "a run that was given up stays open because it only waited" Flows $P '| .waiting .. => .start' '| .waiting .. => .done'
@@ -265,6 +275,7 @@ broken "a late ending of another query is kept" AnalyticsTried $Q 'if question.i
 broken "a canceled query is missing in the history" AnalyticsTried $Q '| .pending question, .canceled .. | .pending question, .failed .. | .executing' '| .pending question, .failed .. | .executing'
 broken "a waiting query that was cut off stays open" AnalyticsTried $Q '| .pending question | .executing question => some' '| .executing question => some'
 broken "a person answers his own query" AnalyticsTried $Q '| .begin _ | .complete .. | .fail .. => .program' '| .complete .. => .person | .begin _ | .fail .. => .program'
+broken "a command sent again is told that it was something else" TodoTried $A '| .same .. => (log, .known)' '| .same .. => (log, .another)'
 broken "a command from the wrong hand is taken" TodoTried $A 'if id.actor ≠ area.giver command then' 'if id.actor ≠ area.giver command ∧ False then'
 broken "a change goes to the first entry" TodoTried $A 'if id = stream then (id, f state) :: rest' 'if id = stream ∨ id = "a" then (id, f state) :: rest'
 while [ "$running" -gt 0 ]; do one_ended; done

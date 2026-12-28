@@ -79,7 +79,7 @@ def lookedUp (browser state : String) (now : Nat) (kept : List Asked := [asked, 
 #guard is (whoCame (some bob) (some ada) new) (.error .someoneElses)
 
 def deed (n : Nat) (command : LinkCommand) (account : Account := adas) : Deed LinkCommand :=
-  ⟨account.stream, .step s!"{n}", command⟩
+  { stream := account.stream, id := .step s!"{n}", command }
 def answers (deeds : List (Deed LinkCommand)) := (links.play ⟨"", deeds⟩).map (·.answer)
 
 -- Two sign-ins at once by a new account: the second learns whose it is by now.
@@ -105,7 +105,7 @@ def giving (events : List RightEvent) : List Right := rights.decider.replay even
 #guard [[], [Right.use], [.giveRights], [.use, .giveRights]].map (fun rights => (Giver.of bob rights).map (·.person))
   = [none, none, some bob, some bob]
 def giver : Giver := ⟨ada, [.giveRights], rfl⟩
-def given_ (n : Nat) (command : RightCommand) : Deed RightCommand := ⟨"bob", .given ada s!"{n}", command⟩
+def given_ (n : Nat) (command : RightCommand) : Deed RightCommand := { stream := "bob", id := .given ada s!"{n}", command }
 #guard (rights.play ⟨"", [given_ 1 (.give bob .use giver), given_ 2 (.give bob .use giver), given_ 3 (.take bob .use giver), given_ 4 (.take bob .use giver)]⟩).map (·.answer)
   = [.wrote [.given .use ada], .nothingToDo, .wrote [.taken .use ada], .nothingToDo]
 -- He cannot take from himself what lets him give it back.
@@ -128,7 +128,7 @@ def session : Session := .active ada adas ⟨30⟩
 /-! ## Mine -/
 
 def on (person : UserId) (stream : String) (position version : Nat) : Recorded String :=
-  ⟨position, ⟨"todo", stream⟩, version, .given person s!"{position}", ⟨0⟩, "e"⟩
+  ⟨position, ⟨"todo", stream⟩, version, .given person s!"{position}", "", ⟨0⟩, "e"⟩
 def log : Log String := ⟨⟨"first"⟩, [on ada "a" 1 1, on bob "b" 2 1, on bob "a" 3 2, { on bob "p" 4 1 with command := .step "x" }]⟩
 #guard log.begunBy ⟨"todo", "a"⟩ = some ada
 #guard log.begunBy ⟨"todo", "none"⟩ = none

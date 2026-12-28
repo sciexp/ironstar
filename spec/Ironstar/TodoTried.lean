@@ -12,7 +12,8 @@ def text (typed : String) : String := match TodoText.of typed with
   | .error (.textTooLong n) => s!"too long: {n}"
   | .error _ => "another refusal"
 /-- The `n`th command of a person, on one entry. -/
-def on (stream : String) (n : Nat) (command : TodoCommand) : D := ⟨stream, .given ⟨"ada"⟩ s!"{n}", command⟩
+def on (stream : String) (n : Nat) (command : TodoCommand) (request := "") (person := "ada") : D :=
+  { stream, id := .given ⟨person⟩ s!"{n}", command, request }
 
 def aDay : Course TodoCommand := ⟨"Two entries: one is done, the other is deleted",
   [on "a" 1 (.create "  Buy milk "), on "b" 2 (.create "Walk the dog"), on "a" 3 .complete, on "b" 4 .delete]⟩
@@ -38,6 +39,23 @@ def shown (c : Course TodoCommand) := (todos.play c).map fun d => todoItems d.pa
 -- The last command sent again, with its id. Under a new id it would be `nothingToDo`.
 #guard (answers ⟨"", changed.deeds ++ [on "a" 4 .uncomplete]⟩).getLast? = some .known
 #guard (shown changed).getLast? = some [⟨"a", "Buy oat milk", false⟩]
+
+/-! A command that is sent again. The number is its id, and the word after the command stands for
+the checksum of its request. -/
+def milk : D := on "a" 1 (.create "Buy milk") "milk"
+def wrote (text : String) : Answer TodoEvent TodoRefusal := .wrote [.created ⟨text⟩]
+-- The entry sent again. The server has made a new stream for it: nothing begins there.
+#guard answers ⟨"", [milk, on "b" 1 (.create "Buy milk") "milk"]⟩ = [wrote "Buy milk", .known]
+#guard (shown ⟨"", [milk, on "b" 1 (.create "Buy milk") "milk"]⟩).getLast? = some [⟨"a", "Buy milk", false⟩]
+-- Something else under the same id is refused, also on the first stream.
+#guard answers ⟨"", [milk, on "b" 1 (.create "Buy bread") "bread", on "a" 1 .complete "done"]⟩ = [wrote "Buy milk", .another, .another]
+-- The same id from somebody else is another command.
+#guard answers ⟨"", [milk, on "b" 1 (.create "Buy milk") "milk" "bob"]⟩ = [wrote "Buy milk", wrote "Buy milk"]
+-- What was refused left nothing: its id serves for the text that was mended.
+#guard answers ⟨"", [on "a" 1 (.create "  ") "blank", on "b" 1 (.create "Buy milk") "milk"]⟩ = [.refused .emptyText, wrote "Buy milk"]
+-- Neither did what had nothing to do: it is decided again, and then does something.
+#guard answers ⟨"", [milk, on "a" 2 .uncomplete "open", on "a" 3 .complete "done", on "a" 2 .uncomplete "open"]⟩ =
+  [wrote "Buy milk", .nothingToDo, .wrote [.completed], .wrote [.uncompleted]]
 #guard (shown changed)[2]? = some [⟨"a", "Buy oat milk", true⟩]
 
 #guard (shown cleared).getLast? = some [⟨"b", "Walk the dog", false⟩, ⟨"c", "Water the plants", false⟩]

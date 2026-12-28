@@ -137,7 +137,7 @@ abbrev Q := Analysis String
 def entry : MayBeUsed := ⟨⟨owner, [file], layout⟩, ⟨⟨daysId, 1⟩, 1⟩, "a program"⟩
 /-- A log in which `n` versions of the table were let be used. -/
 def logOf (n : Nat) (entry := entry) : Log MayBeUsed :=
-  ⟨⟨"first"⟩, (List.range n).map fun i => { stream := daysId.stream, version := i + 1, position := i + 1, command := .given ⟨"ada"⟩ s!"{i}", time := ⟨0⟩, event := entry }⟩
+  ⟨⟨"first"⟩, (List.range n).map fun i => { stream := daysId.stream, version := i + 1, position := i + 1, command := .given ⟨"ada"⟩ s!"{i}", request := "", time := ⟨0⟩, event := entry }⟩
 def ask (log : Log MayBeUsed) (data : DataRef) : Except RunRefusal (List (RunEvent Q String String)) :=
   Run.decide log.usable (.request ⟨data, "compute"⟩) .absent
 

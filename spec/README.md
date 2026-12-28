@@ -8,9 +8,9 @@ How much the word "specification" means here depends on the rule, and there are 
 [`../crates/README.md`](../crates/README.md#how-the-rust-is-held-to-the-specification) defines the three words of evidence used below: *Proved*, *Tested* (a check that was seen to fail on a planted fault) and *Open*.
 
 - Theorems about the Lean definitions are Proved, by Lean's kernel. They say nothing about the Rust.
-- That an example would notice a wrong definition is Tested for 149 hand-written faults in the definitions: each, planted alone, makes an example fail. This is mutation testing of the specification with a fixed list of mutants.
-- That the Rust answers as the definitions do is compared on enumerated and chosen inputs, for the rules of five crates. No fault is ever planted in the Rust, so by the definition above this comparison is Open.
-- A large part of the specification has no Rust counterpart: the log with an expected version and a command id, the model of a live page, the verdict on a fitted model. Theorems about those are results about a design.
+- That an example would notice a wrong definition is Tested for 156 hand-written faults in the definitions: each, planted alone, makes an example fail. This is mutation testing of the specification with a fixed list of mutants.
+- That the Rust answers as the definitions do is compared on enumerated and chosen inputs, for the rules of five crates and for the event store's recognition of a repeated command. No script plants a fault in the Rust, so by the definition above this comparison is Open; faults were planted by hand in the event store only.
+- A large part of the specification has no Rust counterpart: the log with an expected version, the model of a live page, the verdict on a fitted model. Theorems about those are results about a design.
 
 [What each list in `Realization.lean` claims](#what-each-list-in-realizationlean-claims) says where the specification itself records which case holds for a declaration, and how far that record can be trusted.
 
@@ -257,7 +257,7 @@ All paths in the first three columns are under `Ironstar/`; the case files are u
 | catalog choice and the SQL query session | `Analytics.lean` | `AnalyticsLaws.lean` | `AnalyticsTried.lean` | `ironstar-analytics/tests/analytics-cases.jsonl`, `analytics` | `analytics-1` to `analytics-4` |
 | datasets: provenance, `accept`, published versions | `Data.lean` | `DataLaws.lean` | `DataTried.lean` | `ironstar-run/tests/data-cases.jsonl`, no argument | |
 | runs and their workflow | `Run.lean`, `Workflow.lean`, `Path.lean` | `Laws.lean` | `Tried.lean`, `Flows.lean` | `ironstar-run/tests/run-cases.jsonl`, `run` | `run-1` to `run-5` |
-| the log with expected version and command id; live pages | `Log.lean`, `Feed.lean` | `Laws.lean` | `Tried.lean` | none: planned | |
+| the log with expected version and command id; live pages | `Log.lean`, `Feed.lean` | `Laws.lean` | `Tried.lean` | `ironstar-event-store/tests/sent-cases.jsonl`, `sent`, for the recognition of a repeated command id; the rest is planned | |
 | reading cells of a file, ontology codes, converting a table between layouts | `Known.lean`, `Layouts.lean` | `KnownLaws.lean` | `KnownTried.lean` | none: planned | |
 | the verdict on a fitted model; comparing two models | `Verdict.lean`, `Compare.lean` | `VerdictLaws.lean`, for the verdict only | `VerdictTried.lean` | none: planned for a crate `ironstar-analysis` that does not exist | |
 | papers of a project | `Papers.lean` | none | `DataTried.lean` | none: planned for the same crate | |
@@ -272,7 +272,7 @@ The crates page has the table of all checks with their evidence.
 This is what its rows mean inside this directory.
 
 **Proved.**
-`lake build` checks 117 declarations that begin with `theorem`, helper lemmas included.
+`lake build` checks 130 declarations that begin with `theorem`, helper lemmas included.
 They hold for the Lean definitions and for every input.
 This page does not list them; the table above names the file of each area, and each theorem there has a doc comment that states it in a sentence.
 For the to-do list, `AreaLaws.lean` has three: `TodoText.of_right`, `Todo.deleted_stays` (no event brings a deleted entry back) and `Todo.again_nothing` (`complete`, `uncomplete` or `delete` asked a second time writes nothing).
@@ -287,15 +287,15 @@ The module comment of `Workflow.lean` says of its own content that it "holds in 
 The four layering theorems of `CrateGraph.lean` are stated over `Crate.uses`, the planned graph, and not over today's manifests: `no_circle` (no cycle), `adapters_use_foundations` (an adapter uses foundations and, of the adapters, only `ironstar-database`), `domains_use_no_adapter` (a domain uses foundations and other domains only) and `shared_knows_no_program` (`ironstar-door` and `ironstar-live` use no domain except `ironstar-session`).
 
 **Tested, about the specification.**
-`check.sh faults` plants 152 faults, one at a time, each in a fresh copy.
-149 must make a named module of examples fail.
+`check.sh faults` plants 159 faults, one at a time, each in a fresh copy.
+156 must make a named module of examples fail.
 One adds a declaration to `Names.lean` and must make `Realization.lean` fail with "in no list".
 Two change `Crate.uses`, an adapter that uses a domain and a shared crate that uses the to-do list, and must make a layering theorem in `CrateGraph.lean` fail.
 A last change, which swaps the two sides of an `∨` in `Log.lean` and alters nothing, must not be noticed; it guards against a script that reports every change as noticed.
 A rule without a `broken` line is not known to be covered by an example.
 
 **Compared with the Rust, and Open.**
-Nine case files in five crates, 21,095 lines.
+Ten case files in six crates, 21,679 lines.
 For sequences of commands and of events the cases are exhaustive up to a small depth over a small alphabet, as for the to-do list.
 The dataset cases, the names of `name-cases.jsonl` and much of `door-cases.jsonl` are chosen values and combinations of chosen facts.
 None is random, and no generator explores beyond what `Cases.lean` lists.
@@ -303,8 +303,9 @@ No script plants a fault in the Rust to see a `*_cases.rs` test fail.
 
 **A plan.**
 Everything in the list `planned`, with the caveat on names above, and the graph `Crate.uses`.
-The largest pieces are `Log.append` with an expected version and the recognition of a repeated command, the `Page` that knows how far it has read, `Area.give`, and the verdict.
+The largest pieces are `Log.append` with an expected version, the `Page` that knows how far it has read, `Area.give`, and the verdict.
 The theorems of `Laws.lean` about the log and the page describe a store that `ironstar-event-store` does not implement; [the crates page](../crates/README.md#one-write-transaction-per-command-and-no-optimistic-concurrency-control) says what it does instead.
+The exception is `Log.before`, the recognition of a command that comes again under its id: the event store does that, and its theorems are about a definition that is compared with the Rust.
 
 **Not covered by anything here.**
 The adapters and the program: transactions, HTTP, HTML, the workflow provider, the tables.
@@ -440,7 +441,7 @@ The lanes of one column, from top to bottom:
 
 - "a person" (or "the program", where the program gives commands): the command, with the id of its stream in parentheses. "it is done" and "it is not done" are the commands `complete` and `uncomplete`, not states. The text of a `create` is drawn after trimming, so the three blanks of the first command appear as `""`.
 - "written in the log", with the heavier outline: the events the command appended. An empty lane means nothing was stored.
-- "the answer": `done`, `nothing to do`, `refused:` with the reason, and three answers that only the planned log gives: `was done before` for a repeated command id, `not his to ask`, and `not saved`.
+- "the answer": `done`, `nothing to do`, `refused:` with the reason, and four answers that the log gives and the rules of the to-do list do not: `was done before` for a repeated command id, `refused: sent before with something else` for an id that came before with another request, `not his to ask`, and `not saved`.
 - "the page shows": the list page after this command.
 
 The first column is the empty-text branch of `TodoText.of`: refused, nothing written, an empty list.
@@ -448,8 +449,8 @@ No course exercises the length limit, so no picture shows it.
 
 The pictures play `Area.give`, which is in `planned`.
 What they show of `Todo.decide` and `todoItems`, the events, the refusals and the list, is what the case file compares with the Rust.
-What the specification says of command ids would not be: the Rust decides a repeated command again.
-For that reason no to-do picture ends in a repetition, and a `#guard` below the course `changed` in `TodoTried.lean` keeps the repeated command as an example.
+What the specification says of command ids is compared apart, on the cases of `ironstar-event-store/tests/sent-cases.jsonl`.
+No to-do picture ends in a repetition, and the `#guard`s below the course `changed` in `TodoTried.lean` keep the repeated command as an example.
 One picture shows a command that only the plan has: `session-2.svg` plays `expire`, which the Rust `SessionCommand` lacks.
 The five `run-…` pictures have lanes for the workflow and the worker in place of the answer, and include a kill of the program after a table was kept.
 

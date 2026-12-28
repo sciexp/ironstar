@@ -8,7 +8,7 @@ namespace Ironstar.TriedWorkspace
 /-- The `n`th command, from the hand that may give it. -/
 def nth {Command State Event Refusal : Type} (area : Area Command State Event Refusal) (stream : String) (n : Nat)
     (command : Command) : Deed Command :=
-  ⟨stream, match area.giver command with | .person => .given ⟨"ada"⟩ s!"{n}" | .program => .step s!"{n}", command⟩
+  { stream, command, id := match area.giver command with | .person => .given ⟨"ada"⟩ s!"{n}" | .program => .step s!"{n}" }
 
 def ada : UserId := ⟨"ada"⟩
 def newName : Course WorkspaceCommand := ⟨"A workspace is made, renamed, and shown to all",

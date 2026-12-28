@@ -7,7 +7,8 @@ open Ironstar TriedData Lean
 the same and must answer the same. Without an argument: descriptions of data, and data sets with the
 answer of `Shape.accept`. With one: `todo`, `session`, `workspace` and `analytics` are lists of
 commands and of events with what comes of them, `run` also what the workflow does then, `door` and
-`key` sign-in, rights and keys, and `name` the short texts. An argument that is none of these prints
+`key` sign-in, rights and keys, `name` the short texts, and `sent` commands that come again under
+their ids. An argument that is none of these prints
 the data sets. -/
 
 namespace Sha256
@@ -109,7 +110,7 @@ def showAllowed (allowed : List (String × Nat)) : String := Id.run do
       if let .ok events := (Allow.decider three).decide command ((Allow.decider three).replay (log.events.map (·.event))) then
         for event in events do
           let n := log.events.length + 1
-          log := { log with events := log.events ++ [⟨n, daysId.stream, n, .given ⟨"ada"⟩ s!"{n}", ⟨0⟩, event⟩] }
+          log := { log with events := log.events ++ [⟨n, daysId.stream, n, .given ⟨"ada"⟩ s!"{n}", "", ⟨0⟩, event⟩] }
   return (Json.mkObj [("given", Json.arr (allowed.map fun (o, t) => Json.arr #[o, nat t]).toArray),
     ("file", fileJson (of text)), ("text", text),
     ("answer", listed ((log.usable.zip log.events).map fun (d, r) => s!"{d.data.value} {d.version} {r.event.table.name.tableName}"))]).compress
@@ -117,7 +118,7 @@ def showAllowed (allowed : List (String × Nat)) : String := Id.run do
 /-- A log as it could have been written by anybody: which of two sets, and who answers. -/
 def showLog (written : List (String × String)) : String :=
   let entry : (Nat × String × String) → Recorded MayBeUsed := fun (i, id, owner) =>
-    ⟨i + 1, (DataSetId.mk id).stream, ((written.take (i + 1)).filter (·.1 = id)).length, .given ⟨"ada"⟩ s!"{i}", ⟨0⟩,
+    ⟨i + 1, (DataSetId.mk id).stream, ((written.take (i + 1)).filter (·.1 = id)).length, .given ⟨"ada"⟩ s!"{i}", "", ⟨0⟩,
       ⟨⟨owner, [file], layout⟩, ⟨⟨⟨id⟩, 1⟩, 1⟩, "a program"⟩⟩
   let log : Log MayBeUsed := ⟨⟨"first"⟩, (written.zipIdx.map fun ((id, owner), i) => entry (i, id, owner))⟩
   (Json.mkObj [("written", toJson (written.map fun (id, owner) => [id, owner])),
@@ -589,7 +590,55 @@ def print : IO Unit := do
 
 end RunCases
 
+namespace SentCases
+
+/-- A command as it comes in: who sends it, under which id, with which checksum of the request,
+for which kind of stream, and what the rules make of it. An empty name stands for nobody: the Rust
+then runs without signing in. -/
+structure Sending where
+  person : String
+  id : String
+  request : String
+  kind : String
+  does : String
+  deriving DecidableEq
+
+/-- The rules write as many events as the command says, do nothing, or refuse. -/
+def rules (kind : String) : Area Nat Unit Nat Unit where
+  kind
+  decider := ⟨fun n _ => if n = 9 then .error () else .ok (List.replicate n 1), fun _ _ => (), ()⟩
+  giver _ := .person
+
+instance : IsFinal Nat := ⟨fun _ => false⟩
+
+/-- Each command names a new stream, as one that begins something does. -/
+def played (sendings : List Sending) : String := Id.run do
+  let mut log : Log Nat := ⟨⟨"first"⟩, []⟩
+  let mut answers : List String := []
+  for (s, n) in sendings.zipIdx do
+    let id : CommandId := .given ⟨s.person⟩ s.id
+    let command := match s.does with | "write 1" => 1 | "write 2" => 2 | "nothing" => 0 | _ => 9
+    match log.before s.kind ⟨id, s.request⟩ with
+    | .same stream events => answers := answers ++ [s!"before {stream.id} {events.length}"]
+    | .another => answers := answers ++ ["another"]
+    | .never =>
+      let (next, answer) := (rules s.kind).give log s!"s{n}" id command ⟨n⟩ s.request
+      log := next
+      answers := answers ++ [match answer with
+        | .wrote events => s!"wrote {events.length}" | .nothingToDo => "nothing" | .refused _ => "refused"
+        | .known => "known" | .another => "another" | .notYours => "not yours" | .notSaved => "not saved"]
+  return (Json.mkObj [("sendings", toJson (sendings.map fun s => [s.person, s.id, s.request, s.kind, s.does])),
+    ("answers", toJson answers)]).compress
+
+def print : IO Unit := do
+  let all : List Sending := [⟨"ada", "k", "q", "Seat", "write 1"⟩, ⟨"ada", "k", "r", "Seat", "write 1"⟩,
+    ⟨"ada", "k", "q", "Table", "write 1"⟩, ⟨"", "k", "q", "Seat", "write 1"⟩, ⟨"bob", "k", "q", "Seat", "write 2"⟩,
+    ⟨"ada", "l", "q", "Seat", "write 2"⟩, ⟨"ada", "k", "q", "Seat", "refuse"⟩, ⟨"ada", "k", "q", "Seat", "nothing"⟩]
+  for n in [1, 2, 3] do for s in lists all n do IO.println (played s)
+end SentCases
+
 def main (args : List String) : IO UInt32 := do
+  if args = ["sent"] then SentCases.print; return 0
   if args = ["run"] then RunCases.print; return 0
   if args = ["todo"] then TodoCases.print; return 0
   if args = ["key"] then KeyCases.print; return 0

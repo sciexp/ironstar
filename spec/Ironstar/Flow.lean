@@ -64,7 +64,7 @@ def Moment.play (plan : Plan (Analysis Question) Made Table (Drawn Result) Failu
   let next : Moment Question Table Result Failure := match act with
     | .allows data what =>
       let read := now.data.read data.stream
-      { now with data := (now.data.append ⟨data.stream, now.data.life, read.events.length, id, [what], by simp⟩ ⟨n⟩).1 }
+      { now with data := (now.data.append ⟨data.stream, now.data.life, read.events.length, id, "", [what], by simp⟩ ⟨n⟩).1 }
     | .asks analysis =>
       { now with going := { now.going with file := now.going.file.give run id (.request analysis) ⟨n⟩ now.data.usable } }
     | .cancels => { now with going := { now.going with file := now.going.file.give run id .askCancel ⟨n⟩ } }

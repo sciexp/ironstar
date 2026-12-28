@@ -58,7 +58,7 @@ wrote it. -/
 theorem Log.usable_complete (log : Log MayBeUsed) (d : DataRef) (h : d ∈ log.usable) :
     ∃ r ∈ log.events, r.stream = d.data.stream ∧ r.version = d.version ∧ r.event.description.lacks = [] := by
   simp only [usable, List.mem_filterMap] at h
-  obtain ⟨⟨position, ⟨kind, id⟩, version, command, time, event⟩, m, e⟩ := h
+  obtain ⟨⟨position, ⟨kind, id⟩, version, command, request, time, event⟩, m, e⟩ := h
   by_cases c : kind = "data" ∧ event.description.lacks = []
   · simp only [c, and_self, ite_true, Option.some.injEq] at e
     subst e

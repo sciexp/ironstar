@@ -21,7 +21,7 @@ def empty : Log Event := ⟨⟨"first"⟩, []⟩
 
 def request (id : String) (expected : Version) (events : List Event) (stream := one)
     (life : Life := ⟨"first"⟩) (h : events ≠ [] := by decide) : Append Event :=
-  ⟨stream, life, expected, .given ⟨"ada"⟩ id, events, h⟩
+  ⟨stream, life, expected, .given ⟨"ada"⟩ id, "", events, h⟩
 
 def add (log : Log Event) (a : Append Event) : Log Event := (log.append a ⟨0⟩).1
 def answer (log : Log Event) (a : Append Event) : Appended := (log.append a ⟨0⟩).2
@@ -45,6 +45,16 @@ example : answer empty (request "c" 1 [5]) = .otherLog ⟨"first"⟩ := by decid
 example : answer empty (request "c" 0 [5] one ⟨"second"⟩) = .otherLog ⟨"first"⟩ := by decide
 /-- A stream that has ended, even if the end was not the last of its request. -/
 example : answer (add log (request "c" 2 [0, 7])) (request "d" 4 [5]) = .closed := by decide
+
+/-- A person's command is looked for in the whole log, and found with its stream and its events. -/
+example : (add empty a).before "account" ⟨.given ⟨"ada"⟩ "a", ""⟩ = .same one (add empty a).events := by decide
+/-- With another request, or for another kind of stream, the id is taken. -/
+example : (add empty a).before "account" ⟨.given ⟨"ada"⟩ "a", "another"⟩ = .another := by decide
+example : (add empty a).before "run" ⟨.given ⟨"ada"⟩ "a", ""⟩ = .another := by decide
+/-- Somebody else's id of the same value is not his. -/
+example : (add empty a).before "account" ⟨.given ⟨"bob"⟩ "a", ""⟩ = .never := by decide
+/-- A step of the program is known in its stream only. -/
+example : (add empty { a with command := .step "a" }).before "account" ⟨.step "a", ""⟩ = .never := by decide
 
 example : log.after ⟨⟨"first"⟩, 0⟩ = .events log.events := by decide
 example : log.after ⟨⟨"first"⟩, 2⟩ = .events (log.events.drop 2) := by decide
@@ -112,7 +122,7 @@ def ended := send started finishId (.finish (.finished "table"))
 example : requested.started = [(⟨id.stream, 1⟩, "input")] ∧ requested.log.run id = .waiting "input" false := by decide
 /-- Sent again past the decision, and asked for by another command: nothing starts. -/
 def again (command : String) : Append Ev :=
-  { stream := id.stream, life, expected := 0, command := .given ⟨"ada"⟩ command, events := [.requested "input"], notEmpty := by simp }
+  { stream := id.stream, life, expected := 0, command := .given ⟨"ada"⟩ command, request := "", events := [.requested "input"], notEmpty := by simp }
 example : (requested.append (again "page 1") ⟨1⟩).1 = requested := by decide
 example : (requested.append (again "page 2") ⟨1⟩).1 = requested := by decide
 example : started.log.run id = .running "input" false ∧ started.started = requested.started := by decide

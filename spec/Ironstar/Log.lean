@@ -20,6 +20,9 @@ structure Recorded (Event : Type) where
   /-- The version of the stream with this event: 1 for the first. -/
   version : Version
   command : CommandId
+  /-- A checksum over the request that brought the command, as it was sent: its route and
+  its body. Empty where no request brought it. -/
+  request : String
   time : Time
   event : Event
   deriving DecidableEq, Repr
@@ -38,6 +41,7 @@ structure Append (Event : Type) where
   life : Life
   expected : Version
   command : CommandId
+  request : String
   events : List Event
   notEmpty : events ≠ []
 
@@ -51,7 +55,8 @@ inductive Appended where
   | saved (receipt : Receipt)
   /-- This command was saved earlier on this stream, and nothing was added now.
   Within one life the receipt is the first one. What was saved then may differ from
-  this request: whoever needs the events reads them. -/
+  this request: whoever needs the events reads them. `Log.before` looks at that
+  difference, for the commands of a person, before anything is decided. -/
   | known (receipt : Receipt)
   /-- Someone else has written since the decision was made. Decide again. -/
   | conflict (actual : Version)
@@ -90,8 +95,10 @@ def versionOf (log : Log Event) (stream : StreamId) : Version :=
 def isClosed [IsFinal Event] (log : Log Event) (stream : StreamId) : Bool :=
   (log.ofStream stream).any (IsFinal.isFinal ·.event)
 
-/-- The receipt of a command that was saved on this stream, if it was. An id counts
-within its stream: the same id on two streams means two commands. -/
+/-- The receipt of a command that was saved on this stream, if it was. Here an id counts
+within its stream: the same id on two streams means two commands. That is right for a
+step of the program, which names its stream itself. A person's command is looked for in
+the whole log first, by `Log.before`. -/
 def StreamRead.receiptOf (read : StreamRead Event) (command : CommandId) : Option Receipt :=
   (read.events.filter (·.command = command)).getLast?.map
     fun r => ⟨⟨read.life, r.position⟩, r.version⟩
@@ -103,6 +110,7 @@ def record (log : Log Event) (a : Append Event) (now : Time) : List (Recorded Ev
       stream := a.stream
       version := a.expected + i + 1
       command := a.command
+      request := a.request
       time := now
       event }
 
@@ -138,6 +146,55 @@ def Log.after (log : Log Event) (place : Place) : ReadAfter Event :=
     .events (log.events.filter (place.position < ·.position))
   else .startAgain log.life
 
+/-! ## A command that is sent again
+
+A page that gets no answer sends its request again by itself. If the first one was
+saved, the second must not be decided: on a stream it would meet its own events, and a
+command that begins something would begin a second one. -/
+
+/-- A command as it is sent: its id, and a checksum over the request, route and body. The
+server makes the id and puts it into the form of a page, one for each form in each window.
+The form sends it with the request and with every repetition, and takes another one when
+it has heard that the command was saved. The checksum is not taken over the command, into
+which the server may have put an id of its own making. -/
+structure Sent where
+  id : CommandId
+  request : String
+  deriving DecidableEq, Repr
+
+/-- What the log holds under the id of a command. -/
+inductive Before (Event : Type) where
+  /-- Nothing. The command is decided. -/
+  | never
+  /-- The same request, saved: these are its events, in their stream. Nothing is decided
+  and nothing is added, and the sender is answered as the first time. -/
+  | same (stream : StreamId) (events : List (Recorded Event))
+  /-- Another request. It is refused, and its sender is told that the earlier one was
+  saved: an id stands for one request. -/
+  | another
+  deriving DecidableEq, Repr
+
+/-- Looks for the id of a command in the whole log, and not in one stream: a command that
+begins something is given a new stream each time it comes, so its repetition names
+another stream than the first. The id holds the person, so the same value from two
+persons stands for two commands. A step of the program is not looked for here.
+
+Only what was saved can be found. A command that was refused, or had nothing to do, left
+nothing: it is decided again when it comes again, and its id can then stand for another
+request.
+
+A request is for one kind of stream. An id that is found on a stream of another kind was
+not sent with this request, whatever its checksum says. -/
+def Log.before (log : Log Event) (kind : String) (sent : Sent) : Before Event :=
+  match sent.id with
+  | .step _ => .never
+  | .given .. =>
+    match log.events.filter (·.command = sent.id) with
+    | [] => .never
+    | first :: rest =>
+      if first.request = sent.request ∧ first.stream.kind = kind then .same first.stream (first :: rest)
+      else .another
+
 /-! ## From a command to a request -/
 
 /-- What becomes of a command once its stream is read. -/
@@ -157,8 +214,8 @@ may already stand in between.
 A command that is among the events is not decided again. Its sender may repeat it
 because the answer was lost, and by its own events it could now be refused. -/
 def decideOn (d : Decider Command State Event Refusal)
-    (stream : StreamId) (read : Log.StreamRead Event) (id : CommandId) (command : Command) :
-    Decided Event Refusal :=
+    (stream : StreamId) (read : Log.StreamRead Event) (id : CommandId) (command : Command)
+    (request : String := "") : Decided Event Refusal :=
   match read.receiptOf id with
   | some receipt => .known receipt
   | none =>
@@ -166,7 +223,7 @@ def decideOn (d : Decider Command State Event Refusal)
     | .error reason => .refused reason
     | .ok [] => .nothingToDo
     | .ok (e :: es) => .append
-        { stream, life := read.life, expected := read.events.length, command := id
+        { stream, life := read.life, expected := read.events.length, command := id, request
           events := e :: es
           notEmpty := List.cons_ne_nil e es }
 

@@ -159,6 +159,124 @@ theorem decided_on_what_was_read [IsFinal Event] {Command Refusal : Type} (d : D
   unfold decideOn at h; repeat' split at h
   all_goals first | (injection h with h; subst h; exact ⟨rfl, rfl, rfl, rfl⟩) | simp at h
 
+/-! ### A command that is sent again -/
+
+theorem record_request {log : Log Event} {a : Append Event} {t : Time} {r : Recorded Event}
+    (h : r ∈ log.record a t) : r.request = a.request := by
+  simp only [record, List.mem_mapIdx] at h
+  obtain ⟨i, _, rfl⟩ := h
+  rfl
+
+/-- The events of a request are kept as they were asked for. -/
+theorem record_events (log : Log Event) (a : Append Event) (t : Time) :
+    (log.record a t).map (·.event) = a.events := by
+  apply List.ext_getElem?; intro i
+  simp only [record, List.getElem?_map, List.getElem?_mapIdx]
+  cases a.events[i]? <;> rfl
+
+/-- What `before` reads for the id of a person's command. -/
+theorem before_given (log : Log Event) (kind : String) (person : UserId) (value request : String) :
+    log.before kind ⟨.given person value, request⟩ =
+      match log.events.filter (·.command = .given person value) with
+      | [] => .never
+      | first :: rest =>
+        if first.request = request ∧ first.stream.kind = kind then .same first.stream (first :: rest)
+        else .another := rfl
+
+/-- **What was saved is found under its id,** in its stream and with exactly its events. -/
+theorem before_saved [IsFinal Event] {log : Log Event} {a : Append Event} {t : Time} {r : Receipt}
+    {person : UserId} {value : String} (id : a.command = .given person value)
+    (new : log.before a.stream.kind ⟨a.command, a.request⟩ = .never)
+    (h : (log.append a t).2 = .saved r) :
+    (log.append a t).1.before a.stream.kind ⟨a.command, a.request⟩ = .same a.stream (log.record a t) := by
+  have s := (saved_on_expected h).1
+  have full : (log.record a t).filter (·.command = a.command) = log.record a t :=
+    List.filter_eq_self.2 fun _ h => decide_eq_true (record_mem h).2.1
+  rw [s]
+  rw [id] at new full ⊢
+  rw [before_given] at new ⊢
+  have none' : log.events.filter (·.command = .given person value) = [] := by
+    split at new
+    · assumption
+    · split at new <;> simp at new
+  simp only [List.filter_append, none', full, List.nil_append]
+  cases e : log.record a t with
+  | nil =>
+    have l := record_length log a t
+    rw [e] at l
+    exact absurd (List.length_eq_zero_iff.1 l.symm) a.notEmpty
+  | cons first rest =>
+    have m : first ∈ log.record a t := by rw [e]; exact List.mem_cons_self
+    simp [record_request m, (record_mem m).1]
+
+
+/-- **What is found stays found,** whatever is added: for the same request and in the same
+stream, and with nothing more unless somebody adds under the same id. -/
+theorem before_stays [IsFinal Event] {log : Log Event} {kind : String} {sent : Sent} {stream : StreamId}
+    {events : List (Recorded Event)} (b : Append Event) (t : Time) (h : log.before kind sent = .same stream events) :
+    ∃ more, (log.append b t).1.before kind sent = .same stream (events ++ more) ∧
+      (b.command ≠ sent.id → more = []) := by
+  cases all_or_nothing log b t with
+  | inl e => rw [e]; exact ⟨[], by simpa using h, fun _ => rfl⟩
+  | inr e =>
+    rw [e]
+    obtain ⟨id, request⟩ := sent
+    cases id with
+    | step name => simp [before] at h
+    | given person value =>
+      rw [before_given] at h ⊢
+      refine ⟨(log.record b t).filter (·.command = .given person value), ?_, ?_⟩
+      · simp only [List.filter_append]
+        split at h
+        · simp at h
+        · next first rest found =>
+          rw [found]
+          split at h
+          · next same => injection h with s es; subst s; subst es; simp [same]
+          · simp at h
+      · intro other
+        exact List.filter_eq_nil_iff.2 fun x m => by
+          simp only [decide_eq_true_eq]; exact fun c => other ((record_mem m).2.1 ▸ c)
+
+/-- An id that was saved with another request stays so, whatever is added. -/
+theorem another_stays [IsFinal Event] {log : Log Event} {kind : String} {sent : Sent}
+    (b : Append Event) (t : Time) (h : log.before kind sent = .another) :
+    (log.append b t).1.before kind sent = .another := by
+  cases all_or_nothing log b t with
+  | inl e => rw [e]; exact h
+  | inr e =>
+    rw [e]
+    obtain ⟨id, request⟩ := sent
+    cases id with
+    | step name => simp [before] at h
+    | given person value =>
+      rw [before_given] at h ⊢
+      simp only [List.filter_append]
+      split at h
+      · simp at h
+      · next first rest found =>
+        rw [found]
+        split at h
+        · simp at h
+        · next other => simp [other]
+
+/-- **An id stands for one request.** Found for one checksum, it is another one for every
+other checksum. -/
+theorem before_another {log : Log Event} {kind : String} {id : CommandId} {request : String} {stream : StreamId}
+    {events : List (Recorded Event)} (other : String) (differs : other ≠ request)
+    (h : log.before kind ⟨id, request⟩ = .same stream events) :
+    log.before kind ⟨id, other⟩ = .another := by
+  cases id with
+  | step name => simp [before] at h
+  | given person value =>
+    rw [before_given] at h ⊢
+    split at h
+    · simp at h
+    · next first rest found =>
+      split at h
+      · next same => simp [same.1, Ne.symm differs]
+      · simp at h
+
 theorem versionOf_grows [IsFinal Event] (log : Log Event) (b : Append Event) (t : Time) (stream : StreamId) :
     log.versionOf stream ≤ (log.append b t).1.versionOf stream := by
   cases all_or_nothing log b t with

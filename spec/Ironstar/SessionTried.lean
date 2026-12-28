@@ -8,7 +8,7 @@ namespace Ironstar.TriedSession
 def ada : UserId := ⟨"ada"⟩
 def there : Account := ⟨"https://auth.example.org", "7f3a"⟩
 def by_ (stream : String) (n : Nat) (command : SessionCommand) : Deed SessionCommand :=
-  ⟨stream, match command.giver with | .person => .given ⟨"ada"⟩ s!"{n}" | .program => .step s!"{n}", command⟩
+  { stream, command, id := match command.giver with | .person => .given ⟨"ada"⟩ s!"{n}" | .program => .step s!"{n}" }
 
 def signsOut : Course SessionCommand := ⟨"Signing in, and signing out",
   [by_ "s1" 1 (.create ada there ⟨30⟩), by_ "s1" 2 (.refresh ⟨29⟩ ⟨40⟩), by_ "s1" 3 .invalidate, by_ "s1" 4 (.refresh ⟨33⟩ ⟨50⟩)]⟩

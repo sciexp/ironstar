@@ -175,7 +175,8 @@ def realized : List (Lean.Name × String) :=
     (``IsFinal, "ironstar_core::IsFinal"),
     (``Scope, "ironstar_session::Scope"), (``Scope.has, "ironstar_session::Scope::has"), (``KeyCommand, "ironstar_session::KeyCommand"), (``KeyEvent, "ironstar_session::KeyEvent"), (``KeyRefusal, "ironstar_session::KeyRefusal"), (``Key, "ironstar_session::Key"),
     (``Key.evolve, "ironstar_session::key_decider"), (``Key.decide, "ironstar_session::key_decider"), (``keys, "ironstar_session::key_decider"), (``Way, "ironstar_session::Way"), (``Guest, "ironstar_door::Guest"), (``Key.guest, "ironstar_session::Key::guest"),
-    (``MayEnter, "ironstar_session::MayEnter"), (``Needs, "ironstar_session::Needs"), (``Guest.may, "ironstar_session::may"), (``KeyCommand.needs, "ironstar_session::KeyCommand::needs"), (``Key.takes, "ironstar_event_store::CameBy"), (``Guest.asksEvery, "ironstar_door::Guest::may_stay") ]
+    (``MayEnter, "ironstar_session::MayEnter"), (``Needs, "ironstar_session::Needs"), (``Guest.may, "ironstar_session::may"), (``KeyCommand.needs, "ironstar_session::KeyCommand::needs"), (``Key.takes, "ironstar_event_store::CameBy"), (``Guest.asksEvery, "ironstar_door::Guest::may_stay"),
+    (``Sent, "ironstar_event_store::Sent"), (``Log.before, "ironstar_event_store::EventRepository::decide_once") ]
 
 def planned : List (Lean.Name × String) :=
   [ (``clearCompleted, "ironstar::presentation::todo::clear_completed"), (``QuerySession.onStart, "ironstar_analytics::QuerySessionState::on_start"), (``CatalogCommand.giver, "ironstar_analytics::CatalogCommand::giver"), (``QueryCommand.giver, "ironstar_analytics::QuerySessionCommand::giver"), (``catalogs, "ironstar_analytics::catalogs"), (``querySessions, "ironstar_analytics::query_sessions"),
@@ -316,6 +317,7 @@ def specOnly : List (Lean.Name × String) :=
     (``Log, table), (``Log.lastPosition, table), (``Log.ofStream, table),
     (``Log.versionOf, table), (``Log.run, table), (``File, table), (``File.append, "`Log.append` as the store does it, with the workflows; the Rust has the one `append`"), (``Log.isClosed, table), (``Log.record, table),
     (``Happens, law), (``Happens.isStep, law), (``Run.given, law), (``Plan.happen, law), (``Run.breakOff, law), (``Plan.stepsLeft, law),
+    (``Before, "what `Log.before` answers; the Rust gives the events and their stream in `Unsaved`, or `GiveError::Another`"),
     (``Log.Ordered, law), (``Log.Counted, law), (``Log.appendAll, law), (``Page.Right, law), (``File.Complete, law),
     (``afterAttempt.ifNotMade, "a step inside `afterAttempt`") ]
 

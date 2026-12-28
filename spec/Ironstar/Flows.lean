@@ -75,5 +75,9 @@ def asked : File (RunEvent (Analysis String) (Drawn String) String) (Analysis St
 #guard asked.give ⟨"r1"⟩ (.given ⟨"ada"⟩ "b") .start ⟨0⟩ = asked
 #guard asked.give ⟨"r1"⟩ (.step "b") .askCancel ⟨0⟩ = asked
 #guard (asked.give ⟨"r1"⟩ startId .start ⟨0⟩).log.events.length = 2
+-- The request sent again: the server names a new run for it, and none begins. Under a new id one does.
+#guard asked.give ⟨"r2"⟩ (.given ⟨"ada"⟩ "a") (.request analysis) ⟨1⟩ [first] = asked
+#guard asked.give ⟨"r2"⟩ (.given ⟨"ada"⟩ "a") (.request analysis) ⟨1⟩ [first] "something else" = asked
+#guard (asked.give ⟨"r2"⟩ (.given ⟨"ada"⟩ "c") (.request analysis) ⟨1⟩ [first]).started.length = 2
 
 end Ironstar.Flows

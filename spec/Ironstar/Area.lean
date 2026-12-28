@@ -23,24 +23,32 @@ inductive Answer (Event Refusal : Type) where
   | nothingToDo
   /-- The same command was saved before. -/
   | known
+  /-- Its id was saved before, with another request. -/
+  | another
   | refused (reason : Refusal)
   | notYours
   /-- Another decision came first, or the stream has ended. -/
   | notSaved
   deriving DecidableEq, Repr
 
-/-- Gives a command to one stream: reads it, decides, and saves. -/
+/-- Gives a command to one stream: reads it, decides, and saves. A command that was saved
+before under its id is not decided, whichever stream it names now. `request` is the
+checksum of the request that brought it. -/
 def Area.give [IsFinal Event] (area : Area Command State Event Refusal) (log : Log Event)
-    (stream : String) (id : CommandId) (command : Command) (now : Time) :
+    (stream : String) (id : CommandId) (command : Command) (now : Time) (request : String := "") :
     Log Event × Answer Event Refusal :=
   if id.actor ≠ area.giver command then (log, .notYours) else
-    match decideOn area.decider ⟨area.kind, stream⟩ (log.read ⟨area.kind, stream⟩) id command with
-    | .known _ => (log, .known)
-    | .refused reason => (log, .refused reason)
-    | .nothingToDo => (log, .nothingToDo)
-    | .append request => match log.append request now with
-      | (log, .saved _) => (log, .wrote request.events)
-      | (log, _) => (log, .notSaved)
+    match log.before area.kind ⟨id, request⟩ with
+    | .same .. => (log, .known)
+    | .another => (log, .another)
+    | .never =>
+      match decideOn area.decider ⟨area.kind, stream⟩ (log.read ⟨area.kind, stream⟩) id command request with
+      | .known _ => (log, .known)
+      | .refused reason => (log, .refused reason)
+      | .nothingToDo => (log, .nothingToDo)
+      | .append request => match log.append request now with
+        | (log, .saved _) => (log, .wrote request.events)
+        | (log, _) => (log, .notSaved)
 
 /-- Applies one change to the entry of a stream, or begins an entry. -/
 def change (all : List (String × State)) (stream : String) (initial : State) (f : State → State) :
@@ -66,6 +74,8 @@ structure Deed (Command : Type) where
   /-- Two deeds with the same id are the same command, sent again. -/
   id : CommandId
   command : Command
+  /-- The checksum of the request that brings it. -/
+  request : String := ""
   deriving DecidableEq, Repr
 
 /-- A named flow of an area. -/
@@ -86,7 +96,7 @@ def Area.play [IsFinal Event] (area : Area Command State Event Refusal) (course 
     List (Done Command State Event Refusal) :=
   let start : Log Event := ⟨⟨"first"⟩, []⟩
   (course.deeds.zipIdx.foldl (fun (log, done) (deed, n) =>
-    let (log, answer) := area.give log deed.stream deed.id deed.command ⟨n⟩
+    let (log, answer) := area.give log deed.stream deed.id deed.command ⟨n⟩ deed.request
     (log, done ++ [⟨deed, answer, area.all.replay log.events⟩])) (start, [])).2
 
 end Ironstar
