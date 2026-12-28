@@ -126,6 +126,30 @@ test("ticking an entry, and unticking it", async ({ page }) => {
 	await expect(box(page, text)).toBeChecked();
 });
 
+test("a tick that the server refuses is taken back", async ({ page }) => {
+	await open(page);
+	const text = unique("Refused");
+	await add(page, text);
+	await page.route("**/todos/api/*/*complete", (route) =>
+		route.fulfill({ status: 500 }),
+	);
+	await box(page, text).click();
+	await expect(notice(page)).toContainText("error in the server");
+	await expect(box(page, text)).not.toBeChecked();
+
+	await page.unroute("**/todos/api/*/*complete");
+	await box(page, text).click();
+	await expect(entry(page, text).locator(".completed")).toBeVisible();
+	await expect(box(page, text)).toBeChecked();
+
+	await page.route("**/todos/api/*/*complete", (route) =>
+		route.fulfill({ status: 500 }),
+	);
+	await box(page, text).click();
+	await expect(notice(page)).toContainText("error in the server");
+	await expect(box(page, text)).toBeChecked();
+});
+
 test("Delete", async ({ page }) => {
 	await open(page);
 	const [gone, kept] = [unique("Gone"), unique("Kept")];
@@ -232,6 +256,7 @@ test("a bar of the chart, the only control of its page beside the way back", asy
 	const signals = {
 		chartOption: {
 			animation: false,
+			aria: { enabled: true, label: { description: "Only: 7, said" } },
 			grid: { left: 0, right: 0, top: 0, bottom: 0 },
 			xAxis: { type: "category", data: ["Only"], show: false },
 			yAxis: { type: "value", max: 7, show: false },
@@ -247,6 +272,10 @@ test("a bar of the chart, the only control of its page beside the way back", asy
 	);
 	await page.goto("/charts/days");
 	await expect(page.locator("ds-echarts svg")).toBeVisible();
+	await expect(page.locator("ds-echarts [aria-label]")).toHaveAttribute(
+		"aria-label",
+		"Only: 7, said",
+	);
 	await page.locator("ds-echarts").click();
 	await expect(page.getByText("Only: 7")).toBeVisible();
 	await expect(

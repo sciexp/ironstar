@@ -126,6 +126,12 @@ impl ChartTransformer for BarChartTransformer {
                 "type": "value"
             },
             "series": series,
+            // For who does not see the bars, and with several series a pattern beside each color.
+            "aria": {
+                "enabled": true,
+                "decal": { "show": config.value_columns.len() > 1 }
+            },
+            "animation": false,
             "tooltip": {
                 "trigger": "axis"
             }

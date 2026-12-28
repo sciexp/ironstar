@@ -708,7 +708,8 @@ A table is as wide as its content and not as wide as the column, so the eye does
 - **Unit.** The head of a column is its name and then its unit in muted parentheses: "count (things)". Where the unit is not known, the head is the name only. No unit is guessed.
 - **Numbers.** A column is numeric when every value in it is a JSON number or missing, not when its values look like numbers: a code made of digits is text. A numeric column gets `.number`.
 - **Missing values.** A missing value is an empty cell, never a zero or a placeholder.
-- **Part of the rows.** A table that shows a part of its rows says how many there are: "100 of 2314 rows:". `/runs/{run}` shows at most 100.
+- **Part of the rows.** A table that shows a part of its rows says how many there are and that they come in no particular order: "100 of 2314 rows, in no particular order:". `/runs/{run}` shows at most 100.
+- **Wide tables.** The table stands in a `div` with the class `.wide`, `role="region"`, a name and `tabindex="0"`: it scrolls sideways by itself, also with the keyboard, and the page does not.
 - **Provenance.** Origin, date of download, license and the person to ask stand on the page beside the data, with the SHA-256 of the file and of the program that read it. `origin` in `data.rs` renders them, and a page that shows data calls it. The domain enforces the facts behind it: no version of a dataset is admitted whose description lacks any of them, or a unit or a meaning for a column ([`crates/ironstar-run/README.md`](crates/ironstar-run/README.md)).
 
 ### Charts
@@ -765,20 +766,17 @@ What an entry says about Datastar's morph or about ECharts was not run in a brow
 | Columns of different units share one vertical axis, so their bars are compared on a scale that fits neither. The axis then has no name, and each series carries its unit in its own name. | `name_axes` in `chart.rs` | no |
 | A key that is missing from the rows, such as a day without a row, leaves no gap on the axis. | the category axis in `bar_chart_transformer.rs` | no |
 | `/runs/{run}` names the version of its input and the checksum of the program that computed the table, and shows neither the origin, license and contact of the input nor a link to `/data`. | `computed_page` in `runs.rs` | no |
-| The 100 rows shown of a longer table come in no promised order, and the page does not say so. | `computed_page` in `runs.rs` | no |
 | Every row is drawn, up to 10,000; a longer table gives an error in the place of the chart. | `chart_option` in `chart.rs` | yes, while the tables are short |
 
 ### Against the second rule, true about what is happening
 
 | Weakness | Place | Copy it? |
 |---|---|---|
-| A refused tick stays. The browser ticks a checkbox at once; when the request then fails, by a refusal, an error in the server or a lost connection, the notice says so and the box stays ticked until the page is loaded again. Datastar's morph sets the `checked` property only when the element on the page and the one that arrives differ in having the attribute, and after a failure nothing arrives. A repair puts the box back when the element's own request ends in an error, in the way `add_todo_form` listens to `datastar-fetch`. | `todo_item` in `todo_templates.rs` | no |
 | A repeated `POST` adds an entry twice. Datastar sends a request again when it got no answer, also a `POST`. If the server had stored the first one, the second is a new command: `create_todo` gives every entry a new id, and a command carries no idempotency key. Commands that ask for what already holds, such as completing a completed entry, are harmless when repeated. | `create_todo` in `todo.rs`; the retry in Datastar | no |
 | The notice cannot say why a command was refused. Datastar reports the status of a failed request and not its body, so the reason the server gives, such as an empty text, does not reach the reader. | `notice()` in `layout.rs` | no |
 | When `/todos` cannot be loaded, the browser shows the JSON of the API error. `/data`, `/charts/{data}`, `/runs` and `/runs/{run}` answer a bare status, and an unknown run the plain text "there is no such run". | `todo_page_handler` in `todo.rs`, `data.rs`, `chart.rs`, `runs.rs` | no |
 | The chart page passes some internal error texts through unchanged, such as "empty result set". | `chart_option` in `chart.rs` | no |
 | Every refusal on the sign-in pages, except the missing right to use ironstar, stands under the heading "Not signed in", also one with another cause. | `crates/ironstar-door/src/pages.rs` | no |
-| An empty to-do list and an empty list of runs say nothing. | `todo_list` in `todo_templates.rs`, `shown` in `runs.rs` | no |
 | A connection that is lost without being closed, as after a change of the network, is not noticed. The page can go on showing old data without saying so, until its tab is hidden and shown again or the page is loaded again ([`docs/running-ironstar.md`](docs/running-ironstar.md)). | `keep` in `layout.rs`; the feed | no |
 | Open pages can use up the browser's connections. Every open page holds one for its feed, and in a debug build a second one for `/reload`; over HTTP/1.1 a browser opens about six to one host. With three windows of a debug build open, a press on a button sent nothing: the loading indicator was shown, and no request reached the server. HTTP/2 between browser and proxy lifts the limit ([`docs/running-ironstar.md`](docs/running-ironstar.md)). | every feed; `/reload` in `base_layout` | no; serve over HTTP/2 |
 
@@ -786,10 +784,7 @@ What an entry says about Datastar's morph or about ECharts was not run in a brow
 
 | Weakness | Place | Copy it? |
 |---|---|---|
-| The chart has no text alternative: the option sets no `aria`, the page has no table of the values, and a bar can be selected only with a pointer. | `bar_chart_transformer.rs`, `chart_templates.rs` | no |
-| Several series get an ECharts legend, and the reader then matches bars to names by color alone. | `bar_chart_transformer.rs` | no |
-| The option sets no `animation`, so ECharts draws the bars with its default animation, also for a reader who asked for less motion. | `bar_chart_transformer.rs`, `ds-echarts.ts` | no |
-| Nothing handles a table wider than the column; there is no scrolling container. | `page.css` | no |
+| The chart's text alternative is a sentence with the first ten keys (`in_words`); the page has no table of the values, and a bar can be selected only with a pointer. | `chart.rs`, `chart_templates.rs` | no |
 | A finished to-do entry is said by its ticked checkbox and by struck-through, muted text, not by a word. | `todo_item` in `todo_templates.rs` | yes, where a checkbox says the state; a state without one needs its word |
 
 ### Others
@@ -797,8 +792,6 @@ What an entry says about Datastar's morph or about ECharts was not run in a brow
 | Weakness | Place | Copy it? |
 |---|---|---|
 | `parts.html` shows disabled buttons, which no page renders, and nothing compares it with the templates. | `crates/ironstar/web/parts.html` | no |
-| `icon()` writes the name of an icon as text and draws nothing; no page calls it. | `components.rs` | no |
-| A count of one has the plural: "1 rows", "a table with 1 rows", "All 1 rows:". Only the footer of the to-do list has a singular. | `drawn` and `computed_page` in `runs.rs` | no |
 
 ## What does not exist
 
@@ -817,7 +810,7 @@ Somebody who looks for one of these will not find it, and no rule above decides 
 - How a page looks: no test compares screenshots.
 - Accessibility: no automated audit runs, and no test uses a screen reader or looks at the focus outline.
 - A page with JavaScript switched off.
-- A refused tick, and a `POST` that is sent twice after a lost answer; `Add pressed twice adds one entry` covers two presses, not a retry.
+- A `POST` that is sent twice after a lost answer; `Add pressed twice adds one entry` covers two presses, not a retry.
 - What ECharts draws for a `null`, and where its value axis starts; the tests look at the option.
 - That `parts.html` shows what the templates render.
 - The words for every variant of a state.

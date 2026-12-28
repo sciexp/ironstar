@@ -133,33 +133,6 @@ pub fn loading_spinner(signal_name: &str) -> impl Renderable {
     Raw::dangerously_create(html)
 }
 
-/// A place for an icon, by its name.
-///
-/// Writes a `span` with the name of the icon, in `data-icon` and as its text. Nothing here
-/// draws the icon.
-///
-/// # Arguments
-///
-/// * `name` - Icon name (e.g., "check", "trash-2", "plus")
-/// * `size` - Optional: "small" or "large"
-///
-/// # Example
-///
-/// ```no_run
-/// use ironstar::presentation::components::icon;
-/// let icon_elem = icon("check", Some("small"));
-/// ```
-pub fn icon(name: &str, size: Option<&str>) -> impl Renderable {
-    let class = match size {
-        Some(s) => format!("icon {}", s),
-        None => "icon".to_string(),
-    };
-
-    maud! {
-        span class=(class) "data-icon"=(name) { (name) }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -263,22 +236,5 @@ mod tests {
         assert!(html.contains(r#"data-show="$isLoading""#));
         assert!(html.contains(r#"aria-label="Loading""#));
         assert!(html.contains("<svg"));
-    }
-
-    #[test]
-    fn icon_renders_with_name() {
-        let ic = icon("check", None).render();
-        let html = ic.as_inner();
-
-        assert!(html.contains(r#"class="icon""#));
-        assert!(html.contains(r#"data-icon="check""#));
-    }
-
-    #[test]
-    fn icon_renders_with_size() {
-        let ic = icon("trash-2", Some("small")).render();
-        let html = ic.as_inner();
-
-        assert!(html.contains(r#"class="icon small""#));
     }
 }

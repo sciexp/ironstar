@@ -130,9 +130,9 @@ async fn computed_page(
             p { "Computed from " (named(&input.data)) ". It is kept as the table " code { (kept_as(&run)) } "." }
             @if let Some(some) = &some {
                 @if u64::try_from(some.rows.len()) == Ok(rows) {
-                    p { "All " (rows) " rows:" }
+                    p { "The whole table, " (counted(rows)) ":" }
                 } @else {
-                    p { (some.rows.len()) " of " (rows) " rows:" }
+                    p { (some.rows.len()) " of " (counted(rows)) ", in no particular order:" }
                 }
                 (table(some, &units))
             } @else {
@@ -178,7 +178,7 @@ fn table(rows: &Rows, units: &HashMap<String, String>) -> impl Renderable {
             .then_some("number")
     };
     maud! {
-        table {
+        div class="wide" role="region" aria-label="Table" tabindex="0" { table {
             thead {
                 tr {
                     @for (place, column) in rows.columns.iter().enumerate() {
@@ -194,7 +194,7 @@ fn table(rows: &Rows, units: &HashMap<String, String>) -> impl Renderable {
                     tr { @for (place, cell) in row.iter().enumerate() { td class=[class(place)] { (words(cell)) } } }
                 }
             }
-        }
+        } }
     }
 }
 
@@ -214,6 +214,9 @@ fn named(data: &DataRef) -> String {
 fn shown(all: &[Shown]) -> impl Renderable {
     maud! {
         ul id="runs" class="stack" {
+            @if all.iter().all(|shown| drawn(&shown.state).is_none()) {
+                li { "No run yet." }
+            }
             @for (shown, drawn) in all.iter().rev().filter_map(|shown| Some((shown, drawn(&shown.state)?))) {
                 li class="cluster" {
                     span { (named(&shown.input.data)) }
@@ -251,6 +254,11 @@ enum Offer {
     Table,
 }
 
+fn counted(rows: u64) -> String {
+    let plural = if rows == 1 { "" } else { "s" };
+    format!("{rows} row{plural}")
+}
+
 /// Every state by its name, so that a new one does not compile before it has a form here.
 fn drawn(state: &RunState) -> Option<Drawn> {
     let (says, offers) = match state {
@@ -269,11 +277,9 @@ fn drawn(state: &RunState) -> Option<Drawn> {
             cancel_asked: false,
             ..
         } => ("runs".to_owned(), Offer::Stop),
-        Run::Ended(Outcome::Finished(Answer::Counted { rows })) => {
-            (format!("{rows} rows"), Offer::Nothing)
-        }
+        Run::Ended(Outcome::Finished(Answer::Counted { rows })) => (counted(*rows), Offer::Nothing),
         Run::Ended(Outcome::Finished(Answer::Computed { rows, .. })) => {
-            (format!("a table with {rows} rows"), Offer::Table)
+            (format!("a table with {}", counted(*rows)), Offer::Table)
         }
         Run::Ended(Outcome::Failed(why)) => (format!("failed: {why}"), Offer::Nothing),
         Run::Ended(Outcome::Canceled) => ("stopped".to_owned(), Offer::Nothing),

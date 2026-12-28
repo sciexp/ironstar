@@ -155,6 +155,9 @@ fn name_axes(option: &mut serde_json::Value, layout: &Layout, config: &ChartConf
         })
         .collect();
     say(option, "", "units", units.into());
+    // ECharts' own sentence names the place of a key as if it were a value.
+    let label = serde_json::json!({ "description": in_words(option, layout, config) });
+    say(option, "/aria", "label", label);
     let room = serde_json::json!({
         "left": 0, "right": 0, "top": 36, "bottom": 0,
         "outerBoundsMode": "same", "outerBoundsContain": "all"
@@ -166,6 +169,43 @@ fn say(option: &mut serde_json::Value, place: &str, name: &str, value: serde_jso
     if let Some(serde_json::Value::Object(there)) = option.pointer_mut(place) {
         there.insert(name.to_owned(), value);
     }
+}
+
+/// The bars for who does not see them, of the first keys only: all of it is read aloud.
+fn in_words(option: &serde_json::Value, layout: &Layout, config: &ChartConfig) -> String {
+    const SAID: usize = 10;
+    let name = |name: &String| {
+        let column = layout.columns.iter().find(|column| column.name == *name);
+        column.map_or_else(|| name.clone(), with_unit)
+    };
+    let values = |place: &str| {
+        let there = option.pointer(place).and_then(serde_json::Value::as_array);
+        there.map(Vec::as_slice).unwrap_or_default()
+    };
+    let names: Vec<String> = config.value_columns.iter().map(name).collect();
+    let drawn: Vec<_> = (0..names.len())
+        .map(|one| values(&format!("/series/{one}/data")))
+        .collect();
+    let keys = values("/xAxis/data");
+    let bars = keys.iter().enumerate().take(SAID).map(|(place, key)| {
+        let said = drawn.iter().map(|one| match one.get(place) {
+            None | Some(serde_json::Value::Null) => "no value".to_owned(),
+            Some(value) => value.to_string(),
+        });
+        let said: Vec<String> = said.collect();
+        format!(
+            " {}: {}.",
+            key.as_str().unwrap_or_default(),
+            said.join(", ")
+        )
+    });
+    let bars: String = bars.collect();
+    let more = match keys.len().saturating_sub(SAID) {
+        0 => String::new(),
+        more => format!(" And {more} more."),
+    };
+    let key = name(&config.category_column);
+    format!("Bar chart of {} by {key}.{bars}{more}", names.join(", "))
 }
 
 fn with_unit(column: &Column) -> String {
@@ -281,6 +321,11 @@ mod tests {
         assert_eq!(option["series"].as_array().map(Vec::len), Some(1));
         assert_eq!(option["series"][0]["name"], "count");
         assert_eq!(option["series"][0]["data"], json!([0.5, null]));
+        let words = &option["aria"]["label"]["description"];
+        assert_eq!(
+            words,
+            "Bar chart of count (day of the month) by day (day of the month). 1: 0.5. 2: no value."
+        );
         // A corrected file. A page that shows where version 1 comes from still gets its values.
         let set = accepted("2,7\n1,0.5\n", &columns, |half| half.day, Half::read);
         let second = let_be_used(&tables, &log, DAYS, &set).await;

@@ -85,6 +85,9 @@ pub fn todo_list(todos: &[TodoItemView]) -> impl Renderable {
             @for todo in todos {
                 (todo_item(todo))
             }
+            @if todos.is_empty() {
+                li { "Nothing to do yet." }
+            }
         }
     }
 }
@@ -100,8 +103,11 @@ pub fn todo_item(todo: &TodoItemView) -> impl Renderable {
     } else {
         "complete"
     };
+    // The browser ticks the box before the server has answered. After a failure nothing arrives
+    // that would put it back.
+    let shown = todo.completed;
     let checkbox_attrs = format!(
-        r#"data-on:change="@post('/todos/api/{id}/{change}')" data-indicator="{indicator_signal}""#
+        r#"data-on:change="@post('/todos/api/{id}/{change}')" data-on:datastar-fetch="evt.detail.el === el && ['error', 'retries-failed'].includes(evt.detail.type) && (el.checked = {shown})" data-indicator="{indicator_signal}""#
     );
 
     let delete_attrs = format!(

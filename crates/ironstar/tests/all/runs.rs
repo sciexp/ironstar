@@ -153,7 +153,7 @@ async fn a_killed_server_takes_its_runs_up_again() {
     let page = server.page("/runs").await;
     assert!(page.contains(&link) && page.contains(counted), "{page}");
     let table = server.page(&link).await;
-    assert!(table.contains("All 3 rows"), "{table}");
+    assert!(table.contains("The whole table, 3 rows"), "{table}");
     assert!(
         table.contains(r#"<td class="number">2</td><td class="number">200</td>"#),
         "{table}"

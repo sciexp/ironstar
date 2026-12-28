@@ -59,6 +59,10 @@ table {
   max-inline-size: 100%;
 }
 
+.wide {
+  overflow-x: auto;
+}
+
 th,
 td {
   padding: var(--space-near) var(--space-apart) var(--space-near) 0;

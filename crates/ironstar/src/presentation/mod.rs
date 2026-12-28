@@ -132,7 +132,7 @@ pub use chart_templates::{chart_page, echarts_chart_with_feedback};
 pub use chart_transformer::{
     ChartConfig, ChartTransformer, ChartType, QueryResult, TransformError,
 };
-pub use components::{button, checkbox, icon, loading_spinner, text_field};
+pub use components::{button, checkbox, loading_spinner, text_field};
 pub use error::{AppError, AppErrorKind, ErrorResponse};
 pub use health::{
     HealthChecks, HealthResponse, HealthState, HealthStatus, health_router, routes as health_routes,
