@@ -192,6 +192,37 @@ A check is a derivation that succeeds, and a module that adds one is a file of t
 A new package needs a check of the same name or an entry in `excluded` of `checks/package-set-invariant.nix`.
 The build service evaluates `checks.x86_64-linux` only, so a check that exists on another system alone is never run by it.
 
+## The power-failure test
+
+The claim tested is this: every command that ironstar answered with success is in the event log after power is cut at any moment.
+
+The test ([`database/power-cut.nix`](database/power-cut.nix)) runs ironstar in a virtual machine on an ext4 file system whose block device records every write (`dm-log-writes`).
+It sends 120 commands that each create a to-do entry, marks the record after each answer, and has `ironstar copy` make a backup halfway.
+It then rebuilds the disk as it would be after a power cut at 100 points spread over the record and opens the database from each.
+The database must pass SQLite's integrity check and hold every answered event and at most one more, the one whose answer the cut prevented: never fewer, never two more.
+Where the backup was complete before the cut, it must pass the integrity check as well.
+
+Last run: 28 December 2026, with Turso 0.9.0-pre.10 at its commit `c1021adcf0f9`.
+Every answered event was present after each of the 100 cuts.
+The test was also seen to fail when it should: with the file system's flushes turned off (`barrier=0`), and with a build of ironstar whose database does not wait for the disk at a commit (`PRAGMA synchronous = NORMAL`), data was lost in 20 of 20 cuts each.
+
+What it does not cover: any command other than creating a to-do entry, the Lance tables, and any file system other than ext4.
+
+The result holds for the code it ran on.
+Compare your checkout with it:
+
+```sh
+git rev-parse HEAD:./crates/ironstar-database/src HEAD:./crates/ironstar-event-store/src HEAD:./Cargo.lock
+```
+
+The three hashes of the tested code begin with `9a84fbd648fb`, `312985923688` and `17299fe7ec52`.
+If one of yours differs, the database layer, the event store or a dependency has changed since, and the result above does not cover your code until the test is run again.
+It needs an x86_64 Linux machine with KVM, and it is no check of the flake, so nothing runs it by itself:
+
+```sh
+nix build .#legacyPackages.x86_64-linux.power-cut
+```
+
 ## Usual failures
 
 | What you see | Cause | Repair |

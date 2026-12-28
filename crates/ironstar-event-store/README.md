@@ -402,7 +402,7 @@ What the absence of the field means for an old event is decided in the code that
 
 | What must hold | Check | Evidence |
 |---|---|---|
-| An event whose command was answered with success is in the log after loss of power | the virtual-machine test `modules/database/power-cut.nix`, described in the root [`README`](../../README.md#the-power-failure-test) | Tested, for creating to-do entries, on ext4, on the source it names |
+| An event whose command was answered with success is in the log after loss of power | the virtual-machine test `modules/database/power-cut.nix`, described in [`modules/README.md`](../../modules/README.md#the-power-failure-test) | Tested, for creating to-do entries, on ext4, on the source it names |
 | Concurrent commands on one stream are decided one after the other | `of_many_at_once_one_gets_the_seat` here (forty commands for ten streams give ten events and thirty refusals); `the_same_wish_twenty_times_is_written_once` in `ironstar/tests/all/at_once.rs`, whose comment says it finds twenty events when the decision and the append are in separate transactions | Open: no such fault is kept |
 | A refusal and a dropped `Unsaved` store nothing; ownership hides and protects a stream; `beside` and the time are read back | `a_command_is_decided_on_what_was_written`, `what_stands_beside_an_event_is_kept_with_it` | Open |
 | Nothing is appended after a final event | `nothing_is_written_after_the_last_event` | Open |
@@ -419,15 +419,15 @@ The recognition of a command that comes again is the exception: `Log.before` in 
 ### The power-failure result is about ironstar, not about your program
 
 The test starts the program `ironstar`, sends it commands that create to-do entries one after the other, and cuts the power.
-Its result therefore covers ironstar's own use of this crate, on the source and the `Cargo.lock` that the root README names.
+Its result therefore covers ironstar's own use of this crate, on the source and the `Cargo.lock` that [`modules/README.md`](../../modules/README.md#the-power-failure-test) names.
 A program of your own has its own lock file, its own commands and possibly other statements in the same transaction, and the result does not cover it.
 It gives a reason to expect the same of a program that commits through `give` or `Unsaved::save` on the same Turso commit, and no more; to have evidence, adapt `modules/database/power-cut.nix` to start your program and send your commands.
 Commands that arrive at the same moment are not part of the test either.
 
 ### The power-failure test covers this source
 
-The result holds for one state of `crates/ironstar-database/src`, `crates/ironstar-event-store/src` and `Cargo.lock`, which the root README identifies by three hashes, and that README's rule is that a change of any of the three ends it.
-Whoever changes a file under this crate's `src`, or under that of [`ironstar-database`](../ironstar-database/README.md), or lets `Cargo.lock` change, which includes a new Turso revision, has to run the test again and replace the date, the Turso version and the hashes in the root README.
+The result holds for one state of `crates/ironstar-database/src`, `crates/ironstar-event-store/src` and `Cargo.lock`, which [`modules/README.md`](../../modules/README.md#the-power-failure-test) identifies by three hashes, and the rule there is that a change of any of the three ends it.
+Whoever changes a file under this crate's `src`, or under that of [`ironstar-database`](../ironstar-database/README.md), or lets `Cargo.lock` change, which includes a new Turso revision, has to run the test again and replace the date, the Turso version and the hashes there.
 The rule is by hash and makes no exception for a comment or an unrelated package.
 The test needs an x86_64 Linux machine with KVM, and continuous integration does not run it:
 

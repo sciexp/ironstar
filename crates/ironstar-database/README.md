@@ -167,7 +167,7 @@ What a restore does not do:
 
 | What must hold | Check | Evidence |
 |---|---|---|
-| After loss of power the file opens, passes SQLite's integrity check, and holds every command that was answered with success and at most one more | `modules/database/power-cut.nix`, described in the root [`README`](../../README.md#the-power-failure-test) | Tested with two planted faults, for commands that create to-do entries, on ext4 |
+| After loss of power the file opens, passes SQLite's integrity check, and holds every command that was answered with success and at most one more | `modules/database/power-cut.nix`, described in [`modules/README.md`](../../modules/README.md#the-power-failure-test) | Tested with two planted faults, for commands that create to-do entries, on ext4 |
 | A copy that was complete before the cut passes SQLite's integrity check after it | the same test, which makes one copy halfway through | Open: neither planted fault concerns the copy |
 | A dropped `Writing` leaves nothing and frees its connection; a failed statement does not block the database | `what_is_not_committed_never_was`, `a_statement_that_fails_leaves_the_database_free` | Open |
 | Each script runs once; a failing script undoes the whole call; a newer file is refused | `each_script_is_run_once_and_not_by_an_older_program`, `a_file_that_was_made_with_sqlx_goes_on` | Open |
@@ -183,8 +183,8 @@ What a restore does not do:
 The test starts the program `ironstar` and sends it commands that create to-do entries, one after the other.
 Its result covers ironstar's own use of this crate and no other program; a program of your own that opens a file through this crate has no such evidence until the test is adapted to it.
 
-The result holds for one state of `crates/ironstar-database/src`, `crates/ironstar-event-store/src` and `Cargo.lock`, which the root README identifies by three hashes, and that README's rule is that a change of any of the three ends it.
-Whoever changes a file under this crate's `src`, or under that of [`ironstar-event-store`](../ironstar-event-store/README.md), or lets `Cargo.lock` change, which includes a new Turso revision, has to run the test again and replace the date, the Turso version and the hashes in the root README.
+The result holds for one state of `crates/ironstar-database/src`, `crates/ironstar-event-store/src` and `Cargo.lock`, which [`modules/README.md`](../../modules/README.md#the-power-failure-test) identifies by three hashes, and the rule there is that a change of any of the three ends it.
+Whoever changes a file under this crate's `src`, or under that of [`ironstar-event-store`](../ironstar-event-store/README.md), or lets `Cargo.lock` change, which includes a new Turso revision, has to run the test again and replace the date, the Turso version and the hashes there.
 The rule is by hash and makes no exception for a comment or an unrelated package.
 The test also patches this crate: it finds the line `connection.pragma_update("foreign_keys", "ON").await?;` in `src/lib.rs` by its exact text to plant the fault, so an edit to that line makes the test fail to build until the module is adjusted.
 It needs an x86_64 Linux machine with KVM, and continuous integration does not run it:

@@ -320,7 +320,7 @@ The constants `MOST` (256 MiB, for standard output and for standard error) and `
 Everything here is Open in the sense of the [crates page](../README.md#how-the-rust-is-held-to-the-specification): the tests pass, and none was seen to fail on a planted fault.
 They run against real Lance tables in a temporary folder and real child processes.
 `a_query_ends_at_a_limit` covers all three limits.
-The power-failure test described in the root [`README`](../../README.md) did not cover Lance tables, and `ironstar copy` does not include them.
+The power-failure test described in [`modules/README.md`](../../modules/README.md#the-power-failure-test) did not cover Lance tables, and `ironstar copy` does not include them.
 
 ### Making a change
 

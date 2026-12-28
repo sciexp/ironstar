@@ -86,7 +86,7 @@ Whoever builds on ironstar names a commit.
 The development happens in another repository, which is not public, and this one is published from it; how contributions are taken is not decided.
 
 The pages include a to-do list.
-It is there as the smallest complete example of how the program is built, and it is the only part whose durability under power loss was tested; see [The power-failure test](#the-power-failure-test).
+It is there as the smallest complete example of how the program is built, and it is the only part whose durability under power loss was tested; see [The power-failure test](modules/README.md#the-power-failure-test).
 The path of your own data, through the Lance tables, was not tested in that way.
 
 Three limits matter to anyone who brings data:
@@ -212,37 +212,6 @@ It is generated from the specification, and a check fails when the two differ.
 [`spec/`](spec/README.md) holds a specification in Lean 4, a functional language that is also a proof assistant.
 The Lean definitions print test cases, which the Rust tests replay and must answer alike, and a script plants 165 hand-written faults in the specification, each of which must be noticed.
 What this does not show: the theorems are about the Lean definitions and prove nothing about the Rust, the comparison covers only the inputs in the case files, and the specification lists a large part of itself as planned and not yet implemented.
-
-## The power-failure test
-
-The claim tested is this: every command that ironstar answered with success is in the event log after power is cut at any moment.
-
-The test (`modules/database/power-cut.nix`) runs ironstar in a virtual machine on an ext4 file system whose block device records every write (`dm-log-writes`).
-It sends 120 commands that each create a to-do entry, marks the record after each answer, and has `ironstar copy` make a backup halfway.
-It then rebuilds the disk as it would be after a power cut at 100 points spread over the record and opens the database from each.
-The database must pass SQLite's integrity check and hold every answered event and at most one more, the one whose answer the cut prevented: never fewer, never two more.
-Where the backup was complete before the cut, it must pass the integrity check as well.
-
-Last run: 28 December 2026, with Turso 0.9.0-pre.10 at its commit `c1021adcf0f9`.
-Every answered event was present after each of the 100 cuts.
-The test was also seen to fail when it should: with the file system's flushes turned off (`barrier=0`), and with a build of ironstar whose database does not wait for the disk at a commit (`PRAGMA synchronous = NORMAL`), data was lost in 20 of 20 cuts each.
-
-What it does not cover: any command other than creating a to-do entry, the Lance tables, and any file system other than ext4.
-
-The result holds for the code it ran on.
-Compare your checkout with it:
-
-```sh
-git rev-parse HEAD:crates/ironstar-database/src HEAD:crates/ironstar-event-store/src HEAD:Cargo.lock
-```
-
-The three hashes of the tested code begin with `9a84fbd648fb`, `312985923688` and `17299fe7ec52`.
-If one of yours differs, the database layer, the event store or a dependency has changed since, and the result above does not cover your code until the test is run again.
-It needs an x86_64 Linux machine with KVM:
-
-```sh
-nix build .#legacyPackages.x86_64-linux.power-cut
-```
 
 ## Where to go next
 
