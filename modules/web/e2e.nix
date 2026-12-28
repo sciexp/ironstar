@@ -24,7 +24,6 @@
             ../../package.json
             ../../bun.lock
             ../../tsconfig.json
-            (pkgs.lib.fileset.maybeMissing ../../patches)
           ];
         };
 

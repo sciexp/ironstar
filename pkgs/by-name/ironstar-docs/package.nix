@@ -36,7 +36,6 @@ stdenv.mkDerivation (finalAttrs: {
       ../../../package.json
       ../../../bun.lock
       ../../../tsconfig.json
-      (lib.fileset.maybeMissing ../../../patches)
       ../../../packages/docs
     ];
   };
