@@ -1,11 +1,11 @@
 {
-  "git+https://github.com/tursodatabase/turso?rev=8f48234efdc304a38ef53735082b6666cbe9221c#0.9.0-pre.10": "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r",
-  "git+https://github.com/tursodatabase/turso?rev=8f48234efdc304a38ef53735082b6666cbe9221c#turso_ast@0.9.0-pre.10": "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r",
-  "git+https://github.com/tursodatabase/turso?rev=8f48234efdc304a38ef53735082b6666cbe9221c#turso_core@0.9.0-pre.10": "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r",
-  "git+https://github.com/tursodatabase/turso?rev=8f48234efdc304a38ef53735082b6666cbe9221c#turso_ext@0.9.0-pre.10": "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r",
-  "git+https://github.com/tursodatabase/turso?rev=8f48234efdc304a38ef53735082b6666cbe9221c#turso_macros@0.9.0-pre.10": "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r",
-  "git+https://github.com/tursodatabase/turso?rev=8f48234efdc304a38ef53735082b6666cbe9221c#turso_parser@0.9.0-pre.10": "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r",
-  "git+https://github.com/tursodatabase/turso?rev=8f48234efdc304a38ef53735082b6666cbe9221c#turso_sdk_kit@0.9.0-pre.10": "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r",
-  "git+https://github.com/tursodatabase/turso?rev=8f48234efdc304a38ef53735082b6666cbe9221c#turso_sdk_kit_macros@0.9.0-pre.10": "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r",
-  "git+https://github.com/tursodatabase/turso?rev=8f48234efdc304a38ef53735082b6666cbe9221c#turso_sqlite@0.9.0-pre.10": "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r"
+  "git+https://github.com/tursodatabase/turso?rev=c1021adcf0f994a54d8a28208d6c329d5a92a230#0.9.0-pre.10": "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h",
+  "git+https://github.com/tursodatabase/turso?rev=c1021adcf0f994a54d8a28208d6c329d5a92a230#turso_ast@0.9.0-pre.10": "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h",
+  "git+https://github.com/tursodatabase/turso?rev=c1021adcf0f994a54d8a28208d6c329d5a92a230#turso_core@0.9.0-pre.10": "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h",
+  "git+https://github.com/tursodatabase/turso?rev=c1021adcf0f994a54d8a28208d6c329d5a92a230#turso_ext@0.9.0-pre.10": "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h",
+  "git+https://github.com/tursodatabase/turso?rev=c1021adcf0f994a54d8a28208d6c329d5a92a230#turso_macros@0.9.0-pre.10": "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h",
+  "git+https://github.com/tursodatabase/turso?rev=c1021adcf0f994a54d8a28208d6c329d5a92a230#turso_parser@0.9.0-pre.10": "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h",
+  "git+https://github.com/tursodatabase/turso?rev=c1021adcf0f994a54d8a28208d6c329d5a92a230#turso_sdk_kit@0.9.0-pre.10": "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h",
+  "git+https://github.com/tursodatabase/turso?rev=c1021adcf0f994a54d8a28208d6c329d5a92a230#turso_sdk_kit_macros@0.9.0-pre.10": "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h",
+  "git+https://github.com/tursodatabase/turso?rev=c1021adcf0f994a54d8a28208d6c329d5a92a230#turso_sqlite@0.9.0-pre.10": "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h"
 }

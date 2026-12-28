@@ -27519,8 +27519,8 @@ let
         workspace_member = "bindings/rust";
         src = pkgs.fetchgit {
           url = "https://github.com/tursodatabase/turso";
-          rev = "8f48234efdc304a38ef53735082b6666cbe9221c";
-          sha256 = "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r";
+          rev = "c1021adcf0f994a54d8a28208d6c329d5a92a230";
+          sha256 = "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h";
         };
         authors = [ "the Turso authors" ];
         dependencies = [
@@ -27597,8 +27597,8 @@ let
         workspace_member = "ast";
         src = pkgs.fetchgit {
           url = "https://github.com/tursodatabase/turso";
-          rev = "8f48234efdc304a38ef53735082b6666cbe9221c";
-          sha256 = "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r";
+          rev = "c1021adcf0f994a54d8a28208d6c329d5a92a230";
+          sha256 = "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h";
         };
         libPath = "lib.rs";
         authors = [ "the Turso authors" ];
@@ -27631,8 +27631,8 @@ let
         workspace_member = "core";
         src = pkgs.fetchgit {
           url = "https://github.com/tursodatabase/turso";
-          rev = "8f48234efdc304a38ef53735082b6666cbe9221c";
-          sha256 = "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r";
+          rev = "c1021adcf0f994a54d8a28208d6c329d5a92a230";
+          sha256 = "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h";
         };
         hasBuildScript = true;
         libPath = "lib.rs";
@@ -27939,8 +27939,8 @@ let
         workspace_member = "extensions/core";
         src = pkgs.fetchgit {
           url = "https://github.com/tursodatabase/turso";
-          rev = "8f48234efdc304a38ef53735082b6666cbe9221c";
-          sha256 = "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r";
+          rev = "c1021adcf0f994a54d8a28208d6c329d5a92a230";
+          sha256 = "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h";
         };
         hasBuildScript = true;
         authors = [ "the Turso authors" ];
@@ -27974,8 +27974,8 @@ let
         workspace_member = "macros";
         src = pkgs.fetchgit {
           url = "https://github.com/tursodatabase/turso";
-          rev = "8f48234efdc304a38ef53735082b6666cbe9221c";
-          sha256 = "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r";
+          rev = "c1021adcf0f994a54d8a28208d6c329d5a92a230";
+          sha256 = "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h";
         };
         procMacro = true;
         authors = [ "the Turso authors" ];
@@ -28002,8 +28002,8 @@ let
         workspace_member = "sqlite/parser";
         src = pkgs.fetchgit {
           url = "https://github.com/tursodatabase/turso";
-          rev = "8f48234efdc304a38ef53735082b6666cbe9221c";
-          sha256 = "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r";
+          rev = "c1021adcf0f994a54d8a28208d6c329d5a92a230";
+          sha256 = "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h";
         };
         authors = [ "the Turso authors" ];
         dependencies = [
@@ -28024,8 +28024,8 @@ let
         workspace_member = "sdk-kit";
         src = pkgs.fetchgit {
           url = "https://github.com/tursodatabase/turso";
-          rev = "8f48234efdc304a38ef53735082b6666cbe9221c";
-          sha256 = "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r";
+          rev = "c1021adcf0f994a54d8a28208d6c329d5a92a230";
+          sha256 = "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h";
         };
         hasBuildScript = true;
         libDoc = false;
@@ -28100,8 +28100,8 @@ let
         workspace_member = "sdk-kit-macros";
         src = pkgs.fetchgit {
           url = "https://github.com/tursodatabase/turso";
-          rev = "8f48234efdc304a38ef53735082b6666cbe9221c";
-          sha256 = "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r";
+          rev = "c1021adcf0f994a54d8a28208d6c329d5a92a230";
+          sha256 = "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h";
         };
         procMacro = true;
         authors = [ "the Turso authors" ];
@@ -28123,8 +28123,8 @@ let
         workspace_member = "sqlite/frontend";
         src = pkgs.fetchgit {
           url = "https://github.com/tursodatabase/turso";
-          rev = "8f48234efdc304a38ef53735082b6666cbe9221c";
-          sha256 = "07mz5yrjm05s9hhbwhppmc09cgdjx3mfc9ciwj4p0p9b7mdylh5r";
+          rev = "c1021adcf0f994a54d8a28208d6c329d5a92a230";
+          sha256 = "1y72jvqxmjry4mcj4y6c7nf1m6gy6j6gkibjg3igpqjdvxifmd0h";
         };
         libPath = "lib.rs";
         authors = [ "the Turso authors" ];
