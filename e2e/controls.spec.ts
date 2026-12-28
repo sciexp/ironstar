@@ -151,9 +151,13 @@ test("the next entry goes out under the next key", async ({ page }) => {
 	await open(page);
 	const keys = await loseTheFirstAnswer(page, "**/todos/api");
 	await add(page, unique("First"));
+	// The entry stands there before the page has heard that it was added.
+	await expect(page.getByRole("textbox")).toHaveValue("");
 	const text = unique("Second");
 	await add(page, text);
-	expect(new Set(keys).size).toBe(keys.length - 1);
+	expect(keys).toHaveLength(3);
+	expect(keys[1]).toBe(keys[0]);
+	expect(keys[2]).not.toBe(keys[0]);
 	await page.reload();
 	await expect(entry(page, text)).toHaveCount(1);
 });
@@ -190,7 +194,7 @@ test("Start sent again after a lost answer asks for one run", async ({
 	// The form is there once a dataset may be used: the check admits `days` before it starts
 	// the server, and a server of one's own needs `first_table` run before.
 	await expect(start).toBeVisible();
-	const runs = page.locator("#runs li");
+	const runs = page.locator("#runs li.cluster");
 	const before = await runs.count();
 	const keys = await loseTheFirstAnswer(page, "**/runs/api");
 	await page.getByRole("spinbutton").fill("0");
@@ -210,7 +214,7 @@ test("two Starts in a row, with another number, ask for two runs", async ({
 	await page.goto("/runs");
 	const start = button(page, "Start");
 	await expect(start).toBeVisible();
-	const runs = page.locator("#runs li");
+	const runs = page.locator("#runs li.cluster");
 	const before = await runs.count();
 	const { keys, free } = await holdTheFirstRequest(page, "**/runs/api");
 	await page.getByRole("spinbutton").fill("0");
