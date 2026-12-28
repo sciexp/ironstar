@@ -84,7 +84,9 @@ async fn copy_beside(config: &Config) -> Result<String, StartupError> {
         return Err(StartupError::Copy(format!("there is no {database}")));
     }
     let doing = Doing {
-        database: open_database(config).await?,
+        // Without the migrations: a copy before an update must not change the original,
+        // since the program of before refuses a newer file.
+        database: Database::open(&config.database).await?,
         file: config.database.clone(),
     };
     let made = doing.do_it(Command::Copy).await;

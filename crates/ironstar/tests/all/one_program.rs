@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use std::process::{Child, Command, Output, Stdio};
 use std::time::Duration;
 
+use ironstar::infrastructure::MIGRATIONS;
 use ironstar_database::{Database, get};
 
 struct Folder(PathBuf);
@@ -134,6 +135,28 @@ fn a_setting_that_cannot_be_used_is_named_in_the_log() {
     ] {
         assert!(said.contains(setting), "{setting}: {said}");
     }
+}
+
+#[tokio::test]
+async fn a_copy_changes_neither_the_original_nor_its_version() {
+    async fn version(file: &std::path::Path) -> i64 {
+        let database = Database::open(file).await.expect("the file");
+        let rows = database.rows("PRAGMA user_version", ()).await;
+        let rows = rows.expect("a version");
+        get(rows.first().expect("a row"), 0).expect("a number")
+    }
+    let folder = Folder::new();
+    let original = folder.0.join("log.db");
+    let of_before = MIGRATIONS.get(..4).expect("four scripts");
+    let database = Database::open(&original).await.expect("a file");
+    let done = database.bring_up_to_date(of_before).await;
+    done.expect("the tables of before");
+    drop(database);
+
+    let (done, said) = folder.says(&["copy", "before.db"]);
+    assert!(done, "{said}");
+    assert_eq!(version(&original).await, 4);
+    assert_eq!(version(&folder.0.join("before.db")).await, 4);
 }
 
 #[tokio::test]
