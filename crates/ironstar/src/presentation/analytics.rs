@@ -32,10 +32,10 @@ use uuid::Uuid;
 
 use crate::application::catalog::query_catalog_state;
 use crate::application::data::{DataLog, readable};
-use crate::application::given;
 use crate::application::query_session::{
     self, QueryExecutionParams, RunningQuery, query_query_history, query_session_state,
 };
+use crate::application::{came_before, given};
 use crate::infrastructure::error::InfrastructureError;
 use crate::presentation::error::AppError;
 use crate::presentation::live::live;
@@ -411,6 +411,19 @@ pub async fn start_query(
     Mine(state): Mine<AnalyticsAppState>,
     Once(sent, Json(request)): Once<Json<StartQueryRequest>>,
 ) -> Result<(StatusCode, Json<StartQueryResponse>), AppError> {
+    // Sent again under its idempotency key, it is the query of the first time, whatever has
+    // become of the tables since.
+    let before = came_before(&state.query_session_repo, "QuerySession", sent.as_ref()).await?;
+    let mut started = before.iter().flatten();
+    let started = started.find_map(|(event, _)| QueryExecutionParams::from_event(event));
+    if let (Some(events), Some(started)) = (&before, started) {
+        let answer = StartQueryResponse {
+            query_id: started.query_id.into_inner(),
+            events_count: events.len(),
+        };
+        return Ok((StatusCode::ACCEPTED, Json(answer)));
+    }
+
     let Some(tables) = state.tables.clone() else {
         return Err(InfrastructureError::analytics("there is no folder with tables").into());
     };
@@ -770,6 +783,39 @@ mod tests {
         assert_eq!(start().await, first);
         let (_, now) = ask(&app, "GET", "").await;
         assert_eq!(now["history"].as_array().expect("a history").len(), 1);
+    }
+
+    /// The folder of tables is asked for before a query is started. A query that was stored is
+    /// answered without it.
+    #[tokio::test]
+    async fn a_query_that_was_stored_is_answered_though_it_would_be_refused_now() {
+        let folder = Folder::new("stored");
+        let with = state_with_tables(&folder).await;
+        let without = AnalyticsAppState {
+            tables: None,
+            ..with.clone()
+        };
+        let start = |state: AnalyticsAppState, key: Option<&'static str>| async move {
+            let mut request =
+                Request::post("/api/queries").header("content-type", "application/json");
+            if let Some(key) = key {
+                request = request.header("idempotency-key", key);
+            }
+            let request = request.body(Body::from(r#"{"sql":"select 1"}"#));
+            let app = create_router(state);
+            let answer = app.oneshot(request.expect("a request")).await;
+            let answer = answer.expect("an answer");
+            let status = answer.status();
+            let body = axum::body::to_bytes(answer.into_body(), usize::MAX).await;
+            let body: serde_json::Value =
+                serde_json::from_slice(&body.expect("a body")).expect("json");
+            (status, body)
+        };
+        let first = start(with, Some("form/0")).await;
+        assert_eq!(first.0, StatusCode::ACCEPTED);
+        assert_eq!(start(without.clone(), Some("form/0")).await, first);
+        let new = start(without, None).await;
+        assert_eq!(new.0, StatusCode::SERVICE_UNAVAILABLE);
     }
 
     #[tokio::test]

@@ -115,21 +115,47 @@ pub async fn given<C: Command>(
     let unsaved = log
         .write_once(&C::decider(), &stream, &command, sent)
         .await
-        .map_err(|e| match e {
-            GiveError::Refused(why) => why.into(),
-            GiveError::NotYours => {
-                InfrastructureError::not_found(command.decider_type(), command.identifier()).into()
-            }
-            GiveError::NoMore => InfrastructureError::new(InfrastructureErrorKind::NoMore).into(),
-            GiveError::Another => {
-                InfrastructureError::new(InfrastructureErrorKind::KeyReused).into()
-            }
-            GiveError::Store(e) => e.into(),
-        })?;
+        .map_err(|e| not_given(e, &command.decider_type(), &command.identifier()))?;
     let before = unsaved.before.is_some();
     let events = unsaved.save().await?;
-    if let Some(bus) = bus {
+    // Of a repetition the pages were told the first time.
+    if let (false, Some(bus)) = (before, bus) {
         publish_events_fire_and_forget(bus, &events).await;
     }
     Ok(Given { events, before })
+}
+
+/// The events that were stored when this command came the first time under its idempotency
+/// key, or `None`: it has no key, or the key is not known. A handler asks this before it looks
+/// at anything that can have changed since the first time, so that a command that was stored
+/// is answered with what was stored. `kind` is the aggregate type of the command.
+///
+/// # Errors
+///
+/// When the key was used for another request, or the log cannot be read.
+pub async fn came_before<C: Command>(
+    log: &EventRepository<C, C::Event>,
+    kind: &str,
+    sent: Option<&Sent>,
+) -> Result<Option<Vec<(C::Event, String)>>, CommandPipelineError> {
+    let Some(sent) = sent else {
+        return Ok(None);
+    };
+    let before = log.before::<C::Refusal>(kind, sent).await;
+    let before = before.map_err(|e| not_given(e, kind, ""))?;
+    Ok(before.map(|(_, events)| events))
+}
+
+fn not_given<W: Into<CommandPipelineError>>(
+    e: GiveError<W>,
+    kind: &str,
+    stream: &str,
+) -> CommandPipelineError {
+    match e {
+        GiveError::Refused(why) => why.into(),
+        GiveError::NotYours => InfrastructureError::not_found(kind, stream).into(),
+        GiveError::NoMore => InfrastructureError::new(InfrastructureErrorKind::NoMore).into(),
+        GiveError::Another => InfrastructureError::new(InfrastructureErrorKind::KeyReused).into(),
+        GiveError::Store(e) => e.into(),
+    }
 }

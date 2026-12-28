@@ -237,6 +237,13 @@ impl Runs {
     ///
     /// When the data may not be used, there is no worker for it, or the log cannot be written.
     pub async fn request(&self, input: Input, sent: Option<&Sent>) -> Result<RunId, RunsError> {
+        // Sent again under its idempotency key, it is the run of the first time, whatever has
+        // become of the worker and of the data since.
+        if let Some(sent) = sent
+            && let Some((first, _)) = self.log.before("Run", sent).await.map_err(refused)?
+        {
+            return Ok(RunId(first));
+        }
         if input.question == Question::Compute && self.worker.is_none() {
             return Err(RunsError::NoWorker);
         }
@@ -531,7 +538,12 @@ impl Runs {
         let decider = run_decider(usable);
         let unsaved = self.log.write_once(&decider, &stream, &command, sent);
         let unsaved = unsaved.await.map_err(refused)?;
-        self.tell(unsaved.save().await?).await;
+        let before = unsaved.before.is_some();
+        let events = unsaved.save().await?;
+        // Of a repetition the pages were told the first time.
+        if !before {
+            self.tell(events).await;
+        }
         Ok(())
     }
 
@@ -867,6 +879,24 @@ mod tests {
         assert_eq!((state, folder.asked()), (State::Ended(failed), 3));
         let tables = runs.tables.as_ref().expect("tables");
         assert_eq!(tables.names().await.expect("names"), ["days-1"]);
+    }
+
+    /// The first one was stored, and its answer was lost. What is looked at before a run is asked
+    /// for can have changed since: here the worker is gone.
+    #[tokio::test]
+    async fn a_request_that_was_stored_is_answered_though_it_would_be_refused_now() {
+        let folder = Folder::new("stored");
+        let mut runs = runs(Some(&folder)).await;
+        runs.worker = Some(folder.worker("exec cat"));
+        let sent = Sent::new("form/0", "compute");
+        let first = runs.request(compute(1), sent.as_ref()).await;
+        let run = first.expect("asked for");
+
+        runs.worker = None;
+        let again = runs.request(compute(1), sent.as_ref()).await;
+        assert_eq!(again.expect("known"), run);
+        let new = runs.request(compute(1), None).await;
+        assert!(matches!(new, Err(RunsError::NoWorker)));
     }
 
     #[tokio::test]

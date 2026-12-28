@@ -76,7 +76,7 @@ use checksum::checksum_of;
 
 pub use catalog::{query_catalog_metadata, query_catalog_state};
 pub use error::{AggregateError, CommandPipelineError};
-pub use give::{Command, Given, give, given};
+pub use give::{Command, Given, came_before, give, given};
 pub use query_session::{
     QueryExecutionParams, query_query_history, query_session_state, spawn_query_execution,
     start_query,

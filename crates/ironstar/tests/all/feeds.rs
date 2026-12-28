@@ -12,7 +12,7 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use chrono::Utc;
 use futures::StreamExt;
-use ironstar::application::give;
+use ironstar::application::{give, given};
 use ironstar::infrastructure::AssetManifest;
 use ironstar::presentation::{analytics, todo};
 use ironstar::state::AppState;
@@ -20,7 +20,7 @@ use ironstar_analytics::query_session::QuerySessionCommand;
 use ironstar_analytics::{QueryId, SqlQuery};
 use ironstar_database::Database;
 use ironstar_event_bus::{EventBus, ZenohEventBus, open_embedded_session};
-use ironstar_event_store::{EVENTS_MIGRATION_SQL, EventRepository};
+use ironstar_event_store::{EVENTS_MIGRATION_SQL, EventRepository, Sent};
 use ironstar_todo::{TodoCommand, TodoEvent, TodoId};
 use tower::ServiceExt;
 
@@ -206,4 +206,28 @@ async fn an_event_between_listening_and_reading_counts_once() {
             assert_eq!(text.matches("event: QueryStarted").count(), 1, "{text}");
         }
     }
+}
+
+/// The pages are told when something was stored, and a repetition stores nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_command_that_comes_again_tells_the_pages_nothing() {
+    let program = Program::start().await;
+    let mut notices = program.bus.notices(&["Todo"]).await.expect("a listener");
+    let log = EventRepository::new(program.database.clone());
+    let sent = Sent::new("form/0", "bread");
+    let add = || {
+        let command = TodoCommand::Create {
+            id: TodoId::new(),
+            text: "Bread".to_owned(),
+            created_at: Utc::now(),
+        };
+        given(&log, Some(&*program.bus), command, sent.as_ref())
+    };
+    assert!(!add().await.expect("an entry").before);
+    let heard = tokio::time::timeout(Duration::from_secs(5), notices.next()).await;
+    assert_eq!(heard.expect("a notice"), Some(()));
+
+    assert!(add().await.expect("known").before);
+    let heard = tokio::time::timeout(Duration::from_millis(500), notices.next()).await;
+    assert!(heard.is_err(), "the pages were told of a repetition");
 }

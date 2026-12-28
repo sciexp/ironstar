@@ -525,30 +525,16 @@ where
         sent: Option<&Sent>,
         rules: impl FnOnce(&[(E, String)]) -> Result<Vec<E>, W>,
     ) -> Result<Unsaved<'_, E>, GiveError<W>> {
-        let writing = self.database.write().await?;
-        if let Some(came_by) = &self.actor.came_by
-            && !came_by.still_holds(&writing).await?
+        let writing = self.begun::<W>().await?;
+        if let Some(sent) = sent
+            && let Some((before, events)) = self.known::<W>(&writing, aggregate_type, sent).await?
         {
-            return Err(GiveError::NoMore);
-        }
-        if let Some(sent) = sent {
-            let with = (sent.id.as_str(), self.actor.person.as_deref());
-            let rows = writing.rows(SENT_BEFORE, with).await?;
-            if let Some(first) = rows.first() {
-                let kind: String = get(first, 3)?;
-                let request: Option<String> = get(first, 5)?;
-                if kind != aggregate_type || request.as_deref() != Some(sent.request.as_str()) {
-                    return Err(GiveError::Another);
-                }
-                let before = Some(get(first, 4)?);
-                let events = rows.iter().map(event_and_id).collect::<Result<_, _>>()?;
-                return Ok(Unsaved {
-                    writing,
-                    events,
-                    before,
-                    aggregate_type: aggregate_type.to_owned(),
-                });
-            }
+            return Ok(Unsaved {
+                writing,
+                events,
+                before: Some(before),
+                aggregate_type: aggregate_type.to_owned(),
+            });
         }
         let rows = writing.rows(OF_A_STREAM, [aggregate_type, stream]).await?;
         let (owner, before) = owner_and_events::<E>(&rows)?;
@@ -576,6 +562,59 @@ where
             before: None,
             aggregate_type: aggregate_type.to_owned(),
         })
+    }
+
+    /// What was stored when a command came the first time under this idempotency key: its
+    /// stream and its events, as [`Self::decide_once`] finds them, or `None` when the key is not
+    /// known. Nothing is decided, and nothing is written.
+    ///
+    /// It is for whoever looks at something of his own before he gives a command, such as a
+    /// setting or another log. That can have changed since the first time, and a command that
+    /// was stored is answered with what was stored. Whether what he came by still holds is
+    /// asked here too.
+    ///
+    /// # Errors
+    ///
+    /// When the key stands for something else, when what he came by has ended, or when the log
+    /// cannot be read.
+    pub async fn before<W>(
+        &self,
+        aggregate_type: &str,
+        sent: &Sent,
+    ) -> Result<Option<Before<E>>, GiveError<W>> {
+        let writing = self.begun::<W>().await?;
+        self.known(&writing, aggregate_type, sent).await
+    }
+
+    /// The step that writes, begun, for somebody whose way in still holds.
+    async fn begun<W>(&self) -> Result<Writing<'_>, GiveError<W>> {
+        let writing = self.database.write().await?;
+        if let Some(came_by) = &self.actor.came_by
+            && !came_by.still_holds(&writing).await?
+        {
+            return Err(GiveError::NoMore);
+        }
+        Ok(writing)
+    }
+
+    async fn known<W>(
+        &self,
+        writing: &Writing<'_>,
+        aggregate_type: &str,
+        sent: &Sent,
+    ) -> Result<Option<Before<E>>, GiveError<W>> {
+        let with = (sent.id.as_str(), self.actor.person.as_deref());
+        let rows = writing.rows(SENT_BEFORE, with).await?;
+        let Some(first) = rows.first() else {
+            return Ok(None);
+        };
+        let kind: String = get(first, 3)?;
+        let request: Option<String> = get(first, 5)?;
+        if kind != aggregate_type || request.as_deref() != Some(sent.request.as_str()) {
+            return Err(GiveError::Another);
+        }
+        let events = rows.iter().map(event_and_id).collect::<Result<_, _>>()?;
+        Ok(Some((get(first, 4)?, events)))
     }
 }
 
@@ -638,6 +677,9 @@ const SENT_BEFORE: &str = "
     WHERE command_id = ? AND metadata ->> 'actor' IS ?
     ORDER BY id
 ";
+
+/// The stream of a command that came before under its idempotency key, and its events.
+pub type Before<E> = (String, Vec<(E, String)>);
 
 /// Who has begun a stream, if it has begun; and its events.
 type Read<E> = (Option<Option<String>>, Vec<(E, String)>);
@@ -1055,6 +1097,26 @@ mod tests {
         let ended = ada.of(Actor::person("ada").by(Arc::new(Ended)));
         let again = once(&ended, "2", "ada", &sent).await;
         assert!(matches!(again, Err(GiveError::NoMore)));
+    }
+
+    /// Whoever looks at something of his own first asks this before, and nothing is decided.
+    #[tokio::test]
+    async fn what_was_stored_under_a_key_is_found_without_deciding() {
+        let ada = in_memory().await.of(Actor::person("ada"));
+        let sent = key("k", "a seat");
+        let unknown = ada.before::<&str>("Seat", &sent).await.unwrap();
+        assert!(unknown.is_none());
+        let (_, stored) = once(&ada, "1", "ada", &sent).await.unwrap();
+
+        let known = ada.before::<&str>("Seat", &sent).await.unwrap();
+        assert_eq!(known, Some(("1".to_owned(), stored)));
+        let other = ada.before::<&str>("Seat", &key("k", "another seat")).await;
+        assert!(matches!(other, Err(GiveError::Another)));
+        let ended = ada.of(Actor::person("ada").by(Arc::new(Ended)));
+        let late = ended.before::<&str>("Seat", &sent).await;
+        assert!(matches!(late, Err(GiveError::NoMore)));
+        let all = ada.fetch_events_by_aggregate("Seat", "1").await.unwrap();
+        assert_eq!(all.len(), 1);
     }
 
     #[test]

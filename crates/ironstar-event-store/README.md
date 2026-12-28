@@ -261,10 +261,13 @@ The key is kept on the events and nowhere else, and four things follow from that
 
 - A command that stored no event leaves no key. Refused, or answered with an empty list, it is decided again when it arrives again, and its key can then go with another request.
 - The stream is not compared. A repeated command that begins something names a new stream, and is answered with the events of the stream that the first one began; take the identifier from those events or from `before`, not from the command.
-- A key is one principal's, and a repository without a principal has the keys of the events that have none. Two people can use the same string.
+- A key is one principal's, and a repository without a principal has the keys of the events that have none. Two people can use the same string. Two credentials of one person, such as two API keys, are one principal and share its keys.
 - A key is known for as long as its events exist, which is as long as the file does. None expires.
+- A repetition deserializes the events of the first time. After a release that raised their `FORM` it ends in `GiveError::Store` with `UnknownForm`, although it names a new stream.
 
 A caller that puts more into the transaction, as `Runs::request` does, does so only when `before` is `None`; otherwise that was committed with the first command.
+`before(aggregate_type, &sent)` asks the same question and decides nothing: it returns the stream and the events of the first time, `None` for a key that is not known, or `GiveError::Another`.
+A caller that looks at something of its own before it gives a command, as `Runs::request` looks for the worker, calls it first, so that a command that was stored is answered whatever has changed since.
 The lookup uses the index of `COMMAND_IDS_MIGRATION_SQL`, which the test `a_key_is_found_by_its_index` reads from the query plan.
 Without that script in the program's list of migrations the same answers come from a search of the whole table, as the tests in `ironstar` that leave it out show; how long that takes was not measured.
 
@@ -279,7 +282,7 @@ Without that script in the program's list of migrations the same answers come fr
 | The stream belongs to another principal | The rules run on an empty stream. If they return events, nothing is written. | `GiveError::NotYours` if the rules returned events; otherwise the refusal or the empty `Ok` that an empty stream would give. |
 | The credential ended while the command waited | `CameBy::still_holds` is asked first thing inside the transaction. | `GiveError::NoMore`; nothing is stored. |
 | The rules return events for a stream that has a final event | The trigger `check_not_final` aborts the insert. | `GiveError::Store`, a storage error and not a refusal. The rules are expected to refuse a command on a closed stream themselves. |
-| A stored event has another `schema_version` than `E::FORM` | `event_from` fails before deserializing. | `GiveError::Store` with `UnknownForm`, for every command on that stream and every read that returns the event. |
+| A stored event has another `schema_version` than `E::FORM` | `event_from` fails before deserializing. | `GiveError::Store` with `UnknownForm`, for every command on that stream, every read that returns the event, and every repetition of the command that stored it. |
 | The process is killed before the commit reaches the disk | The transaction was never committed. | No answer. After a restart the events are absent. |
 | The process is killed, or the connection is lost, after the commit reached the disk and before the caller has its answer, which includes the moment before `commit` returns | The events are stored. | No answer. The caller cannot tell this case from the one above: the events are absent or whole. Given again under its idempotency key, the command is answered with the stored events, or decided if there are none. Without a key, read the stream before repeating: a blind retry is a new command and is decided again, on a state that may include the first attempt. |
 | A command arrives again under its idempotency key | The key is found before the stream is read. The rules are not called, and nothing is written. | `Ok` with the events that were stored the first time; `Unsaved::before` names their stream. |
