@@ -709,8 +709,8 @@ async fn until_it_breaks(feed: &mut reqwest::Response) -> String {
         loop {
             match feed.chunk().await {
                 Ok(Some(more)) => rest += &String::from_utf8_lossy(&more),
-                // It must break. A page does not ask again after an orderly end, and would
-                // show the old list for ever.
+                // It must break. By default Datastar does not ask again after an orderly end,
+                // and the page would show the old list for ever.
                 Ok(None) => break Err(rest),
                 Err(_) => break Ok(rest),
             }

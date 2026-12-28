@@ -45,12 +45,12 @@ The browsers come from the flake, not from a download, so the npm packages of Pl
 |---|---|
 | `smoke.spec.ts` | the three health endpoints; that `/todos` loads without an error in the console, and `/charts/days` loads; that the feed of the to-do list accepts a connection |
 | `datastar-hypermedia.spec.ts` | adding, completing and deleting an entry through the Datastar attributes; that the list changes through the event stream and the footer shows a count and "Clear completed", without comparing the number; several commands in quick succession |
-| `sse-lifecycle.spec.ts` | the event stream of the to-do list: it opens and delivers, and after the connection is cut (through a TCP relay inside the test) the page asks again and shows the whole list |
+| `sse-lifecycle.spec.ts` | the event stream of the to-do list: it opens and delivers, and after the connection is cut (through a TCP relay inside the test) the page asks again and shows the whole list; behind a proxy inside the test, that the pages `/todos` and `/runs` come back after many breaks, after 502 and 503 and after an orderly end, and stop asking after 401 |
 | `controls.spec.ts` | the controls of the to-do page, each pressed and its effect looked at on the page and again after a reload; the one bar of the chart, clicked; the notices for a refusal, a server error, a lost sign-in and a lost connection; the contrast of the chart's text in the light and the dark scheme |
 
 What they do not cover:
 
-- The pages `/data` and `/runs`, beyond a link from the start page leading to them. Datasets, runs and analysis programs are tested in Rust only.
+- The page `/data`, beyond a link from the start page leading to it, and of `/runs` everything but its stream. Datasets, runs and analysis programs are tested in Rust only.
 - Sign-in. The server runs without sign-in settings, so every request is the single local user.
 - A chart of real data. The server runs without a folder of tables, so the chart tests either expect its error message or answer the chart's request themselves with `page.route`.
 - The server's answers in the notice tests: status 401, 500 and the lost connection are produced by `page.route`, not by ironstar.

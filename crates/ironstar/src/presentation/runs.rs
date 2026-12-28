@@ -20,7 +20,7 @@ use ironstar_run::{Analysis, DataRef, DataSetId, Outcome, Run, RunId, RunRefusal
 use serde::Deserialize;
 
 use super::components::loading_spinner;
-use super::layout::page;
+use super::layout::{keep, page};
 use super::live::live;
 use crate::application::data::usable_data;
 use crate::application::runs::{
@@ -73,7 +73,7 @@ async fn runs_page(
         main class="center stack" {
             h1 { "Runs" }
             p { "A run goes on when this page is closed, and also when the program is started again." }
-            div class="stack" "data-init"="@get('/runs/api/feed',{requestCancellation:'disabled'})" {
+            div class="stack" "data-init"=(keep("/runs/api/feed")) {
                 @if usable.is_empty() {
                     p { "No data may be used yet, so no run can start. " a href="/data" { "Data" } }
                 } @else {

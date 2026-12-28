@@ -56,7 +56,7 @@ pub struct Config {
     /// Whether to enable the Zenoh event bus.
     ///
     /// When disabled, commands still work, but no open page learns of changes: the feeds answer
-    /// with 503.
+    /// with 503, and the page says all the time that the server does not answer.
     pub enable_zenoh: bool,
 
     /// Folder with the tables, each a folder `name.lance`. Queries read them and nothing

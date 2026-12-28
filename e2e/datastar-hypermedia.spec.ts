@@ -26,7 +26,7 @@ test.describe("Datastar hypermedia interactions", () => {
 		await expect(todoApp).toBeVisible();
 		await expect(todoApp).toHaveAttribute(
 			"data-init",
-			"@get('/todos/api/feed',{requestCancellation:'disabled'})",
+			/^@get\('\/todos\/api\/feed',/,
 		);
 
 		// Wait for DOM to be ready (networkidle is incompatible with SSE connections)

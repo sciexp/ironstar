@@ -60,7 +60,7 @@ async fn feed_handler(guest: Guest, Mine(state): Mine<TodoAppState>)
 ```
 
 The route is an entry of the `List` like any other.
-The page opens it with Datastar, in `ironstar` by `data-init="@get('/todos/api/feed',{requestCancellation:'disabled'})"`, and every element a patch replaces must be in the first rendering of the page with its `id`.
+The page opens it with Datastar, in `ironstar` by `"data-init"=(keep("/todos/api/feed"))`, and every element a patch replaces must be in the first rendering of the page with its `id`.
 
 ## What a caller has to keep
 
@@ -72,10 +72,11 @@ The page opens it with Datastar, in `ironstar` by `data-init="@get('/todos/api/f
 ## Where it ends
 
 - After the principal is gone no result of a read is passed on. The connection is closed by the next look, which starts at the next notification or 15 seconds after the wait began, and takes the time of the read and of the check. The stream advances only while the client reads, so a client that stops reading keeps its connection until the transport ends it.
-- A later look that fails ends the stream with an I/O error, on purpose: the comment on `follow` says that the page then asks again, and would take an end without an error for the last word. If the notification stream itself ends, `follow` does end without an error, and by that comment the page stops updating.
+- A later look that fails ends the stream with an I/O error, on purpose: the comment on `follow` says that the page then asks again, and would take an end without an error for the last word. If the notification stream itself ends, `follow` does end without an error, and with Datastar's defaults the page stops updating. The pages of `ironstar` ask again after either end (`keep` in its `presentation/layout.rs`).
 - Each look of `feed` costs the guard's check. For a session that is the row, the `Session` stream, the person's `Rights` stream, and the `Account` stream of the administrator if the settings name one; for a key, the `Key` stream and the latter two. Without sign-in nothing is read. With many open pages that is that many reads every 15 seconds even when nothing happens. This was not measured.
 - `follow` needs nothing from the door, and the crate depends on it all the same; a program that wants only `follow` compiles `ironstar-door` and what it brings.
-- What a person sees after sign-out is not decided here. The stream breaks with an error, Datastar asks again, and the guard answers that request 401; how long Datastar goes on asking was not looked at.
+- What a person sees after sign-out is not decided here. The stream breaks with an error, Datastar asks again, and the guard answers that request 401. With Datastar's defaults that is the last request; with `retry: 'always'` it would go on, so the error banner of `ironstar` ends it.
+- With Datastar's defaults a page asks at most ten times over the life of its stream, however often it has connected in between, and not at all after a status such as 502. The first look is followed by the line `retry: 1000`, which sets the growing wait between two attempts back to one second.
 - An open stream does not end when the program is asked to stop. `ironstar` breaks its streams itself at shutdown (`end_with` in its `main.rs`); a program with graceful shutdown has to do the same.
 
 ## Tests

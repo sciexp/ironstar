@@ -14,6 +14,10 @@ use tokio::time::timeout;
 /// without a notice the page looks too, in case one was lost.
 const KEEP_ALIVE: Duration = Duration::from_secs(15);
 
+/// How long a page waits before it asks again. Datastar doubles this at each attempt, and
+/// begins anew only when a stream says it, so every stream does.
+const ASK_AGAIN: Duration = Duration::from_secs(1);
+
 /// Looks at once, after each notice, and when it has been quiet for a while. `look` is given the place in the log up to
 /// which the page knows it, and says the new place and what to send.
 ///
@@ -23,7 +27,8 @@ const KEEP_ALIVE: Duration = Duration::from_secs(15);
 /// # Errors
 ///
 /// When the first look fails. When a later one does, the connection breaks, and the page asks
-/// again. It would not after an end without an error: it would take that for the last word.
+/// again. By default Datastar does not after an end without an error: it takes that for the
+/// last word.
 pub async fn follow<N, L, F, W>(
     notices: N,
     known: i64,
@@ -35,7 +40,8 @@ where
     F: Future<Output = Result<(i64, Vec<Event>), W>> + Send + 'static,
     W: std::fmt::Display + Send + 'static,
 {
-    let (known, first) = look(known).await?;
+    let (known, mut first) = look(known).await?;
+    first.push(Event::default().retry(ASK_AGAIN));
     // Many notices that wait together are answered by one look.
     let notices = notices.ready_chunks(256);
     let later = stream::unfold(Some((notices, look, known)), |state| async move {
@@ -98,6 +104,7 @@ mod tests {
         .unwrap();
         let mut body = page.into_response().into_body().into_data_stream();
         assert_eq!(next(&mut body).await.unwrap(), "data: 1\n\n");
+        assert_eq!(next(&mut body).await.unwrap(), "retry: 1000\n\n");
 
         let began = tokio::time::Instant::now();
         assert_eq!(next(&mut body).await.unwrap(), ": keepalive\n\n");

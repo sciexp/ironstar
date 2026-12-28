@@ -172,7 +172,7 @@ The module comment of `main.rs` numbers eleven steps and leaves out what happens
 
 Shut-down is `serve_until`.
 On the signal, axum stops accepting connections and waits for requests in flight; a response layer (`end_with`) makes every `text/event-stream` body end with an error at that moment.
-The error is deliberate: Datastar reconnects after a broken stream and does not after an orderly end, so open pages find the next process by themselves. That holds without a proxy; a proxy that answers 502 meanwhile ends the repetition, and the page has to be loaded again.
+Open pages find the next process by themselves, also behind a proxy that answers 502 meanwhile: `keep` in `presentation/layout.rs` opens their stream so that Datastar asks again after every end but a refusal, after one second and then after twice as long each time, up to 30 seconds.
 After `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` the remaining requests are dropped.
 Then the socket task is aborted and `Workflows::stop` gives the runtime one second; a step broken off there is repeated by the next process.
 Telemetry is flushed last, in `main`, with three seconds at most for the traces and three for the metrics.

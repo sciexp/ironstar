@@ -359,7 +359,7 @@ async fn serve_until(
 }
 
 /// Breaks the stream of an open page when the program stops. The page asks again until the
-/// program is back; after an orderly end it would not.
+/// program is back; by default Datastar would not after an orderly end.
 async fn end_with(
     answer: axum::response::Response,
     mut ending: tokio::sync::watch::Receiver<bool>,

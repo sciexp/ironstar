@@ -84,15 +84,32 @@ pub fn base_layout(
     }
 }
 
+/// Opens the feed of a page, for the `data-init` of an element, and asks for it again however it
+/// ends and as often as it ends: after 1 second, then after twice as long each time, up to 30.
+///
+/// Datastar's `retry: 'always'` does not stop at a refusal either, so [`notice`] stops it, with
+/// the controller that the element keeps here.
+pub(super) fn keep(feed: &str) -> String {
+    format!(
+        "@get('{feed}',{{requestCancellation:(el.feed=new AbortController()),retry:'always',retryMaxCount:Infinity}})"
+    )
+}
+
 /// Says on every page when a request fails, whichever control sent it.
 ///
 /// Datastar reports the course of every request as an event on the document. A request
 /// that the server answers with an error is not repeated; one that it does not answer is.
 /// The event has the status of the answer and not its words.
+///
+/// A feed opened with [`keep`] is asked for again after an error in the server too, and the
+/// page is told of its return by the first thing it brings. A refusal ends it. Datastar sets
+/// the timer for the next attempt after it has told of the refusal, so the end has to come later.
 fn notice() -> impl Renderable {
     let on_fetch = "\
         evt.detail.type === 'started' ? ($_refused = '') \
-        : evt.detail.type === 'error' ? ($_lost = false, $_refused = \
+        : evt.detail.el.feed && (evt.detail.type === 'retrying' || evt.detail.argsRaw.status >= '500') ? ($_cut = true) \
+        : evt.detail.el.feed && evt.detail.type !== 'error' ? ($_cut = false) \
+        : evt.detail.type === 'error' ? (setTimeout(() => evt.detail.el.feed?.abort()), $_lost = false, $_refused = \
             evt.detail.argsRaw.status === '401' ? 'You are signed out. Load the page again.' \
             : evt.detail.argsRaw.status < '500' ? 'The server refused this, and nothing was changed. Look at what you have entered, or load the page again.' \
             : 'This did not work: there was an error in the server. Load the page again to see what was done.') \
@@ -104,10 +121,10 @@ fn notice() -> impl Renderable {
             role="alert"
             class="notice"
             style="display: none;"
-            "data-signals"="{_refused: '', _lost: false}"
+            "data-signals"="{_refused: '', _lost: false, _cut: false}"
             "data-on:datastar-fetch"=(on_fetch)
-            "data-show"="$_refused || $_lost"
-            "data-text"="$_refused || 'The server does not answer. Trying again.'"
+            "data-show"="$_refused || $_lost || $_cut"
+            "data-text"="$_lost || $_cut ? 'The server does not answer. Trying again.' : $_refused"
         {}
     }
 }

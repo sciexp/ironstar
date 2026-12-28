@@ -7,7 +7,7 @@ use hypertext::prelude::*;
 
 use crate::infrastructure::assets::AssetManifest;
 use crate::presentation::components::{button, checkbox, loading_spinner, text_field};
-use crate::presentation::layout::base_layout;
+use crate::presentation::layout::{base_layout, keep};
 use ironstar_todo::TodoItemView;
 
 /// Complete todo page with base layout.
@@ -34,7 +34,7 @@ pub fn todo_app(todos: &[TodoItemView]) -> impl Renderable {
         div
             id="todo-app"
             class="stack"
-            "data-init"="@get('/todos/api/feed',{requestCancellation:'disabled'})"
+            "data-init"=(keep("/todos/api/feed"))
         {
             (add_todo_form())
 

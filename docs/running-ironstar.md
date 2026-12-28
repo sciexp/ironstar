@@ -320,7 +320,8 @@ Warnings can hold the `Host` and `Origin` of a refused request, the error text o
 
 **Stopping.**
 `systemctl stop` is enough, and a kill loses nothing that ironstar had answered with success.
-Behind the proxy, open pages do not find the server again by themselves: the proxy answers 502 while ironstar is down, and a page then says "there was an error in the server" and has to be loaded again.
+Open pages say that the server does not answer, and find it again by themselves within about half a minute, also when the proxy answers with a status of 500 or above meanwhile. After one from 400 to 499 a page has to be loaded again.
+One case is not noticed: when a connection is lost without being closed, as after a change of the network, a page can go on showing old data without saying so, until its tab is hidden and shown again or the page is loaded again.
 At the next start a run continues, and an SQL query that was running is recorded as ended.
 When a request gets no answer at all, the page repeats it; after its message "Load the page again to see what was done", a to-do entry or a run can be there twice, and the second is deleted or canceled by hand.
 
@@ -380,7 +381,7 @@ All are environment variables, read at start.
 | `IRONSTAR_PORT` | `3000` | |
 | `IRONSTAR_WORKER` | none | The analysis program, as a full path to an existing file. Without it a run can only count rows. |
 | `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` | `30` | How long requests may finish after a stop. |
-| `IRONSTAR_ENABLE_ZENOH` | on | `false`, `0` or `no` turn the updates of open pages off, and `/health` then says `degraded`. Leave it. |
+| `IRONSTAR_ENABLE_ZENOH` | on | `false`, `0` or `no` turn the updates of open pages off: each of them then says all the time that the server does not answer, and `/health` says `degraded`. Leave it. |
 | `IRONSTAR_ADDRESS` | none | Where browsers reach ironstar: `https`, no path. |
 | `IRONSTAR_SIGN_IN_SERVER` | none | The provider's issuer. |
 | `IRONSTAR_SIGN_IN_CLIENT` | none | The client id. |
