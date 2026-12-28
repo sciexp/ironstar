@@ -6,9 +6,9 @@
 //!
 //! # Startup sequence
 //!
-//! 1. Load configuration from environment variables
+//! 1. Begin to send telemetry, if a collector is named
 //! 2. Initialize tracing subscriber
-//! 3. Begin to send telemetry, if a collector is named
+//! 3. Load configuration from environment variables
 //! 4. Create parent directories and open the database
 //! 5. Run database migrations
 //! 6. Load asset manifest (graceful fallback)
@@ -148,10 +148,7 @@ async fn end_sessions(config: &Config) -> Result<(), StartupError> {
 
 #[tokio::main]
 async fn main() -> Result<(), StartupError> {
-    // 1. Load configuration
-    let config = Config::from_env();
-
-    // 2. Initialize tracing and telemetry
+    // 1. to 3. Tracing first: reading the configuration warns of values it cannot use
     let telemetry = Telemetry::start()?;
     tracing_subscriber::registry()
         .with(
@@ -161,6 +158,7 @@ async fn main() -> Result<(), StartupError> {
         .with(tracing_subscriber::fmt::layer())
         .with(telemetry.as_ref().map(Telemetry::layer))
         .init();
+    let config = Config::from_env();
 
     let ended = run(&config).await;
     if let Some(telemetry) = telemetry {

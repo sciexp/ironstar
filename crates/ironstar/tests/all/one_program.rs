@@ -112,6 +112,30 @@ async fn events(folder: &Folder, copy: &str) -> i64 {
     get(rows.first().expect("a row"), 0).expect("a number")
 }
 
+#[test]
+fn a_setting_that_cannot_be_used_is_named_in_the_log() {
+    let folder = Folder::new();
+    let ended = folder
+        .ironstar(&["copy", "none.db"])
+        .env("IRONSTAR_WORKER", "./worker.py")
+        .env("IRONSTAR_PORT", "many")
+        .env("IRONSTAR_HOST", "here")
+        .env("IRONSTAR_SHUTDOWN_TIMEOUT_SECS", "soon")
+        .env("RUST_LOG", "ironstar=warn")
+        .env("NO_COLOR", "1")
+        .output()
+        .expect("an end");
+    let said = String::from_utf8_lossy(&ended.stdout);
+    for setting in [
+        "IRONSTAR_WORKER is not the full path",
+        "Invalid IRONSTAR_PORT",
+        "Invalid IRONSTAR_HOST",
+        "Invalid IRONSTAR_SHUTDOWN_TIMEOUT_SECS",
+    ] {
+        assert!(said.contains(setting), "{setting}: {said}");
+    }
+}
+
 #[tokio::test]
 async fn the_commands_work_beside_a_server_and_without_one() {
     let folder = Folder::new();
