@@ -141,6 +141,24 @@ class Gate(unittest.TestCase):
         found = {(int(line), rule) for _, line, rule in FINDING.findall(self.gate().stdout)}
         self.assertEqual({(2 * i + 1, rule) for i, rule in enumerate(FAILS)} - found, set())
 
+    def test_established_terms_pass_the_whole_list(self):
+        self.env["PROSE_GATE_CONFIG"] = str(CONFIG)
+        terms = [
+            "The repository loads a stream and folds it into the decider's state.",
+            "A decider is a pure function from a command and a state to events.",
+            "The append-only event log is the single source of truth, and a read model is a projection of it.",
+            "The representation invariant holds after each transition of the state machine.",
+            "A smart constructor makes illegal states unrepresentable.",
+            "The handler is idempotent, so a replayed message has no further effect.",
+            "The write transaction is atomic, and a mutex serializes the writers.",
+            "The abstraction function maps the concrete to the abstract state, and forward simulation proves the refinement.",
+            "The anticorruption layer translates between two bounded contexts.",
+            "The process manager orchestrates the workflow, and the saga compensates for a failed step.",
+            "The newtype wraps a UUID, and the sum type is matched exhaustively.",
+        ]
+        self.commit(**{"a.md": "\n\n".join(terms) + "\n"})
+        self.assert_findings(self.gate(), [])
+
     def test_british_spelling_is_refused_and_american_passes(self):
         self.configure(["Prose.AmericanSpelling"])
         british = ["Two colours.", "It was cancelled.", "The behaviour changed.", "A catalogue.", "It normalises text.", "The Organisation.", "Unlabelled rows.", "We analyse it.", "The centre.", "It is discretised.", "With rigour."]
