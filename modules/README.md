@@ -48,7 +48,7 @@ What follows from the two together:
 | `lints-refuse` | `rust/workspace.nix` | both clippy checks fail on `ironstar-core` when its source is replaced by one file with a planted `unwrap()`; a wrong setting can otherwise silence clippy without a sign |
 | `ironstar` | `rust/workspace.nix` | the program builds in Cargo's `dev` profile, with the built web files embedded |
 | `ironstar-web` | `rust/workspace.nix` | `tsc --noEmit` and the Vitest tests of `crates/ironstar/web` pass |
-| `cargo-nix-current` | `rust/cargo-nix-current.nix` | `Cargo.nix` was generated from the present manifests and lock |
+| `crate2nix-regen` | `crate2nix-regen/` | `Cargo.nix` was generated from the present manifests and lock |
 | `ironstar-e2e` | `web/e2e.nix` | the browser tests pass against the built program; see [`../e2e/README.md`](../e2e/README.md) |
 | `lean-spec` | `spec/lean-spec.nix` | the specification builds and `spec/check.sh source` finds its names, cases and crate graph in the Rust |
 | `lean-spec-faults` | `spec/lean-spec.nix` | `spec/check.sh faults` sees every fault it plants in the specification noticed; takes minutes |
@@ -58,9 +58,9 @@ What follows from the two together:
 | `treefmt` | `formatting.nix` (added by the module of treefmt-nix) | every file that `formatting.nix` names a formatter for is formatted; `../e2e/` is not among them |
 | `structure-package-set-invariant` | `checks/package-set-invariant.nix` | every package of the flake, except those in its `excluded` list, has a check of the same name |
 | `justfile-lint-recipes`, `justfile-lint-references` | [`checks/justfile-lint/`](checks/justfile-lint/) | each `just` recipe is a call and not a program, and every `just` or `make` command written as code in the scanned texts exists |
-| `datastar` | `datastar/` | the vendored browser file of Datastar, the crate in `Cargo.lock` and the options the pages use belong to the release that `../datastar.json` pins |
+| `datastar-pin` | `datastar-pin/` | the vendored browser file of Datastar, the crate in `Cargo.lock` and the options the pages use belong to the release that `../datastar.json` pins |
 | `rust-toolchain-parity`, `lean-toolchain-parity`, `unstable-features`, `package-aeneas`, `package-charon` | `lift/` | the Rust nightly and the Lean are the ones the pinned tools for translating Rust to Lean were built for, and no crate switches on a feature that only a nightly has |
-| `prose-gate`, `recheck` | [`prose-gate/`](prose-gate/), `apps/recheck/` | the own tests of the two tools pass; `prose-gate` does not judge your text, the commit hook does |
+| `prose-gate`, `crate2nix-rebuild-cost` | [`prose-gate/`](prose-gate/), `crate2nix-rebuild-cost/` | the own tests of the two tools pass; `prose-gate` does not judge your text, the commit hook does |
 | `ironstar-docs`, `ironstar-docs-unit`, `ironstar-docs-e2e`, `effect-run-context`, `dev-platform` | `checks/docs.nix`, `checks/effect-run-context.nix`, `rust/workspace.nix` | the site under `packages/docs` builds and its tests pass, the script that decides how it is deployed answers its cases, and the setup behind `just platform up` builds |
 
 `lean-spec` and `lean-spec-faults` exist only on `x86_64-linux` and `aarch64-darwin`, for which `lean-spec.nix` has a hash of the Lean release.
@@ -69,7 +69,7 @@ What follows from the two together:
 
 ```mermaid
 flowchart LR
-  %% names: frontendAssets, webCheck, ironstarSrc, sqlite, lean-spec, cargo-nix-current
+  %% names: frontendAssets, webCheck, ironstarSrc, sqlite, lean-spec, crate2nix-regen
   web["crates/ironstar/web<br/>without __tests__"] --> assets["frontendAssets"]
   webtests["crates/ironstar/web<br/>with __tests__"] --> webcheck["webCheck<br/>(check ironstar-web)"]
   assets --> src["ironstarSrc<br/>crate source with web/dist"]
@@ -83,7 +83,7 @@ flowchart LR
   specs["e2e/, playwright.config.ts"] --> e2e
   program --> sqlite["sqlite"]
   rust["crates: .rs, .toml, .jsonl"] --> spec["lean-spec"]
-  manifests["Cargo.lock, every Cargo.toml,<br/>cargo-nix.sum"] --> current["cargo-nix-current"]
+  manifests["Cargo.lock, every Cargo.toml,<br/>cargo-nix.sum"] --> current["crate2nix-regen"]
 ```
 
 An arrow means that the right side is built from the left, so a change on the left rebuilds it.
@@ -130,9 +130,9 @@ All of these are committed, and none is edited by hand.
 
 `just nix update` with the name of a part raises versions and runs both regenerations itself.
 The regeneration of `Cargo.nix` runs crate2nix on a copy of the files that Git tracks, so the manifest of a new crate must be added to Git first.
-No command updates `../crate-hashes.json`, which holds the hashes of the nine Turso crates: the regeneration gives crate2nix the file, crate2nix writes into the copy, and only `Cargo.nix` is taken back.
+`../crate-hashes.json` holds the hashes of the nine Turso crates; crate2nix reads and updates it, and the regeneration takes it back together with `Cargo.nix`.
 `Cargo.nix` carries the hash itself, so after a new Turso commit the build uses the new one; whether the stale file then matters was not tried.
-`cargo-nix-current` does not notice a moved flake input `crate2nix`, because `flake.lock` is not among the checksums.
+`crate2nix-regen` does not notice a moved flake input `crate2nix`, because `flake.lock` is not among the checksums.
 No check compares a `bun.nix` with its `bun.lock`; what a stale one does was not tried.
 
 ## Running one check
@@ -196,8 +196,8 @@ The build service evaluates `checks.x86_64-linux` only, so a check that exists o
 
 | What you see | Cause | Repair |
 |---|---|---|
-| `cargo-nix-current`: "Cargo.nix is not what these files give" | a manifest, the lock or `Cargo.nix` changed without the others | `just nix cargo-nix`, and commit `Cargo.nix` with `cargo-nix.sum` |
-| `cargo-nix-current`: "lists other tests or examples than there are" | a test, example or bench file was added, removed or renamed | the same |
+| `crate2nix-regen`: "Cargo.nix is not what these files give" | a manifest, the lock or `Cargo.nix` changed without the others | `just nix cargo-nix`, and commit `Cargo.nix` with `cargo-nix.sum` |
+| `crate2nix-regen`: "lists other tests or examples than there are" | a test, example or bench file was added, removed or renamed | the same |
 | a crate or its build script compiles with cargo and fails in a check | the build has no network and only declared tools | an entry under `crates`, see [above](#a-tool-or-library-that-one-crate-needs) |
 | a new module has no effect, or the path of a new crate or test "does not exist" | the file is not tracked by Git | `git add` |
 | `treefmt` | an unformatted file | `just nix fmt` |
@@ -205,7 +205,7 @@ The build service evaluates `checks.x86_64-linux` only, so a check that exists o
 | `justfile-lint-references` names a file and a line | a text writes a `just` or `make` command as code that does not exist; scanned are the justfiles and the paths in `scan` of `checks/justfile-lint.nix`, among them `crates`, `modules`, `spec`, `scripts` and `.github/workflows` with their README files, and not the root `README.md` or `e2e/` | correct the command, or record an allowance with its reason in `checks/justfile-lint.nix` |
 | `justfile-lint-recipes` | a recipe is a program and not a call (more than three lines, a pipe, `&&`, a shell keyword), stands in the root `justfile`, or its module does not run in the root directory | move the body into a script or a flake app; an exception takes the hash the check prints and a reason |
 | `decisions` | a dependency was added or removed without its row in `docs/decisions.md`, or is unused | change the row, or remove the dependency |
-| `datastar` | the vendored file differs from the pinned release; or a page uses an option the release does not have, the crate in `Cargo.lock` is made for another release, or the license is missing | `just bun datastar` for the first; the others are edits of the page, the lock or `THIRD-PARTY.md` |
+| `datastar-pin` | the vendored file differs from the pinned release; or a page uses an option the release does not have, the crate in `Cargo.lock` is made for another release, or the license is missing | `just bun datastar` for the first; the others are edits of the page, the lock or `THIRD-PARTY.md` |
 | `rust-toolchain-parity`, `lean-toolchain-parity` | a toolchain file names another version than the Aeneas bundle in `lift/pin.json`, or the Lean pinned there is not the one in `spec/lean-toolchain` | the message says which file to change: the bundle decides the toolchain files, and `spec/lean-toolchain` decides the Lean in `pin.json` |
 | `lean-spec` | a name, a case file or a dependency between crates differs from the specification | [`../spec/README.md`](../spec/README.md) |
 | `ironstar-workflow-test-integration-duroxide` prints "a third try" and fails | one of the seven timed tests failed three times, which a fully loaded machine can cause | build the check again |
@@ -213,9 +213,9 @@ The build service evaluates `checks.x86_64-linux` only, so a check that exists o
 
 ## Directories that are copies
 
-Five directories are copies of an original that is kept elsewhere, and are not edited here: `prose-gate/`, `lift/`, `datastar/`, `checks/justfile-lint/` and `apps/recheck/`.
+Six directories are copies of an original that is kept elsewhere, and are not edited here: `prose-gate/`, `lift/`, `datastar-pin/`, `crate2nix-regen/`, `crate2nix-rebuild-cost/` and `checks/justfile-lint/`.
 An edit to a copy is lost when the copy is next replaced, and nothing in this repository compares a copy with its original.
-To change what one of them does for ironstar, change its settings, which are ironstar's: the file of the same name beside the directory (`prose-gate.nix`, `lift.nix`, `datastar.nix`, `checks/justfile-lint.nix`), and for the prose gate also `../.prose-rules`, `../.prose-exceptions` and the paths that `../.gitattributes` exempts.
+To change what one of them does for ironstar, change its settings, which are ironstar's: the file of the same name beside the directory (`prose-gate.nix`, `lift.nix`, `datastar-pin.nix`, `checks/justfile-lint.nix`; for `crate2nix-regen/` it is `rust/crate2nix-regen.nix`), and for the prose gate also `../.prose-rules`, `../.prose-exceptions` and the paths that `../.gitattributes` exempts.
 ironstar is developed in a private monorepo; the files here do not say how a change proposed against this repository reaches it.
 
 ## The program and the shell

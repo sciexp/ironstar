@@ -1,12 +1,15 @@
 """Show what a change costs in a Rust workspace that crate2nix builds.
 
-  recheck again [--dry-run]   delete the builds of our own crates and of all
-                              that is made from them, build them again, time it
-  recheck changed             build the checks as the files are now, and say
-                              what was built and what was there already
+  crate2nix-rebuild-cost again [--dry-run]
+      delete the builds of our own crates and of all that is made from them,
+      build them again, time it
+  crate2nix-rebuild-cost changed
+      build the checks as the files are now, and say what was built and what
+      was there already
 
 Both build the flake's checks for this system. Run it in the directory of
-Cargo.toml and flake.nix.
+Cargo.toml and flake.nix. What follows `--` is given to nix when it reads the
+flake, such as `-- --override-input name path:../name`.
 """
 
 import json
@@ -117,11 +120,11 @@ def made_from(graph, own):
     return {drv for drv in graph if needs(drv)}
 
 
-def look(crates):
+def look(crates, options):
     began = time.monotonic()
     system = run(NIX, "eval", "--raw", "--impure", "--expr", "builtins.currentSystem")
     checks = json.loads(
-        run(NIX, "eval", "--json", f".#checks.{system}", "--apply", "builtins.mapAttrs (_: c: c.drvPath)")
+        run(NIX, "eval", "--json", f".#checks.{system}", *options, "--apply", "builtins.mapAttrs (_: c: c.drvPath)")
     )
     store = os.path.dirname(next(iter(checks.values())))
     shown = run(NIX, "derivation", "show", "--recursive", "--stdin", stdin="\n".join(checks.values()))
@@ -238,8 +241,8 @@ def delete(paths, links):
         sys.exit(f"{len(left)} results are still there: nothing is built or timed")
 
 
-def again(crates, dry):
-    checks, graph = look(crates)
+def again(crates, options, dry):
+    checks, graph = look(crates, options)
     own = {drv for drv in graph if crate_of(drv, crates)}
     if {crate_of(drv, crates)[0] for drv in own} != set(crates):
         sys.exit("some crate of Cargo.toml has no build among the checks: nothing deleted")
@@ -290,7 +293,7 @@ def again(crates, dry):
     return 0
 
 
-def changed(crates):
+def changed(crates, options):
     files = run("git", "status", "--porcelain", "--untracked-files=no", "--no-renames", "--", ".").splitlines()
     prefix = run("git", "rev-parse", "--show-prefix").strip()
     files = [line[3:].removeprefix(prefix) for line in files]
@@ -298,7 +301,7 @@ def changed(crates):
     edited, stray = set(home.values()), [f for f in files if f not in home]
     may = reached(crates, edited)
     print("edited, and not committed:", ", ".join(files) or "nothing")
-    checks, graph = look(crates)
+    checks, graph = look(crates, options)
     print("building:")
     built, seconds, status = build([f"{drv}^*" for drv in checks.values()], crates)
     got, foreign, _ = report(built, crates, graph)
@@ -318,13 +321,17 @@ def main(arguments):
     root = Path.cwd()
     if not (root / "Cargo.toml").exists() or not (root / "flake.nix").exists():
         sys.exit("run this in the directory of Cargo.toml and flake.nix")
+    options = []
+    if "--" in arguments:
+        at = arguments.index("--")
+        arguments, options = arguments[:at], arguments[at + 1 :]
     match arguments:
         case ["again"]:
-            return again(members(root), dry=False)
+            return again(members(root), options, dry=False)
         case ["again", "--dry-run"]:
-            return again(members(root), dry=True)
+            return again(members(root), options, dry=True)
         case ["changed"]:
-            return changed(members(root))
+            return changed(members(root), options)
     sys.exit(__doc__)
 
 

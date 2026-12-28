@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import recheck
+import rebuild_cost
 
 HASH = "0" * 32
 
@@ -29,23 +29,23 @@ class Workspace(unittest.TestCase):
         }.items():
             (self.root / "crates" / name).mkdir(parents=True)
             (self.root / "crates" / name / "Cargo.toml").write_text(f'[package]\nname = "{name}"\n{rest}\n')
-        self.crates = recheck.members(self.root)
+        self.crates = rebuild_cost.members(self.root)
 
     def test_a_change_reaches_users_near_and_far(self):
         # `tested` has low in its tests only, so its own user is not reached.
-        self.assertEqual(recheck.reached(self.crates, {"low"}), {"low", "middle", "top", "tested"})
+        self.assertEqual(rebuild_cost.reached(self.crates, {"low"}), {"low", "middle", "top", "tested"})
 
     def test_a_change_at_the_top_reaches_nobody_else(self):
-        self.assertEqual(recheck.reached(self.crates, {"top"}), {"top"})
+        self.assertEqual(rebuild_cost.reached(self.crates, {"top"}), {"top"})
 
     def test_a_dependency_of_one_system_counts(self):
-        self.assertEqual(recheck.reached(self.crates, {"tested"}), {"tested", "beyond"})
+        self.assertEqual(rebuild_cost.reached(self.crates, {"tested"}), {"tested", "beyond"})
 
     def test_a_build_is_told_by_its_whole_name(self):
-        self.assertEqual(recheck.crate_of(drv("rust_low-0.1.0"), self.crates), ("low", "the crate"))
-        self.assertEqual(recheck.crate_of(drv("rust_low-0.1.0-test-clippy"), self.crates), ("low", "the lints of its tests"))
-        self.assertIsNone(recheck.crate_of(drv("rust_low-level-0.1.0"), self.crates))
-        self.assertIsNone(recheck.crate_of(drv("low-0.1.0"), self.crates))
+        self.assertEqual(rebuild_cost.crate_of(drv("rust_low-0.1.0"), self.crates), ("low", "the crate"))
+        self.assertEqual(rebuild_cost.crate_of(drv("rust_low-0.1.0-test-clippy"), self.crates), ("low", "the lints of its tests"))
+        self.assertIsNone(rebuild_cost.crate_of(drv("rust_low-level-0.1.0"), self.crates))
+        self.assertIsNone(rebuild_cost.crate_of(drv("low-0.1.0"), self.crates))
 
 
 class Graph(unittest.TestCase):
@@ -60,17 +60,17 @@ class Graph(unittest.TestCase):
             }
         }
         expected = {drv("b"): ({"out": "/nix/store/b"}, {drv("a"): ["lib"]})}
-        self.assertEqual(recheck.derivations(old, "/nix/store"), expected)
-        self.assertEqual(recheck.derivations(short, "/nix/store"), expected)
+        self.assertEqual(rebuild_cost.derivations(old, "/nix/store"), expected)
+        self.assertEqual(rebuild_cost.derivations(short, "/nix/store"), expected)
 
     def test_what_is_made_from_ours(self):
         graph = {"own": ({}, {"other": []}), "check": ({}, {"other": [], "own": []}), "other": ({}, {}), "far": ({}, {"check": []})}
-        self.assertEqual(recheck.made_from(graph, {"own"}), {"own", "check", "far"})
+        self.assertEqual(rebuild_cost.made_from(graph, {"own"}), {"own", "check", "far"})
 
 
 class Log(unittest.TestCase):
     def test_only_builds_are_counted(self):
-        watch = recheck.Watch({"low": None})
+        watch = rebuild_cost.Watch({"low": None})
         lines = [
             (1.0, f'@nix {{"action":"start","id":1,"type":105,"fields":["{drv("rust_low-0.1.0")}","",1,1]}}'),
             (1.5, '@nix {"action":"start","id":2,"type":100,"fields":["/nix/store/x","a","b"]}'),
@@ -86,7 +86,7 @@ class Log(unittest.TestCase):
 
 class Verdict(unittest.TestCase):
     def says(self, words, *, stray=(), got, foreign=0):
-        self.assertIn(words, recheck.verdict({"low"}, list(stray), {"low", "top"}, set(got), foreign))
+        self.assertIn(words, rebuild_cost.verdict({"low"}, list(stray), {"low", "top"}, set(got), foreign))
 
     def test_each_outcome_has_its_own_words(self):
         self.says("exactly the edited ones and their users", got=["low", "top"])
@@ -113,15 +113,15 @@ class Deleting(unittest.TestCase):
         return mock.Mock(run=mock.Mock(return_value=mock.Mock(returncode=status, stderr="refused")))
 
     def test_a_link_comes_back_when_its_result_is_still_there(self):
-        with mock.patch.multiple(recheck, subprocess=self.nix(1), valid=lambda _: {"/nix/store/b"}):
+        with mock.patch.multiple(rebuild_cost, subprocess=self.nix(1), valid=lambda _: {"/nix/store/b"}):
             with self.assertRaises(SystemExit):
-                recheck.delete({"/nix/store/a", "/nix/store/b"}, self.links)
+                rebuild_cost.delete({"/nix/store/a", "/nix/store/b"}, self.links)
         self.assertEqual([link.is_symlink() for link in self.links], [False, True])
 
     def test_nothing_goes_on_when_something_is_left(self):
-        with mock.patch.multiple(recheck, subprocess=self.nix(0), valid=lambda _: {"/nix/store/b"}):
+        with mock.patch.multiple(rebuild_cost, subprocess=self.nix(0), valid=lambda _: {"/nix/store/b"}):
             with self.assertRaises(SystemExit):
-                recheck.delete({"/nix/store/b"}, [])
+                rebuild_cost.delete({"/nix/store/b"}, [])
 
 
 if __name__ == "__main__":

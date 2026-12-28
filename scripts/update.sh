@@ -39,7 +39,7 @@ breaking_crates() {
     awk '/^====/ {on = 1; next} on && NF >= 5 {print $1}'
 }
 
-cargo_nix() { nix run .#regenerate-cargo-nix; }
+cargo_nix() { nix run .#crate2nix-regen; }
 bun_nix() { nix run .#regenerate-bun-nix; }
 newest() { curl -fsS "https://registry.npmjs.org/$1" | pkgs jq -- jq -r "$2"; }
 
@@ -64,7 +64,7 @@ case ${1:?usage: update.sh list|<part>} in
     cargo_nix
     ;;
   datastar)
-    nix run .#datastar -- fetch latest
+    nix run .#datastar-pin -- fetch latest
     pkgs cargo cargo-edit -- cargo upgrade --incompatible allow --package datastar
     pkgs cargo -- cargo metadata --format-version 1 >/dev/null
     cargo_nix

@@ -1,12 +1,8 @@
 # Keeps the vendored browser file of Datastar at the release that datastar.json
 # pins, and the release, the Rust crate and the pages' requests in agreement.
-#
-# The original is kit/datastar in the repository this comes from. A project
-# that has to build alone holds a copy and sets `datastar` in a file of its own
-# beside it; the copy itself is not edited.
 { config, lib, ... }:
 let
-  cfg = config.datastar;
+  cfg = config.datastar-pin;
   pin = lib.importJSON (cfg.root + "/datastar.json");
   crate = lib.findFirst (
     package: package.name == "datastar"
@@ -27,7 +23,7 @@ let
   };
 in
 {
-  options.datastar = {
+  options.datastar-pin = {
     root = lib.mkOption {
       type = lib.types.path;
       description = "The project's directory, which holds datastar.json.";
@@ -41,26 +37,26 @@ in
   config.perSystem =
     { pkgs, ... }:
     let
-      datastar = pkgs.writeShellApplication {
-        name = "datastar";
+      datastar-pin = pkgs.writeShellApplication {
+        name = "datastar-pin";
         runtimeInputs = [ pkgs.python3 ];
-        text = ''exec python3 ${./datastar.py} "$@"'';
+        text = ''exec python3 ${./datastar_pin.py} "$@"'';
       };
     in
     {
-      apps.datastar = {
+      apps.datastar-pin = {
         type = "app";
         meta.description = "Write the copies of Datastar's browser file, and move the release they follow";
-        program = lib.getExe datastar;
+        program = lib.getExe datastar-pin;
       };
-      checks.datastar =
+      checks.datastar-pin =
         let
           crateSource = pkgs.fetchurl {
             url = "https://static.crates.io/crates/datastar/datastar-${crate.version}.crate";
             sha256 = crate.checksum;
           };
         in
-        pkgs.runCommand "datastar" { nativeBuildInputs = [ datastar ]; } ''
+        pkgs.runCommand "datastar-pin" { nativeBuildInputs = [ datastar-pin ]; } ''
           mkdir crate
           tar -xzf ${crateSource} -C crate --strip-components=1
 
@@ -70,13 +66,13 @@ in
           echo "@get('/', {{retry: 'never', noSuchOption: {{retry: 1}}}})" > planted/page
           echo >> planted/${lib.escapeShellArg (lib.head pin.copies)}
           ${lib.getExe pkgs.jq} '.pages = ["page"]' ${source}/datastar.json > planted/datastar.json
-          if (cd planted && datastar check) 2> found; then echo "nothing planted is found"; exit 1; fi
+          if (cd planted && datastar-pin check) 2> found; then echo "nothing planted is found"; exit 1; fi
           [ "$(wc -l < found)" = 2 ] && grep -q noSuchOption found && grep -q 'is not the file' found || {
             echo "found instead of what is planted:"; cat found; exit 1
           }
 
           cd ${source}
-          datastar check "$NIX_BUILD_TOP/crate"
+          datastar-pin check "$NIX_BUILD_TOP/crate"
           touch $out
         '';
     };

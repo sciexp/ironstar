@@ -25,4 +25,4 @@ playwright-pin:
 
 [doc('Write the vendored file of Datastar, in the pinned release or in another: `just bun datastar latest`')]
 datastar release='':
-    nix run .#datastar -- fetch {{ release }}
+    nix run .#datastar-pin -- fetch {{ release }}

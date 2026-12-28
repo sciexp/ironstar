@@ -17,11 +17,11 @@ check-fast:
 
 [doc('Delete the builds of our own crates, build them again and time it; dependencies stay. With --dry-run it only says what it would delete')]
 recheck *args:
-    {{ nix_cmd }} run .#recheck -- again {{ args }}
+    {{ nix_cmd }} run .#crate2nix-rebuild-cost -- again {{ args }}
 
 [doc('Build the checks as the files are now, and say what had to be built and whether the change asked for it')]
 changed:
-    {{ nix_cmd }} run .#recheck -- changed
+    {{ nix_cmd }} run .#crate2nix-rebuild-cost -- changed
 
 [doc('Format every file with treefmt')]
 fmt:
@@ -29,7 +29,7 @@ fmt:
 
 [doc('Regenerate Cargo.nix after Cargo.lock or a Cargo.toml changed')]
 cargo-nix:
-    {{ nix_cmd }} run .#regenerate-cargo-nix
+    {{ nix_cmd }} run .#crate2nix-regen
 
 [doc('Regenerate bun.nix after bun.lock changed')]
 bun-nix:

@@ -1,9 +1,9 @@
 """Keep the copies of Datastar's browser file at one release.
 
-  datastar fetch [<version>]   write the copies; with a version, or `latest`,
-                               move the pin to that release first
-  datastar check [<crate>]     compare the copies and the pages with the pin,
-                               and the pin with the source of the Rust crate
+  datastar-pin fetch [<version>]   write the copies; with a version, or
+                                   `latest`, move the pin to that release first
+  datastar-pin check [<crate>]     compare the copies and the pages with the pin,
+                                   and the pin with the source of the Rust crate
 
 `datastar.json`, in the directory where this runs, holds the pin and says where
 the copies, the license and the pages are. A copy is the built file of the
@@ -116,7 +116,7 @@ def check(pin, crate):
         copy = Path(path).read_bytes()
         whole = copy.removesuffix(b"\n") + SOURCE_MAP
         if pin["hash"] not in (digest(whole), digest(whole + b"\n")):
-            faults.append(f"{path} is not the file of {pin['version']}; `datastar fetch` writes it")
+            faults.append(f"{path} is not the file of {pin['version']}; `datastar-pin fetch` writes it")
     if "Copyright © Star Federation" not in Path(pin["license"]).read_text():
         faults.append(f"{pin['license']} does not hold Datastar's license")
     if crate:
