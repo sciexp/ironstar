@@ -24,6 +24,8 @@ pub enum ErrorCode {
     Unauthorized,
     /// Authenticated but not authorized for this operation.
     Forbidden,
+    /// The idempotency key of the request was stored before with another request.
+    IdempotencyKeyReused,
 
     // 5xx Server errors
     /// Unexpected server error.
@@ -45,6 +47,7 @@ impl ErrorCode {
             Self::Conflict => 409,
             Self::Unauthorized => 401,
             Self::Forbidden => 403,
+            Self::IdempotencyKeyReused => 412,
             Self::InternalError => 500,
             Self::DatabaseError => 500,
             Self::ServiceUnavailable => 503,
@@ -63,6 +66,7 @@ mod tests {
         assert_eq!(ErrorCode::Conflict.http_status(), 409);
         assert_eq!(ErrorCode::Unauthorized.http_status(), 401);
         assert_eq!(ErrorCode::Forbidden.http_status(), 403);
+        assert_eq!(ErrorCode::IdempotencyKeyReused.http_status(), 412);
         assert_eq!(ErrorCode::InternalError.http_status(), 500);
         assert_eq!(ErrorCode::DatabaseError.http_status(), 500);
         assert_eq!(ErrorCode::ServiceUnavailable.http_status(), 503);
