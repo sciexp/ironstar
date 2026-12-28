@@ -62,7 +62,7 @@ pub enum StartupError {
     #[error("Signing in: {0}")]
     SignIn(String),
 
-    #[error("There is no command {0:?}, only copy and end-sessions")]
+    #[error("There is no command {0:?}, only copy, end-sessions and --local")]
     Command(std::ffi::OsString),
 
     #[error("Telemetry: {0}")]
@@ -153,8 +153,23 @@ async fn end_sessions(config: &Config) -> Result<(), StartupError> {
     Ok(())
 }
 
+/// Rust prints what `main` gives back as `{:?}`; this says it in the words for a person.
+struct Said(StartupError);
+
+impl std::fmt::Debug for Said {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Display::fmt(&self.0, f)
+    }
+}
+
+impl<E: Into<StartupError>> From<E> for Said {
+    fn from(why: E) -> Self {
+        Self(why.into())
+    }
+}
+
 #[tokio::main]
-async fn main() -> Result<(), StartupError> {
+async fn main() -> Result<(), Said> {
     // 1. to 3. Tracing first: reading the configuration warns of values it cannot use
     let telemetry = Telemetry::start()?;
     tracing_subscriber::registry()
@@ -172,7 +187,7 @@ async fn main() -> Result<(), StartupError> {
         // It waits for its own threads.
         let _ = tokio::task::spawn_blocking(move || telemetry.stop()).await;
     }
-    ended
+    Ok(ended?)
 }
 
 /// The program, or the command that it was started with.
@@ -193,13 +208,18 @@ async fn run(config: &Config) -> Result<(), StartupError> {
         return Err(StartupError::Setting(instead.into()));
     }
 
-    if let Some(command) = std::env::args_os().nth(1) {
-        return match command.to_str() {
-            Some("copy") => copy_log(config).await,
-            Some("end-sessions") => end_sessions(config).await,
-            _ => Err(StartupError::Command(command)),
-        };
+    let mut local = false;
+    let mut words = std::env::args_os().skip(1);
+    if let Some(command) = words.next() {
+        match (command.to_str(), words.next()) {
+            (Some("copy"), _) => return copy_log(config).await,
+            (Some("end-sessions"), None) => return end_sessions(config).await,
+            (Some("--local"), None) => local = true,
+            (_, more) => return Err(StartupError::Command(more.unwrap_or(command))),
+        }
     }
+    // Before anything is made: a service whose settings were not read must leave nothing behind.
+    let comes_in = who_comes_in(config, local)?;
 
     tracing::info!(
         port = config.port,
@@ -261,7 +281,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
     }
     app_state.worker = config.worker.clone().map(|program| Worker { program });
 
-    let entrance = entrance(config, &database)?;
+    let entrance = entrance(comes_in, &database)?;
     let own_name: Option<Arc<str>> = match &entrance {
         Entrance::SignIn(door) => door.host().map(Arc::from),
         Entrance::Local(_) => None,
@@ -382,18 +402,39 @@ async fn end_with(
     })
 }
 
-/// Signing in, if the settings say so.
-fn entrance(config: &Config, database: &Database) -> Result<Entrance, StartupError> {
+/// Who may come in.
+enum ComesIn {
+    WhoSignsIn(SignIn),
+    WhoeverIsHere(Local),
+}
+
+/// The settings for signing in, or `--local` in their place. Which of the two has to be said.
+fn who_comes_in(config: &Config, local: bool) -> Result<ComesIn, StartupError> {
     let settings = SignIn::read("IRONSTAR", |name| std::env::var(name).ok());
-    let settings = settings.map_err(StartupError::SignIn)?;
-    let Some(settings) = settings else {
-        return Local::at(config.host.into())
-            .map(Entrance::Local)
-            .map_err(|e| {
-                StartupError::SignIn(format!(
-                    "IRONSTAR_HOST: {e}. Set IRONSTAR_SIGN_IN_SERVER and what belongs to it"
-                ))
-            });
+    match (settings.map_err(StartupError::SignIn)?, local) {
+        (Some(settings), false) => Ok(ComesIn::WhoSignsIn(settings)),
+        (Some(_), true) => Err(StartupError::SignIn(
+            "--local is for running without it, but its settings are given".into(),
+        )),
+        (None, false) => Err(StartupError::SignIn(
+            "nothing says who may come in. Set IRONSTAR_ADDRESS, IRONSTAR_SIGN_IN_SERVER and what \
+             belongs to them, or start `ironstar --local` to use it without signing in, on this \
+             machine only"
+                .into(),
+        )),
+        (None, true) => {
+            let local = Local::at(config.host.into())
+                .map_err(|e| StartupError::SignIn(format!("IRONSTAR_HOST with --local: {e}")))?;
+            tracing::warn!("Nobody has to sign in: every request comes from the same person");
+            Ok(ComesIn::WhoeverIsHere(local))
+        }
+    }
+}
+
+fn entrance(comes_in: ComesIn, database: &Database) -> Result<Entrance, StartupError> {
+    let settings = match comes_in {
+        ComesIn::WhoSignsIn(settings) => settings,
+        ComesIn::WhoeverIsHere(local) => return Ok(Entrance::Local(local)),
     };
     let look = look(AssetManifest::load());
     let door = settings.door(database, Name::new("ironstar"), look, &[]);

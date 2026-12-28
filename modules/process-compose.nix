@@ -83,7 +83,7 @@
                   cargo watch \
                     -w crates \
                     -i 'crates/ironstar/web/**' \
-                    -x 'run --package ironstar'
+                    -x 'run --package ironstar -- --local'
                 '';
               };
               depends_on = {

@@ -57,7 +57,7 @@
 
           # Server env: writable database in sandbox tmpdir
           export IRONSTAR_DATABASE="$TMPDIR/ironstar.db"
-          export IRONSTAR_BINARY="${self'.packages.ironstar}/bin/ironstar"
+          export IRONSTAR_BINARY="${self'.packages.ironstar}/bin/ironstar --local"
 
           # A table for the pages of data, charts and runs: the example admits
           # `days` into the database before the server opens it, as a program

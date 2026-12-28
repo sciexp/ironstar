@@ -177,7 +177,7 @@ The module comment of `main.rs` numbers eleven steps and leaves out what happens
 2. If a subcommand was given, run it and exit.
 3. `open_database`: create the folder, `Database::open`, `Database::bring_up_to_date(&MIGRATIONS)`. A second process fails here, before it touches anything else.
 4. Load the asset manifest, open the Zenoh session, open the tables. Each of the three may fail or be absent, and the program goes on with an empty manifest, without a bus, without tables.
-5. Build `AppState`, then `entrance`: sign-in if the settings say so, otherwise `Local::at`, which fails for an address that is not loopback.
+5. Build `AppState`, then `entrance`: sign-in if the settings say so, otherwise local mode. `who_comes_in` has decided between them before the database was opened: it fails with neither the settings nor `--local`, with both, and with `--local` on an address that is not loopback.
 6. Build the router. `List::router` panics here if two commands have the same name.
 7. Bind the listening socket.
 8. `end_interrupted_query`: record as ended the SQL query that the last process left running. **After the bind**, because a second start that loses the port must not end a query that the first process is still running. The bind is a second guard besides the database lock; it guards only two processes on the same port.

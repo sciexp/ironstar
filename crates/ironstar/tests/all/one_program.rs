@@ -76,7 +76,7 @@ fn start(folder: &Folder) -> Server {
     let left = socket();
     let port = free_port();
     let server = folder
-        .ironstar(&[])
+        .ironstar(&["--local"])
         .env("IRONSTAR_PORT", port.to_string())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -174,13 +174,19 @@ async fn the_commands_work_beside_a_server_and_without_one() {
     let socket = std::fs::metadata(folder.0.join("log.db.socket")).expect("the socket");
     assert_eq!(socket.permissions().mode() & 0o777, 0o600);
 
-    let mut second = folder.ironstar(&[]);
+    let mut second = folder.ironstar(&["--local"]);
     second.env("IRONSTAR_PORT", free_port().to_string());
     let second = second.output().expect("an end");
     let said = String::from_utf8_lossy(&second.stderr);
-    assert!(!second.status.success() && said.contains("InUse"), "{said}");
+    assert!(
+        !second.status.success() && said.contains("another program has the database open"),
+        "{said}"
+    );
     let (done, said) = folder.says(&["end-sessions"]);
-    assert!(!done && said.contains("InUse"), "{said}");
+    assert!(
+        !done && said.contains("another program has the database open"),
+        "{said}"
+    );
 
     let (done, said) = folder.says(&["copy", "first.db"]);
     assert!(done, "{said}");
@@ -237,12 +243,52 @@ async fn the_commands_work_beside_a_server_and_without_one() {
 #[test]
 fn the_setting_of_before_is_not_ignored() {
     let folder = Folder::new();
-    let mut old = folder.ironstar(&[]);
+    let mut old = folder.ironstar(&["--local"]);
     old.env("IRONSTAR_DATABASE_URL", "sqlite:other.db?mode=rwc");
     let old = old.output().expect("an end");
     let said = String::from_utf8_lossy(&old.stderr);
     assert!(
         !old.status.success() && said.contains("IRONSTAR_DATABASE,"),
+        "{said}"
+    );
+}
+
+#[test]
+fn it_starts_without_signing_in_only_when_asked_to() {
+    let folder = Folder::new();
+    let (done, said) = folder.says(&[]);
+    assert!(!done && said.contains("ironstar --local"), "{said}");
+    assert!(!folder.0.join("log.db").exists());
+
+    // Nothing else is wrong with these settings before the file with the secret is read.
+    let both = folder
+        .ironstar(&["--local"])
+        .env("IRONSTAR_ADDRESS", "https://ironstar.example.org")
+        .env("IRONSTAR_SIGN_IN_SERVER", "https://auth.example.org")
+        .env("IRONSTAR_SIGN_IN_CLIENT", "ironstar")
+        .env("IRONSTAR_SIGN_IN_SECRET_FILE", "secret")
+        .output()
+        .expect("an end");
+    let said = String::from_utf8_lossy(&[both.stdout, both.stderr].concat()).into_owned();
+    assert!(
+        !both.status.success() && said.contains("its settings are given"),
+        "{said}"
+    );
+    assert!(!folder.0.join("log.db").exists());
+
+    for words in [["--local", "copy"], ["end-sessions", "now"]] {
+        let (done, said) = folder.says(&words);
+        assert!(!done && said.contains("There is no command"), "{said}");
+    }
+
+    let open = folder
+        .ironstar(&["--local"])
+        .env("IRONSTAR_HOST", "0.0.0.0")
+        .output()
+        .expect("an end");
+    let said = String::from_utf8_lossy(&[open.stdout, open.stderr].concat()).into_owned();
+    assert!(
+        !open.status.success() && said.contains("IRONSTAR_HOST"),
         "{said}"
     );
 }

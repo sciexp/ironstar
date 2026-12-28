@@ -42,7 +42,7 @@ pub async fn own_pages_only(
     if proxied && !request.uri().path().starts_with("/health") {
         tracing::warn!(
             ?host,
-            "Refused a request that came through a proxy: it needs the settings for signing in"
+            "Refused a request that came through a proxy: this program runs without signing in"
         );
         return Err(StatusCode::FORBIDDEN);
     }
@@ -88,19 +88,24 @@ mod tests {
 
     #[tokio::test]
     async fn pages_of_other_sites_are_refused() {
-        let ask = |own_name: Option<&str>, method: Method, headers: &[(&str, &str)]| {
-            let app = Router::new()
-                .route("/", get(|| async {}).post(|| async {}).delete(|| async {}))
-                .layer(from_fn_with_state(
-                    own_name.map(Arc::<str>::from),
-                    own_pages_only,
-                ));
-            let mut request = Request::builder().method(method);
-            for (name, value) in headers {
-                request = request.header(*name, *value);
-            }
-            let request = request.body(Body::empty()).unwrap();
-            async move { app.oneshot(request).await.unwrap().status() == StatusCode::OK }
+        let asks =
+            |path: &str, own_name: Option<&str>, method: Method, headers: &[(&str, &str)]| {
+                let app = Router::new()
+                    .route("/", get(|| async {}).post(|| async {}).delete(|| async {}))
+                    .route("/health/ready", get(|| async {}))
+                    .layer(from_fn_with_state(
+                        own_name.map(Arc::<str>::from),
+                        own_pages_only,
+                    ));
+                let mut request = Request::builder().method(method).uri(path);
+                for (name, value) in headers {
+                    request = request.header(*name, *value);
+                }
+                let request = request.body(Body::empty()).unwrap();
+                async move { app.oneshot(request).await.unwrap().status() == StatusCode::OK }
+            };
+        let ask = |own_name: Option<&str>, method, headers: &[(&str, &str)]| {
+            asks("/", own_name, method, headers)
         };
         let here = ("host", "localhost:3000");
         for method in [Method::POST, Method::DELETE] {
@@ -145,6 +150,8 @@ mod tests {
             let through = [here, (proxy, "192.0.2.7")];
             assert!(!ask(None, Method::GET, &through).await, "{proxy}");
             assert!(ask(Some("localhost:3000"), Method::GET, &through).await);
+            // Whether it is well may be asked through one.
+            assert!(asks("/health/ready", None, Method::GET, &through).await);
         }
         // Another site cannot read what it asks for under this address, so that is let through.
         assert!(

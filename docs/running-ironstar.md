@@ -120,7 +120,7 @@ server {
 Each line is there for a reason.
 
 - `Host` must be the name in `IRONSTAR_ADDRESS`; nginx does not pass the browser's `Host` on by itself. Without this line pages open, and every button and form, "Sign in" first of all, is refused with 403.
-- `X-Forwarded-For` is a safeguard. If the settings file is ever not read, ironstar starts without sign-in; in that mode it refuses every request that carries `Forwarded`, `X-Forwarded-For` or `X-Forwarded-Host`, so the mistake shows as 403 on every page and opens nothing.
+- `X-Forwarded-For` is a safeguard. If ironstar was started with `--local`, which means without sign-in, it refuses every request that carries `Forwarded`, `X-Forwarded-For` or `X-Forwarded-Host`, so the mistake shows as 403 on every page and opens nothing.
 - Every open page holds one response of the type `text/event-stream` open for as long as it is shown, so buffering must be off. ironstar writes to it at least every 15 seconds, which makes a read timeout of a minute safe.
 - HTTP/2 to the browser, because over HTTP/1.1 a browser opens about six connections to one host, each open page occupies one, and a further tab waits without a sign.
 - `/health` needs no sign-in and is not for the outside; a monitor asks `127.0.0.1:3000` directly.
@@ -204,7 +204,7 @@ Try step 3 with a second account before you invite anyone; it is where a provide
 | You, after pressing "Give" or "Take": "This needs a new sign-in" | the token lacks `mfa` in `amr`, or `auth_time`; the provider's clock is behind ironstar's, or more than a minute ahead; or you signed in there with an account that is not yours here | the provider's configuration, the clocks |
 | "Signing in took too long." | more than two minutes at the provider for such a change, ten for an ordinary sign-in | again |
 | 403 on pressing a button, pages open | the proxy does not send the `Host` of `IRONSTAR_ADDRESS` | the proxy block |
-| 403 on every page | ironstar runs without sign-in settings | the settings file; the log of the start |
+| 403 on every page | ironstar was started with `--local` | the unit; the log of the start |
 | "The sign-in server does not answer as it should" | the provider is down, or the issuer differs from the setting | the provider; `IRONSTAR_SIGN_IN_SERVER` |
 | A further tab stays empty | the proxy speaks HTTP/1.1 to the browser | HTTP/2 |
 
@@ -391,10 +391,10 @@ All are environment variables, read at start.
 | `RUST_LOG` | `ironstar=debug,tower_http=debug` | Filter of the log. The default is a developer's. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | none | An OpenTelemetry collector on the same machine; the connection is not encrypted. What is sent holds no identifier of a person, no text anybody typed and no SQL. |
 
-These stop the start with an error: a port in use; a database that another ironstar has open, that is damaged or that a newer ironstar has migrated, or whose folder cannot be made; only some of the four sign-in settings from `IRONSTAR_ADDRESS` to `IRONSTAR_SIGN_IN_SECRET_FILE`, or the administrator without them; an `IRONSTAR_ADDRESS` that is not `https` or has a path, or an `IRONSTAR_SIGN_IN_SERVER` that is not `https`; a secret file that cannot be read; a machine without certificates of authorities; an address other than loopback without sign-in; OpenTelemetry settings that cannot be used; and the old variable `IRONSTAR_DATABASE_URL`.
+These stop the start with an error: neither the settings for signing in nor `--local`, or both; a port in use; a database that another ironstar has open, that is damaged or that a newer ironstar has migrated, or whose folder cannot be made; only some of the four sign-in settings from `IRONSTAR_ADDRESS` to `IRONSTAR_SIGN_IN_SECRET_FILE`, or the administrator without them; an `IRONSTAR_ADDRESS` that is not `https` or has a path, or an `IRONSTAR_SIGN_IN_SERVER` that is not `https`; a secret file that cannot be read; a machine without certificates of authorities; an address other than loopback without sign-in; OpenTelemetry settings that cannot be used; and the old variable `IRONSTAR_DATABASE_URL`.
 
 What else is wrong is replaced: a port, host or timeout that does not parse by its default, and an `IRONSTAR_WORKER` that is not the full path of a file by none.
 Each of these is named in the log as a warning, and that is the only sign; a `RUST_LOG` that cannot be used is replaced without one.
 
-With none of the sign-in settings ironstar starts without sign-in, for one person on the same machine: every request is the same user.
-That is why the first start ends with a check that `/` sends a browser to sign in.
+With `--local` ironstar starts without sign-in, for one person on the same machine: every request is the same user. With neither this word nor the settings it does not start, so a settings file that is not read stops it.
+The first start still ends with a check that `/` sends a browser to sign in.

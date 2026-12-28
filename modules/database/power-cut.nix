@@ -61,7 +61,7 @@ _: {
             mkfs.ext4 -q /dev/mapper/logw
             mkdir -p /mnt/at; mount -o "$2" /dev/mapper/logw /mnt/at
             export IRONSTAR_DATABASE=/mnt/at/log.db IRONSTAR_ENABLE_ZENOH=false
-            $ironstar >/tmp/ironstar.log 2>&1 & server=$!
+            $ironstar --local >/tmp/ironstar.log 2>&1 & server=$!
             for n in $(seq 150); do curl -sf localhost:3000/health >/dev/null && break; sleep 0.2; done
             curl -sf localhost:3000/health >/dev/null || { cat /tmp/ironstar.log; exit 1; }
             for n in $(seq $many); do

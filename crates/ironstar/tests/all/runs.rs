@@ -72,6 +72,7 @@ impl Folder {
         let port = TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr());
         let port = port.expect("a free port").port();
         let server = Command::new(env!("CARGO_BIN_EXE_ironstar"))
+            .arg("--local")
             .env("IRONSTAR_DATABASE", self.0.join("log.db"))
             .env("IRONSTAR_DATA_DIR", self.0.join("tables"))
             .env("IRONSTAR_WORKER", self.0.join("worker"))

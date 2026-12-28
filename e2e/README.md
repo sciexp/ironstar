@@ -55,7 +55,7 @@ The browsers come from the flake, not from a download, so the npm packages of Pl
 What they do not cover:
 
 - The page `/data`, beyond a link from the start page leading to it, and of `/runs` everything but its stream and the request that is sent again. Datasets, the course of a run and analysis programs are tested in Rust only.
-- Sign-in. The server runs without sign-in settings, so every request is the single local user.
+- Sign-in. The server runs with `--local`, without sign-in, so every request is the single local user.
 - A chart of real data, beyond that the chart of `days` is drawn without an error. The other chart tests answer the chart's request themselves with `page.route`.
 - The server's answers in the notice tests: status 401, 500 and the lost connection are produced by `page.route`, not by ironstar. The lost answer of Add and of Start is produced there too, after ironstar has stored the entry or the run.
 

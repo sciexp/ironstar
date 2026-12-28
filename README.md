@@ -102,7 +102,7 @@ Three limits matter to anyone who brings data:
 | The database file | It is in SQLite's format, and a tool such as `sqlite3` must not open it while ironstar runs: nothing stops it, and both would write as if they were alone. A second ironstar on the same file is refused. |
 | Deletion | Nothing is ever removed from the event log, so the text of a deleted to-do entry, like everything else a request carried, stays in the database file. Decide before you start whether personal data may go in. |
 | Analysis programs | Your program runs as the server's operating-system user and is not sandboxed. |
-| Running it for others | Without sign-in settings, ironstar accepts only a loopback address and treats every request as the same user. Sign-in through OpenID Connect was tried against a test provider only, never on a public server. |
+| Running it for others | ironstar starts only with sign-in settings or with `--local`; with `--local` it accepts only a loopback address and treats every request as the same user. Sign-in through OpenID Connect was tried against a test provider only, never on a public server. |
 | Scale | Nothing is cached, and current state is recomputed from the event log on every request. This was not measured on a large log. |
 | Older documentation | The site under `packages/docs` describes earlier plans and will be replaced. |
 
@@ -123,10 +123,11 @@ Whether ironstar builds without Nix was never tried: the source is an ordinary C
 
 ```sh
 mkdir ironstar-trial && cd ironstar-trial
-nix run github:sciexp/ironstar
+nix run github:sciexp/ironstar -- --local
 ```
 
 From an empty Nix store and without the caches this took about half an hour on a fast Linux machine; on a Mac it was not measured.
+`--local` means that nobody has to sign in, and works only on the machine itself; without it and without the settings for signing in, ironstar does not start.
 This command runs the development build; the optimized one is the package `ironstar-release`, which [`docs/running-ironstar.md`](docs/running-ironstar.md) installs.
 The program creates `./data/ironstar.db` in the current directory and listens on <http://127.0.0.1:3000>.
 It has no tables, so the to-do list at <http://127.0.0.1:3000/todos> is the only page with something to do.

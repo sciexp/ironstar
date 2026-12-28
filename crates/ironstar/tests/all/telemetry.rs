@@ -41,6 +41,7 @@ async fn the_collector_learns_nothing_that_people_wrote() {
         .port();
     let _running = Running(
         Command::new(env!("CARGO_BIN_EXE_ironstar"))
+            .arg("--local")
             .current_dir(&folder)
             .env("IRONSTAR_PORT", port.to_string())
             .env("IRONSTAR_DATA_DIR", folder.join("data"))

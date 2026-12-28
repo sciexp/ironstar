@@ -600,7 +600,7 @@ Run these in the repository root, inside the development shell; the root [`READM
 | `just rust test` | all Rust tests with cargo-nextest, including the comparison with the committed case files; `just rust test -p ironstar-todo` runs one crate |
 | `just rust check` | formatting, lints and tests |
 | `just rust clippy` | lints on every target, warnings denied |
-| `just rust serve` | runs the program on <http://localhost:3000> |
+| `just rust serve` | runs the program without sign-in on <http://localhost:3000> |
 | `just rust doc` | the API documentation of all crates, private items included |
 | `just spec build` | type-checks the specification and its proofs |
 | `just spec check source` | compares names, case files, flow pictures and the dependency list with the Rust |
