@@ -10,6 +10,8 @@
 #[path = "../tests/all/days.rs"]
 mod days;
 
+use std::process::ExitCode;
+
 use ironstar::application::data::{DataLog, let_be_used};
 use ironstar::config::Config;
 use ironstar::infrastructure::MIGRATIONS;
@@ -17,8 +19,19 @@ use ironstar_analytics_infra::{Limits, Tables};
 use ironstar_database::Database;
 
 #[tokio::main]
+#[expect(clippy::print_stderr, reason = "a refusal is a sentence for a person")]
+async fn main() -> ExitCode {
+    match bring_in().await {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(refused) => {
+            eprintln!("{refused}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
 #[expect(clippy::print_stdout, reason = "this is what it is for")]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
+async fn bring_in() -> Result<(), Box<dyn std::error::Error>> {
     let whom = std::env::args().nth(1);
     let whom = whom.ok_or("name somebody to ask about the data")?;
     let config = Config::from_env();
