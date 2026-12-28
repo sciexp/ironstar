@@ -1,13 +1,14 @@
 # `Slop.Overused` without the words that are exact here: underscore the
 # character, utilization the metric, a holistic review, an elevated privilege,
-# `stands as a`, `leverage` as a noun, and `robust to` a named disturbance.
+# `stands as a`, `leverage` as a noun, `robust to` a named disturbance, and the
+# robust estimator of statistics.
 extends: existence
 message: "'%s' is a stock word: say what is meant, or leave it out."
 level: error
 ignorecase: true
 nonword: true
 tokens:
-  - '\brobust\b(?!\s+to\b)'
+  - '\brobust\b(?!\s+(?:to|estimat\w+|statistic\w*|regression|optimi[sz]ation|control)\b)'
   - '\bseamless(?:ly)?\b'
   - '\bmyriad\b'
   - '\bplethora\b'

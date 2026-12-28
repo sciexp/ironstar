@@ -1,18 +1,6 @@
 # Phrases that a rule finds and that are right in their place:
 # PATH | RULE | PHRASE | REASON
-.github/workflows/release.yaml | STE.SentenceLength | DISABLED | The YAML that is commented out below it is read as part of the sentence.
 Makefile | Prose.AmericanSpelling | optimise | The name of an option of Nix.
-crates/ironstar-workflow/src/store.rs | Slop.Metaphor | read as an | The column is read as an integer.
-crates/ironstar/src/presentation/components.rs | Slop.Overused | elevated | The name of a variant in the style sheet.
-crates/ironstar/tests/all/sign_in.rs | Slop.Ceremony | note that | The note is the thing described.
-modules/apps/preview-version/preview-version.sh | ai-tells.NegatedSubject | No version bump required | The message that the script prints.
-openspec/specs/rust-build-substrate/spec.md | STE.SentenceLength | The | The purpose of the specification, as it was accepted.
 openspec/specs/rust-build-substrate/spec.md | ai-tells.FigurativeQuiet | fall silent | Part of the name of a requirement.
 openspec/specs/rust-build-substrate/spec.md | ai-tells.StrawmanContrast | , not the whole workspace | Part of a requirement, which rules this out.
 openspec/specs/rust-build-substrate/spec.md | ai-tells.StrawmanContrast | , not the entire workspace | A step of a scenario.
-scripts/update.sh | STE.SentenceLength | Held | A small table that is read as one sentence.
-spec/README.md | STE.ProcedureLength | To-do | A list of links and no step.
-spec/README.md | STE.ProcedureLength | Workspaces | A list of links and no step.
-spec/README.md | STE.ProcedureLength | Runs | A list of links and no step.
-spec/README.md | STE.OneInstruction | , then | A list of links and no step.
-spec/README.md | STE.SentenceLength | Runs | A list of links and no step.

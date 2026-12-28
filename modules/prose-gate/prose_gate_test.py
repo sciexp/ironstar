@@ -155,6 +155,20 @@ class Gate(unittest.TestCase):
             "The anticorruption layer translates between two bounded contexts.",
             "The process manager orchestrates the workflow, and the saga compensates for a failed step.",
             "The newtype wraps a UUID, and the sum type is matched exhaustively.",
+            "The provenance of a table names a developer who wants to be asked about it.",
+            "If the process dies between the two writes, a table exists that no query reads.",
+            "The invariant is preserved, and each aggregate is a consistency boundary.",
+            "A robust estimator limits the weight of an outlier; the lock is held until the commit.",
+            "A refused command produces no event, and nothing about it is stored.",
+            "`totum-rules` performs no I/O, reads no clock and depends only on `chrono` and `thiserror`.",
+            "That `totum-rules` stays free of an I/O library such as `tokio` rests on review.",
+            "A command that was refused, or that changed nothing, leaves no trace of its key and is decided anew when it is sent again.",
+            "An answer carries the wording it responds to, is accepted if the question had that wording at some position up to `knew`, "
+            "and counts only while that wording is current, so a client that sends a delayed copy cannot change what a person has "
+            "since withdrawn or what another agent has already begun.",
+            "- Nothing is proved about the Rust. The theorems are about the Lean definitions, and the Rust is tied to them by testing, "
+            "so it may differ from the specification on inputs the generator does not produce.",
+            "1. If the generator reaches the changed rule, the test now fails, then passes when the rule is changed.",
         ]
         self.commit(**{"a.md": "\n\n".join(terms) + "\n"})
         self.assert_findings(self.gate(), [])
