@@ -24,6 +24,8 @@
 use axum::extract::FromRef;
 use axum::http::header;
 use futures::{StreamExt, stream};
+use ironstar::application::chemostat::bring_in;
+use ironstar::application::data::DataLog;
 use ironstar::application::runs::Runs;
 use ironstar::commands::{Command, Doing};
 use ironstar::config::Config;
@@ -37,6 +39,7 @@ use ironstar_database::{Database, DatabaseError, commands};
 use ironstar_door::{Entrance, Local, Name, People, SignIn, own_pages_only};
 use ironstar_event_bus::{ZenohEventBus, open_embedded_session};
 use std::future::ready;
+use std::path::Path;
 use std::sync::Arc;
 use tokio::net::TcpSocket;
 use tokio::signal;
@@ -108,8 +111,8 @@ async fn open_database(config: &Config) -> Result<Database, StartupError> {
 }
 
 /// Opens the folder with the tables. The program also goes on without.
-async fn open_tables(config: &Config) -> Option<Tables> {
-    let Some(folder) = &config.data_dir else {
+async fn open_tables(folder: Option<&Path>) -> Option<Tables> {
+    let Some(folder) = folder else {
         tracing::info!("IRONSTAR_DATA_DIR is not set, continuing without queries and charts");
         return None;
     };
@@ -119,13 +122,31 @@ async fn open_tables(config: &Config) -> Option<Tables> {
         .ok()
 }
 
+/// With `--local` there is always a folder with tables, beside the database if none is named, and
+/// in it the dataset that comes with the program.
+async fn tables_here(config: &Config, database: &Database) -> Option<Tables> {
+    let beside = || config.database.with_file_name("tables");
+    let folder = config.data_dir.clone().unwrap_or_else(beside);
+    if let Err(e) = std::fs::create_dir_all(&folder) {
+        tracing::warn!(error = %e, path = %folder.display(), "Could not make the folder for tables");
+    }
+    let tables = open_tables(Some(&folder)).await?;
+    match bring_in(&tables, &DataLog::new(database.clone())).await {
+        Ok(name) => tracing::info!(data = %name.data.0, version = name.version, "May be used"),
+        Err(e) => {
+            tracing::warn!(error = %e, "Continuing without the dataset that comes with ironstar")
+        }
+    }
+    Some(tables)
+}
+
 /// Copies the database, while a server may be running. The copy is one moment of it.
 async fn copy_log(config: &Config) -> Result<(), StartupError> {
     let mut words = std::env::args_os().skip(2);
     let (Some(place), None) = (words.next(), words.next()) else {
         return Err(StartupError::Copy("ironstar copy <new file>".into()));
     };
-    let place = std::path::Path::new(&place);
+    let place = Path::new(&place);
     if place.exists() {
         let place = place.display();
         return Err(StartupError::Copy(format!("{place} exists already")));
@@ -265,7 +286,11 @@ async fn run(config: &Config) -> Result<(), StartupError> {
     };
 
     // 8. Open the folder with the tables (optional)
-    let tables = open_tables(config).await;
+    let tables = if local {
+        tables_here(config, &database).await
+    } else {
+        open_tables(config.data_dir.as_deref()).await
+    };
     let doing = Doing {
         database: database.clone(),
         file: config.database.clone(),

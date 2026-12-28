@@ -48,7 +48,7 @@ From the outside in, a request passes these layers; the first is added in `main`
 Routes come from four places.
 `health::routes()` and the door's `open_routes` (sign-in, callback, sign-out, `/you`) are reachable without a session.
 The door's `guest_routes` add `/people` behind the guard; it is not in the list below, so the test of the commands does not cover `POST /people`.
-Everything else is one `List<AppState>`, assembled in `presentation::list()` from the `list()` of each module: `/`, `/todos`, `/analytics`, `/charts`, `/data`, `/runs`, `/workspace`.
+Everything else is one `List<AppState>`, assembled in `presentation::list()` from the `list()` of each module: `/`, `/dashboard`, `/todos`, `/analytics`, `/charts`, `/data`, `/runs`, `/workspace`.
 Static files under `/static` and, in debug builds only, the hot-reload endpoint `/reload` are merged in beside them.
 
 A handler takes its state through `Mine<T>`, which builds `T` from `AppState` by `FromRef` and scopes its repositories to the principal (`ForGuest::of`).
@@ -84,7 +84,7 @@ Three paths do not go through `application::give`, and a change has to know them
 
 - Runs. `Runs::request` uses `EventRepository::write_once` so that the start of the workflow is committed with the event, and enqueues none for a request that came before under its key; the workflow's steps give their commands through `Runs::give`.
 - SQL queries. A handler must call `application::query_session::start_query`, which gives the command and then spawns the task that runs the query, unless the request came before under its key. With `give` alone, the query would be in the log and never run.
-- Datasets. `let_be_used` is called by a separate program, not by a handler.
+- Datasets. No handler calls `let_be_used`: a separate program does, and with `--local` the start of the server, for the dataset that comes with ironstar.
 
 ## Adding to it
 
@@ -139,7 +139,8 @@ To see a page as a signed-in person without a provider, the tests in `tests/all/
 
 A table enters through Rust code; there is no upload page and no import command.
 Two files are the template: [`tests/all/days.rs`](tests/all/days.rs) describes a table of three rows, and [`examples/first_table.rs`](examples/first_table.rs) admits it.
-The root [`README`](../../README.md) shows how to run that example.
+[Loading a table](../../docs/guides/loading-a-table.md) is the guide with a table of its own ([`examples/weather.rs`](examples/weather.rs)).
+A larger one is [`src/application/chemostat.rs`](src/application/chemostat.rs), the dataset of the page `/dashboard`: ten files in one table, with missing values and a key of two columns, which `ironstar --local` admits when it starts.
 For a table of your own:
 
 1. Copy `tests/all/days.rs` to a new file and replace its contents step by step.
@@ -177,6 +178,7 @@ The module comment of `main.rs` numbers eleven steps and leaves out what happens
 2. If a subcommand was given, run it and exit.
 3. `open_database`: create the folder, `Database::open`, `Database::bring_up_to_date(&MIGRATIONS)`. A second process fails here, before it touches anything else.
 4. Load the asset manifest, open the Zenoh session, open the tables. Each of the three may fail or be absent, and the program goes on with an empty manifest, without a bus, without tables.
+   With `--local`, `tables_here` first makes the folder for tables, beside the database if none is named, and brings the bundled dataset in; if that fails, the program goes on without the dataset.
 5. Build `AppState`, then `entrance`: sign-in if the settings say so, otherwise local mode. `who_comes_in` has decided between them before the database was opened: it fails with neither the settings nor `--local`, with both, and with `--local` on an address that is not loopback.
 6. Build the router. `List::router` panics here if two commands have the same name.
 7. Bind the listening socket.

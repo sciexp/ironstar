@@ -11016,11 +11016,17 @@ let
             path = "examples/sign_in_server.rs";
             requiredFeatures = [ ];
           }
+          {
+            name = "weather";
+            path = "examples/weather.rs";
+            requiredFeatures = [ ];
+          }
         ];
         benches = [ ];
         sourceRoots = [
           "examples/first_table.rs"
           "examples/sign_in_server.rs"
+          "examples/weather.rs"
           "src/lib.rs"
           "src/main.rs"
           "tests/all/main.rs"

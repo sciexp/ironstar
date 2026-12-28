@@ -4,4 +4,3 @@ Makefile | Prose.AmericanSpelling | optimise | The name of an option of Nix.
 openspec/specs/rust-build-substrate/spec.md | ai-tells.FigurativeQuiet | fall silent | Part of the name of a requirement.
 openspec/specs/rust-build-substrate/spec.md | ai-tells.StrawmanContrast | , not the whole workspace | Part of a requirement, which rules this out.
 openspec/specs/rust-build-substrate/spec.md | ai-tells.StrawmanContrast | , not the entire workspace | A step of a scenario.
-README.md | ai-tells.FigurativeIdioms | out of reach | Said of sampling where the likelihood cannot be computed.

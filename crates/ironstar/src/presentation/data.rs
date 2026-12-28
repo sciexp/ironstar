@@ -9,7 +9,7 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use hypertext::prelude::*;
 use ironstar_database::Database;
-use ironstar_run::{Column, DataRef, InUnit, Kind, License, MayBeUsed, SourceFile};
+use ironstar_run::{Column, DataRef, InUnit, Kind, Layout, License, MayBeUsed, SourceFile};
 
 use super::chart::drawn;
 use super::layout::page;
@@ -42,7 +42,7 @@ fn listed(all: &[(DataRef, MayBeUsed)]) -> impl Renderable {
         main class="center stack" {
             h1 { "Data" }
             @if all.is_empty() {
-                p { "No data may be used yet. ironstar comes without any; its description says how to bring in a first table." }
+                p { "No data may be used yet. The description of ironstar says how to bring in a first table." }
             }
             @for (place, (name, what)) in all.iter().enumerate() {
                 (version(name, what))
@@ -62,16 +62,23 @@ fn version(name: &DataRef, what: &MayBeUsed) -> impl Renderable {
         section class="stack" {
             h2 { (&name.data.0) ", version " (name.version) }
             (origin(what))
-            table {
-                thead { tr { th { "Column" } th { "What" } th { "Unit" } th { "Meaning" } } }
-                tbody {
-                    @for column in &description.layout.columns {
-                        tr {
-                            td { (&column.name) }
-                            td { (kind(&column.kind)) }
-                            td { (unit(column)) }
-                            td { (&column.meaning) }
-                        }
+            (columns(&description.layout))
+        }
+    }
+}
+
+/// What each column holds, in which unit, and what it means.
+pub(super) fn columns(layout: &Layout) -> impl Renderable {
+    maud! {
+        table {
+            thead { tr { th { "Column" } th { "What" } th { "Unit" } th { "Meaning" } } }
+            tbody {
+                @for column in &layout.columns {
+                    tr {
+                        td { (&column.name) }
+                        td { (kind(&column.kind)) }
+                        td { (unit(column)) }
+                        td { (&column.meaning) }
                     }
                 }
             }
@@ -83,8 +90,12 @@ fn version(name: &DataRef, what: &MayBeUsed) -> impl Renderable {
 pub(super) fn origin(what: &MayBeUsed) -> impl Renderable {
     let description = &what.description;
     maud! {
-        @for file in &description.files {
-            (source(file))
+        @for file in description.files.iter().take(1) { (source(file)) }
+        @if description.files.len() > 1 {
+            details {
+                summary { "The other files: " (description.files.len() - 1) }
+                @for file in description.files.iter().skip(1) { (source(file)) }
+            }
         }
         p { "Whom to ask: " (&description.owner) "." }
         p { "SHA-256 of the program that read it: " code { (&what.read_by) } }

@@ -9,7 +9,8 @@ The root [`README`](../README.md) says what ironstar is for and what state it is
 You need:
 
 - A machine with x86_64 Linux, or a Mac with Apple silicon.
-- Nix with flakes, to build the program. The build takes about half an hour and some 20 GB without the binary caches that the root [`README`](../README.md) names.
+- Nix with flakes, to build the program. A default installation has flakes switched off: the line `experimental-features = nix-command flakes` in `~/.config/nix/nix.conf` switches them on.
+- Time and space for the first build. On an Ubuntu machine with 4 cores and nothing cached, building from a clone up to the first table took 28 minutes, 23 GB of disk and at most 5.5 GB of memory. The binary caches that [Getting started](guides/getting-started.md) names shorten this; Nix uses them only if you answer yes and the Nix daemon trusts your account.
 - For more than one person: a reverse proxy with a certificate on the same machine, and an OpenID Connect provider that states in the ID token, for a sign-in made just now, `auth_time` and an `amr` claim containing `mfa`. Check this first. Without it the first person gets in and nobody else ever does; [The provider](#the-provider) has the detail.
 - Somebody who writes Rust, for every table that is to be loaded: a program of a few dozen lines per table, run while the service is stopped. [`crates/ironstar/README.md`](../crates/ironstar/README.md) has the steps.
 
@@ -348,7 +349,7 @@ Loaded again with anything changed, it becomes a new version; earlier versions s
 
 **An analysis program.**
 `IRONSTAR_WORKER` names one executable, and the runs page then offers to hand a table to it.
-The root [`README`](../README.md) says how to write one.
+[Analysis programs](guides/analysis-programs.md) says how to write one.
 
 | Limit | Value |
 |---|---|
@@ -367,7 +368,7 @@ A request to cancel takes effect before the next attempt and does not interrupt 
 
 **SQL.**
 `POST /analytics/api/queries` starts a query on the newest version of every dataset.
-The caller gets the number of rows and never the rows; there is no export.
+The caller gets the number of rows and never the rows, so `select count(*)` answers 1 whatever it counts; there is no export.
 A query ends after 60 seconds; the paragraph on memory under [Installing](#installing) has the limit that does not hold.
 
 ## All settings
@@ -377,7 +378,7 @@ All are environment variables, read at start.
 | Variable | Default | Meaning |
 |---|---|---|
 | `IRONSTAR_DATABASE` | `./data/ironstar.db` | The database file. File and folder are created if missing, so a wrong path gives a healthy, empty ironstar. |
-| `IRONSTAR_DATA_DIR` | none | The folder of tables. It must exist. Without it ironstar starts, lists the datasets it knows, and every chart, query and run fails. |
+| `IRONSTAR_DATA_DIR` | none; with `--local`, the folder `tables` beside the database | The folder of tables. It must exist, except with `--local`, which makes it and brings in the dataset of the page `/dashboard`. Without the folder ironstar starts, lists the datasets it knows, and every chart, query and run fails. |
 | `IRONSTAR_HOST` | `127.0.0.1` | IPv4 address to listen on. Leave it. |
 | `IRONSTAR_PORT` | `3000` | |
 | `IRONSTAR_WORKER` | none | The analysis program, as a full path to an existing file. Without it a run can only count rows. |
@@ -391,7 +392,7 @@ All are environment variables, read at start.
 | `RUST_LOG` | `ironstar=debug,tower_http=debug` | Filter of the log. The default is a developer's. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | none | An OpenTelemetry collector on the same machine; the connection is not encrypted. What is sent holds no identifier of a person, no text anybody typed and no SQL. |
 
-These stop the start with an error: neither the settings for signing in nor `--local`, or both; a port in use; a database that another ironstar has open, that is damaged or that a newer ironstar has migrated, or whose folder cannot be made; only some of the four sign-in settings from `IRONSTAR_ADDRESS` to `IRONSTAR_SIGN_IN_SECRET_FILE`, or the administrator without them; an `IRONSTAR_ADDRESS` that is not `https` or has a path, or an `IRONSTAR_SIGN_IN_SERVER` that is not `https`; a secret file that cannot be read; a machine without certificates of authorities; an address other than loopback without sign-in; OpenTelemetry settings that cannot be used; and the old variable `IRONSTAR_DATABASE_URL`.
+These stop the start with an error: neither the settings for signing in nor `--local`, or both; a port in use; a database that another ironstar has open, that is damaged or that a newer ironstar has migrated, or whose folder cannot be made; only some of the four sign-in settings from `IRONSTAR_ADDRESS` to `IRONSTAR_SIGN_IN_SECRET_FILE`, or the administrator without them; an `IRONSTAR_ADDRESS` that is not `https` or has a path, or an `IRONSTAR_SIGN_IN_SERVER` that is not `https` (both may be `http` on `localhost` or `127.0.0.1`); a secret file that cannot be read; a machine without certificates of authorities; an address other than loopback without sign-in; OpenTelemetry settings that cannot be used; and the old variable `IRONSTAR_DATABASE_URL`.
 
 What else is wrong is replaced: a port, host or timeout that does not parse by its default, and an `IRONSTAR_WORKER` that is not the full path of a file by none.
 Each of these is named in the log as a warning, and that is the only sign; a `RUST_LOG` that cannot be used is replaced without one.

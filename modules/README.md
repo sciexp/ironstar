@@ -2,6 +2,7 @@
 
 Every build and every check of ironstar is an output of the flake in [`../flake.nix`](../flake.nix), and each of those outputs is defined by one file in this directory.
 `nix flake check` builds the checks for your system, and [`../nixbot.toml`](../nixbot.toml) names `checks.x86_64-linux` as the set for a build service.
+[`../.github/workflows/README.md`](../.github/workflows/README.md) says what GitHub runs besides, also in a fork.
 A failed check therefore has a name, the name leads to one file here, and the check can be built alone.
 
 Three decisions explain most of what the files do.
@@ -53,7 +54,7 @@ What follows from the two together:
 | `lean-spec` | `spec/lean-spec.nix` | the specification builds and `spec/check.sh source` finds its names, cases and crate graph in the Rust |
 | `lean-spec-faults` | `spec/lean-spec.nix` | `spec/check.sh faults` sees every fault it plants in the specification noticed; takes minutes |
 | `sqlite` | `database/sqlite.nix` | `ironstar copy` reads a database file that `sqlite3` wrote, in both journal modes, and `sqlite3` reads the copy |
-| `decisions` | `checks/decisions.nix` | the packages named in [`../docs/decisions.md`](../docs/decisions.md) are those in the manifests, and cargo-machete finds no unused dependency |
+| `decisions` | `checks/decisions.nix` | the packages named in [`../docs/decisions.md`](../docs/decisions.md) are those in the manifests, those that are not standard have their credit in [`../docs/reference/dependencies.md`](../docs/reference/dependencies.md), and cargo-machete finds no unused dependency |
 | `gitleaks` | `checks/gitleaks.nix` | gitleaks finds no secret in the tree |
 | `treefmt` | `formatting.nix` (added by the module of treefmt-nix) | every file that `formatting.nix` names a formatter for is formatted; `../e2e/` is not among them |
 | `structure-package-set-invariant` | `checks/package-set-invariant.nix` | every package of the flake, except those in its `excluded` list, has a check of the same name |
@@ -194,20 +195,9 @@ The build service evaluates `checks.x86_64-linux` only, so a check that exists o
 
 ## The power-failure test
 
-The claim tested is this: every command that ironstar answered with success is in the event log after power is cut at any moment.
-
-The test ([`database/power-cut.nix`](database/power-cut.nix)) runs ironstar in a virtual machine on an ext4 file system whose block device records every write (`dm-log-writes`).
-It sends 120 commands that each create a to-do entry, marks the record after each answer, and has `ironstar copy` make a backup halfway.
-It then rebuilds the disk as it would be after a power cut at 100 points spread over the record and opens the database from each.
-The database must pass SQLite's integrity check and hold every answered event and at most one more, the one whose answer the cut prevented: never fewer, never two more.
-Where the backup was complete before the cut, it must pass the integrity check as well.
+[Durability under power loss](../docs/reference/durability.md) says what the test ([`database/power-cut.nix`](database/power-cut.nix)) does and what its result covers.
 
 Last run: 28 December 2026, with Turso 0.9.0-pre.10 at its commit `c1021adcf0f9`.
-Every answered event was present after each of the 100 cuts.
-The test was also seen to fail when it should: with the file system's flushes turned off (`barrier=0`), and with a build of ironstar whose database does not wait for the disk at a commit (`PRAGMA synchronous = NORMAL`), data was lost in 20 of 20 cuts each.
-
-What it does not cover: any command other than creating a to-do entry, the Lance tables, and any file system other than ext4.
-
 The result holds for the code it ran on.
 Compare your checkout with it:
 
@@ -235,7 +225,7 @@ nix build .#legacyPackages.x86_64-linux.power-cut
 | `structure-package-set-invariant` prints one line with `-` and one with `+`, each a whole list | the name that only the `+` line has is a package without a check | add the check, or the name to `excluded` |
 | `justfile-lint-references` names a file and a line | a text writes a `just` or `make` command as code that does not exist; scanned are the justfiles and the paths in `scan` of `checks/justfile-lint.nix`, among them `crates`, `modules`, `spec`, `scripts` and `.github/workflows` with their README files, and not the root `README.md` or `e2e/` | correct the command, or record an allowance with its reason in `checks/justfile-lint.nix` |
 | `justfile-lint-recipes` | a recipe is a program and not a call (more than three lines, a pipe, `&&`, a shell keyword), stands in the root `justfile`, or its module does not run in the root directory | move the body into a script or a flake app; an exception takes the hash the check prints and a reason |
-| `decisions` | a dependency was added or removed without its row in `docs/decisions.md`, or is unused | change the row, or remove the dependency |
+| `decisions` | a dependency was added or removed without its row in `docs/decisions.md`, or is unused; or it has no row in `docs/reference/dependencies.md` and is not in `STANDARD` in `checks/decisions.py` | change the rows, or remove the dependency; `STANDARD` is only for crates that any Rust web program is expected to have |
 | `datastar-pin` | the vendored file differs from the pinned release; or a page uses an option the release does not have, the crate in `Cargo.lock` is made for another release, or the license is missing | `just bun datastar` for the first; the others are edits of the page, the lock or `THIRD-PARTY.md` |
 | `aeneas-toolchain-rust-parity`, `aeneas-toolchain-lean-parity` | a toolchain file names another version than the Aeneas bundle in `aeneas-toolchain/pin.json`, or the Lean pinned there is not the one in `spec/lean-toolchain` | the message says which file to change: the bundle decides the toolchain files, and `spec/lean-toolchain` decides the Lean in `pin.json` |
 | `lean-spec` | a name, a case file or a dependency between crates differs from the specification | [`../spec/README.md`](../spec/README.md) |

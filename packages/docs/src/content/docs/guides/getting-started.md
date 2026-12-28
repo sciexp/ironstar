@@ -5,7 +5,7 @@ description: Set up the development environment of ironstar and its documentatio
 
 This guide is for people who work on ironstar.
 It sets up the development tools and starts the development server of the documentation site.
-How to start ironstar itself is in the [README](https://github.com/sciexp/ironstar#start-it).
+How to start ironstar itself is in the [README](https://github.com/sciexp/ironstar#quick-start).
 
 ## Prerequisites
 

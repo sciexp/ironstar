@@ -13,7 +13,7 @@
 //! | `IRONSTAR_PORT` | 3000 | HTTP server port |
 //! | `IRONSTAR_DATABASE` | `./data/ironstar.db` | File with the log and the sign-ins |
 //! | `IRONSTAR_ENABLE_ZENOH` | true | Enable Zenoh event bus |
-//! | `IRONSTAR_DATA_DIR` | (none) | Folder with the tables; without it there are no queries and no charts, and runs fail |
+//! | `IRONSTAR_DATA_DIR` | (none) | Folder with the tables; without it there are no queries and no charts, and runs fail. With `--local` it is `tables` beside the database |
 //! | `IRONSTAR_WORKER` | (none) | The program that computes, with its full path; without it only rows can be counted |
 //! | `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` | 30 | Graceful shutdown timeout |
 //!

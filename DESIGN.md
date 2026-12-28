@@ -54,6 +54,7 @@ A file without a folder is in `crates/ironstar/src/presentation/`.
 | `/` | links to `/todos`, `/data` and `/runs`, and with sign-in to `/you` | `start.rs` | nothing; it does not change |
 | `/todos` | a to-do list, the example of a list that changes while it is open | `todo_templates.rs`, handlers in `todo.rs` | a feed |
 | `/data` | every admitted version of every dataset: origin, license, contact, columns | `data.rs` | a reload |
+| `/dashboard` | figures and tables of the dataset that comes with ironstar, each from an SQL query that the page shows | `dashboard.rs`, `plot.rs` | none; the figures stand in the page |
 | `/charts/{data}` | a bar chart of the newest admitted version of one dataset | `chart.rs`, `chart_templates.rs` | one request for the values when the page loads |
 | `/runs` | a form that starts a run, and every run with its state | `runs.rs` | a feed |
 | `/runs/{run}` | the table that a run computed | `runs.rs` | a reload |
@@ -634,7 +635,7 @@ While the feed is away, its sentence stands in the place of any other, and what 
 ### Empty, unknown and missing
 
 An empty page says what is missing and what brings it.
-`/data` without data reads "No data may be used yet. ironstar comes without any; its description says how to bring in a first table."
+`/data` without data reads "No data may be used yet. The description of ironstar says how to bring in a first table."
 `/runs` without data reads "No data may be used yet, so no run can start." and links to `/data`.
 
 "Not known" and "none" are different statements, and the domain types keep them apart.
@@ -717,7 +718,18 @@ A table is as wide as its content and not as wide as the column, so the eye does
 
 ### Charts
 
-There is one kind of chart, a bar chart, on one page.
+There are three kinds: the bar chart of `/charts/{data}`, and the lines and points of `/dashboard`.
+
+`Lines` and `Points` in `plot.rs` draw the answer of an SQL query over a numeric horizontal axis, and these are their rules.
+
+- **One scale for what is compared.** `common_ends` gives all figures beside each other the same ends, and every axis begins at zero. A figure whose own course matters more, like the large one, gets ends of its own and says so by standing apart.
+- **Two units.** Each value column has a grid of its own, below each other over one horizontal axis. There is never a second scale on one grid.
+- **Missing values.** A line breaks at a missing value, and also where the step is more than three times the usual one. Every measured value has a small dot, so what the line only joins can be told from what was counted.
+- **Color.** A line has the color of its place, and the name of its axis says the same without color. Points are gray.
+- **The query.** Below each figure stands the SQL it was drawn from.
+- **No signals.** The option stands in the attribute `option` of the element, because the version of a dataset never changes. So any number of figures can stand on one page.
+
+The rest of this section is about the bar chart.
 `drawn` in `chart.rs` decides whether a table can be drawn: it needs a key of one column and at least one numeric column beside it.
 Where it cannot, `/data` offers no link to a chart, and the chart page says why in words.
 `BarChartTransformer` builds the ECharts option: the key column becomes a category axis in the order of the key, and each numeric column becomes a series of bars.
@@ -731,30 +743,12 @@ Where it cannot, `/data` offers no link to a chart, and the chart page says why 
 - **Names of series.** One series needs no legend, because the axis names it. Several are better named at their bars than in a legend.
 
 Drawing needs script, so the chart is a custom element, `ds-echarts`, in `crates/ironstar/web/components/ds-echarts.ts`.
-It is a [Lit](https://lit.dev) element around ECharts, the only web component, and only the chart page loads its script, `bundle.js`.
+It is a [Lit](https://lit.dev) element around ECharts, the only web component, and only the chart page and the dashboard load its script, `bundle.js`.
 
 - It renders into the light DOM, so the page's typeface reaches it, and it passes that typeface to ECharts.
 - The server writes it with `data-ignore-morph`.
 - Data go in through the attribute `option`, which `data-attr:option` fills from the signal `$chartOption`. The server sets that signal with a `datastar-patch-signals` event, the one place where it sets a signal.
 - Events come out as bubbling `CustomEvent`s such as `chart-click`, which the page handles with `data-on:chart-click` and keeps in `$selected`. `$loading` and `$error` hold the state of the one request.
-
-#### A second kind of chart
-
-None exists, and no page chooses a kind.
-`chart_option` in `chart.rs` writes `ChartType::Bar` and calls `BarChartTransformer`; neither the route nor the description of a dataset names a kind.
-`ChartType` in `chart_transformer.rs` also names `Line`, `Pie` and `Scatter`, and only `Bar` has a transformer.
-A new kind needs three things: a type that implements `ChartTransformer`; a place where the kind is chosen, such as a second route, with `chart_option` calling the transformer for it; and a `name_axes` that fits its option, because the present one writes to one `xAxis`, one `yAxis` and one `grid`.
-`echarts_chart_with_feedback` in `chart_templates.rs` fixes the names of the four signals, so two chart elements on one page would share them.
-
-For a line over a key that is a day or a time, the option has to say the following; the option names are from the ECharts documentation.
-They were tried with ECharts 6.1.0 outside the browser, and no page uses them.
-
-- **Missing value.** Keep the `null`. A line series breaks at it unless `connectNulls` is set, so do not set it.
-- **A key without a row.** On a category axis a missing day leaves no gap, and the line joins its neighbors. Use an axis of type `time` or `value`, with each point as a pair of key and value. The line still joins across the gap unless the transformer adds the missing key with `null`. Where the `Shape` of a dataset states which keys must be there, admission has already refused a missing row; elsewhere nothing at the chart knows which keys ought to be there, because the stored description carries the columns and the key and not the expected keys.
-- **Origin of the scale.** A line shows change, and its value axis need not start at zero: `scale: true` on that axis. Bars keep zero.
-- **Two units.** Two units are two scales, so two grids above each other on one horizontal axis: `grid`, `xAxis` and `yAxis` as lists, each axis with its `gridIndex` and each series with its `xAxisIndex` and `yAxisIndex`. Each vertical axis then gets its own name and unit.
-- **Two lines in one grid.** Give each a second cue beside color, such as `lineStyle: {type: 'dashed'}`, and its name at its end with `endLabel: {show: true, formatter: '{a}'}` in the place of a legend; without the formatter the label is the last value.
-- **Order.** For ordered values use one ramp of rising lightness, not several hues.
 
 ## Known weaknesses
 

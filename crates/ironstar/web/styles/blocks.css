@@ -100,3 +100,40 @@ ul.stack {
   color: var(--color-text-muted);
   text-decoration: line-through;
 }
+
+/* A page of figures needs more room than a page of text. */
+.broad {
+  --measure: 80rem;
+
+  & p {
+    max-inline-size: 44rem;
+  }
+}
+
+/* Figures that are compared with each other. */
+.figures {
+  display: grid;
+  gap: var(--space-section) var(--space-apart);
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+
+}
+
+figure {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+figcaption {
+  font-weight: var(--font-weight-6);
+}
+
+details > summary {
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: var(--text-small);
+}
+
+details > pre {
+  margin-block: var(--space-near) 0;
+  overflow-x: auto;
+}

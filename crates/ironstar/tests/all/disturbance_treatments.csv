@@ -1,0 +1,661 @@
+sample_id;day;daily_treatment;group ;trophic_level;replicates;count[cells/mL]
+b10r1;0;starter_community;control ;prey;r1;3,55E+07
+b10r2;0;starter_community;control ;prey;r2;3,55E+07
+b10r3;0;starter_community;control ;prey;r3;3,55E+07
+p10r1;0;starter_community;control ;predator;r1;4,16E+04
+p10r2;0;starter_community;control ;predator;r2;4,16E+04
+p10r3;0;starter_community;control ;predator;r3;4,16E+04
+b10r1;1;10X_dilution;control ;prey;r1;8,17E+07
+b10r2;1;10X_dilution;control ;prey;r2;1,28E+08
+b10r3;1;10X_dilution;control ;prey;r3;8,25E+07
+p10r1;1;10X_dilution;control ;predator;r1;114666,67
+p10r2;1;10X_dilution;control ;predator;r2;134000
+p10r3;1;10X_dilution;control ;predator;r3;127333,33
+b10r1;2;10X_dilution;control ;prey;r1;3,98E+06
+b10r2;2;10X_dilution;control ;prey;r2;5,94E+06
+b10r3;2;10X_dilution;control ;prey;r3;5,90E+06
+p10r1;2;10X_dilution;control ;predator;r1;88500
+p10r2;2;10X_dilution;control ;predator;r2;56666,67
+p10r3;2;10X_dilution;control ;predator;r3;67200
+b10r1;3;10X_dilution;control ;prey;r1;2,42E+06
+b10r2;3;10X_dilution;control ;prey;r2;2,42E+06
+b10r3;3;10X_dilution;control ;prey;r3;2,27E+06
+p10r1;3;10X_dilution;control ;predator;r1;115000
+p10r2;3;10X_dilution;control ;predator;r2;36279,07
+p10r3;3;10X_dilution;control ;predator;r3;58235,3
+b10r1;4;10X_dilution;control ;prey;r1;2,26E+06
+b10r2;4;10X_dilution;control ;prey;r2;2,24E+06
+b10r3;4;10X_dilution;control ;prey;r3;2,95E+06
+p10r1;4;10X_dilution;control ;predator;r1;48571,43
+p10r2;4;10X_dilution;control ;predator;r2;51333,34
+p10r3;4;10X_dilution;control ;predator;r3;44285,71
+b10r1;5;10X_dilution;control ;prey;r1;6,32E+06
+b10r2;5;10X_dilution;control ;prey;r2;7,20E+06
+b10r3;5;10X_dilution;control ;prey;r3;5,13E+06
+p10r1;5;10X_dilution;control ;predator;r1;40500
+p10r2;5;10X_dilution;control ;predator;r2;75600
+p10r3;5;10X_dilution;control ;predator;r3;38500
+b10r1;6;10X_dilution;control ;prey;r1;2,76E+06
+b10r2;6;10X_dilution;control ;prey;r2;2,26E+06
+b10r3;6;10X_dilution;control ;prey;r3;1,78E+06
+p10r1;6;10X_dilution;control ;predator;r1;2,78E+04
+p10r2;6;10X_dilution;control ;predator;r2;4,05E+04
+p10r3;6;10X_dilution;control ;predator;r3;2,20E+04
+b10r1;7;10X_dilution;control ;prey;r1;5,10E+06
+b10r2;7;10X_dilution;control ;prey;r2;1,06E+07
+b10r3;7;10X_dilution;control ;prey;r3;5,34E+06
+p10r1;7;10X_dilution;control ;predator;r1;6,39E+04
+p10r2;7;10X_dilution;control ;predator;r2;7,86E+04
+p10r3;7;10X_dilution;control ;predator;r3;4,32E+04
+b10r1;8;10X_dilution;control ;prey;r1;7,15E+06
+b10r2;8;10X_dilution;control ;prey;r2;1,09E+07
+b10r3;8;10X_dilution;control ;prey;r3;9,45E+06
+p10r1;8;10X_dilution;control ;predator;r1;4,09E+04
+p10r2;8;10X_dilution;control ;predator;r2;6,25E+04
+p10r3;8;10X_dilution;control ;predator;r3;4,51E+04
+b10r1;9;10X_dilution;control ;prey;r1;7,33E+06
+b10r2;9;10X_dilution;control ;prey;r2;5,30E+06
+b10r3;9;10X_dilution;control ;prey;r3;5,61E+06
+p10r1;9;10X_dilution;control ;predator;r1;3,26E+04
+p10r2;9;10X_dilution;control ;predator;r2;4,93E+04
+p10r3;9;10X_dilution;control ;predator;r3;3,29E+04
+b10r1;10;10X_dilution;control ;prey;r1;2,50E+06
+b10r2;10;10X_dilution;control ;prey;r2;3,19E+06
+b10r3;10;10X_dilution;control ;prey;r3;3,35E+06
+p10r1;10;10X_dilution;control ;predator;r1;4,79E+04
+p10r2;10;10X_dilution;control ;predator;r2;5,93E+04
+p10r3;10;10X_dilution;control ;predator;r3;5,74E+04
+b10r1;11;10X_dilution;control ;prey;r1;2,37E+06
+b10r2;11;10X_dilution;control ;prey;r2;2,12E+06
+b10r3;11;10X_dilution;control ;prey;r3;2,15E+06
+p10r1;11;10X_dilution;control ;predator;r1;6,55E+04
+p10r2;11;10X_dilution;control ;predator;r2;4,74E+04
+p10r3;11;10X_dilution;control ;predator;r3;7,79E+04
+b10r1;12;10X_dilution;control ;prey;r1;1,66E+06
+b10r2;12;10X_dilution;control ;prey;r2;1,66E+06
+b10r3;12;10X_dilution;control ;prey;r3;1,88E+06
+p10r1;12;10X_dilution;control ;predator;r1;4,46E+04
+p10r2;12;10X_dilution;control ;predator;r2;5,28E+04
+p10r3;12;10X_dilution;control ;predator;r3;4,06E+04
+b10r1;13;10X_dilution;control ;prey;r1;4,65E+06
+b10r2;13;10X_dilution;control ;prey;r2;3,14E+06
+b10r3;13;10X_dilution;control ;prey;r3;3,39E+06
+p10r1;13;10X_dilution;control ;predator;r1;6,00E+04
+p10r2;13;10X_dilution;control ;predator;r2;5,03E+04
+p10r3;13;10X_dilution;control ;predator;r3;5,63E+04
+b10r1;14;10X_dilution;control ;prey;r1;2,06E+06
+b10r2;14;10X_dilution;control ;prey;r2;2,51E+06
+b10r3;14;10X_dilution;control ;prey;r3;2,50E+06
+p10r1;14;10X_dilution;control ;predator;r1;3,81E+04
+p10r2;14;10X_dilution;control ;predator;r2;5,56E+04
+p10r3;14;10X_dilution;control ;predator;r3;6,77E+04
+b10r1;15;10X_dilution;control ;prey;r1;3,15E+06
+b10r2;15;10X_dilution;control ;prey;r2;2,38E+06
+b10r3;15;10X_dilution;control ;prey;r3;2,53E+06
+p10r1;15;10X_dilution;control ;predator;r1;52727,27
+p10r2;15;10X_dilution;control ;predator;r2;4,73E+04
+p10r3;15;10X_dilution;control ;predator;r3;5,92E+04
+b10r1;16;10X_dilution;control ;prey;r1;4,30E+06
+b10r2;16;10X_dilution;control ;prey;r2;2,27E+06
+b10r3;16;10X_dilution;control ;prey;r3;2,90E+06
+p10r1;16;10X_dilution;control ;predator;r1;77777,78
+p10r2;16;10X_dilution;control ;predator;r2;6,96E+04
+p10r3;16;10X_dilution;control ;predator;r3;9,29E+04
+b10r1;17;10X_dilution;control ;prey;r1;2,90E+06
+b10r2;17;10X_dilution;control ;prey;r2;2,89E+06
+b10r3;17;10X_dilution;control ;prey;r3;3,66E+06
+p10r1;17;10X_dilution;control ;predator;r1;66800
+p10r2;17;10X_dilution;control ;predator;r2;4,30E+04
+p10r3;17;10X_dilution;control ;predator;r3;2,50E+04
+b10r1;18;10X_dilution;control ;prey;r1;5,43E+06
+b10r2;18;10X_dilution;control ;prey;r2;5,13E+06
+b10r3;18;10X_dilution;control ;prey;r3;4,79E+06
+p10r1;18;10X_dilution;control ;predator;r1;22000
+p10r2;18;10X_dilution;control ;predator;r2;8,93E+04
+p10r3;18;10X_dilution;control ;predator;r3;7,16E+04
+b10r1;19;10X_dilution;control ;prey;r1;5,30E+06
+b10r2;19;10X_dilution;control ;prey;r2;4,00E+06
+b10r3;19;10X_dilution;control ;prey;r3;3,58E+06
+p10r1;19;10X_dilution;control ;predator;r1;21041,67
+p10r2;19;10X_dilution;control ;predator;r2;6,36E+04
+p10r3;19;10X_dilution;control ;predator;r3;4,21E+04
+b10r1;20;10X_dilution;control ;prey;r1;3,77E+06
+b10r2;20;10X_dilution;control ;prey;r2;4,30E+06
+b10r3;20;10X_dilution;control ;prey;r3;4,61E+06
+p10r1;20;10X_dilution;control ;predator;r1;38000
+p10r2;20;10X_dilution;control ;predator;r2;7,50E+04
+p10r3;20;10X_dilution;control ;predator;r3;5,40E+04
+b10r1;21;10X_dilution;control ;prey;r1;3,68E+06
+b10r2;21;10X_dilution;control ;prey;r2;3,24E+06
+b10r3;21;10X_dilution;control ;prey;r3;4,16E+06
+p10r1;21;10X_dilution;control ;predator;r1;63200
+p10r2;21;10X_dilution;control ;predator;r2;8,35E+04
+p10r3;21;10X_dilution;control ;predator;r3;4,65E+04
+b10r1;22;10X_dilution;control ;prey;r1;4,23E+06
+b10r2;22;10X_dilution;control ;prey;r2;3,90E+06
+b10r3;22;10X_dilution;control ;prey;r3;3,83E+06
+p10r1;22;10X_dilution;control ;predator;r1;6,58E+04
+p10r2;22;10X_dilution;control ;predator;r2;5,78E+04
+p10r3;22;10X_dilution;control ;predator;r3;5,78E+04
+b10r1;23;10X_dilution;control ;prey;r1;NA
+b10r2;23;10X_dilution;control ;prey;r2;5,55E+06
+b10r3;23;10X_dilution;control ;prey;r3;8,35E+06
+p10r1;23;10X_dilution;control ;predator;r1;NA
+p10r2;23;10X_dilution;control ;predator;r2;87083,33
+p10r3;23;10X_dilution;control ;predator;r3;86818,18
+b10r1;24;10X_dilution;control ;prey;r1;1,28E+07
+b10r2;24;10X_dilution;control ;prey;r2;NA
+b10r3;24;10X_dilution;control ;prey;r3;1,20E+07
+p10r1;24;10X_dilution;control ;predator;r1;75416,67
+p10r2;24;10X_dilution;control ;predator;r2;NA
+p10r3;24;10X_dilution;control ;predator;r3;46363,64
+b10r1;25;10X_dilution;control ;prey;r1;1,32E+06
+b10r2;25;10X_dilution;control ;prey;r2;1,73E+06
+b10r3;25;10X_dilution;control ;prey;r3;1,66E+06
+p10r1;25;10X_dilution;control ;predator;r1;56400
+p10r2;25;10X_dilution;control ;predator;r2;84444,44
+p10r3;25;10X_dilution;control ;predator;r3;56400
+b10r1;26;10X_dilution;control ;prey;r1;1,58E+07
+b10r2;26;10X_dilution;control ;prey;r2;2,46E+07
+b10r3;26;10X_dilution;control ;prey;r3;2,36E+07
+p10r1;26;10X_dilution;control ;predator;r1;59615,38
+p10r2;26;10X_dilution;control ;predator;r2;65217,4
+p10r3;26;10X_dilution;control ;predator;r3;36829,27
+b10r1;27;10X_dilution;control ;prey;r1;8,95E+06
+b10r2;27;10X_dilution;control ;prey;r2;7,74E+06
+b10r3;27;10X_dilution;control ;prey;r3;8,35E+06
+p10r1;27;10X_dilution;control ;predator;r1;61428,57
+p10r2;27;10X_dilution;control ;predator;r2;60344,83
+p10r3;27;10X_dilution;control ;predator;r3;54285,71
+b10r1;28;10X_dilution;control ;prey;r1;1,56E+06
+b10r2;28;10X_dilution;control ;prey;r2;1,99E+06
+b10r3;28;10X_dilution;control ;prey;r3;2,48E+06
+p10r1;28;10X_dilution;control ;predator;r1;125294,12
+p10r2;28;10X_dilution;control ;predator;r2;91500
+p10r3;28;10X_dilution;control ;predator;r3;101000
+b10r1;29;10X_dilution;control ;prey;r1;2,17E+06
+b10r2;29;10X_dilution;control ;prey;r2;2,65E+06
+b10r3;29;10X_dilution;control ;prey;r3;2,95E+06
+p10r1;29;10X_dilution;control ;predator;r1;82083,33
+p10r2;29;10X_dilution;control ;predator;r2;64137,93
+p10r3;29;10X_dilution;control ;predator;r3;47000
+b10r1;30;10X_dilution;control ;prey;r1;3,22E+06
+b10r2;30;10X_dilution;control ;prey;r2;2,95E+06
+b10r3;30;10X_dilution;control ;prey;r3;4,00E+06
+p10r1;30;10X_dilution;control ;predator;r1;61600
+p10r2;30;10X_dilution;control ;predator;r2;53793,1
+p10r3;30;10X_dilution;control ;predator;r3;51724,14
+b10r1;31;10X_dilution;control ;prey;r1;1,89E+06
+b10r2;31;10X_dilution;control ;prey;r2;2,90E+06
+b10r3;31;10X_dilution;control ;prey;r3;4,14E+06
+p10r1;31;10X_dilution;control ;predator;r1;51333,33
+p10r2;31;10X_dilution;control ;predator;r2;40921,05
+p10r3;31;10X_dilution;control ;predator;r3;55357,14
+b10r1;32;10X_dilution;control ;prey;r1;7,79E+06
+b10r2;32;10X_dilution;control ;prey;r2;1,21E+07
+b10r3;32;10X_dilution;control ;prey;r3;8,27E+06
+p10r1;32;10X_dilution;control ;predator;r1;34523,81
+p10r2;32;10X_dilution;control ;predator;r2;53888,89
+p10r3;32;10X_dilution;control ;predator;r3;65312,5
+b10r1;33;10X_dilution;control ;prey;r1;3,16E+06
+b10r2;33;10X_dilution;control ;prey;r2;2,98E+06
+b10r3;33;10X_dilution;control ;prey;r3;3,38E+06
+p10r1;33;10X_dilution;control ;predator;r1;68125
+p10r2;33;10X_dilution;control ;predator;r2;48235,29
+p10r3;33;10X_dilution;control ;predator;r3;60740,74
+b10r1;34;10X_dilution;control ;prey;r1;2,73E+06
+b10r2;34;10X_dilution;control ;prey;r2;2,13E+06
+b10r3;34;10X_dilution;control ;prey;r3;2,48E+06
+p10r1;34;10X_dilution;control ;predator;r1;48181,82
+p10r2;34;10X_dilution;control ;predator;r2;42631,58
+p10r3;34;10X_dilution;control ;predator;r3;38750
+b10r1;35;10X_dilution;control ;prey;r1;1,99E+07
+b10r2;35;10X_dilution;control ;prey;r2;1,91E+07
+b10r3;35;10X_dilution;control ;prey;r3;1,76E+07
+p10r1;35;10X_dilution;control ;predator;r1;38909,09
+p10r2;35;10X_dilution;control ;predator;r2;28037,38
+p10r3;35;10X_dilution;control ;predator;r3;33736,26
+b10r1;36;10X_dilution;control ;prey;r1;1,38E+07
+b10r2;36;10X_dilution;control ;prey;r2;1,43E+07
+b10r3;36;10X_dilution;control ;prey;r3;1,44E+07
+p10r1;36;10X_dilution;control ;predator;r1;42222,22
+p10r2;36;10X_dilution;control ;predator;r2;42777,78
+p10r3;36;10X_dilution;control ;predator;r3;42777,78
+b10r1;37;10X_dilution;control ;prey;r1;1,43E+07
+b10r2;37;10X_dilution;control ;prey;r2;1,47E+07
+b10r3;37;10X_dilution;control ;prey;r3;1,52E+07
+p10r1;37;10X_dilution;control ;predator;r1;53571,43
+p10r2;37;10X_dilution;control ;predator;r2;69090,91
+p10r3;37;10X_dilution;control ;predator;r3;50000
+b10r1;38;10X_dilution;control ;prey;r1;5,54E+06
+b10r2;38;10X_dilution;control ;prey;r2;1,10E+07
+b10r3;38;10X_dilution;control ;prey;r3;1,06E+07
+p10r1;38;10X_dilution;control ;predator;r1;78571,43
+p10r2;38;10X_dilution;control ;predator;r2;69285,71
+p10r3;38;10X_dilution;control ;predator;r3;55000
+b10r1;0;starter_community;press;prey;r1;3,55E+07
+b10r2;0;starter_community;press;prey;r2;3,55E+07
+b10r3;0;starter_community;press;prey;r3;3,55E+07
+p10r1;0;starter_community;press;predator;r1;4,16E+04
+p10r2;0;starter_community;press;predator;r2;4,16E+04
+p10r3;0;starter_community;press;predator;r3;4,16E+04
+b10r1;1;10X_dilution;press;prey;r1;8,17E+07
+b10r2;1;10X_dilution;press;prey;r2;1,28E+08
+b10r3;1;10X_dilution;press;prey;r3;8,25E+07
+p10r1;1;10X_dilution;press;predator;r1;114666,67
+p10r2;1;10X_dilution;press;predator;r2;134000
+p10r3;1;10X_dilution;press;predator;r3;127333,33
+b10r1;2;10X_dilution;press;prey;r1;3,98E+06
+b10r2;2;10X_dilution;press;prey;r2;5,94E+06
+b10r3;2;10X_dilution;press;prey;r3;5,90E+06
+p10r1;2;10X_dilution;press;predator;r1;88500
+p10r2;2;10X_dilution;press;predator;r2;56666,67
+p10r3;2;10X_dilution;press;predator;r3;67200
+b10r1;3;10X_dilution;press;prey;r1;2,42E+06
+b10r2;3;10X_dilution;press;prey;r2;2,42E+06
+b10r3;3;10X_dilution;press;prey;r3;2,27E+06
+p10r1;3;10X_dilution;press;predator;r1;115000
+p10r2;3;10X_dilution;press;predator;r2;36279,07
+p10r3;3;10X_dilution;press;predator;r3;58235,3
+b10r1;4;10X_dilution;press;prey;r1;2,26E+06
+b10r2;4;10X_dilution;press;prey;r2;2,24E+06
+b10r3;4;10X_dilution;press;prey;r3;2,95E+06
+p10r1;4;10X_dilution;press;predator;r1;48571,43
+p10r2;4;10X_dilution;press;predator;r2;51333,34
+p10r3;4;10X_dilution;press;predator;r3;44285,71
+b10r1;5;10X_dilution;press;prey;r1;6,32E+06
+b10r2;5;10X_dilution;press;prey;r2;7,20E+06
+b10r3;5;10X_dilution;press;prey;r3;5,13E+06
+p10r1;5;10X_dilution;press;predator;r1;40500
+p10r2;5;10X_dilution;press;predator;r2;75600
+p10r3;5;10X_dilution;press;predator;r3;38500
+b10r1;6;10X_dilution;press;prey;r1;2,76E+06
+b10r2;6;10X_dilution;press;prey;r2;2,26E+06
+b10r3;6;10X_dilution;press;prey;r3;1,78E+06
+p10r1;6;10X_dilution;press;predator;r1;2,78E+04
+p10r2;6;10X_dilution;press;predator;r2;4,05E+04
+p10r3;6;10X_dilution;press;predator;r3;2,20E+04
+b10r1;7;10X_dilution;press;prey;r1;5,10E+06
+b10r2;7;10X_dilution;press;prey;r2;1,06E+07
+b10r3;7;10X_dilution;press;prey;r3;5,34E+06
+p10r1;7;10X_dilution;press;predator;r1;6,39E+04
+p10r2;7;10X_dilution;press;predator;r2;7,86E+04
+p10r3;7;10X_dilution;press;predator;r3;4,32E+04
+b10r1;8;10X_dilution;press;prey;r1;7,15E+06
+b10r2;8;10X_dilution;press;prey;r2;1,09E+07
+b10r3;8;10X_dilution;press;prey;r3;9,45E+06
+p10r1;8;10X_dilution;press;predator;r1;4,09E+04
+p10r2;8;10X_dilution;press;predator;r2;6,25E+04
+p10r3;8;10X_dilution;press;predator;r3;4,51E+04
+b10r1;9;10X_dilution;press;prey;r1;7,33E+06
+b10r2;9;10X_dilution;press;prey;r2;5,30E+06
+b10r3;9;10X_dilution;press;prey;r3;5,61E+06
+p10r1;9;10X_dilution;press;predator;r1;3,26E+04
+p10r2;9;10X_dilution;press;predator;r2;4,93E+04
+p10r3;9;10X_dilution;press;predator;r3;3,29E+04
+b10r1;10;10X_dilution;press;prey;r1;2,50E+06
+b10r2;10;10X_dilution;press;prey;r2;3,19E+06
+b10r3;10;10X_dilution;press;prey;r3;3,35E+06
+p10r1;10;10X_dilution;press;predator;r1;4,79E+04
+p10r2;10;10X_dilution;press;predator;r2;5,93E+04
+p10r3;10;10X_dilution;press;predator;r3;5,74E+04
+b10r1;11;10X_dilution;press;prey;r1;2,37E+06
+b10r2;11;10X_dilution;press;prey;r2;2,12E+06
+b10r3;11;10X_dilution;press;prey;r3;2,15E+06
+p10r1;11;10X_dilution;press;predator;r1;6,55E+04
+p10r2;11;10X_dilution;press;predator;r2;4,74E+04
+p10r3;11;10X_dilution;press;predator;r3;7,79E+04
+b10r1;12;10X_dilution;press;prey;r1;1,66E+06
+b10r2;12;10X_dilution;press;prey;r2;1,66E+06
+b10r3;12;10X_dilution;press;prey;r3;1,88E+06
+p10r1;12;10X_dilution;press;predator;r1;4,46E+04
+p10r2;12;10X_dilution;press;predator;r2;5,28E+04
+p10r3;12;10X_dilution;press;predator;r3;4,06E+04
+b10r1;13;10X_dilution;press;prey;r1;4,65E+06
+b10r2;13;10X_dilution;press;prey;r2;3,14E+06
+b10r3;13;10X_dilution;press;prey;r3;3,39E+06
+p10r1;13;10X_dilution;press;predator;r1;6,00E+04
+p10r2;13;10X_dilution;press;predator;r2;5,03E+04
+p10r3;13;10X_dilution;press;predator;r3;5,63E+04
+b10r1;14;10X_dilution;press;prey;r1;2,06E+06
+b10r2;14;10X_dilution;press;prey;r2;2,51E+06
+b10r3;14;10X_dilution;press;prey;r3;2,50E+06
+p10r1;14;10X_dilution;press;predator;r1;3,81E+04
+p10r2;14;10X_dilution;press;predator;r2;5,56E+04
+p10r3;14;10X_dilution;press;predator;r3;6,77E+04
+b10r1;15;10X_dilution;press;prey;r1;3,15E+06
+b10r2;15;10X_dilution;press;prey;r2;2,38E+06
+b10r3;15;10X_dilution;press;prey;r3;2,53E+06
+p10r1;15;10X_dilution;press;predator;r1;52727,27
+p10r2;15;10X_dilution;press;predator;r2;4,73E+04
+p10r3;15;10X_dilution;press;predator;r3;5,92E+04
+b10r1;16;10X_dilution;press;prey;r1;4,30E+06
+b10r2;16;10X_dilution;press;prey;r2;2,27E+06
+b10r3;16;10X_dilution;press;prey;r3;2,90E+06
+p10r1;16;10X_dilution;press;predator;r1;77777,78
+p10r2;16;10X_dilution;press;predator;r2;6,96E+04
+p10r3;16;10X_dilution;press;predator;r3;9,29E+04
+b10r1;17;10X_dilution;press;prey;r1;2,90E+06
+b10r2;17;10X_dilution;press;prey;r2;2,89E+06
+b10r3;17;10X_dilution;press;prey;r3;3,66E+06
+p10r1;17;10X_dilution;press;predator;r1;66800
+p10r2;17;10X_dilution;press;predator;r2;4,30E+04
+p10r3;17;10X_dilution;press;predator;r3;2,50E+04
+b10r1;18;10X_dilution;press;prey;r1;5,43E+06
+b10r2;18;10X_dilution;press;prey;r2;5,13E+06
+b10r3;18;10X_dilution;press;prey;r3;4,79E+06
+p10r1;18;10X_dilution;press;predator;r1;22000
+p10r2;18;10X_dilution;press;predator;r2;8,93E+04
+p10r3;18;10X_dilution;press;predator;r3;7,16E+04
+b10r1;19;10X_dilution;press;prey;r1;5,30E+06
+b10r2;19;10X_dilution;press;prey;r2;4,00E+06
+b10r3;19;10X_dilution;press;prey;r3;3,58E+06
+p10r1;19;10X_dilution;press;predator;r1;21041,67
+p10r2;19;10X_dilution;press;predator;r2;6,36E+04
+p10r3;19;10X_dilution;press;predator;r3;4,21E+04
+b10r1;20;10X_dilution;press;prey;r1;3,77E+06
+b10r2;20;10X_dilution;press;prey;r2;4,30E+06
+b10r3;20;10X_dilution;press;prey;r3;4,61E+06
+p10r1;20;10X_dilution;press;predator;r1;38000
+p10r2;20;10X_dilution;press;predator;r2;7,50E+04
+p10r3;20;10X_dilution;press;predator;r3;5,40E+04
+b10r1;21;10X_dilution;press;prey;r1;3,68E+06
+b10r2;21;10X_dilution;press;prey;r2;3,24E+06
+b10r3;21;10X_dilution;press;prey;r3;4,16E+06
+p10r1;21;10X_dilution;press;predator;r1;63200
+p10r2;21;10X_dilution;press;predator;r2;8,35E+04
+p10r3;21;10X_dilution;press;predator;r3;4,65E+04
+b10r1;22;10X_dilution;press;prey;r1;4,23E+06
+b10r2;22;10X_dilution;press;prey;r2;3,90E+06
+b10r3;22;10X_dilution;press;prey;r3;3,83E+06
+p10r1;22;10X_dilution;press;predator;r1;6,58E+04
+p10r2;22;10X_dilution;press;predator;r2;5,78E+04
+p10r3;22;10X_dilution;press;predator;r3;5,78E+04
+bl5r1;23;40X_dilution;press;prey;r1;2,22E+06
+bl5r2;23;40X_dilution;press;prey;r2;2,93E+06
+bl5r3;23;40X_dilution;press;prey;r3;NA
+pl5r1;23;40X_dilution;press;predator;r1;31621,62
+pl5r2;23;40X_dilution;press;predator;r2;3,91E+04
+pl5r3;23;40X_dilution;press;predator;r3;NA
+bl5r1;24;40X_dilution;press;prey;r1;3,01E+06
+bl5r2;24;40X_dilution;press;prey;r2;2,37E+06
+bl5r3;24;40X_dilution;press;prey;r3;5,74E+06
+pl5r1;24;40X_dilution;press;predator;r1;1,08E+04
+pl5r2;24;40X_dilution;press;predator;r2;1,59E+04
+pl5r3;24;40X_dilution;press;predator;r3;1,37E+04
+bl5r1;25;40X_dilution;press;prey;r1;2,48E+06
+bl5r2;25;40X_dilution;press;prey;r2;2,66E+06
+bl5r3;25;40X_dilution;press;prey;r3;1,73E+06
+pl5r1;25;40X_dilution;press;predator;r1;2,31E+03
+pl5r2;25;40X_dilution;press;predator;r2;9,46E+02
+pl5r3;25;40X_dilution;press;predator;r3;5,00E+02
+bl5r1;26;40X_dilution;press;prey;r1;1,58E+07
+bl5r2;26;40X_dilution;press;prey;r2;2,46E+07
+bl5r3;26;40X_dilution;press;prey;r3;2,35E+07
+pl5r1;26;40X_dilution;press;predator;r1;739
+pl5r2;26;40X_dilution;press;predator;r2;500
+pl5r3;26;40X_dilution;press;predator;r3;500
+bl5r1;27;40X_dilution;press;prey;r1;4,23E+08
+bl5r2;27;40X_dilution;press;prey;r2;4,25E+08
+bl5r3;27;40X_dilution;press;prey;r3;4,45E+08
+pl5r1;27;40X_dilution;press;predator;r1;2,55E+03
+pl5r2;27;40X_dilution;press;predator;r2;1,86E+03
+pl5r3;27;40X_dilution;press;predator;r3;2,20E+03
+bl5r1;28;40X_dilution;press;prey;r1;4,76E+08
+bl5r2;28;40X_dilution;press;prey;r2;4,77E+08
+bl5r3;28;40X_dilution;press;prey;r3;5,09E+08
+pl5r1;28;40X_dilution;press;predator;r1;8,52E+02
+pl5r2;28;40X_dilution;press;predator;r2;1,49E+03
+pl5r3;28;40X_dilution;press;predator;r3;1,81E+03
+bl5r1;29;40X_dilution;press;prey;r1;4,30E+08
+bl5r2;29;40X_dilution;press;prey;r2;4,75E+08
+bl5r3;29;40X_dilution;press;prey;r3;4,72E+08
+pl5r1;29;40X_dilution;press;predator;r1;6,74E+03
+pl5r2;29;40X_dilution;press;predator;r2;7,75E+03
+pl5r3;29;40X_dilution;press;predator;r3;2,94E+03
+bl5r1;30;40X_dilution;press;prey;r1;4,25E+08
+bl5r2;30;40X_dilution;press;prey;r2;4,32E+08
+bl5r3;30;40X_dilution;press;prey;r3;4,08E+08
+pl5r1;30;40X_dilution;press;predator;r1;1,46E+03
+pl5r2;30;40X_dilution;press;predator;r2;3,30E+03
+pl5r3;30;40X_dilution;press;predator;r3;4,15E+03
+bl5r1;31;40X_dilution;press;prey;r1;4,81E+08
+bl5r2;31;40X_dilution;press;prey;r2;4,36E+08
+bl5r3;31;40X_dilution;press;prey;r3;4,38E+08
+pl5r1;31;40X_dilution;press;predator;r1;1,40E+03
+pl5r2;31;40X_dilution;press;predator;r2;5,75E+03
+pl5r3;31;40X_dilution;press;predator;r3;1,84E+03
+bl5r1;32;10X_dilution;press;prey;r1;5,17E+08
+bl5r2;32;10X_dilution;press;prey;r2;4,95E+08
+bl5r3;32;10X_dilution;press;prey;r3;4,71E+08
+pl5r1;32;10X_dilution;press;predator;r1;3,01E+03
+pl5r2;32;10X_dilution;press;predator;r2;4,93E+03
+pl5r3;32;10X_dilution;press;predator;r3;5,79E+03
+bl5r1;33;10X_dilution;press;prey;r1;4,85E+08
+bl5r2;33;10X_dilution;press;prey;r2;4,13E+08
+bl5r3;33;10X_dilution;press;prey;r3;3,99E+08
+pl5r1;33;10X_dilution;press;predator;r1;6,07E+03
+pl5r2;33;10X_dilution;press;predator;r2;8,82E+03
+pl5r3;33;10X_dilution;press;predator;r3;9,43E+03
+bl5r1;34;10X_dilution;press;prey;r1;3,35E+08
+bl5r2;34;10X_dilution;press;prey;r2;2,90E+08
+bl5r3;34;10X_dilution;press;prey;r3;5,20E+08
+pl5r1;34;10X_dilution;press;predator;r1;1,84E+04
+pl5r2;34;10X_dilution;press;predator;r2;2,98E+04
+pl5r3;34;10X_dilution;press;predator;r3;3,41E+04
+bl5r1;35;10X_dilution;press;prey;r1;8,51E+06
+bl5r2;35;10X_dilution;press;prey;r2;7,41E+06
+bl5r3;35;10X_dilution;press;prey;r3;9,47E+06
+pl5r1;35;10X_dilution;press;predator;r1;3,21E+04
+pl5r2;35;10X_dilution;press;predator;r2;3,79E+04
+pl5r3;35;10X_dilution;press;predator;r3;4,05E+04
+bl5r1;36;10X_dilution;press;prey;r1;8,97E+06
+bl5r2;36;10X_dilution;press;prey;r2;4,81E+06
+bl5r3;36;10X_dilution;press;prey;r3;4,88E+06
+pl5r1;36;10X_dilution;press;predator;r1;4,25E+04
+pl5r2;36;10X_dilution;press;predator;r2;3,31E+04
+pl5r3;36;10X_dilution;press;predator;r3;3,80E+04
+bl5r1;37;10X_dilution;press;prey;r1;3,18E+06
+bl5r2;37;10X_dilution;press;prey;r2;3,69E+06
+bl5r3;37;10X_dilution;press;prey;r3;5,17E+06
+pl5r1;37;10X_dilution;press;predator;r1;5,03E+04
+pl5r2;37;10X_dilution;press;predator;r2;5,03E+04
+pl5r3;37;10X_dilution;press;predator;r3;4,50E+04
+bl5r1;38;10X_dilution;press;prey;r1;4,23E+06
+bl5r2;38;10X_dilution;press;prey;r2;7,40E+06
+bl5r3;38;10X_dilution;press;prey;r3;7,58E+06
+pl5r1;38;10X_dilution;press;predator;r1;8,15E+04
+pl5r2;38;10X_dilution;press;predator;r2;6,63E+04
+pl5r3;38;10X_dilution;press;predator;r3;5,47E+04
+P2P;0;10X_dilution;pulse;predator;r1;4000
+P3P;0;10X_dilution;pulse;predator;r2;4000
+P5P;0;10X_dilution;pulse;predator;r2;4000
+P2B;0;10X_dilution;pulse;prey;r1;4000000
+P3B;0;10X_dilution;pulse;prey;r2;4000000
+P5B;0;10X_dilution;pulse;prey;r2;4000000
+P2P;1;10X_dilution;pulse;predator;r1;58000
+P3P;1;10X_dilution;pulse;predator;r2;40400
+P5P;1;10X_dilution;pulse;predator;r2;49523,80952
+P2B;1;10X_dilution;pulse;prey;r1;887000
+P3B;1;10X_dilution;pulse;prey;r2;949000
+P5B;1;10X_dilution;pulse;prey;r2;2270000
+P2P;2;10X_dilution;pulse;predator;r1;57600
+P3P;2;10X_dilution;pulse;predator;r2;50000
+P5P;2;10X_dilution;pulse;predator;r2;43333,33333
+P2B;2;10X_dilution;pulse;prey;r1;394000
+P3B;2;10X_dilution;pulse;prey;r2;212000
+P5B;2;10X_dilution;pulse;prey;r2;492000
+P2P;3;10X_dilution;pulse;predator;r1;45714,28571
+P3P;3;10X_dilution;pulse;predator;r2;43142,85714
+P5P;3;10X_dilution;pulse;predator;r2;35200
+P2B;3;10X_dilution;pulse;prey;r1;602000
+P3B;3;10X_dilution;pulse;prey;r2;520000
+P5B;3;10X_dilution;pulse;prey;r2;688000
+P2P;4;10X_dilution;pulse;predator;r1;34250
+P3P;4;10X_dilution;pulse;predator;r2;26666,66667
+P5P;4;10X_dilution;pulse;predator;r2;29111,11111
+P2B;4;10X_dilution;pulse;prey;r1;460000
+P3B;4;10X_dilution;pulse;prey;r2;502000
+P5B;4;10X_dilution;pulse;prey;r2;288000
+P2P;5;10X_dilution;pulse;predator;r1;28947,36842
+P3P;5;10X_dilution;pulse;predator;r2;31388,88889
+P5P;5;10X_dilution;pulse;predator;r2;28684,21053
+P2B;5;10X_dilution;pulse;prey;r1;790000
+P3B;5;10X_dilution;pulse;prey;r2;1770000
+P5B;5;10X_dilution;pulse;prey;r2;1220000
+P2P;6;10X_dilution;pulse;predator;r1;17586,2069
+P3P;6;10X_dilution;pulse;predator;r2;21363,63636
+P5P;6;10X_dilution;pulse;predator;r2;13888,88889
+P2B;6;10X_dilution;pulse;prey;r1;602000
+P3B;6;10X_dilution;pulse;prey;r2;538000
+P5B;6;10X_dilution;pulse;prey;r2;586000
+P2P;7;10X_dilution;pulse;predator;r1;38750
+P3P;7;10X_dilution;pulse;predator;r2;50333,33333
+P5P;7;10X_dilution;pulse;predator;r2;21388,88889
+P2B;7;10X_dilution;pulse;prey;r1;1190000
+P3B;7;10X_dilution;pulse;prey;r2;1320000
+P5B;7;10X_dilution;pulse;prey;r2;1410000
+P2P;8;10X_dilution;pulse;predator;r1;65500
+P3P;8;10X_dilution;pulse;predator;r2;60000
+P5P;8;10X_dilution;pulse;predator;r2;42916,66667
+P2B;8;10X_dilution;pulse;prey;r1;1780000
+P3B;8;10X_dilution;pulse;prey;r2;1250000
+P5B;8;10X_dilution;pulse;prey;r2;1480000
+P2P;9;10X_dilution;pulse;predator;r1;43750
+P3P;9;10X_dilution;pulse;predator;r2;55833,33333
+P5P;9;10X_dilution;pulse;predator;r3;56250
+P2B;9;10X_dilution;pulse;prey;r1;790000
+P3B;9;10X_dilution;pulse;prey;r2;912000
+P5B;9;10X_dilution;pulse;prey;r3;902000
+P2P;10;10X_dilution;pulse;predator;r1;77500
+P3P;10;10X_dilution;pulse;predator;r2;50416,66667
+P5P;10;10X_dilution;pulse;predator;r3;62500
+P2B;10;10X_dilution;pulse;prey;r1;1110000
+P3B;10;10X_dilution;pulse;prey;r2;742000
+P5B;10;10X_dilution;pulse;prey;r3;742000
+P2P;11;10X_dilution;pulse;predator;r1;65000
+P3P;11;10X_dilution;pulse;predator;r2;41875
+P5P;11;10X_dilution;pulse;predator;r3;34375
+P2B;11;10X_dilution;pulse;prey;r1;1090000
+P3B;11;10X_dilution;pulse;prey;r2;1190000
+P5B;11;10X_dilution;pulse;prey;r3;1290000
+P2P;12;10X_dilution;pulse;predator;r1;31250
+P3P;12;10X_dilution;pulse;predator;r2;37600
+P5P;12;10X_dilution;pulse;predator;r3;37272,72727
+P2B;12;10X_dilution;pulse;prey;r1;634000
+P3B;12;10X_dilution;pulse;prey;r2;714000
+P5B;12;10X_dilution;pulse;prey;r3;696000
+P2P;13;10X_dilution;pulse;predator;r1;64000
+P3P;13;10X_dilution;pulse;predator;r2;25750
+P5P;13;10X_dilution;pulse;predator;r3;49166,66667
+P2B;13;10X_dilution;pulse;prey;r1;808000
+P3B;13;10X_dilution;pulse;prey;r2;964000
+P5B;13;10X_dilution;pulse;prey;r3;868000
+P2P;14;10X_dilution;pulse;predator;r1;36200
+P3P;14;10X_dilution;pulse;predator;r2;39500
+P5P;14;10X_dilution;pulse;predator;r3;38250
+P2B;14;10X_dilution;pulse;prey;r1;864000
+P3B;14;10X_dilution;pulse;prey;r2;1080000
+P5B;14;10X_dilution;pulse;prey;r3;1090000
+P2P;15;2500X_dilution;pulse;predator;r1;47333,33333
+P3P;15;2500X_dilution;pulse;predator;r2;65000
+P5P;15;2500X_dilution;pulse;predator;r3;41071,42857
+P2B;15;2500X_dilution;pulse;prey;r1;1150000
+P3B;15;2500X_dilution;pulse;prey;r2;1470000
+P5B;15;2500X_dilution;pulse;prey;r3;1310000
+P2P;16;10X_dilution;pulse;predator;r1;714
+P3P;16;10X_dilution;pulse;predator;r2;380
+P5P;16;10X_dilution;pulse;predator;r3;1146
+P2B;16;10X_dilution;pulse;prey;r1;628000
+P3B;16;10X_dilution;pulse;prey;r2;2628000
+P5B;16;10X_dilution;pulse;prey;r3;5904000
+P2P;17;10X_dilution;pulse;predator;r1;1204
+P3P;17;10X_dilution;pulse;predator;r2;2786
+P5P;17;10X_dilution;pulse;predator;r3;1536
+P2B;17;10X_dilution;pulse;prey;r1;31100000
+P3B;17;10X_dilution;pulse;prey;r2;227100000
+P5B;17;10X_dilution;pulse;prey;r3;7996000
+P2P;18;10X_dilution;pulse;predator;r1;10000
+P3P;18;10X_dilution;pulse;predator;r2;17538,46154
+P5P;18;10X_dilution;pulse;predator;r3;12941,17647
+P2B;18;10X_dilution;pulse;prey;r1;231000000
+P3B;18;10X_dilution;pulse;prey;r2;181400000
+P5B;18;10X_dilution;pulse;prey;r3;69450000
+P2P;19;10X_dilution;pulse;predator;r1;16540,54054
+P3P;19;10X_dilution;pulse;predator;r2;28909,09091
+P5P;19;10X_dilution;pulse;predator;r3;16666,66667
+P2B;19;10X_dilution;pulse;prey;r1;12600000
+P3B;19;10X_dilution;pulse;prey;r2;25340000
+P5B;19;10X_dilution;pulse;prey;r3;7718000
+P2P;20;10X_dilution;pulse;predator;r1;41666,66667
+P3P;20;10X_dilution;pulse;predator;r2;28000
+P5P;20;10X_dilution;pulse;predator;r3;33437,5
+P2B;20;10X_dilution;pulse;prey;r1;12500000
+P3B;20;10X_dilution;pulse;prey;r2;17690000
+P5B;20;10X_dilution;pulse;prey;r3;13780000
+P2P;21;10X_dilution;pulse;predator;r1;60000
+P3P;21;10X_dilution;pulse;predator;r2;45652,17391
+P5P;21;10X_dilution;pulse;predator;r3;20000
+P2B;21;10X_dilution;pulse;prey;r1;67800000
+P3B;21;10X_dilution;pulse;prey;r2;4068000
+P5B;21;10X_dilution;pulse;prey;r3;3260000
+P2P;22;10X_dilution;pulse;predator;r1;24444,44444
+P3P;22;10X_dilution;pulse;predator;r2;30769,23077
+P5P;22;10X_dilution;pulse;predator;r3;29166,66667
+P2B;22;10X_dilution;pulse;prey;r1;7480000
+P3B;22;10X_dilution;pulse;prey;r2;7480000
+P5B;22;10X_dilution;pulse;prey;r3;5980000
+P2P;23;10X_dilution;pulse;predator;r1;32647,05882
+P3P;23;10X_dilution;pulse;predator;r2;27750
+P5P;23;10X_dilution;pulse;predator;r3;38571,42857
+P2B;23;10X_dilution;pulse;prey;r1;2110000
+P3B;23;10X_dilution;pulse;prey;r2;2114000
+P5B;23;10X_dilution;pulse;prey;r3;4320000
+P2P;24;10X_dilution;pulse;predator;r1;44166,66667
+P3P;24;10X_dilution;pulse;predator;r2;43846,15385
+P5P;24;10X_dilution;pulse;predator;r3;37500
+P2B;24;10X_dilution;pulse;prey;r1;6580000
+P3B;24;10X_dilution;pulse;prey;r2;6580000
+P5B;24;10X_dilution;pulse;prey;r3;6290000
+P2P;25;10X_dilution;pulse;predator;r1;45000
+P3P;25;10X_dilution;pulse;predator;r2;46818,18182
+P5P;25;10X_dilution;pulse;predator;r3;38461,53846
+P2B;25;10X_dilution;pulse;prey;r1;8170000
+P3B;25;10X_dilution;pulse;prey;r2;8170000
+P5B;25;10X_dilution;pulse;prey;r3;36420000
+P2P;26;10X_dilution;pulse;predator;r1;32647,05882
+P3P;26;10X_dilution;pulse;predator;r2;27750
+P5P;26;10X_dilution;pulse;predator;r3;38571,42857
+P2B;26;10X_dilution;pulse;prey;r1;8170000
+P3B;26;10X_dilution;pulse;prey;r2;8170000
+P5B;26;10X_dilution;pulse;prey;r3;36420000
+P2P;27;10X_dilution;pulse;predator;r1;24347,82609
+P3P;27;10X_dilution;pulse;predator;r2;32000
+P5P;27;10X_dilution;pulse;predator;r3;37500
+P2B;27;10X_dilution;pulse;prey;r1;31200000
+P3B;27;10X_dilution;pulse;prey;r2;31230000
+P5B;27;10X_dilution;pulse;prey;r3;61440000
+P2P;28;10X_dilution;pulse;predator;r1;20612,2449
+P3P;28;10X_dilution;pulse;predator;r2;37333,33333
+P5P;28;10X_dilution;pulse;predator;r3;27777,77778
+P2B;28;10X_dilution;pulse;prey;r1;25900000
+P3B;28;10X_dilution;pulse;prey;r2;25850000
+P5B;28;10X_dilution;pulse;prey;r3;41040000
+P2P;29;10X_dilution;pulse;predator;r1;16000
+P3P;29;10X_dilution;pulse;predator;r2;45416,66667
+P5P;29;10X_dilution;pulse;predator;r3;51739,13043
+P2B;29;10X_dilution;pulse;prey;r1;14700000
+P3B;29;10X_dilution;pulse;prey;r2;14720000
+P5B;29;10X_dilution;pulse;prey;r3;14060000
+P2P;30;10X_dilution;pulse;predator;r1;10200
+P3P;30;10X_dilution;pulse;predator;r2;40740,74074
+P5P;30;10X_dilution;pulse;predator;r3;51739,13043
+P2B;30;10X_dilution;pulse;prey;r1;NA
+P3B;30;10X_dilution;pulse;prey;r2;NA
+P5B;30;10X_dilution;pulse;prey;r3;NA
+P2P;31;10X_dilution;pulse;predator;r1;59000
+P3P;31;10X_dilution;pulse;predator;r2;30500
+P5P;31;10X_dilution;pulse;predator;r3;40000
+P2B;31;10X_dilution;pulse;prey;r1;5620000
+P3B;31;10X_dilution;pulse;prey;r2;5620000
+P5B;31;10X_dilution;pulse;prey;r3;6030000

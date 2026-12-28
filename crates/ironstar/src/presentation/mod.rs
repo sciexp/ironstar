@@ -110,6 +110,7 @@ pub mod chart;
 pub mod chart_templates;
 pub mod chart_transformer;
 pub mod components;
+pub mod dashboard;
 pub mod data;
 pub mod error;
 pub mod health;
@@ -119,6 +120,7 @@ pub mod layout;
 pub mod live;
 pub mod middleware;
 pub mod once;
+pub mod plot;
 pub mod rights;
 pub mod runs;
 pub mod signals;
@@ -155,6 +157,7 @@ use tower_http::trace::TraceLayer;
 pub fn list() -> List<AppState> {
     List::default()
         .page("/", start::start_page)
+        .below("/dashboard", dashboard::list())
         .below("/todos", todo::list())
         .below("/analytics", analytics::list())
         .below("/charts", chart::list())

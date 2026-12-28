@@ -165,7 +165,12 @@ fn name_axes(option: &mut serde_json::Value, layout: &Layout, config: &ChartConf
     say(option, "", "grid", room);
 }
 
-fn say(option: &mut serde_json::Value, place: &str, name: &str, value: serde_json::Value) {
+pub(super) fn say(
+    option: &mut serde_json::Value,
+    place: &str,
+    name: &str,
+    value: serde_json::Value,
+) {
     if let Some(serde_json::Value::Object(there)) = option.pointer_mut(place) {
         there.insert(name.to_owned(), value);
     }
@@ -208,7 +213,7 @@ fn in_words(option: &serde_json::Value, layout: &Layout, config: &ChartConfig) -
     format!("Bar chart of {} by {key}.{bars}{more}", names.join(", "))
 }
 
-fn with_unit(column: &Column) -> String {
+pub(super) fn with_unit(column: &Column) -> String {
     match &column.unit {
         Some(InUnit::Unit(unit)) => format!("{} ({unit})", column.name),
         Some(InUnit::None) | None => column.name.clone(),

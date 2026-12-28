@@ -168,7 +168,7 @@ fn computed_by(By { checksum, says }: &By) -> impl Renderable {
     }
 }
 
-fn table(rows: &Rows, units: &HashMap<String, String>) -> impl Renderable {
+pub(super) fn table(rows: &Rows, units: &HashMap<String, String>) -> impl Renderable {
     // By the kind of the values, and not by how they look: a code of digits is no number.
     let is_number: Vec<bool> = (0..rows.columns.len())
         .map(|place| {

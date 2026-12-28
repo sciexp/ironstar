@@ -7,7 +7,7 @@ use hypertext::Raw;
 use hypertext::prelude::*;
 
 /// A word as HTML writes it, so that it can be put between tags and into quotes.
-fn escaped(word: &str) -> String {
+pub(super) fn escaped(word: &str) -> String {
     let mut html = String::with_capacity(word.len());
     for c in word.chars() {
         match c {

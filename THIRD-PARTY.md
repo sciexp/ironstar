@@ -13,6 +13,8 @@ These files come from other projects, in whole or in part, and keep the license 
 | `modules/prose-gate/styles/Prose/*.yml` and `styles/STE/*.yml` there, changed | [vale-llm-slop](https://github.com/Syntaf/vale-llm-slop) | MIT |
 | `modules/prose-gate/styles/ai-tells/*.yml`, changed | [vale-ai-tells](https://github.com/tbhb/vale-ai-tells) | MIT |
 | `crates/ironstar/web/styles/look/fonts/*.woff2` | [New Computer Modern](https://ctan.org/pkg/newcomputermodern) by Antonis Tsolomitis: the same characters, in another container | GUST Font License |
+| `crates/ironstar/datasets/chemostat/*.csv` | [Time series of long-term experimental predator-prey cycles](https://doi.org/10.6084/m9.figshare.10045976.v1) by Blasius, Fussmann, Gaedke and Weithoff, unchanged | CC BY 4.0 |
+| `crates/ironstar/tests/all/disturbance_treatments.csv` | [Data of Karakoç and others, 2017](https://doi.org/10.5061/dryad.1gq66), unchanged | CC0 1.0 |
 | `.github/CODE_OF_CONDUCT.md` | [Contributor Covenant](https://www.contributor-covenant.org) 2.1, named in the file | CC BY 4.0 |
 
 ## Datastar

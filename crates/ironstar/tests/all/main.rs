@@ -9,6 +9,7 @@ mod commands;
 mod days;
 mod feeds;
 mod kept_file;
+mod labeled_twice;
 mod layout_integration;
 mod one_program;
 mod runs;

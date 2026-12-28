@@ -430,7 +430,7 @@ Loss of power is tested only for the event log (see [`../modules/README.md`](../
 |---|---|
 | the run's states, `Plan`, datasets and their provenance | [`ironstar-run`](ironstar-run/README.md) |
 | the storage provider, what duroxide replays, retries | [`ironstar-workflow`](ironstar-workflow/README.md) |
-| the analysis program's protocol, tables, query limits | [`ironstar-analytics-infra`](ironstar-analytics-infra/README.md) |
+| how an analysis program is started, tables, query limits | [`ironstar-analytics-infra`](ironstar-analytics-infra/README.md); the program's side is in [Analysis programs](../docs/guides/analysis-programs.md) |
 | the concrete questions and answers, admission of a dataset, the pages | [`ironstar`](ironstar/README.md) |
 
 ## How the Rust is held to the specification
@@ -451,7 +451,7 @@ Evidence is reported in three words.
 | The case files are what the specification prints | `../spec/check.sh source` compares each file with the output of the Lean program `cases` | Open | the committed files |
 | Every declaration of the specification has a named Rust counterpart, or is listed as planned or as specification only | `../spec/Ironstar/Realization.lean` does not compile otherwise; `check.sh source` then looks for a public item of each name in the crate's source | Open for the search | names only: the search is a `grep` and compares no signature |
 | Which crate may depend on which | theorems in `../spec/Ironstar/CrateGraph.lean` about the list `Crate.today`, which `../spec/check.sh source` compares with the manifests; see below | Proved for the list; Open for the comparison | the `[dependencies]` tables of the manifests |
-| A command that was answered with success is in the log after loss of power | a test in a virtual machine, described in [`../modules/README.md`](../modules/README.md#the-power-failure-test) | Tested, for creating to-do entries, on the code it names | `ironstar-database` and `ironstar-event-store` |
+| A command that was answered with success is in the log after loss of power | a test in a virtual machine, described in [Durability](../docs/reference/durability.md) | Tested, for creating to-do entries, on the code it names | `ironstar-database` and `ironstar-event-store` |
 | Of many commands at once for one free seat, exactly one writes (`of_many_at_once_one_gets_the_seat`); twenty identical requests over HTTP store one event (`the_same_wish_twenty_times_is_written_once`); a workflow whose request was rolled back never starts (`a_workflow_begins_only_with_what_asked_for_it`) | these Rust tests, in `ironstar-event-store`, `ironstar` and `ironstar-workflow` | Open | the adapters |
 | Events stored by an earlier version are still read as they were written | `kept_file.rs` in `ironstar` and `kept_log.rs` in `ironstar-door` load a recorded database | Open | the event kinds `Account`, `Data`, `Rights`, `Run`, `Session`, `Todo` |
 
@@ -572,6 +572,7 @@ The pictures under `../spec/flows/` are generated from the specification and sho
 ## Building your own program on these crates
 
 A dependent names a commit of the repository as a git dependency and follows breaking changes by hand.
+As git dependencies the crates were not tried yet.
 It also takes over the nightly toolchain pinned in `../rust-toolchain.toml`, the Turso commit named in the workspace `Cargo.toml`, and `#![recursion_limit = "256"]` at the root of its own crate, for the reason [`ironstar-database`](ironstar-database/README.md) gives.
 
 | You need | Take | You also get | Note |
@@ -593,7 +594,8 @@ A program built this way inherits the constraint from the top of this page: one 
 
 ## Commands
 
-Run these in the repository root, inside the development shell; the root [`README`](../README.md) says how to enter it.
+Run these in the repository root, inside the development shell, `nix develop`.
+The source is an ordinary Cargo workspace, but whether it builds without Nix was never tried.
 
 | Command | Does |
 |---|---|

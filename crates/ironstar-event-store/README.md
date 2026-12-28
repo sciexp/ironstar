@@ -55,7 +55,7 @@ It is adapted from [fstore-sql](https://github.com/fraktalio/fstore-sql), and se
 
 Five triggers hold what the application code is not trusted with.
 `prevent_event_update` and `prevent_event_delete` abort every `UPDATE` and `DELETE` statement, the program's own included.
-That makes the table append-only against a mistake, not against intent: a connection can drop a trigger, and in SQLite `INSERT OR REPLACE` replaces a row without firing the delete trigger unless `recursive_triggers` is on (tried with `sqlite3` 3.51.0, not with Turso).
+That makes the table append-only against a mistake, not against intent: a connection can drop a trigger, and in SQLite `INSERT OR REPLACE` replaces a row without firing the delete trigger unless `recursive_triggers` is on (tried with `sqlite3` 3.51.0); Turso, tried by hand at the pinned commit, replaces the row too.
 The program contains no such statement.
 `check_first_event` and `check_previous_id_same_aggregate` make each stream one chain: only its first event may have no predecessor, and a predecessor must belong to the same stream.
 `check_not_final` aborts an insert into a stream that holds an event marked `final`.

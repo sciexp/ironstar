@@ -1,0 +1,85 @@
+# Datasets
+
+The example application shows published time series of interacting species: a predator and its prey, or two competitors.
+One dataset is bundled today, and four are to follow.
+They are chosen for what they demand of ingestion as much as for what they show, and all pass through the same `accept` ([Loading a table](../guides/loading-a-table.md)).
+The terms quoted below were read on the publishers' pages on 28 December 2026; they are quotations, and no legal advice.
+
+| Dataset | In the repository | Terms of the data | Size | What it exercises at ingestion |
+|---|---|---|---|---|
+| Algae and rotifers in ten chemostats [[1]](#references) | bundled, ingested at the first start with `--local` | "CC BY 4.0" | 10 files, 1,953 rows, 76,874 bytes | densities in three units, a concentration and a ratio; missing values with two different reasons |
+| Bacteria and their predator under disturbance [[3]](#references) | as a test of a refusal | "Creative Commons Zero v1.0 Universal" | 1 file, 660 rows, 31,696 bytes | duplicate keys; decimal commas |
+| Green algae alone and in 28 pairs [[2]](#references) | intended | "Creative Commons Zero v1.0 Universal" | 13 dates by 192 series, 14,767 bytes | a value that stands for "missing"; unit in another file; repeated column names |
+| Hare and lynx, 1845–1935 [[4,5]](#references) | never; you fetch it | none stated | 91 rows, 1,606 bytes | provenance over four steps; no header |
+| Hare and lynx, 1900–1920 [[6]](#references) | never; you fetch it | none stated | 21 rows, 470 bytes | a second published version that disagrees with the first |
+
+## The bundled dataset
+
+Algae and the rotifers that eat them were counted about daily in ten chemostats, for 85 to 374 days [[1]](#references).
+The ten files are in [`crates/ironstar/datasets/chemostat/`](../../crates/ironstar/datasets/chemostat/README.md), unchanged, with the SHA-256 of each in [`chemostat.rs`](../../crates/ironstar/src/application/chemostat.rs), which also holds the description and the parser.
+The data stay under CC BY 4.0 and do not come under the license of the code; [`THIRD-PARTY.md`](../../THIRD-PARTY.md) names them.
+
+They become one table, `chemostat`, with the key `experiment` and `day`:
+
+| Column | Unit | What the description says of it |
+|---|---|---|
+| `experiment` | none, stated | the chemostat, by the name of its file |
+| `day` | days | time since the first sample |
+| `algae` | 10⁶ cells/ml | density of the prey, a single-celled alga |
+| `rotifers` | animals/ml | density of the predator, a rotifer |
+| `egg_ratio` | eggs/animal | eggs for each rotifer |
+| `eggs` | eggs/ml | density of the rotifers' eggs |
+| `dead` | animals/ml | density of dead rotifers |
+| `nitrogen` | µmol N/l | nitrogen in the medium that flows in |
+
+What the files leave open, and what ingestion does about it:
+
+- **`NaN` has two meanings.** In C8 the egg ratio is missing on the 15 days without rotifers, where a ratio cannot exist; in C5 all rotifer columns are missing on 12 days, where nothing was counted. The parser makes both a missing value, and the table does not keep the reason.
+- **A unit is not in the file.** The header names no unit for the egg ratio. The description has to state one or state that there is none; it cannot leave the field empty.
+- **Time is uneven.** Most files have fractions of days, and C1 has no sample between days 342 and 347. Nothing is filled in.
+- **Two columns disagree.** Eggs should equal rotifers times egg ratio, and do, except on 10 days in C6 and 9 in C7. ironstar has no rule that finds this.
+- **The dilution rate is not in the files,** though it was changed during C10.
+
+## Those to follow
+
+**Bacteria and their predator** [[3]](#references) is the true case of a refusal.
+With treatment, trophic level, day and replicate as the key, 18 keys occur twice: in the pulse treatment two bottles carry the label `r2` on days 0 to 8.
+The published file is in the repository already, as `crates/ironstar/tests/all/disturbance_treatments.csv`, and [`labeled_twice.rs`](../../crates/ironstar/tests/all/labeled_twice.rs) requires that `accept` refuses it and names the 18 keys.
+To ingest it, the import has to relabel one bottle, where the correction can be seen; the published file stays unchanged.
+
+**Green algae in pairs** [[2]](#references) has eight species, each alone and with each other, three bottles for each.
+In the table of pairs every count is one higher than in the table of single species, so a 1 may mean zero or not measured, and the file cannot tell which.
+Its reader has to decide, and say so in the meaning of the column.
+
+Neither has a page yet, and nothing in ironstar compares two datasets.
+
+## Hare and lynx, which you fetch yourself
+
+The pelts of snowshoe hare and Canada lynx traded by the Hudson's Bay Company are the best-known series of this kind, and two files of it circulate with widely used tutorials.
+Neither states terms for the numbers, and neither comes from a primary publication directly: the longer one was read from a graph in a textbook that takes it from a monograph of 1937 [[4,5]](#references); the shorter one was copied from lecture notes, and its origin is probably the same monograph, which we could not confirm [[6]](#references).
+So the repository holds no copy.
+It names an address pinned to a commit, and the SHA-256 that the file must have:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/pyro-ppl/datasets/40fb5134e7febf7c9ba82efd9df5b9b4503e9397/LynxHare.txt
+# 47d957b8eb72d772d87a514e9afc8be03586eb314c49a8ae0a4adcbe58b2164f
+curl -fsSLO https://raw.githubusercontent.com/stan-dev/example-models/e5b7d9e2e9ecc375805c7e49e4a4d4c1882b5e3b/knitr/lotka-volterra/hudson-bay-lynx-hare.csv
+# 66d3b24d30221a5654ab48cc461ea1d3f725f8f5719016f702cfb56610b4ee63
+```
+
+ironstar has no command that downloads.
+You fetch the file, and a program of yours passes it to `accept` with the checksum above; a file with another checksum is refused as not the one described.
+For the license the description says that none is stated, which is a valid answer: ironstar requires that the question is answered, and does not stop you from using data without a license.
+
+The two files are two datasets, not two versions of one.
+They share the years 1900 to 1920 and differ in every one of them, for both species: for 1900 one has 30.0 thousand hares and the other 12.82.
+Ingested side by side, they are a lesson in provenance that the chemostat data cannot give.
+
+## References
+
+1. Blasius B, Rudolf L, Weithoff G, Gaedke U, Fussmann GF. Long-term cyclic persistence in an experimental predator–prey system. *Nature*. 2020;577(7789):226–230. <https://doi.org/10.1038/s41586-019-1857-0>. Data: <https://doi.org/10.6084/m9.figshare.10045976>, CC BY 4.0.
+2. Narwani A, Bentlage B, Alexandrou MA, Fritschie KJ, Delwiche C, Oakley TH, Cardinale BJ. Ecological interactions and coexistence are predicted by gene expression similarity in freshwater green algae. *Journal of Ecology*. 2017;105(3):580–591. <https://doi.org/10.1111/1365-2745.12759>. Data: <https://doi.org/10.5061/dryad.2959s>, CC0 1.0.
+3. Karakoç C, Singer A, Johst K, Harms H, Chatzinotas A. Transient recovery dynamics of a predator–prey system under press and pulse disturbances. *BMC Ecology*. 2017;17. <https://doi.org/10.1186/s12898-017-0123-2>. Data: <https://doi.org/10.5061/dryad.1gq66>, CC0 1.0.
+4. MacLulich DA. *Fluctuations in the Numbers of the Varying Hare (Lepus americanus)*. University of Toronto Studies, Biological Series 43. University of Toronto Press; 1937. <https://doi.org/10.3138/9781487583064>
+5. Hundley D. The Famous Canadian Lynx-Hare Data. Course page M250, Whitman College; 2003. <http://people.whitman.edu/~hundledr/courses/M250F03/M250.html>. Read from a graph in Odum, *Fundamentals of Ecology*, p. 191. No terms stated.
+6. Carpenter B. Predator-Prey Population Dynamics: the Lotka-Volterra model in Stan. 2018. <https://mc-stan.org/learn-stan/case-studies/lotka-volterra-predator-prey.html>. No terms stated for the data.

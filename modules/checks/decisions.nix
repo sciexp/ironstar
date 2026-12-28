@@ -1,5 +1,6 @@
-# docs/decisions.md names the packages from outside that ironstar is made of.
-# This holds it against the manifests, and the manifests against the code.
+# docs/decisions.md names the packages from outside that ironstar is made of, and
+# docs/reference/dependencies.md credits those that are not standard. This holds
+# both against the manifests, and the manifests against the code.
 { lib, ... }:
 {
   perSystem =
@@ -11,6 +12,7 @@
         fileset = lib.fileset.unions [
           (root + "/Cargo.toml")
           (root + "/docs/decisions.md")
+          (root + "/docs/reference/dependencies.md")
           (lib.fileset.fileFilter (file: file.hasExt "rs" || file.name == "Cargo.toml") (root + "/crates"))
         ];
       };
@@ -18,7 +20,7 @@
     {
       checks.decisions = pkgs.runCommand "decisions" { nativeBuildInputs = [ pkgs.cargo-machete ]; } ''
         ${pkgs.python3.interpreter} ${./decisions.py} ${source}/docs/decisions.md \
-          ${source}/Cargo.toml ${source}/crates/*/Cargo.toml
+          ${source}/docs/reference/dependencies.md ${source}/Cargo.toml ${source}/crates/*/Cargo.toml
 
         # It has to find a planted package before it is believed.
         mkdir -p planted/src

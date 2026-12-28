@@ -117,4 +117,21 @@ test.describe("Navigation", () => {
 		const response = await page.goto("/charts/days");
 		expect(response?.status()).toBe(200);
 	});
+
+	test("the dashboard draws every figure at /dashboard", async ({ page }) => {
+		const errors: string[] = [];
+		page.on("pageerror", (error) => errors.push(error.message));
+		await page.goto("/");
+		await page.getByRole("link", { name: "Dashboard" }).click();
+		await expect(page).toHaveURL(/\/dashboard$/);
+		const figures = page.locator("figure");
+		await expect(figures).toHaveCount(21);
+		// ECharts gives the drawing the words for who does not see it.
+		await expect(
+			page.locator('figure [aria-label*="rotifers (animals/ml) from"]'),
+		).toHaveCount(21);
+		await expect(page.locator("figure svg")).toHaveCount(21);
+		await expect(page.getByText("CC BY 4.0").first()).toBeVisible();
+		expect(errors).toEqual([]);
+	});
 });

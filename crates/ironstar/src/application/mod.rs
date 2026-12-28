@@ -64,6 +64,7 @@
 
 pub mod catalog;
 mod checksum;
+pub mod chemostat;
 pub mod data;
 pub mod error;
 pub mod give;

@@ -16,6 +16,7 @@ pub async fn start_page(
         main class="center stack" {
             h1 { "ironstar" }
             ul class="stack" {
+                li { a href="/dashboard" { "Dashboard" } }
                 li { a href="/todos" { "To-do list" } }
                 li { a href="/data" { "Data" } }
                 li { a href="/runs" { "Runs" } }
