@@ -21,6 +21,9 @@ use axum::response::Response;
 /// too: a site can let its own name point here. For the browser the page and this program are
 /// then one site, and the page may read every answer. Whether it is well is told under any
 /// name: who looks after a program asks it by its number.
+///
+/// Without an address in the settings nobody is asked who he is, and only this machine is meant
+/// to reach the program. A request that says it came through a proxy is refused then.
 pub async fn own_pages_only(
     State(own_name): State<Option<Arc<str>>>,
     request: Request,
@@ -35,6 +38,14 @@ pub async fn own_pages_only(
     };
     let here = host.is_some_and(|host| is_local(host) || named(host))
         || request.uri().path().starts_with("/health");
+    let proxied = own_name.is_none() && THROUGH_A_PROXY.iter().any(|h| headers.contains_key(*h));
+    if proxied && !request.uri().path().starts_with("/health") {
+        tracing::warn!(
+            ?host,
+            "Refused a request that came through a proxy: it needs the settings for signing in"
+        );
+        return Err(StatusCode::FORBIDDEN);
+    }
     let own = request.method().is_safe() || host.is_some_and(|host| is_own(headers, host));
     if !(here && own) {
         tracing::warn!(?host, origin = ?headers.get(ORIGIN), "Refused a request from another site");
@@ -42,6 +53,8 @@ pub async fn own_pages_only(
     }
     Ok(next.run(request).await)
 }
+
+const THROUGH_A_PROXY: [&str; 3] = ["forwarded", "x-forwarded-for", "x-forwarded-host"];
 
 fn is_own(headers: &HeaderMap, host: &str) -> bool {
     headers.get(ORIGIN).is_none_or(|origin| {
@@ -126,6 +139,12 @@ mod tests {
                 )
                 .await
             );
+        }
+        // Through a proxy only where people sign in.
+        for proxy in THROUGH_A_PROXY {
+            let through = [here, (proxy, "192.0.2.7")];
+            assert!(!ask(None, Method::GET, &through).await, "{proxy}");
+            assert!(ask(Some("localhost:3000"), Method::GET, &through).await);
         }
         // Another site cannot read what it asks for under this address, so that is let through.
         assert!(
