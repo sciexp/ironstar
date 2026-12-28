@@ -411,7 +411,10 @@ where
     /// Decides on a command and writes what follows from it, as one thing: nobody else can
     /// write in between, so a command is always decided on everything that was written before.
     ///
-    /// On a stream of somebody else it gets the answer that it would get on an empty one.
+    /// On a stream that somebody else has begun, the command is decided as on an empty stream:
+    /// the rules see none of its events. What they refuse there is refused, and what leaves
+    /// nothing to write there is answered with no events. Only when they would write is the
+    /// answer [`GiveError::NotYours`], and nothing is written.
     #[instrument(
         name = "event_store.give",
         skip_all,
