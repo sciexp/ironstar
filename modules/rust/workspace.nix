@@ -278,6 +278,11 @@
         description = "Our crates, with other settings for some: for a test that needs a fault.";
       };
 
+      options.ironstar.examples = lib.mkOption {
+        type = lib.types.package;
+        description = "The examples of the crate ironstar, built, in `examples/`: for a check that needs a table.";
+      };
+
       config = {
         ironstar.rustToolchain = rustToolchain;
         ironstar.withCrates =
@@ -287,6 +292,7 @@
             inherit crates;
           };
         ironstar.crateInputs = dev.allWorkspaceMembersDevInputs;
+        ironstar.examples = dev.workspaceMembers.ironstar.examplesBuild;
 
         # Manual wiring: packages
         packages = {

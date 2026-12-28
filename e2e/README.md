@@ -12,6 +12,7 @@ nix build -L .#checks.x86_64-linux.ironstar-e2e
 ```
 
 The check (`../modules/web/e2e.nix`) starts the program that Nix built, with a new database in a temporary directory and a free port, and sets `CI`.
+Before that, it admits the table `days` into that database with the example `first_table`, so the server has one dataset that may be used.
 With `CI` set, only Chromium runs, with two workers, and a failed test is tried twice more; by Playwright's rule a test that passes on a later try does not fail the run.
 The check keeps no report: its output is an empty file, and the log is all there is.
 
@@ -19,6 +20,8 @@ In the development shell:
 
 ```sh
 (cd crates/ironstar/web && bun install --frozen-lockfile && bun run build)
+export IRONSTAR_DATA_DIR=data/tables
+cargo run --example first_table you@example.org
 just bun install
 just e2e test
 just e2e test smoke.spec.ts --project chromium
@@ -28,6 +31,7 @@ just e2e ui
 ```
 
 The first line builds the web files, which Cargo does not do.
+The next two admit the table `days` and name the folder of tables for the server that Playwright starts; without them the tests of the chart and of Start fail.
 Arguments after `test` go to Playwright: a file, `--project`, and `-g` with the title of one test.
 Without `CI` the first three files run in Chromium, Firefox and WebKit, with no retries; `controls.spec.ts` always runs in Chromium alone, in the project `controls`, which is why `--project chromium` runs none of it.
 Playwright starts the program with `just rust serve`, the debug build, and waits up to three minutes for `/health/ready`, which a first compilation can exceed; let that command compile once before.
@@ -46,14 +50,14 @@ The browsers come from the flake, not from a download, so the npm packages of Pl
 | `smoke.spec.ts` | the three health endpoints; that `/todos` loads without an error in the console, and `/charts/days` loads; that the feed of the to-do list accepts a connection |
 | `datastar-hypermedia.spec.ts` | adding, completing and deleting an entry through the Datastar attributes; that the list changes through the event stream and the footer shows a count and "Clear completed", without comparing the number; several commands in quick succession |
 | `sse-lifecycle.spec.ts` | the event stream of the to-do list: it opens and delivers, and after the connection is cut (through a TCP relay inside the test) the page asks again and shows the whole list; behind a proxy inside the test, that the pages `/todos` and `/runs` come back after many breaks, after 502 and 503 and after an orderly end, and stop asking after 401 |
-| `controls.spec.ts` | the controls of the to-do page, each pressed and its effect looked at on the page and again after a reload; Add when the answer of the server is lost, where Datastar's repetition goes out under the same idempotency key and one entry is stored, and when its key was used for another text; the one bar of the chart, clicked; the notices for a refusal, a server error, a lost sign-in and a lost connection; the contrast of the chart's text in the light and the dark scheme |
+| `controls.spec.ts` | the controls of the to-do page, each pressed and its effect looked at on the page and again after a reload; Add when the answer of the server is lost, where Datastar's repetition goes out under the same idempotency key and one entry is stored, and a second text sent before the first is answered, where both are stored; Start on `/runs` when the answer is lost, which asks for one run, and twice in a row with another number, which asks for two; the chart of the table `days` as the server gives it, and its one bar, clicked; the notices for a refusal, a server error, a lost sign-in and a lost connection; the contrast of the chart's text in the light and the dark scheme |
 
 What they do not cover:
 
-- The page `/data`, beyond a link from the start page leading to it, and of `/runs` everything but its stream. Datasets, runs and analysis programs are tested in Rust only: `Start sent again after a lost answer asks for one run` needs a dataset that may be used, and is skipped on a server that has none, as in the check.
+- The page `/data`, beyond a link from the start page leading to it, and of `/runs` everything but its stream and the request that is sent again. Datasets, the course of a run and analysis programs are tested in Rust only.
 - Sign-in. The server runs without sign-in settings, so every request is the single local user.
-- A chart of real data. The server runs without a folder of tables, so the chart tests either expect its error message or answer the chart's request themselves with `page.route`.
-- The server's answers in the notice tests: status 401, 500 and the lost connection are produced by `page.route`, not by ironstar. The lost answer of Add is produced there too, after ironstar has stored the entry; the 412 is ironstar's own.
+- A chart of real data, beyond that the chart of `days` is drawn without an error. The other chart tests answer the chart's request themselves with `page.route`.
+- The server's answers in the notice tests: status 401, 500 and the lost connection are produced by `page.route`, not by ironstar. The lost answer of Add and of Start is produced there too, after ironstar has stored the entry or the run.
 
 ## Adding a test
 

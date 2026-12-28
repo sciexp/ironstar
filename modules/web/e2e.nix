@@ -2,6 +2,7 @@
 {
   perSystem =
     {
+      config,
       pkgs,
       self',
       system,
@@ -58,6 +59,12 @@
           # Server env: writable database in sandbox tmpdir
           export IRONSTAR_DATABASE="$TMPDIR/ironstar.db"
           export IRONSTAR_BINARY="${self'.packages.ironstar}/bin/ironstar"
+
+          # A table for the pages of data, charts and runs: the example admits
+          # `days` into the database before the server opens it, as a program
+          # of one's own would.
+          export IRONSTAR_DATA_DIR="$TMPDIR/tables"
+          ${config.ironstar.examples}/examples/first_table e2e@example.org
 
           # On macOS the build shares the machine's ports, and 3000 is taken
           # while somebody runs ironstar.

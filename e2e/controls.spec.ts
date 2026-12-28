@@ -107,15 +107,27 @@ test("Add pressed twice adds one entry", async ({ page }) => {
 
 // The server gets the request and stores what it asks for; only its answer does not arrive.
 // Whatever is sent afterwards goes through. The idempotency keys are noted in their order.
-async function loseTheFirstAnswer(page: Page, path: string, stored?: object) {
+async function loseTheFirstAnswer(page: Page, path: string) {
 	const keys: (string | undefined)[] = [];
 	await page.route(path, async (route) => {
 		keys.push(route.request().headers()["idempotency-key"]);
 		if (keys.length > 1) return route.continue();
-		await route.fetch(stored ? { postData: JSON.stringify(stored) } : {});
+		await route.fetch();
 		await route.abort();
 	});
 	return keys;
+}
+
+// The first request waits until `free` is called, and whatever is sent meanwhile goes through.
+async function holdTheFirstRequest(page: Page, path: string) {
+	const keys: (string | undefined)[] = [];
+	const held = Promise.withResolvers<void>();
+	await page.route(path, async (route) => {
+		keys.push(route.request().headers()["idempotency-key"]);
+		if (keys.length === 1) await held.promise;
+		await route.continue();
+	});
+	return { keys, free: held.resolve };
 }
 
 test("Add sent again after a lost answer adds one entry", async ({ page }) => {
@@ -146,28 +158,28 @@ test("the next entry goes out under the next key", async ({ page }) => {
 	await expect(entry(page, text)).toHaveCount(1);
 });
 
-test("another text under a key that was used is refused, and goes out on the next press", async ({
+test("another text sent before the first is answered adds both", async ({
 	page,
 }) => {
 	await open(page);
-	// What the server stores under the key of the form is not what the field holds now.
-	const earlier = unique("Stored earlier");
-	await loseTheFirstAnswer(page, "**/todos/api", { text: earlier });
-	const text = unique("Typed since");
-	await page.getByRole("textbox").fill(text);
-	await button(page, "Add").click();
+	const { keys, free } = await holdTheFirstRequest(page, "**/todos/api");
+	const [first, second] = [unique("Bread"), unique("Milk")];
+	await page.getByRole("textbox").fill(first);
+	await page.getByRole("textbox").press("Enter");
+	await page.getByRole("textbox").fill(second);
+	await page.getByRole("textbox").press("Enter");
 
-	await expect(notice(page)).toContainText("was saved");
-	await expect(page.getByRole("textbox")).toHaveValue(text);
-	await expect(entry(page, earlier)).toHaveCount(1);
-	await expect(entry(page, text)).toHaveCount(0);
-
-	await button(page, "Add").click();
+	// Each text has a key of its own, and the answer to the second leaves the field alone.
+	await expect.poll(() => keys.length).toBe(2);
+	expect(keys[1]).not.toBe(keys[0]);
+	await expect(entry(page, second)).toHaveCount(1);
+	free();
+	await expect(entry(page, first)).toHaveCount(1);
 	await expect(page.getByRole("textbox")).toHaveValue("");
 	await expect(notice(page)).toBeHidden();
 	await page.reload();
-	await expect(entry(page, earlier)).toHaveCount(1);
-	await expect(entry(page, text)).toHaveCount(1);
+	await expect(entry(page, first)).toHaveCount(1);
+	await expect(entry(page, second)).toHaveCount(1);
 });
 
 test("Start sent again after a lost answer asks for one run", async ({
@@ -175,8 +187,9 @@ test("Start sent again after a lost answer asks for one run", async ({
 }) => {
 	await page.goto("/runs");
 	const start = button(page, "Start");
-	// The form is there once a dataset may be used, which the server of the check has none of.
-	test.skip(!(await start.isVisible()), "no data may be used here");
+	// The form is there once a dataset may be used: the check admits `days` before it starts
+	// the server, and a server of one's own needs `first_table` run before.
+	await expect(start).toBeVisible();
 	const runs = page.locator("#runs li");
 	const before = await runs.count();
 	const keys = await loseTheFirstAnswer(page, "**/runs/api");
@@ -189,6 +202,27 @@ test("Start sent again after a lost answer asks for one run", async ({
 	await expect(runs).toHaveCount(before + 1);
 	await page.reload();
 	await expect(runs).toHaveCount(before + 1);
+});
+
+test("two Starts in a row, with another number, ask for two runs", async ({
+	page,
+}) => {
+	await page.goto("/runs");
+	const start = button(page, "Start");
+	await expect(start).toBeVisible();
+	const runs = page.locator("#runs li");
+	const before = await runs.count();
+	const { keys, free } = await holdTheFirstRequest(page, "**/runs/api");
+	await page.getByRole("spinbutton").fill("0");
+	await start.click();
+	await page.getByRole("spinbutton").fill("1");
+	await start.click();
+
+	await expect.poll(() => keys.length).toBe(2);
+	expect(keys[1]).not.toBe(keys[0]);
+	free();
+	await expect(runs).toHaveCount(before + 2);
+	await expect(notice(page)).toBeHidden();
 });
 
 test("ticking an entry, and unticking it", async ({ page }) => {
@@ -329,12 +363,11 @@ test("the chart page says when it gets no data", async ({ page }) => {
 	await expect(notice(page)).toContainText("error in the server");
 });
 
-// Here the server itself answers. The browser tests run without tables.
-test("the chart page shows what the server answers", async ({ page }) => {
+// Here the server itself answers, from the table `days` that was admitted before it started.
+test("the chart page shows the table that the server has", async ({ page }) => {
 	await page.goto("/charts/days");
-	await expect(page.locator(".chart-error")).toContainText(
-		"no folder with tables",
-	);
+	await expect(page.locator("ds-echarts svg")).toBeVisible();
+	await expect(page.locator(".chart-error")).toBeHidden();
 	await expect(page.locator(".chart-loading")).toBeHidden();
 });
 
