@@ -75,7 +75,7 @@ A flake check is one of the named checks that `just nix check` and the continuou
 | the mark or the name | `web/mark/` and the places in the code that hold the name ([The mark and the name](#the-mark-and-the-name)) | for the name: `a_page_says_in_its_title_what_it_is` in `src/presentation/layout.rs`, and the tests in `e2e/controls.spec.ts` that look for the link "ironstar" |
 | the head, the navigation bar, the notice | `src/presentation/layout.rs` | the unit tests there and `tests/all/layout_integration.rs`; the notice by `what the server refuses is said on the page`, `an error in the server is said, whichever control it was`, `whoever is signed out meanwhile is told so` and `a lost connection is said, and that it is back` in `e2e/controls.spec.ts`, and for a feed that is away by the tests of the next row |
 | a page or its words | its file in the table of pages | the compiler, for the variants of a domain type ([From a domain type to a part of a page](#from-a-domain-type-to-a-part-of-a-page)); the unit tests in the file |
-| a control of `/todos` | `src/presentation/todo_templates.rs` | `the to-do page has no control that is not pressed here` in `e2e/controls.spec.ts`, which compares the labels of the controls with a list, and the tests after it, which press each one; `Add pressed twice adds one entry` |
+| a control of `/todos` | `src/presentation/todo_templates.rs` | `the to-do page has no control that is not pressed here` in `e2e/controls.spec.ts`, which compares the labels of the controls with a list, and the tests after it, which press each one; `Add pressed twice adds one entry`; `Add sent again after a lost answer adds one entry` |
 | a command route | the `list()` of its module, and `tests/all/commands.txt` | `every_command_stands_here_with_its_right` in `tests/all/commands.rs`, which compares the routes with that file |
 | a feed | the handler of the page; `keep` in `src/presentation/layout.rs`; `crates/ironstar-live/src/` | `after_a_lost_connection_the_list_is_whole` and `an_event_between_listening_and_reading_counts_once` in `tests/all/feeds.rs`; `tests/all/todo_feed.rs`; the unit test in `crates/ironstar-live/src/follow.rs`, which also expects the line `retry: 1000`; in `e2e/sse-lifecycle.spec.ts`, `the list is whole after a lost connection` and, behind a proxy inside the test, `comes back more often than Datastar does by itself`, `comes back after an end without an error`, `/todos waits longer and longer while a proxy answers 502`, `/runs waits longer and longer while a proxy answers 503`, `says that the session has ended, and asks no more` and `does not send a command again` |
 | a sign-in page | `crates/ironstar-door/src/pages.rs` | `tests/all/sign_in.rs`, over HTTP |
@@ -228,6 +228,9 @@ An optimistic update would show an entry that the Decider may still refuse, whic
 
 What was typed stays until the server has taken it: `add_todo_form` in `todo_templates.rs` empties the field only when its own request has finished without a refusal and the field still holds what was sent.
 While a request is under way, the same text is not sent a second time.
+The form sends its command under an idempotency key, which is an id that the server rendered into the form, a slash and a count (`Keyed` in `src/presentation/once.rs`).
+A request that Datastar repeats carries the same key, so the server stores the entry once and answers the repetition as it answered the first.
+The count goes up when the page has heard what became of the request, and stays when no answer came or the server answered 500 or above.
 
 A page can be behind, while its feed is down or between two looks, and then offers a control that no longer fits.
 A command carries no version of the state it was composed against, so the Decider decides it against the state as it is, and refuses it or does nothing.
@@ -614,12 +617,13 @@ A refusal speaks in the terms of the domain, without an HTTP status and without 
 A failed run reads "failed: the data cannot be read"; the clause is the `Display` of the domain's `Failure`, written to follow "failed: ".
 A table that cannot be charted reads "There is no chart of days: it has no column of numbers beside its key."
 
-For a request that Datastar sends, the notice says one of five sentences.
+For a request that Datastar sends, the notice says one of six sentences.
 The browser chooses it from what happened to the request, whichever control sent it.
 
 | What happened | Sentence |
 |---|---|
 | a command, the request of the chart or the feed is answered 401 | "You are signed out. Load the page again." |
+| a command is answered 412: its form sent something else before, which was stored without the page hearing of it | "Something else was sent from here before and was saved, though its answer did not arrive. Nothing was changed now. Press again to send this too." |
 | a command, the request of the chart or the feed is answered another status below 500 | "The server refused this, and nothing was changed. Look at what you have entered, or load the page again." |
 | a command, or the request of the chart, is answered 500 or above | "This did not work: there was an error in the server. Load the page again to see what was done." |
 | a command, or the request of the chart, gets no answer, and Datastar is retrying | "The server does not answer. Trying again." |
@@ -755,7 +759,7 @@ They were tried with ECharts 6.1.0 outside the browser, and no page uses them.
 
 ## Known weaknesses
 
-Each of these was read in the source; the repeated `POST` was also seen to happen.
+Each of these was read in the source.
 "No" means that it breaks the rule named and should be repaired, not repeated, in a new page; "yes" means that it breaks none of the four rules and may be copied until the stated limit is reached.
 What an entry says about Datastar's morph or about ECharts was not run in a browser.
 
@@ -772,7 +776,6 @@ What an entry says about Datastar's morph or about ECharts was not run in a brow
 
 | Weakness | Place | Copy it? |
 |---|---|---|
-| A repeated `POST` adds an entry twice. Datastar sends a request again when it got no answer, also a `POST`. If the server had stored the first one, the second is a new command: `create_todo` gives every entry a new id, and a command carries no idempotency key. Commands that ask for what already holds, such as completing a completed entry, are harmless when repeated. | `create_todo` in `todo.rs`; the retry in Datastar | no |
 | The notice cannot say why a command was refused. Datastar reports the status of a failed request and not its body, so the reason the server gives, such as an empty text, does not reach the reader. | `notice()` in `layout.rs` | no |
 | When `/todos` cannot be loaded, the browser shows the JSON of the API error. `/data`, `/charts/{data}`, `/runs` and `/runs/{run}` answer a bare status, and an unknown run the plain text "there is no such run". | `todo_page_handler` in `todo.rs`, `data.rs`, `chart.rs`, `runs.rs` | no |
 | The chart page passes some internal error texts through unchanged, such as "empty result set". | `chart_option` in `chart.rs` | no |
@@ -810,7 +813,6 @@ Somebody who looks for one of these will not find it, and no rule above decides 
 - How a page looks: no test compares screenshots.
 - Accessibility: no automated audit runs, and no test uses a screen reader or looks at the focus outline.
 - A page with JavaScript switched off.
-- A `POST` that is sent twice after a lost answer; `Add pressed twice adds one entry` covers two presses, not a retry.
 - What ECharts draws for a `null`, and where its value axis starts; the tests look at the option.
 - That `parts.html` shows what the templates render.
 - The words for every variant of a state.

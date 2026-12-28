@@ -196,12 +196,14 @@ All events of one command are stored or none, because a dropped `Writing` is rol
 
 This replaces optimistic concurrency control; it does not implement it.
 A command carries no expected version, so a command composed from an outdated page is decided against the current state and no conflict is reported.
-A command carries no idempotency key either, so a retried command is decided again.
-Many commands tolerate both, because their `decide` returns no events when the state already is what the command asks for; creating a to-do entry twice creates two.
-The comments in `events_migration.sql` speak of optimistic locking through `previous_id` and of a `command_id` for causation; the column `command_id` is never written, and `previous_id` is written but can never conflict under the lock.
-The specification describes an append with an expected version and with recognition of a repeated command, and lists both among what the Rust does not have yet.
+A command can carry an idempotency key: one that arrives again under its key is not decided again, and is answered with the events that were stored the first time (`EventRepository::decide_once`).
+Without a key a retried command is decided again.
+Many commands tolerate both, because their `decide` returns no events when the state already is what the command asks for; creating a to-do entry twice without a key creates two.
+The comments in `events_migration.sql` speak of optimistic locking through `previous_id` and of a `command_id` for causation; the column `command_id` holds the idempotency key and is `NULL` without one, and `previous_id` is written but can never conflict under the lock.
+The specification describes an append with an expected version and lists it among what the Rust does not have yet.
+Its recognition of a repeated command, `Log.before`, is what `decide_once` does, and the two are compared on cases.
 
-A client whose answer was lost after the commit therefore cannot simply send the command again: a command that makes a new id per request, such as creating a to-do entry or requesting a run, is then stored twice.
+A client whose answer was lost after the commit can therefore send the command again only under the idempotency key it was sent with: without one, a command that makes a new id per request, such as creating a to-do entry or requesting a run, is then stored twice.
 [`ironstar`](ironstar/README.md) says what a client should do and what the pages do.
 
 Limit: the write lock serializes all streams, not one.
@@ -445,7 +447,7 @@ Evidence is reported in three words.
 |---|---|---|---|
 | Properties of the rules for every possible input, for example that the first end of a run stands, and that a run has ended once a bounded number of its workflow's steps has been completed | theorems in the `*Laws.lean` files under `../spec/Ironstar/`; not every area has a file of its own: the theorems of the to-do list are in `AreaLaws.lean`, and papers and the comparison of two models have none | Proved | the Lean definitions, not the Rust. The model of the workflow has no kill and no step that fails. A run whose workflow the engine gives up after ten kills is ended by a rule of its own, `Run.brokenOff`, with the theorem `Run.broken_off_ends`; in the Rust a step that returns an error is still repeated without limit, so such a run need not end. |
 | A wrong definition in the specification is noticed | `../spec/check.sh faults` applies hand-written faults to the specification, one at a time, and each must make the examples or a theorem fail | Tested | the Lean definitions, their examples, the lists of names and the crate graph |
-| The rules in Rust answer as the specification does | the specification prints cases, the files `tests/*-cases.jsonl` hold them, and a Rust test in each of `ironstar-todo`, `ironstar-session`, `ironstar-workspace`, `ironstar-analytics` and `ironstar-run` replays them | Open: no fault is planted in the Rust | `decide`, `evolve`, the views, `accept`, `usable`, `Plan::next` and `Run::broken_off`, on the cases in the files |
+| The rules in Rust answer as the specification does | the specification prints cases, the files `tests/*-cases.jsonl` hold them, and a Rust test in each of `ironstar-todo`, `ironstar-session`, `ironstar-workspace`, `ironstar-analytics`, `ironstar-run` and `ironstar-event-store` replays them | Open: no fault is planted in the Rust, except by hand in `decide_once`, where the comparison noticed five | `decide`, `evolve`, the views, `accept`, `usable`, `Plan::next`, `Run::broken_off` and `decide_once`, on the cases in the files |
 | The case files are what the specification prints | `../spec/check.sh source` compares each file with the output of the Lean program `cases` | Open | the committed files |
 | Every declaration of the specification has a named Rust counterpart, or is listed as planned or as specification only | `../spec/Ironstar/Realization.lean` does not compile otherwise; `check.sh source` then looks for a public item of each name in the crate's source | Open for the search | names only: the search is a `grep` and compares no signature |
 | Which crate may depend on which | see below | Open for today's crates | see below |

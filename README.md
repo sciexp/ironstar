@@ -195,7 +195,7 @@ This section is for the reader who wants to read, change or reuse the code; to u
 
 - **Event sourcing.** What was done is stored as events in one append-only table, and current state is computed by replaying the events of one stream. There are no snapshots and no stored projections: every command and every page replays.
 - **Decider.** The rules of each aggregate are pure functions `decide` and `evolve` in the `Decider` struct of [fmodel-rust](https://github.com/fraktalio/fmodel-rust); its code for loading and saving is not used.
-- **One write transaction per command.** Writes are serialized by the database's write lock. This is not optimistic concurrency control: a command carries no expected version and no idempotency key, so a command composed from an outdated page is decided on the current state, and a command sent twice is decided twice.
+- **One write transaction per command.** Writes are serialized by the database's write lock. This is not optimistic concurrency control: a command carries no expected version, so a command composed from an outdated page is decided on the current state. A command that arrives again under the idempotency key it was sent with is answered with the events that were stored the first time; one that is sent twice without a key is decided twice.
 - **Commands and queries on separate paths,** without a separate store for reading.
 - **Hypermedia with server-sent events.** The server renders HTML, and [Datastar](https://data-star.dev) replaces fragments of an open page. A notification inside the process only tells a page to read the event log again, so there is no outbox.
 - **Durable execution.** A run is a workflow in [duroxide](https://github.com/microsoft/duroxide), stored in the same database file and started in the same transaction as the event that requests it. Its steps are executed at least once.
@@ -210,7 +210,7 @@ It is generated from the specification, and a check fails when the two differ.
 </picture>
 
 [`spec/`](spec/README.md) holds a specification in Lean 4, a functional language that is also a proof assistant.
-The Lean definitions print test cases, which the Rust tests replay and must answer alike, and a script plants 152 hand-written faults in the specification, each of which must be noticed.
+The Lean definitions print test cases, which the Rust tests replay and must answer alike, and a script plants 159 hand-written faults in the specification, each of which must be noticed.
 What this does not show: the theorems are about the Lean definitions and prove nothing about the Rust, the comparison covers only the inputs in the case files, and the specification lists a large part of itself as planned and not yet implemented.
 
 ## The power-failure test

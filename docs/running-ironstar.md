@@ -323,7 +323,8 @@ Warnings can hold the `Host` and `Origin` of a refused request, the error text o
 Open pages say that the server does not answer, and find it again by themselves within about half a minute, also when the proxy answers with a status of 500 or above meanwhile. After one from 400 to 499 a page has to be loaded again.
 One case is not noticed: when a connection is lost without being closed, as after a change of the network, a page can go on showing old data without saying so, until its tab is hidden and shown again or the page is loaded again.
 At the next start a run continues, and an SQL query that was running is recorded as ended.
-When a request gets no answer at all, the page repeats it; after its message "Load the page again to see what was done", a to-do entry or a run can be there twice, and the second is deleted or canceled by hand.
+When a request gets no answer at all, the page repeats it under the same idempotency key, so a to-do entry or a run that was stored the first time is not stored again.
+After its message "Load the page again to see what was done", look whether the entry or the run is there before entering it again: the page that is loaded sends under a new key, and what is entered twice there is stored twice.
 
 **When the disk fills.**
 What grows:
