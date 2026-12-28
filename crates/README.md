@@ -450,7 +450,7 @@ Evidence is reported in three words.
 | The rules in Rust answer as the specification does | the specification prints cases, the files `tests/*-cases.jsonl` hold them, and a Rust test in each of `ironstar-todo`, `ironstar-session`, `ironstar-workspace`, `ironstar-analytics`, `ironstar-run` and `ironstar-event-store` replays them | Open: no fault is planted in the Rust, except by hand in `decide_once`, where the comparison noticed five | `decide`, `evolve`, the views, `accept`, `usable`, `Plan::next`, `Run::broken_off` and `decide_once`, on the cases in the files |
 | The case files are what the specification prints | `../spec/check.sh source` compares each file with the output of the Lean program `cases` | Open | the committed files |
 | Every declaration of the specification has a named Rust counterpart, or is listed as planned or as specification only | `../spec/Ironstar/Realization.lean` does not compile otherwise; `check.sh source` then looks for a public item of each name in the crate's source | Open for the search | names only: the search is a `grep` and compares no signature |
-| Which crate may depend on which | see below | Open for today's crates | see below |
+| Which crate may depend on which | theorems in `../spec/Ironstar/CrateGraph.lean` about the list `Crate.today`, which `../spec/check.sh source` compares with the manifests; see below | Proved for the list; Open for the comparison | the `[dependencies]` tables of the manifests |
 | A command that was answered with success is in the log after loss of power | a test in a virtual machine, described in the root [`README`](../README.md) | Tested, for creating to-do entries, on the code it names | `ironstar-database` and `ironstar-event-store` |
 | Of many commands at once for one free seat, exactly one writes (`of_many_at_once_one_gets_the_seat`); twenty identical requests over HTTP store one event (`the_same_wish_twenty_times_is_written_once`); a workflow whose request was rolled back never starts (`a_workflow_begins_only_with_what_asked_for_it`) | these Rust tests, in `ironstar-event-store`, `ironstar` and `ironstar-workflow` | Open | the adapters |
 | Events stored by an earlier version are still read as they were written | `kept_file.rs` in `ironstar` and `kept_log.rs` in `ironstar-door` load a recorded database | Open | the event kinds `Account`, `Data`, `Rights`, `Run`, `Session`, `Todo` |
@@ -461,14 +461,16 @@ The comparison is differential testing against golden files: the two sides do no
 
 ### The dependency graph
 
-No machine check says that today's crates keep to the layers.
-The theorems in `CrateGraph.lean` are about `Crate.uses`, the graph the project is moving toward, and `check.sh source` compares the manifests with another list in the same file, `Crate.today`.
+That today's crates keep to the layers rests on two steps.
+`check.sh source` compares the manifests with the list `Crate.today` in `CrateGraph.lean`, and theorems in the same file say that this list keeps to the rules.
+The same theorems hold for `Crate.uses`, the graph the project is moving toward.
 
 The planned graph has a crate `ironstar-analysis` that does not exist yet, has no `ironstar-shared-kernel`, and lets `ironstar-analytics-infra` use `ironstar-run`.
-Four theorems about it are Proved: it has no cycle, an adapter uses no domain, a domain uses no adapter, and the two shared crates use no domain except `ironstar-session`.
+Five rules are Proved for each of the two graphs: it has no cycle, a foundation uses only foundations, an adapter uses no domain and no other adapter except `ironstar-database`, a domain uses no adapter, and the two shared crates use no domain except `ironstar-session`.
 
 `Crate.today` is compared with the `[dependencies]` tables of the sixteen manifests as complete sets, so an added or removed dependency between these crates fails the check until the list says the same.
-By reading, today's graph differs from the planned one only in the three points above, and none of today's edges runs from a domain to an adapter or back.
+If the new edge breaks a rule, the list no longer compiles.
+By reading, today's graph differs from the planned one only in the three points above.
 
 ### What is not established
 

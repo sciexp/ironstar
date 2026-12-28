@@ -314,6 +314,7 @@ def specOnly : List (Lean.Name × String) :=
     (``Crate, manifests), (``Layer, manifests), (``Crate.all, manifests), (``Crate.name, manifests),
     (``Crate.layer, manifests), (``Crate.uses, manifests), (``Crate.rank, manifests),
     (``Crate.builtAgain, manifests), (``Crate.edgeLines, manifests), (``Crate.today, manifests), (``Crate.edgeLinesToday, manifests),
+    (``Crate.Present, manifests), (``Crate.Present.name, manifests), (``Crate.Present.layer, manifests), (``Crate.Present.rank, manifests),
     (``Log, table), (``Log.lastPosition, table), (``Log.ofStream, table),
     (``Log.versionOf, table), (``Log.run, table), (``File, table), (``File.append, "`Log.append` as the store does it, with the workflows; the Rust has the one `append`"), (``Log.isClosed, table), (``Log.record, table),
     (``Happens, law), (``Happens.isStep, law), (``Run.given, law), (``Plan.happen, law), (``Run.breakOff, law), (``Plan.stepsLeft, law),

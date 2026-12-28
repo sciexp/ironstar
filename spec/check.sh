@@ -280,18 +280,26 @@ broken "a command from the wrong hand is taken" TodoTried $A 'if id.actor ≠ ar
 broken "a change goes to the first entry" TodoTried $A 'if id = stream then (id, f state) :: rest' 'if id = stream ∨ id = "a" then (id, f state) :: rest'
 while [ "$running" -gt 0 ]; do one_ended; done
 G=Ironstar/CrateGraph.lean
-# The rules of the crates stand beside the graph and are settled by `decide`, so here the changed
-# module itself must fail, and because a rule became false: any other error shows nothing.
-broken_graph() ( # what is broken, old text, new text
-  change $G "$2" "$3"
+# The rules of the crates stand beside the graphs and are settled by `decide`, so here the changed
+# module itself must fail, and because the named rule became false, and no other.
+broken_graph() ( # the rule, what is broken, old text, new text
+  change $G "$3" "$4"
   cd "$copy"
-  if lake build Ironstar.CrateGraph >out 2>&1; then echo "NOT NOTICED: $1"; exit 1; fi
-  grep -qE "error: Ironstar/CrateGraph\.lean:[0-9]+:[0-9]+: Tactic .decide. proved that the proposition" out ||
-    { echo "failed for another reason: $1"; grep error out | head -3; exit 1; }
-  echo "noticed: $1"
+  if lake build Ironstar.CrateGraph >out 2>&1; then echo "NOT NOTICED: $2"; exit 1; fi
+  false=$(sed -nE 's/^error: Ironstar\/CrateGraph\.lean:([0-9]+):[0-9]+: Tactic .decide. proved that the proposition.*/\1/p' out |
+    while read -r line; do head -n "$line" $G | sed -nE 's/^theorem ([a-z_]+).*/\1/p' | tail -1; done)
+  [ "$false" = "$1" ] || { echo "failed for another reason: $2"; echo "false: $false"; grep error out | head -3; exit 1; }
+  echo "noticed by $1: $2"
 )
-broken_graph "an adapter uses a domain" '| analysis | analyticsInfra => [core, run]' '| analysis | analyticsInfra => [core, run, session]'
-broken_graph "the door knows a program" '| door => [core, database, session,' '| door => [core, database, session, todo,'
+broken_graph foundations_use_foundations "a foundation uses the database" '| run | analytics | session | todo | eventBus =>' '| run => [core, database]
+  | analytics | session | todo | eventBus =>'
+broken_graph adapters_use_foundations "an adapter uses a domain" '| analysis | analyticsInfra => [core, run]' '| analysis | analyticsInfra => [core, run, session]'
+broken_graph shared_knows_no_program "the door knows a program" '| door => [core, database, session,' '| door => [core, database, session, todo,'
+broken_graph no_circle_today "today two crates use each other" '(door, [core,' '(door, [core, live,'
+broken_graph foundations_use_foundations_today "today a foundation uses the database" '(run, [core])' '(run, [core, database])'
+broken_graph adapters_use_foundations_today "today an adapter uses a domain" '(analyticsInfra, [core])' '(analyticsInfra, [core, session])'
+broken_graph domains_use_no_adapter_today "today a domain uses an adapter" '(workspace, [analytics, core,' '(workspace, [analytics, core, eventStore,'
+broken_graph shared_knows_no_program_today "today a shared crate knows a program" '(live, [door])' '(live, [door, todo])'
 broken "a name is in no list" Realization Ironstar/Names.lean 'end Ironstar' 'def extra : Nat := 0
 end Ironstar'
 while [ "$running" -gt 0 ]; do one_ended; done

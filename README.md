@@ -210,7 +210,7 @@ It is generated from the specification, and a check fails when the two differ.
 </picture>
 
 [`spec/`](spec/README.md) holds a specification in Lean 4, a functional language that is also a proof assistant.
-The Lean definitions print test cases, which the Rust tests replay and must answer alike, and a script plants 159 hand-written faults in the specification, each of which must be noticed.
+The Lean definitions print test cases, which the Rust tests replay and must answer alike, and a script plants 165 hand-written faults in the specification, each of which must be noticed.
 What this does not show: the theorems are about the Lean definitions and prove nothing about the Rust, the comparison covers only the inputs in the case files, and the specification lists a large part of itself as planned and not yet implemented.
 
 ## The power-failure test

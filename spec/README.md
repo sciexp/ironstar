@@ -272,7 +272,7 @@ The crates page has the table of all checks with their evidence.
 This is what its rows mean inside this directory.
 
 **Proved.**
-`lake build` checks 138 declarations that begin with `theorem`, helper lemmas included.
+`lake build` checks 144 declarations that begin with `theorem`, helper lemmas included.
 They hold for the Lean definitions and for every input.
 Two of them are about a command that comes again under its id: it is answered with exactly the events that were stored the first time (`Area.sent_again_is_answered`), and for a run nothing starts again (`File.sent_again_starts_nothing`).
 This page does not list them; the table above names the file of each area, and each theorem there has a doc comment that states it in a sentence.
@@ -285,13 +285,13 @@ No check prints the axioms a theorem depends on.
 A theorem is only as strong as its statement and its model.
 `Plan.every_run_ends` in `Laws.lean` says that a run has an end once a bounded number of workflow steps has been completed; the model it is stated over, at the end of `Path.lean`, has attempts and requests to cancel, and has no killed process and no step that fails; `Run.broken_off_ends` says separately that a run whose workflow was given up is ended after two steps at most.
 The module comment of `Workflow.lean` says of its own content that it "holds in every order of events is not proved here".
-The four layering theorems of `CrateGraph.lean` are stated over `Crate.uses`, the planned graph, and not over today's manifests: `no_circle` (no cycle), `adapters_use_foundations` (an adapter uses foundations and, of the adapters, only `ironstar-database`), `domains_use_no_adapter` (a domain uses foundations and other domains only) and `shared_knows_no_program` (`ironstar-door` and `ironstar-live` use no domain except `ironstar-session`).
+The five layering theorems of `CrateGraph.lean` are stated twice, over `Crate.uses`, the planned graph, and, with the ending `_today`, over `Crate.today`, the list that `check.sh source` compares with the manifests: `no_circle` (no cycle), `foundations_use_foundations` (a foundation uses foundations only), `adapters_use_foundations` (an adapter uses foundations and, of the adapters, only `ironstar-database`), `domains_use_no_adapter` (a domain uses foundations and other domains only) and `shared_knows_no_program` (`ironstar-door` and `ironstar-live` use no domain except `ironstar-session`).
 
 **Tested, about the specification.**
-`check.sh faults` plants 159 faults, one at a time, each in a fresh copy.
+`check.sh faults` plants 165 faults, one at a time, each in a fresh copy.
 156 must make a named module of examples fail.
 One adds a declaration to `Names.lean` and must make `Realization.lean` fail with "in no list".
-Two change `Crate.uses`, an adapter that uses a domain and a shared crate that uses the to-do list, and must make a layering theorem in `CrateGraph.lean` fail.
+Eight add an edge to a graph of the crates, three to `Crate.uses` and five to `Crate.today`, and each must make one named layering theorem in `CrateGraph.lean` fail and no other. For the planned graph, no fault is aimed at `no_circle` or `domains_use_no_adapter`.
 A last change, which swaps the two sides of an `∨` in `Log.lean` and alters nothing, must not be noticed; it guards against a script that reports every change as noticed.
 A rule without a `broken` line is not known to be covered by an example.
 
@@ -353,7 +353,7 @@ For each `broken` line the script copies this directory, replaces the text, buil
 | `a harmless change was noticed` | the copy with a change that alters no result did not build, so the mechanism of copying and building is at fault and not a rule | build `Ironstar.Tried` in a copy by hand and read the error |
 
 The faults run in parallel, as many as the machine has processors; the whole part took 59 seconds on a Mac.
-The two faults of the crate graph have no examples to fail: there the error must be in `CrateGraph.lean` and must say that `decide` proved the proposition false.
+The eight faults of the crate graphs have no examples to fail: there `decide` must prove the theorem that the `broken_graph` line names false, and no other theorem of `CrateGraph.lean`. The output is then `noticed by <theorem>: <fault>`.
 
 ### In continuous integration
 

@@ -2,9 +2,9 @@
 # The crates
 
 Which there will be, what each may use, and the rules of the cut. `crates` prints
-the edges of the end, `crates now` those of today, which Cargo must match. Each step
-of the change moves the second list toward the first. When both are equal, `today`
-has done its work and is deleted.
+the edges of the end, `crates now` those of today, which Cargo must match. The rules
+are proved for both lists. Each step of the change moves the second list toward the
+first. When both are equal, `today` has done its work and is deleted.
 -/
 namespace Ironstar
 
@@ -72,6 +72,10 @@ theorem all_listed (c : Crate) : c ∈ all := by cases c <;> decide
 /-- **No circle.** Everything a crate uses is built before it. -/
 theorem no_circle : ∀ c ∈ all, ∀ d ∈ uses c, rank d < rank c := by decide
 
+/-- **A foundation uses only foundations.** -/
+theorem foundations_use_foundations : ∀ c ∈ all, layer c = .foundation →
+    ∀ d ∈ uses c, layer d = .foundation := by decide
+
 /-- **An adapter uses foundations and the one file only,** so it can be exchanged without
 touching a domain. -/
 theorem adapters_use_foundations : ∀ c ∈ all, layer c = .adapter →
@@ -95,20 +99,59 @@ def builtAgain (changed : Crate) : List Crate :=
 def edgeLines : List String :=
   (all.flatMap fun c => (uses c).map fun d => s!"{c.name} -> {d.name}").mergeSort fun a b => decide (a ≤ b)
 
-/-- What each crate's manifest names now, without the prefix `ironstar-`. -/
-def today : List (String × List String) :=
-  [ ("", ["analytics", "analytics-infra", "core", "database", "door", "event-bus", "event-store", "live", "run", "session",
-          "session-store", "todo", "workflow", "workspace"]),
-    ("analytics", ["core"]), ("analytics-infra", ["core"]),
-    ("door", ["core", "database", "event-store", "session", "session-store"]), ("event-bus", ["core"]), ("event-store", ["core", "database"]),
-    ("live", ["door"]),
-    ("run", ["core"]),
-    ("session", ["core", "shared-kernel"]), ("session-store", ["core", "database"]), ("todo", ["core"]),
-    ("workflow", ["database"]), ("workspace", ["analytics", "core", "shared-kernel"]) ]
+/-- The crates that there are now: some of those of the end, and one that is still to go. -/
+inductive Present where
+  | kept (crate : Crate)
+  | sharedKernel
+  deriving DecidableEq, Repr
+
+namespace Present
+
+instance : Coe Crate Present := ⟨kept⟩
+
+def name : Present → String
+  | kept c => c.name
+  | sharedKernel => "ironstar-shared-kernel"
+
+def layer : Present → Layer
+  | kept c => c.layer
+  | sharedKernel => .foundation
+
+def rank : Present → Nat
+  | kept c => c.rank
+  | sharedKernel => 0
+
+end Present
+
+/-- What each crate's manifest names now. -/
+def today : List (Present × List Present) :=
+  [ (program, [analytics, analyticsInfra, core, database, door, eventBus, eventStore, live, run, session,
+               sessionStore, todo, workflow, workspace]),
+    (analytics, [core]), (analyticsInfra, [core]),
+    (door, [core, database, eventStore, session, sessionStore]), (eventBus, [core]), (eventStore, [core, database]),
+    (live, [door]),
+    (run, [core]),
+    (session, [core, .sharedKernel]), (sessionStore, [core, database]), (todo, [core]),
+    (workflow, [database]), (workspace, [analytics, core, .sharedKernel]) ]
+
+/-! The same rules, for the crates that there are now. -/
+
+theorem no_circle_today : ∀ c ∈ today, ∀ d ∈ c.2, d.rank < c.1.rank := by decide
+
+theorem foundations_use_foundations_today : ∀ c ∈ today, c.1.layer = .foundation →
+    ∀ d ∈ c.2, d.layer = .foundation := by decide
+
+theorem adapters_use_foundations_today : ∀ c ∈ today, c.1.layer = .adapter →
+    ∀ d ∈ c.2, d.layer = .foundation ∨ d = database := by decide
+
+theorem domains_use_no_adapter_today : ∀ c ∈ today, c.1.layer = .domain →
+    ∀ d ∈ c.2, d.layer = .foundation ∨ d.layer = .domain := by decide
+
+theorem shared_knows_no_program_today : ∀ c ∈ today, c.1.layer = .shared →
+    ∀ d ∈ c.2, d.layer = .foundation ∨ d.layer = .adapter ∨ d.layer = .shared ∨ d = session := by decide
 
 def edgeLinesToday : List String :=
-  (today.flatMap fun (c, ds) => ds.map fun d =>
-    s!"ironstar{if c.isEmpty then "" else "-" ++ c} -> ironstar-{d}").mergeSort fun a b => decide (a ≤ b)
+  (today.flatMap fun (c, ds) => ds.map fun d => s!"{c.name} -> {d.name}").mergeSort fun a b => decide (a ≤ b)
 
 end Crate
 end Ironstar
