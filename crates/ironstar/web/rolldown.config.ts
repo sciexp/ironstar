@@ -5,6 +5,8 @@ import { defineConfig, type Plugin } from "rolldown";
 const STYLES = "./styles/processed.css";
 /** The folder to which the addresses in look/faces.css are relative. */
 const LOOK = "./styles/look/";
+/** The icons that every page links. */
+const ICONS = ["icon.svg", "favicon.ico", "apple-touch-icon.png"];
 
 /** Emits the font files that a sheet names, under names that change with their content. */
 async function withFonts(
@@ -22,7 +24,7 @@ async function withFonts(
 	return css;
 }
 
-/** Adds the styles, which PostCSS has made, and says under which names the server finds everything. */
+/** Adds the styles, which PostCSS has made, and the icons, and says under which names the server finds everything. */
 const stylesAndManifest: Plugin = {
 	name: "styles-and-manifest",
 	async buildStart() {
@@ -31,6 +33,10 @@ const stylesAndManifest: Plugin = {
 			this.emitFile({ type: "asset", fileName, source }),
 		);
 		this.emitFile({ type: "asset", name: "bundle.css", source });
+		for (const name of ICONS) {
+			const source = await readFile(`./mark/${name}`);
+			this.emitFile({ type: "asset", name, source });
+		}
 	},
 	generateBundle(_, bundle) {
 		const names = Object.values(bundle).flatMap((file) => {

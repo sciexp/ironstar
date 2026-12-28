@@ -29,6 +29,8 @@ use tower_http::services::ServeDir;
 #[include = "*.css"]
 #[include = "*.json"]
 #[include = "*.svg"]
+#[include = "*.ico"]
+#[include = "*.png"]
 #[include = "*.woff2"]
 #[exclude = "*.map"]
 pub struct StaticAssets;

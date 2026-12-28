@@ -55,6 +55,7 @@ pub fn base_layout(
 ) -> impl Renderable {
     let css_href = format!("/static/{}", manifest.resolve("bundle.css"));
     let datastar_src = format!("/static/{}", manifest.resolve("datastar.js"));
+    let icon = |name: &str| format!("/static/{}", manifest.resolve(name));
 
     maud! {
         !DOCTYPE
@@ -64,6 +65,10 @@ pub fn base_layout(
                 meta name="viewport" content="width=device-width, initial-scale=1";
                 meta name="color-scheme" content="light dark";
                 title { (title) @if title != "ironstar" { " · ironstar" } }
+                // A browser that can draw the second takes it.
+                link rel="icon" href=(icon("favicon.ico")) sizes="32x32";
+                link rel="icon" href=(icon("icon.svg")) type="image/svg+xml";
+                link rel="apple-touch-icon" href=(icon("apple-touch-icon.png"));
                 link rel="stylesheet" href=(css_href);
                 script defer type="module" src=(datastar_src) {}
             }

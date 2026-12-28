@@ -65,6 +65,7 @@ Text keeps a contrast of 4.5 to 1 or more on both surfaces, and the border of a 
 
 An application with a look of its own changes `@crates/ironstar/web/styles/tokens.css` and nothing else.
 The names stay, because they say what a color means and not which one it is.
+Its own mark takes the place of the files in `@crates/ironstar/web/mark`, under the same names.
 
 ## Typography
 

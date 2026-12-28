@@ -1,4 +1,9 @@
-# ironstar
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="crates/ironstar/web/mark/name.dark.svg">
+    <img src="crates/ironstar/web/mark/name.light.svg" alt="ironstar" height="48">
+  </picture>
+</h1>
 
 ironstar is a web application that you run yourself. It keeps scientific tables together with their origin, license and units. It shows them as charts and runs a program of your own on them.
 
