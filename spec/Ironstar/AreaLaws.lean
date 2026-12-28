@@ -86,14 +86,6 @@ theorem Area.log_grows [IsFinal Event] (area : Area Command State Event Refusal)
 
 /-! ## A command that is sent again -/
 
-/-- A request to add names the stream, the id and the checksum that it was decided for. -/
-theorem decideOn_append (d : Decider Command State Event Refusal) (stream : StreamId)
-    (read : Log.StreamRead Event) (id : CommandId) (command : Command) (request : String) (a : Append Event)
-    (h : decideOn d stream read id command request = .append a) :
-    a.stream = stream ∧ a.command = id ∧ a.request = request := by
-  unfold decideOn at h; repeat' split at h
-  all_goals first | (injection h with h; subst h; exact ⟨rfl, rfl, rfl⟩) | simp at h
-
 /-- **What a command wrote is found under its id,** in the stream that it named. -/
 theorem Area.wrote_is_found [IsFinal Event] (area : Area Command State Event Refusal) (log : Log Event)
     (stream : String) (person : UserId) (value : String) (command : Command) (now : Time) (request : String)
@@ -120,7 +112,7 @@ theorem Area.wrote_is_found [IsFinal Event] (area : Area Command State Event Ref
         split at hg
         · next log'' receipt e =>
           injection hg with l w; subst l; injection w with w; subst w
-          have p := decideOn_append _ _ _ _ _ _ _ d
+          have p := Log.decideOn_append _ _ _ _ _ _ _ d
           have sv : (log.append a now).2 = .saved receipt := by rw [e]
           have b := Log.before_saved (person := person) (value := value) p.2.1
             (by rw [p.1, p.2.1, p.2.2]; exact never) sv
@@ -143,17 +135,25 @@ theorem Area.sent_again_is_known [IsFinal Event] (area : Area Command State Even
       ((area.give log stream (.given person value) command now request).1.appendAll others, .known) := by
   obtain ⟨recorded, found, _⟩ := area.wrote_is_found log stream person value command now request events h
   generalize (area.give log stream (.given person value) command now request).1 = saved at found ⊢
-  have stays : ∀ (l : Log Event) (es : List (Recorded Event)),
-      l.before area.kind ⟨.given person value, request⟩ = .same ⟨area.kind, stream⟩ es →
-      ∃ es', (l.appendAll others).before area.kind ⟨.given person value, request⟩ = .same ⟨area.kind, stream⟩ es' := by
-    induction others with
-    | nil => exact fun l es h => ⟨es, h⟩
-    | cons o os ih =>
-      intro l es h
-      obtain ⟨more, m, _⟩ := Log.before_stays o.1 o.2 h
-      exact ih _ _ m
-  obtain ⟨es', k⟩ := stays saved recorded found
+  obtain ⟨_, k, _⟩ := Log.before_stays_all others found
   simp [give, CommandId.actor, his, k]
+
+/-- **And it is answered as the first time.** For the same request the log gives the events
+that the first one wrote, no more and no less, in the stream that it named, as long as
+nobody adds under its id. `give` never does: `sent_again_is_known` and
+`another_is_refused` say so for its own area, `Log.before_other_kind` for the others. -/
+theorem Area.sent_again_is_answered [IsFinal Event] (area : Area Command State Event Refusal) (log : Log Event)
+    (stream : String) (person : UserId) (value : String) (command : Command) (now : Time) (request : String)
+    (events : List Event) (others : List (Append Event × Time))
+    (alone : ∀ o ∈ others, o.1.command ≠ .given person value)
+    (h : (area.give log stream (.given person value) command now request).2 = .wrote events) :
+    ∃ recorded, ((area.give log stream (.given person value) command now request).1.appendAll others).before
+        area.kind ⟨.given person value, request⟩ = .same ⟨area.kind, stream⟩ recorded ∧
+      recorded.map (·.event) = events := by
+  obtain ⟨recorded, found, same⟩ := area.wrote_is_found log stream person value command now request events h
+  obtain ⟨more, k, none'⟩ := Log.before_stays_all others found
+  rw [none' alone, List.append_nil] at k
+  exact ⟨recorded, k, same⟩
 
 /-- **Sent again with another request, it is refused,** and nothing is added. -/
 theorem Area.another_is_refused [IsFinal Event] (area : Area Command State Event Refusal) (log : Log Event)
@@ -166,16 +166,7 @@ theorem Area.another_is_refused [IsFinal Event] (area : Area Command State Event
       ((area.give log stream (.given person value) command now request).1.appendAll others, .another) := by
   obtain ⟨recorded, found, _⟩ := area.wrote_is_found log stream person value command now request events h
   generalize (area.give log stream (.given person value) command now request).1 = saved at found ⊢
-  have stays : ∀ (l : Log Event) (es : List (Recorded Event)),
-      l.before area.kind ⟨.given person value, request⟩ = .same ⟨area.kind, stream⟩ es →
-      ∃ es', (l.appendAll others).before area.kind ⟨.given person value, request⟩ = .same ⟨area.kind, stream⟩ es' := by
-    induction others with
-    | nil => exact fun l es h => ⟨es, h⟩
-    | cons o os ih =>
-      intro l es h
-      obtain ⟨more, m, _⟩ := Log.before_stays o.1 o.2 h
-      exact ih _ _ m
-  obtain ⟨es', k⟩ := stays saved recorded found
+  obtain ⟨_, k, _⟩ := Log.before_stays_all others found
   simp [give, CommandId.actor, his, Log.before_another changed differs k]
 
 /-- **A command that saved nothing has left nothing,** not even its id. Refused, with

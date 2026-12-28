@@ -272,8 +272,9 @@ The crates page has the table of all checks with their evidence.
 This is what its rows mean inside this directory.
 
 **Proved.**
-`lake build` checks 130 declarations that begin with `theorem`, helper lemmas included.
+`lake build` checks 138 declarations that begin with `theorem`, helper lemmas included.
 They hold for the Lean definitions and for every input.
+Two of them are about a command that comes again under its id: it is answered with exactly the events that were stored the first time (`Area.sent_again_is_answered`), and for a run nothing starts again (`File.sent_again_starts_nothing`).
 This page does not list them; the table above names the file of each area, and each theorem there has a doc comment that states it in a sentence.
 For the to-do list, `AreaLaws.lean` has three: `TodoText.of_right`, `Todo.deleted_stays` (no event brings a deleted entry back) and `Todo.again_nothing` (`complete`, `uncomplete` or `delete` asked a second time writes nothing).
 `autoImplicit = false` and `warningAsError = true` in [`lakefile.toml`](lakefile.toml) turn a misspelled variable and any warning, including the one for `sorry`, into a build failure.

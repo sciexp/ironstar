@@ -318,7 +318,7 @@ def specOnly : List (Lean.Name × String) :=
     (``Log.versionOf, table), (``Log.run, table), (``File, table), (``File.append, "`Log.append` as the store does it, with the workflows; the Rust has the one `append`"), (``Log.isClosed, table), (``Log.record, table),
     (``Happens, law), (``Happens.isStep, law), (``Run.given, law), (``Plan.happen, law), (``Run.breakOff, law), (``Plan.stepsLeft, law),
     (``Before, "what `Log.before` answers; the Rust gives the events and their stream in `Unsaved`, or `GiveError::Another`"),
-    (``Log.Ordered, law), (``Log.Counted, law), (``Log.appendAll, law), (``Page.Right, law), (``File.Complete, law),
+    (``Log.Ordered, law), (``Log.Counted, law), (``Log.appendAll, law), (``Page.Right, law), (``File.appendAll, law), (``File.Complete, law),
     (``afterAttempt.ifNotMade, "a step inside `afterAttempt`") ]
 
 open Lean in

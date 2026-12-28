@@ -238,6 +238,35 @@ theorem before_stays [IsFinal Event] {log : Log Event} {kind : String} {sent : S
         exact List.filter_eq_nil_iff.2 fun x m => by
           simp only [decide_eq_true_eq]; exact fun c => other ((record_mem m).2.1 ▸ c)
 
+/-- **An id that nobody has used is free,** and only such a one: a person's command is
+decided exactly when no event in the log bears its id. -/
+theorem before_never {log : Log Event} {kind : String} {person : UserId} {value request : String} :
+    log.before kind ⟨.given person value, request⟩ = .never ↔
+      ∀ r ∈ log.events, r.command ≠ .given person value := by
+  rw [before_given]
+  split
+  · next none' => simpa [List.filter_eq_nil_iff] using none'
+  · next first rest found =>
+    have m : first ∈ log.events.filter (·.command = .given person value) := by rw [found]; exact List.mem_cons_self
+    simp only [List.mem_filter, decide_eq_true_eq] at m
+    constructor
+    · intro h; split at h <;> simp at h
+    · exact fun h => absurd m.2 (h _ m.1)
+
+/-- `before_stays`, for everything that others add in between. -/
+theorem before_stays_all [IsFinal Event] {kind : String} {sent : Sent} {stream : StreamId}
+    (others : List (Append Event × Time)) {log : Log Event} {events : List (Recorded Event)}
+    (h : log.before kind sent = .same stream events) :
+    ∃ more, (log.appendAll others).before kind sent = .same stream (events ++ more) ∧
+      ((∀ o ∈ others, o.1.command ≠ sent.id) → more = []) := by
+  induction others generalizing log events with
+  | nil => exact ⟨[], by rw [List.append_nil]; exact h, fun _ => rfl⟩
+  | cons o os ih =>
+    obtain ⟨more, found, one⟩ := before_stays o.1 o.2 h
+    obtain ⟨more', found', all⟩ := ih found
+    refine ⟨more ++ more', by rw [← List.append_assoc]; exact found', fun other => ?_⟩
+    rw [one (other o List.mem_cons_self), all fun x m => other x (List.mem_cons_of_mem _ m)]; rfl
+
 /-- An id that was saved with another request stays so, whatever is added. -/
 theorem another_stays [IsFinal Event] {log : Log Event} {kind : String} {sent : Sent}
     (b : Append Event) (t : Time) (h : log.before kind sent = .another) :
@@ -275,6 +304,23 @@ theorem before_another {log : Log Event} {kind : String} {id : CommandId} {reque
     · next first rest found =>
       split at h
       · next same => simp [same.1, Ne.symm differs]
+      · simp at h
+
+/-- **An id stands for one kind of stream.** Found for one kind, it is another one's for
+every other kind, also with the same checksum. -/
+theorem before_other_kind {log : Log Event} {kind : String} {sent : Sent} {stream : StreamId}
+    {events : List (Recorded Event)} (other : String) (differs : other ≠ kind)
+    (h : log.before kind sent = .same stream events) : log.before other sent = .another := by
+  obtain ⟨id, request⟩ := sent
+  cases id with
+  | step name => simp [before] at h
+  | given person value =>
+    rw [before_given] at h ⊢
+    split at h
+    · simp at h
+    · next first rest found =>
+      split at h
+      · next same => simp [same.2, Ne.symm differs]
       · simp at h
 
 theorem versionOf_grows [IsFinal Event] (log : Log Event) (b : Append Event) (t : Time) (stream : StreamId) :
@@ -431,6 +477,14 @@ theorem nothing_after_an_end [IsFinal Event] (log : Log Event) (a : Append Event
 /-- **A reader of another life gets no events,** so two histories never mix. -/
 theorem other_life_starts_again (log : Log Event) (place : Place) (h : place.life ≠ log.life) :
     log.after place = .startAgain log.life := by simp [after, h]
+
+/-- A request to add names the stream, the id and the checksum that it was decided for. -/
+theorem decideOn_append {Command Refusal : Type} (d : Decider Command State Event Refusal) (stream : StreamId)
+    (read : Log.StreamRead Event) (id : CommandId) (command : Command) (request : String) (a : Append Event)
+    (h : decideOn d stream read id command request = .append a) :
+    a.stream = stream ∧ a.command = id ∧ a.request = request := by
+  unfold decideOn at h; repeat' split at h
+  all_goals first | (injection h with h; subst h; exact ⟨rfl, rfl, rfl⟩) | simp at h
 
 end Log
 
@@ -750,6 +804,95 @@ theorem Run.broken_off_ends [UsesData Input] [DecidableEq Result] [DecidableEq F
   | ended o => rfl
   | waiting i a => cases a <;> rfl
   | running i a => cases a <;> rfl
+
+/-! ### A request for a run that is sent again -/
+
+omit [UsesData Input] [DecidableEq Result] [DecidableEq Failure] in
+theorem File.append_log [IsFinal Event] [Asks Event Input] (file : File Event Input) (a : Append Event) (t : Time) :
+    (file.append a t).1.log = (file.log.append a t).1 := by
+  unfold append; split <;> next e => simp [e]
+
+/-- Everything others do to the file between two commands. -/
+def File.appendAll [IsFinal Event] [Asks Event Input] (file : File Event Input)
+    (others : List (Append Event × Time)) : File Event Input :=
+  others.foldl (fun f o => (f.append o.1 o.2).1) file
+
+omit [UsesData Input] [DecidableEq Result] [DecidableEq Failure] in
+/-- An event that is in the file stays there. -/
+theorem File.event_stays [IsFinal Event] [Asks Event Input] {r : Recorded Event}
+    (others : List (Append Event × Time)) {file : File Event Input} (h : r ∈ file.log.events) :
+    r ∈ (file.appendAll others).log.events := by
+  induction others generalizing file with
+  | nil => exact h
+  | cons o os ih =>
+    refine ih (file := (file.append o.1 o.2).1) ?_
+    rw [File.append_log]
+    cases Log.all_or_nothing file.log o.1 o.2 with
+    | inl e => rw [e]; exact h
+    | inr e => rw [e]; exact List.mem_append_left _ h
+
+/-- Under an id that an event bears already, a command changes nothing: no event and no
+workflow is added, whatever the command, the run and the checksum. -/
+theorem File.give_used (file : File (RunEvent Input Result Failure) Input) (run : RunId) (person : UserId)
+    (value : String) (command : RunCommand Input Result Failure) (now : Time) (usable : List DataRef)
+    (request : String) {r : Recorded (RunEvent Input Result Failure)} (m : r ∈ file.log.events)
+    (used : r.command = .given person value) :
+    file.give run (.given person value) command now usable request = file := by
+  unfold give
+  split
+  · split
+    · rfl
+    · rfl
+    · next never => exact absurd used (Log.before_never.1 never r m)
+  · rfl
+
+/-- **A request that is sent again starts no second run.** Once a person's command has
+changed the file, nothing that comes under its id changes it again, whichever run it
+names, whatever it asks for, and whatever others have added in between. -/
+theorem File.sent_again_starts_nothing (file : File (RunEvent Input Result Failure) Input) (run other : RunId)
+    (person : UserId) (value : String) (command again : RunCommand Input Result Failure) (now later : Time)
+    (usable usable' : List DataRef) (request request' : String)
+    (others : List (Append (RunEvent Input Result Failure) × Time))
+    (h : file.give run (.given person value) command now usable request ≠ file) :
+    ((file.give run (.given person value) command now usable request).appendAll others).give other
+        (.given person value) again later usable' request' =
+      (file.give run (.given person value) command now usable request).appendAll others := by
+  have wrote : ∃ r ∈ (file.give run (.given person value) command now usable request).log.events,
+      r.command = .given person value := by
+    unfold give at h ⊢
+    split at h
+    · next his =>
+      split at h
+      · exact absurd rfl h
+      · exact absurd rfl h
+      · next never =>
+        split at h
+        · next a d =>
+          simp only [his, ite_true]
+          have id := (Log.decideOn_append _ _ _ _ _ _ _ d).2.1
+          rw [File.append_log]
+          cases Log.all_or_nothing file.log a now with
+          | inr e =>
+            rw [e]
+            have l := Log.record_length file.log a now
+            have pos := List.length_pos_iff.2 a.notEmpty
+            have m := List.getElem_mem (l := file.log.record a now) (n := 0) (by omega)
+            exact ⟨_, List.mem_append_right _ m, (Log.record_mem m).2.1.trans id⟩
+          | inl e =>
+            exfalso; apply h
+            unfold append; split
+            · next log' receipt s =>
+              have t := (Log.saved_on_expected (r := receipt) (by rw [s])).1
+              have l := Log.record_length file.log a now
+              have pos := List.length_pos_iff.2 a.notEmpty
+              have c := congrArg (·.events.length) (e.symm.trans t)
+              simp only [List.length_append] at c
+              omega
+            · next log' answer _ s => rw [s] at e; simp only at e; subst e; rfl
+        · exact absurd rfl h
+    · exact absurd rfl h
+  obtain ⟨r, m, used⟩ := wrote
+  exact File.give_used _ _ _ _ _ _ _ _ (File.event_stays others m) used
 
 end Path
 
