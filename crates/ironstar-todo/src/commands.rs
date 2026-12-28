@@ -24,7 +24,7 @@
 //! 3. Error messages should come from the aggregate, not deserialization, because the
 //!    aggregate can say more (e.g., "text too long by 15 chars")
 //!
-//! The aggregate's `handle_command` validates and converts to `TodoText`,
+//! The `decide` of [`todo_decider`](crate::todo_decider) validates and converts to `TodoText`,
 //! then emits events containing the validated types.
 
 use chrono::{DateTime, Utc};
@@ -48,11 +48,10 @@ use ironstar_core::traits::{DeciderType, Identifier};
 pub enum TodoCommand {
     /// Create a new todo item.
     ///
-    /// The `id` is generated client-side (UUID v4) to enable optimistic UI
-    /// updates. The `text` is raw user input; validation happens in the
-    /// decider. Timestamp injected at boundary layer.
+    /// The `text` is raw user input; validation happens in the decider. The `id` and the
+    /// timestamp are injected at the boundary layer.
     Create {
-        /// Client-generated unique identifier.
+        /// Unique identifier (injected at boundary).
         id: TodoId,
         /// Raw text input (will be validated and trimmed).
         text: String,

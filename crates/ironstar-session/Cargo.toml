@@ -2,7 +2,7 @@
 name = "ironstar-session"
 version.workspace = true
 edition.workspace = true
-description = "Session domain aggregate: commands, events, state, decider, values, errors"
+description = "Rules for signing in: sessions, accounts, rights, API keys, and the checks of ID and logout tokens"
 license.workspace = true
 publish.workspace = true
 

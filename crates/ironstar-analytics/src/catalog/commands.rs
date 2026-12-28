@@ -18,7 +18,7 @@ use super::values::{CatalogMetadata, CatalogRef};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type")]
 pub enum CatalogCommand {
-    /// Select a DuckLake catalog. Transitions NoCatalogSelected -> CatalogActive.
+    /// Select a catalog. Transitions NoCatalogSelected -> CatalogActive.
     SelectCatalog {
         /// Reference to the catalog to select.
         catalog_ref: CatalogRef,

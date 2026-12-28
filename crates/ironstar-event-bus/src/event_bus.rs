@@ -8,8 +8,8 @@
 //! # Key design decisions
 //!
 //! - **Fire-and-forget**: Publish errors are logged but do not fail the command.
-//!   The event store is the source of truth; event bus failures are recoverable
-//!   via replay from the event store.
+//!   The event store is the source of truth. The bus does not send again what was lost: an
+//!   open page finds it in the log at its next notice, or when it is loaded again.
 //!
 //! - **Post-persist only**: Events are published AFTER successful persistence,
 //!   never before. This ensures subscribers never receive events that were
@@ -23,7 +23,7 @@
 //!
 //! ```rust,ignore
 //! // After the events were saved
-//! for (event, _version) in &saved_events {
+//! for (event, _id) in &saved_events {
 //!     if let Err(e) = event_bus.publish(event).await {
 //!         tracing::warn!(error = %e, "Failed to publish event to bus");
 //!     }
@@ -255,7 +255,7 @@ pub async fn open_embedded_session() -> Result<Session, EventBusError> {
 /// # Arguments
 ///
 /// * `event_bus` - The event bus to publish to
-/// * `events` - Iterator of (event, version) tuples from the event store
+/// * `events` - Events from the event store, each with its ID
 pub async fn publish_events_fire_and_forget<'a, E, B>(
     event_bus: &B,
     events: impl IntoIterator<Item = &'a (E, String)>,

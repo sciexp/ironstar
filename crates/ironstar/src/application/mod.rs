@@ -57,7 +57,8 @@
 //! # What does NOT belong here
 //!
 //! - Domain logic (belongs in the crate of its area, such as [`ironstar_todo`])
-//! - Database queries or HTTP calls (belongs in [`crate::infrastructure`])
+//! - Access to the database or to the files of the tables (belongs in the crates for them, such
+//!   as [`ironstar_event_store`] and [`ironstar_analytics_infra`])
 //! - HTTP routing or request parsing (belongs in [`crate::presentation`])
 //! - Async primitives in domain types (domain must remain sync)
 

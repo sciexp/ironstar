@@ -1,11 +1,10 @@
 //! Shared kernel types for ironstar.
 //!
-//! This crate contains identity and classification types referenced across
-//! multiple bounded contexts (Session, Workspace, Analytics). These types
-//! form the shared kernel in DDD terms: a small, stable contract that
-//! multiple contexts depend on without coupling to each other.
+//! This crate contains the identity that the contexts Session and Workspace both refer to.
+//! It is the shared kernel in DDD terms: a small, stable contract that both depend on
+//! without coupling to each other.
 //!
-//! Specified in `spec/Ironstar/Session.lean`.
+//! Specified in `spec/Ironstar/Names.lean`.
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;

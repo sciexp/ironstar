@@ -1,4 +1,4 @@
-//! HTTP-compatible error codes shared across all layers.
+//! What kind of error an HTTP answer reports, and its status.
 
 use serde::{Deserialize, Serialize};
 

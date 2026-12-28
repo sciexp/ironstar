@@ -1,15 +1,15 @@
 //! fmodel-rust identifier trait re-export and ironstar-specific marker traits.
 //!
 //! - `Identifier`: Re-exported from fmodel-rust, used for aggregate identity in event sourcing
-//! - `EventType`: Event type discriminator for JSON schema evolution
-//! - `DeciderType`: Aggregate type name for polymorphic routing
+//! - `EventType`: How the log names an event, and in which form it stores it
+//! - `DeciderType`: Aggregate type name, for the log and the event bus
 //! - `IsFinal`: Terminal state marker for aggregate lifecycle
 
 pub use fmodel_rust::Identifier;
 
-/// Event type discriminator for JSON schema evolution.
+/// How the log names an event, and in which form it stores it.
 ///
-/// Returns the event variant name matching the serde tag for deserialization.
+/// The name is that of the variant, as in the serde tag.
 pub trait EventType {
     /// The number of the form that such events are stored in. It is raised when a program that
     /// knows only the form before could misread one.
@@ -18,7 +18,7 @@ pub trait EventType {
     fn event_type(&self) -> String;
 }
 
-/// Aggregate type name for polymorphic routing.
+/// Aggregate type name: a stream in the log and a key expression of the event bus have it.
 ///
 /// Returns the aggregate type identifier (e.g., "Todo", "QuerySession").
 pub trait DeciderType {

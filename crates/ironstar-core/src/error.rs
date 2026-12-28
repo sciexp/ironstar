@@ -1,17 +1,15 @@
-//! Domain layer error types with UUID tracking for distributed tracing.
+//! Domain layer error types, each error with a UUID of its own.
 //!
-//! These are pure domain errors, which do not depend on infrastructure. Every error
-//! includes a unique identifier for correlation across logs and traces.
+//! These are pure domain errors, which do not depend on infrastructure.
 //!
 //! # Error types
 //!
 //! - [`ValidationError`]: Field-level validation failures (e.g., empty field, invalid format)
-//! - [`DomainError`]: Business rule violations (e.g., invalid state transition, version conflict)
+//! - [`DomainError`]: Business rule violations (e.g., invalid state transition)
 //!
 //! # Design principles
 //!
 //! - **Pure types**: No side effects, no infrastructure dependencies
-//! - **UUID tracking**: Every error instance gets a unique ID for tracing
 //! - **Informative messages**: Display implementations provide user-friendly messages
 
 use crate::error_code::ErrorCode;
@@ -77,7 +75,7 @@ impl ValidationError {
         }
     }
 
-    /// Get the unique error ID for tracing correlation.
+    /// Get the unique error ID.
     #[must_use]
     pub fn error_id(&self) -> Uuid {
         self.id
@@ -164,7 +162,7 @@ pub enum DomainErrorKind {
         aggregate_type: String,
         aggregate_id: String,
     },
-    /// Expected version does not match actual version (optimistic locking).
+    /// Expected version does not match actual version.
     VersionConflict { expected: i64, actual: i64 },
 }
 
@@ -178,7 +176,7 @@ impl DomainError {
         }
     }
 
-    /// Get the unique error ID for tracing correlation.
+    /// Get the unique error ID.
     #[must_use]
     pub fn error_id(&self) -> Uuid {
         self.id

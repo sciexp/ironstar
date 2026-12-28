@@ -1,6 +1,6 @@
 //! Pure Catalog Decider implementing fmodel-rust patterns.
 //!
-//! The Decider manages the lifecycle of DuckLake catalog selections.
+//! The Decider keeps which catalog is chosen, and what is said to be in it.
 //! It is a pure function with no side effects.
 
 use ironstar_core::Decider;

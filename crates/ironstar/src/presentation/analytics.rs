@@ -6,7 +6,7 @@
 //! # Routes
 //!
 //! Catalog, whose choice is stored and used by no query:
-//! - `POST /api/catalog/select` - Select a DuckLake catalog
+//! - `POST /api/catalog/select` - Select a catalog
 //! - `POST /api/catalog/refresh` - Refresh catalog metadata
 //! - `GET /api/catalog` - Query current catalog state
 //!
@@ -236,7 +236,7 @@ pub struct AnalyticsCommandResponse {
     pub events_count: usize,
 }
 
-/// POST /api/catalog/select - Select a DuckLake catalog.
+/// POST /api/catalog/select - Select a catalog.
 #[instrument(name = "handler.catalog.select", skip_all)]
 pub async fn select_catalog(
     Mine(state): Mine<AnalyticsAppState>,

@@ -437,7 +437,7 @@ pub struct SetLocaleRequest {
 
 /// POST /api - Create a new workspace.
 ///
-/// Returns 202 Accepted; state changes are delivered via SSE feeds.
+/// Returns 202 Accepted. Workspaces have no feed: a page asks `GET /api` for the new list.
 #[instrument(name = "handler.workspace.create", skip_all)]
 pub async fn create_workspace(
     Mine(state): Mine<WorkspaceAppState>,

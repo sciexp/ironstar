@@ -8,8 +8,10 @@
 //! ```
 //!
 //! - Pure functions validate and transform
-//! - Async traits define effect boundaries (implemented in infrastructure)
+//! - Async traits define effect boundaries
 //! - All functions compose via `Result<T, AnalyticsError>`
+//!
+//! The program does not use it, and nothing implements the traits.
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -18,7 +20,7 @@ use crate::errors::{AnalyticsError, AnalyticsValidationError};
 use crate::values::{ChartConfig, ChartType, DatasetRef, QueryId, SqlQuery};
 
 // ============================================================================
-// Effect Boundary Traits (implemented in infrastructure layer)
+// Effect Boundary Traits
 // ============================================================================
 
 /// Schema information for a dataset.
@@ -42,8 +44,6 @@ pub struct QueryResult {
 }
 
 /// Loads schema from a dataset reference.
-///
-/// Implemented by infrastructure layer (a folder of tables, a file)
 pub trait SchemaLoader {
     /// Load schema asynchronously.
     fn load_schema(
@@ -53,8 +53,6 @@ pub trait SchemaLoader {
 }
 
 /// Executes a SQL query against a dataset.
-///
-/// Implemented by infrastructure layer (DataFusion).
 pub trait QueryExecutor {
     /// Execute query asynchronously.
     fn execute(

@@ -82,7 +82,7 @@
 //! The presentation layer should NOT contain:
 //!
 //! - Business logic (belongs in the crate of its area, such as [`ironstar_todo`])
-//! - Database queries (belongs in [`crate::infrastructure`])
+//! - Database queries (belongs in the crates for them, such as [`ironstar_event_store`])
 //! - Service orchestration (belongs in [`crate::application`])
 //!
 //! If a handler grows complex, extract logic into the application layer.
@@ -100,7 +100,7 @@
 //! # What does NOT belong here
 //!
 //! - Domain types or business rules (belongs in the crate of its area, such as [`ironstar_todo`])
-//! - Database or network I/O (belongs in [`crate::infrastructure`])
+//! - Database or network I/O (belongs in crates of their own, such as [`ironstar_event_store`])
 //! - Multi-step workflows (belongs in [`crate::application`])
 //! - Synchronous business logic (domain functions should be sync)
 
@@ -167,9 +167,9 @@ pub fn list() -> List<AppState> {
 /// Router composition follows a clear hierarchy:
 /// - Health endpoints at root (/health/*), for everybody
 /// - Signing in, for everybody
-/// - Todo feature at /todos
-/// - Chart feature at /charts
-/// - Static assets at /static
+/// - The door's own pages for guests, such as /people
+/// - The features that [`list`] names, for guests
+/// - Static assets at /static, for everybody
 ///
 /// Each feature router uses `Router<AppState>` and handlers extract
 /// domain-specific state via `FromRef`.

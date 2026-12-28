@@ -1,10 +1,10 @@
-//! Ironstar library - reactive, event-sourced web application framework.
+//! The web application ironstar, as a library for its program and its tests.
 //!
 //! # Module Organization
 //!
 //! - `commands`: What the commands do, and how they ask a server that is running
 //! - `config`: Application configuration from environment variables
-//! - `application`: Pure business logic (command/query handlers, projections)
+//! - `application`: What commands and queries do with the log, the tables and the rules
 //! - `infrastructure`: Static files, telemetry, and the scripts for the tables
 //! - `presentation`: HTTP handlers and hypertext templates
 //! - `state`: Application state container with FromRef implementations

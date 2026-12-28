@@ -32,6 +32,9 @@ const READ_BY: &str = "read_by";
 /// The table comes first and the log second. If the program ends between them, no query reads
 /// the table, and the same once more finds it and goes on.
 ///
+/// The table gets the columns that the description names. Others that the rows have values for
+/// are left out without an error.
+///
 /// # Errors
 ///
 /// When the rows have no values for a column or others than its description says, there is a table

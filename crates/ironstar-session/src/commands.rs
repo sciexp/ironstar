@@ -66,7 +66,8 @@ pub enum SessionCommand {
 
     /// Refresh an active session to extend its TTL.
     ///
-    /// Called periodically while user is active to prevent expiration.
+    /// The program never gives this command: a session ends [`LASTS`](crate::LASTS) after the
+    /// sign-in.
     Refresh {
         /// Session to refresh.
         session_id: SessionId,

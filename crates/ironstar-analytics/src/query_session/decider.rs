@@ -14,9 +14,9 @@ use super::state::{QuerySessionState, QuerySessionStatus};
 
 /// Type alias for the QuerySession Decider.
 ///
-/// Unlike the Todo aggregate which uses `Option<State>` to represent
-/// non-existence, QuerySession is a singleton that always exists.
-/// The initial state is `Idle` with `query_count: 0`.
+/// Unlike the Todo aggregate, which uses `Option<State>` to represent
+/// non-existence, a QuerySession needs no command that creates it: each person
+/// has one, which begins as `Idle` with `query_count: 0`.
 pub type QuerySessionDecider<'a> =
     Decider<'a, QuerySessionCommand, QuerySessionState, QuerySessionEvent, QuerySessionError>;
 

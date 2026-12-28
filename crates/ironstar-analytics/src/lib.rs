@@ -5,7 +5,8 @@
 //! QuerySession aggregates, workflow pipeline, and read-side views.
 //!
 //! The choice of a catalog is stored, and no query uses it: it is left from a
-//! version that asked DuckLake catalogs.
+//! version that asked DuckLake catalogs. The program does not use [`workflow`]
+//! either, and gives no query a `ChartConfig`.
 
 pub mod catalog;
 pub mod errors;

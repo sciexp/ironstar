@@ -1,8 +1,7 @@
 //! Workspace domain implementation using fmodel-rust Decider pattern.
 //!
-//! The Workspace bounded context manages user workspaces, dashboards, tabs,
-//! and their hierarchical relationships. It depends on `UserId` of the
-//! Session context as a Shared Kernel type for ownership attribution.
+//! A workspace has a name, an owner and a visibility. Dashboards and saved queries are
+//! aggregates of their own that name their workspace; no rule here checks that it exists.
 //!
 //! # State Machine
 //!
@@ -22,12 +21,6 @@
 //!                    │    Active    │ (same state, updated fields)
 //!                    └──────────────┘
 //! ```
-//!
-//! # Shared Kernel Pattern
-//!
-//! `UserId` is imported from the parent domain module (defined in Session context).
-//! This establishes the cross-context dependency through explicit imports rather
-//! than tight coupling between bounded contexts.
 //!
 //! # Idempotency
 //!
@@ -51,8 +44,6 @@ pub mod events;
 pub mod state;
 pub mod values;
 
-// Re-export UserId from Shared Kernel (Session context)
-// This demonstrates the shared kernel pattern: Workspace depends on Session's UserId
 pub use ironstar_shared_kernel::UserId;
 
 // Re-export public types for ergonomic imports

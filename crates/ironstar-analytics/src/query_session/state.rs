@@ -151,7 +151,7 @@ impl QuerySessionStatus {
 pub struct QuerySessionState {
     /// Current lifecycle status.
     pub status: QuerySessionStatus,
-    /// Count of queries executed in this session (for analytics).
+    /// How many queries have completed or failed. Canceled ones are not counted.
     pub query_count: usize,
 }
 

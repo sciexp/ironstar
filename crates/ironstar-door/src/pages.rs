@@ -241,7 +241,9 @@ impl Guest {
     }
 
     /// For whom the log is read and written. By a key it is asked again whether the key is still
-    /// good, in the step that writes.
+    /// good, in the step that writes. By a session it is not: what a signed-in person has typed
+    /// must not be lost because his session ends in that moment. A key belongs to a program,
+    /// which can send again.
     #[must_use]
     pub fn actor(&self) -> Actor {
         let Some((door, seen)) = &self.seen else {
@@ -612,7 +614,7 @@ pub fn open_routes<S: Clone + Send + Sync + 'static>(entrance: &Entrance) -> Rou
     with(entrance, routes)
 }
 
-/// The routes for guests: they belong behind [`guard`].
+/// The door's own routes for guests. They are guarded already.
 pub fn guest_routes<S: Clone + Send + Sync + 'static>(entrance: &Entrance) -> Router<S> {
     let mut routes = Router::new().route("/people", get(people).post(change_right));
     if let Entrance::SignIn(door) = entrance

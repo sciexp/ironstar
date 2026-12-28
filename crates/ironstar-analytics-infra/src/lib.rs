@@ -1,4 +1,5 @@
-//! The tables that ironstar keeps, in Lance, and queries on them, by DataFusion.
+//! The tables that ironstar keeps, in Lance, queries on them, by DataFusion, and the program
+//! that computes new ones, as a child process.
 //!
 //! These libraries are used here only; what goes in and out are types of this crate.
 

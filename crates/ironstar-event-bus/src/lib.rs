@@ -1,7 +1,7 @@
-//! Zenoh event bus and key expression routing for ironstar.
+//! Zenoh event bus for ironstar.
 //!
 //! This crate provides event publishing via `ZenohEventBus` implementing the `EventBus`
-//! trait, and key expression utilities for CQRS routing.
+//! trait, and the key expressions by which an open page hears of the events it shows.
 
 // Whether a future can move between threads is asked through all layers of Zenoh.
 #![recursion_limit = "256"]

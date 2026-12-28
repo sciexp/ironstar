@@ -1,6 +1,7 @@
 //! Catalog Decider module.
 //!
-//! The Catalog Decider manages the lifecycle of DuckLake catalog selections.
+//! The Catalog Decider keeps which catalog is chosen, and what is said to be in it. Nothing
+//! reads the catalog itself.
 
 mod commands;
 mod decider;

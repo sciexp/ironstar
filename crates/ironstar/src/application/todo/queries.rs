@@ -2,16 +2,6 @@
 //!
 //! Each query fetches the events and folds them through the View, so the state is computed
 //! when it is asked for and not kept ready.
-//!
-//! # Compute-on-demand vs. persistent projections
-//!
-//! Computing the state on each query is appropriate for:
-//! - Low-traffic read paths where freshness matters more than latency
-//! - Development and testing where projection infrastructure is not yet available
-//! - Small aggregates with few events
-//!
-//! For high-traffic read paths, consider persistent projections that maintain
-//! pre-computed state updated via event subscriptions.
 
 use crate::infrastructure::error::InfrastructureError;
 use ironstar_event_store::EventRepository;

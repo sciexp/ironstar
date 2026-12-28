@@ -2,7 +2,7 @@
 name = "ironstar-run"
 version.workspace = true
 edition.workspace = true
-description = "What must be known about a data set before it is used, and how files become one"
+description = "What must be known about a data set before it is used, how files become one, and how a run goes to its end"
 license.workspace = true
 publish.workspace = true
 

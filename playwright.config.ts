@@ -78,8 +78,8 @@ export default defineConfig({
 		},
 	],
 
-	// Start the server before tests. In CI, IRONSTAR_BINARY points to the
-	// nix-built binary (pre-cached via cachix). Locally, falls back to cargo run.
+	// Start the server before tests: the binary that IRONSTAR_BINARY names, as in the
+	// Nix check, or else one that cargo builds.
 	// The readiness probe gates test execution until migrations and subsystems are ready.
 	webServer: {
 		command: process.env.IRONSTAR_BINARY || "just rust serve",

@@ -30,6 +30,9 @@
 //! - `Completed`: Marked done, can be uncompleted or deleted
 //! - `Deleted`: Terminal state, no further operations allowed
 //!
+//! `UpdateText` changes the text of a todo that is not deleted. `Clear` deletes a completed
+//! one, and does nothing to an active or deleted one.
+//!
 //! # Idempotency
 //!
 //! Operations that would result in the same state return `Ok(vec![])`:

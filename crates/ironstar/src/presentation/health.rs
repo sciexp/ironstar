@@ -95,7 +95,7 @@ pub struct HealthChecks {
     pub database: CheckStatus,
     /// Without it the pages show what is new only when they are loaded again.
     pub live_pages: CheckStatus,
-    /// Without it there are no queries and no charts. Not having any is a setting.
+    /// Without it there are no queries and no charts, and runs fail. Not having any is a setting.
     pub tables: CheckStatus,
 }
 
@@ -178,8 +178,7 @@ pub async fn health(State(state): State<HealthState>) -> impl IntoResponse {
 
 /// GET /health/ready - Readiness probe.
 ///
-/// Returns 200 OK if the server is ready to handle traffic.
-/// This checks that all required infrastructure is available.
+/// Returns 200 OK if the log can be read. The event bus and the tables are not asked about.
 ///
 /// # Response
 ///

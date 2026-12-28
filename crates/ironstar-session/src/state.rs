@@ -2,24 +2,7 @@
 //!
 //! State is derived from events and represents the current status of a session.
 //!
-//! # State Machine
-//!
-//! ```text
-//!                    ┌───────────────┐
-//!     Create ───────►│    Active     │◄────────┐
-//!                    └───────┬───────┘         │
-//!                            │                 │
-//!            ┌───────────────┼───────────────┐ │
-//!            │               │               │ │
-//!        Expire          Invalidate      Refresh
-//!            │               │               │ │
-//!            ▼               ▼               │ │
-//!     ┌──────────┐    ┌─────────────┐        │ │
-//!     │ Expired  │    │ Invalidated │────────┘ │
-//!     └──────────┘    └─────────────┘          │
-//!                                              │
-//!                     (Refresh extends TTL)────┘
-//! ```
+//! [`decider`](crate::decider) shows how one follows from another.
 //!
 //! - `NoSession`: Initial state (before any events)
 //! - `Active`: Session is valid; expires_at > current time (boundary check)
@@ -132,10 +115,7 @@ impl SessionState {
     }
 }
 
-/// Lifecycle status of a session (simple enum for projections).
-///
-/// Maps to SessionState but as a simple enum without associated data,
-/// useful for serialization and projection queries.
+/// Lifecycle status of a session: [`SessionState`] without its data.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum SessionStatus {
     /// Initial state (before any events).

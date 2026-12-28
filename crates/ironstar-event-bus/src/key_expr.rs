@@ -1,27 +1,16 @@
-//! Zenoh key expression patterns for event routing.
+//! Zenoh key expressions of events, and patterns for subscribing to them.
 //!
-//! This module defines the key expression schema for Zenoh event routing:
-//! `events/{aggregate_type}/{aggregate_id}/{sequence}`
+//! [`ZenohEventBus`](crate::ZenohEventBus) publishes under
+//! `events/{aggregate_type}/{aggregate_id}`. A key can also end with `/{sequence}`; nothing is
+//! published under such a key.
 //!
 //! # Subscription patterns
 //!
-//! | Pattern | Matches | Use case |
-//! |---------|---------|----------|
-//! | `events/**` | All events | Global audit log |
-//! | `events/Todo/**` | All Todo events | Type-wide projections |
-//! | `events/Todo/abc-123/**` | Specific aggregate | Entity SSE feed |
-//! | `events/Todo/abc-123/5` | Specific event | Point lookup |
-//!
-//! # Key expression structure
-//!
-//! ```text
-//! events/{aggregate_type}/{aggregate_id}/{sequence}
-//!   │         │                │              │
-//!   │         │                │              └─ Event sequence number (monotonic per aggregate)
-//!   │         │                └─ Aggregate instance ID (e.g., UUID)
-//!   │         └─ Aggregate type name (e.g., "Todo", "Session")
-//!   └─ Root namespace for domain events
-//! ```
+//! | Pattern | Matches |
+//! |---------|---------|
+//! | `events/**` | All events |
+//! | `events/Todo/**` | All Todo events |
+//! | `events/Todo/abc-123/**` | The events of one aggregate |
 //!
 //! # Type safety
 //!
@@ -80,7 +69,7 @@ pub fn aggregate_instance_pattern(aggregate_type: &str, aggregate_id: &str) -> S
 ///
 /// Pattern: `events/{aggregate_type}/{aggregate_id}/{sequence}`
 ///
-/// This is the full key used when publishing events.
+/// Nothing is published under it, see [`event_key_without_sequence`].
 ///
 /// # Example
 ///
@@ -93,12 +82,9 @@ pub fn event_key(aggregate_type: &str, aggregate_id: &str, sequence: u64) -> Str
     format!("{EVENTS_ROOT}/{aggregate_type}/{aggregate_id}/{sequence}")
 }
 
-/// Constructs a key expression for publishing without sequence (legacy compatibility).
+/// Constructs the key expression under which the events of an aggregate are published.
 ///
 /// Pattern: `events/{aggregate_type}/{aggregate_id}`
-///
-/// This pattern is used by the current `EventBus` implementation which publishes
-/// without sequence numbers. Use [`event_key`] for the full pattern.
 #[must_use]
 pub fn event_key_without_sequence(aggregate_type: &str, aggregate_id: &str) -> String {
     format!("{EVENTS_ROOT}/{aggregate_type}/{aggregate_id}")
@@ -113,7 +99,7 @@ pub struct EventKeyExpr {
     pub aggregate_type: String,
     /// Aggregate instance identifier.
     pub aggregate_id: String,
-    /// Event sequence number within the aggregate stream.
+    /// The number at the end of the key, if it has one.
     pub sequence: Option<u64>,
 }
 

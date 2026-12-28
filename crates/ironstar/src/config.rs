@@ -9,11 +9,11 @@
 //!
 //! | Variable | Default | Description |
 //! |----------|---------|-------------|
-//! | `IRONSTAR_HOST` | 127.0.0.1 | IPv4 address to listen on; `0.0.0.0` lets other machines in |
+//! | `IRONSTAR_HOST` | 127.0.0.1 | IPv4 address to listen on; `0.0.0.0` lets other machines in, and needs the settings for signing in |
 //! | `IRONSTAR_PORT` | 3000 | HTTP server port |
 //! | `IRONSTAR_DATABASE` | `./data/ironstar.db` | File with the log and the sign-ins |
 //! | `IRONSTAR_ENABLE_ZENOH` | true | Enable Zenoh event bus |
-//! | `IRONSTAR_DATA_DIR` | (none) | Folder with the tables; without it there are no queries and no charts |
+//! | `IRONSTAR_DATA_DIR` | (none) | Folder with the tables; without it there are no queries and no charts, and runs fail |
 //! | `IRONSTAR_WORKER` | (none) | The program that computes, with its full path; without it only rows can be counted |
 //! | `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` | 30 | Graceful shutdown timeout |
 //!
@@ -55,8 +55,8 @@ pub struct Config {
 
     /// Whether to enable the Zenoh event bus.
     ///
-    /// When disabled, event publishing is skipped but commands still work.
-    /// Useful for testing or resource-constrained environments.
+    /// When disabled, commands still work, but no open page learns of changes: the feeds answer
+    /// with 503.
     pub enable_zenoh: bool,
 
     /// Folder with the tables, each a folder `name.lance`. Queries read them and nothing

@@ -1,41 +1,17 @@
-//! Session domain implementation using fmodel-rust Decider pattern.
+//! Signing in, and what a person or his key may do, as pure functions.
 //!
-//! The Session decider is a pure function that embodies the state machine
-//! for managing authentication session lifecycles. It implements the patterns
-//! from `spec/Ironstar/Session.lean`.
-//!
-//! # State Machine
-//!
-//! ```text
-//!                    ┌───────────────┐
-//!     Create ───────►│    Active     │◄────────┐
-//!                    └───────┬───────┘         │
-//!                            │                 │
-//!            ┌───────────────┼───────────────┐ │
-//!            │               │               │ │
-//!        Expire          Invalidate      Refresh
-//!            │               │               │ │
-//!            ▼               ▼               │ │
-//!     ┌──────────┐    ┌─────────────┐        │ │
-//!     │ Expired  │    │ Invalidated │────────┘ │
-//!     └──────────┘    └─────────────┘          │
-//!         (terminal)      (terminal)           │
-//!                                              │
-//!                     (Refresh extends TTL)────┘
-//! ```
-//!
-//! - `NoSession`: Initial state, no session exists
-//! - `Active`: Session is valid and usable
-//! - `Expired`: Session TTL exceeded (terminal)
-//! - `Invalidated`: Session explicitly terminated (terminal)
+//! - [`decider`]: the session, from the sign-in to its end (`spec/Ironstar/Session.lean`)
+//! - [`people`]: whose an account is, and which rights a person has (`People.lean`)
+//! - [`keys`]: the API keys that act as their person (`Keys.lean`)
+//! - [`door`]: what is checked of the sign-in server's ID tokens and logout tokens
+//!   (`Door.lean`)
 //!
 //! # Boundary responsibilities
 //!
-//! The decider is pure; all side effects occur at boundaries:
-//! - Talking to the sign-in server
+//! All side effects occur at boundaries:
+//! - Talking to the sign-in server, and checking its signatures
 //! - SessionId/UserId generation (UUID creation)
 //! - Timestamp injection (clock reads)
-//! - TTL enforcement (expiration checks)
 //!
 //! # Shared Kernel
 //!

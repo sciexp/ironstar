@@ -34,8 +34,8 @@
     hercules-ci-effects.inputs.flake-parts.follows = "flake-parts";
     hercules-ci-effects.inputs.nixpkgs.follows = "nixpkgs";
 
-    # playwright browsers pinned to match package.json (@playwright/test version)
-    # sync this when upgrading @playwright/test in packages/docs/package.json
+    # The Playwright packages in package.json and packages/docs/package.json must have the
+    # version of these browsers: `just bun playwright-pin` sets it there.
     playwright-web-flake.url = "github:pietdevries94/playwright-web-flake/1.66.1";
     playwright-web-flake.inputs.nixpkgs.follows = "nixpkgs";
     playwright-web-flake.inputs.flake-utils.inputs.systems.follows = "systems";

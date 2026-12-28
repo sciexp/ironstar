@@ -29,7 +29,8 @@
 //!
 //! - Cannot create session when one is already active
 //! - Cannot refresh/invalidate a non-existent or terminated session
-//! - Session expiration is enforced at boundary, not in decide
+//! - A session whose time is over stays `Active` here, and cannot be refreshed;
+//!   [`SessionState::user_at`] no longer counts it
 //! - All timestamps are boundary-injected (commands carry timestamps)
 
 use ironstar_core::Decider;

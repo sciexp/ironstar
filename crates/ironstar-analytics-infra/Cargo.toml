@@ -2,7 +2,7 @@
 name = "ironstar-analytics-infra"
 version.workspace = true
 edition.workspace = true
-description = "Tables in Lance and queries on them by DataFusion"
+description = "Tables in Lance, queries on them by DataFusion, and the child process that computes new ones"
 license.workspace = true
 publish.workspace = true
 

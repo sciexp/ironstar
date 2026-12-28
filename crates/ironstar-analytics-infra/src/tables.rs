@@ -288,7 +288,7 @@ impl Tables {
         !text.is_empty() && text.chars().all(plain)
     }
 
-    /// Makes a table with what is to be said about it, and answers with its version. Whole numbers are never missing.
+    /// Makes a table with what is to be said about it, and answers with its version.
     ///
     /// # Errors
     ///
