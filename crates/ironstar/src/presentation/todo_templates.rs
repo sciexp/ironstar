@@ -8,6 +8,7 @@ use hypertext::prelude::*;
 use crate::infrastructure::assets::AssetManifest;
 use crate::presentation::components::{button, checkbox, loading_spinner, text_field};
 use crate::presentation::layout::{base_layout, keep};
+use crate::presentation::once::Keyed;
 use ironstar_todo::TodoItemView;
 
 /// Complete todo page with base layout.
@@ -52,14 +53,26 @@ pub fn todo_app(todos: &[TodoItemView]) -> impl Renderable {
 ///
 /// The field is emptied when the server has taken the entry: what it refuses stays there to be
 /// mended, and so does what somebody has typed in the meantime. The same text is not sent again
-/// while it is under way, or a second press would add it twice.
+/// while it is under way.
+///
+/// The entry goes out under an idempotency key, see [`Keyed`]: sent again, it is added once.
 fn add_todo_form() -> impl Renderable {
+    let once = Keyed::new("_added");
+    let signals = format!("{{_sent: '', {}}}", once.signal());
+    let submit = format!(
+        "($isFetching && $input === $_sent) || ($_sent = $input, @post('/todos/api', {{payload: {{text: $input}}, {}, requestCancellation: 'disabled'}}))",
+        once.header()
+    );
+    let heard = format!(
+        "(evt.detail.el === el && evt.detail.type === 'finished' && !$_refused && $input === $_sent && ($input = '')), ({})",
+        once.heard()
+    );
     maud! {
         form
             class="cluster"
-            "data-signals"="{_sent: ''}"
-            "data-on:submit__prevent"="($isFetching && $input === $_sent) || ($_sent = $input, @post('/todos/api', {payload: {text: $input}, requestCancellation: 'disabled'}))"
-            "data-on:datastar-fetch"="evt.detail.el === el && evt.detail.type === 'finished' && !$_refused && $input === $_sent && ($input = '')"
+            "data-signals"=(signals)
+            "data-on:submit__prevent"=(submit)
+            "data-on:datastar-fetch"=(heard)
             "data-indicator"="isFetching"
         {
             (text_field(
