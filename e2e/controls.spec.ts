@@ -105,6 +105,92 @@ test("Add pressed twice adds one entry", async ({ page }) => {
 	await expect(entry(page, text)).toHaveCount(1);
 });
 
+// The server gets the request and stores what it asks for; only its answer does not arrive.
+// Whatever is sent afterwards goes through. The idempotency keys are noted in their order.
+async function loseTheFirstAnswer(page: Page, path: string, stored?: object) {
+	const keys: (string | undefined)[] = [];
+	await page.route(path, async (route) => {
+		keys.push(route.request().headers()["idempotency-key"]);
+		if (keys.length > 1) return route.continue();
+		await route.fetch(stored ? { postData: JSON.stringify(stored) } : {});
+		await route.abort();
+	});
+	return keys;
+}
+
+test("Add sent again after a lost answer adds one entry", async ({ page }) => {
+	await open(page);
+	const keys = await loseTheFirstAnswer(page, "**/todos/api");
+	const text = unique("Answer lost");
+	await page.getByRole("textbox").fill(text);
+	await button(page, "Add").click();
+
+	// Datastar sends it again by itself, under the same key.
+	await expect(page.getByRole("textbox")).toHaveValue("");
+	expect(keys).toHaveLength(2);
+	expect(keys[0]).toBeTruthy();
+	expect(keys[1]).toBe(keys[0]);
+	await expect(entry(page, text)).toHaveCount(1);
+	await page.reload();
+	await expect(entry(page, text)).toHaveCount(1);
+});
+
+test("the next entry goes out under the next key", async ({ page }) => {
+	await open(page);
+	const keys = await loseTheFirstAnswer(page, "**/todos/api");
+	await add(page, unique("First"));
+	const text = unique("Second");
+	await add(page, text);
+	expect(new Set(keys).size).toBe(keys.length - 1);
+	await page.reload();
+	await expect(entry(page, text)).toHaveCount(1);
+});
+
+test("another text under a key that was used is refused, and goes out on the next press", async ({
+	page,
+}) => {
+	await open(page);
+	// What the server stores under the key of the form is not what the field holds now.
+	const earlier = unique("Stored earlier");
+	await loseTheFirstAnswer(page, "**/todos/api", { text: earlier });
+	const text = unique("Typed since");
+	await page.getByRole("textbox").fill(text);
+	await button(page, "Add").click();
+
+	await expect(notice(page)).toContainText("was saved");
+	await expect(page.getByRole("textbox")).toHaveValue(text);
+	await expect(entry(page, earlier)).toHaveCount(1);
+	await expect(entry(page, text)).toHaveCount(0);
+
+	await button(page, "Add").click();
+	await expect(page.getByRole("textbox")).toHaveValue("");
+	await expect(notice(page)).toBeHidden();
+	await page.reload();
+	await expect(entry(page, earlier)).toHaveCount(1);
+	await expect(entry(page, text)).toHaveCount(1);
+});
+
+test("Start sent again after a lost answer asks for one run", async ({
+	page,
+}) => {
+	await page.goto("/runs");
+	const start = button(page, "Start");
+	// The form is there once a dataset may be used, which the server of the check has none of.
+	test.skip(!(await start.isVisible()), "no data may be used here");
+	const runs = page.locator("#runs li");
+	const before = await runs.count();
+	const keys = await loseTheFirstAnswer(page, "**/runs/api");
+	await page.getByRole("spinbutton").fill("0");
+	await start.click();
+
+	await expect.poll(() => keys.length).toBe(2);
+	expect(keys[0]).toBeTruthy();
+	expect(keys[1]).toBe(keys[0]);
+	await expect(runs).toHaveCount(before + 1);
+	await page.reload();
+	await expect(runs).toHaveCount(before + 1);
+});
+
 test("ticking an entry, and unticking it", async ({ page }) => {
 	await open(page);
 	const text = unique("Ticked");
