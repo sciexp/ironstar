@@ -5,7 +5,7 @@ import Ironstar.Papers
 # Data sets, tried
 
 On a small table of our own: one row for each day, with what was counted on it. The Rust tries the
-same table, and `cases data` prints what must come of it.
+same table, and `cases` without an argument prints what must come of it.
 -/
 namespace Ironstar.TriedData
 

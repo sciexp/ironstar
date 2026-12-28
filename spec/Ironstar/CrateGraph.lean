@@ -47,7 +47,7 @@ def layer : Crate → Layer
   | door | live => .shared
   | program => .program
 
-/-- What a crate names in its own manifest. -/
+/-- What a crate will name in its own manifest when the change is complete. What it names now is in `today`. -/
 def uses : Crate → List Crate
   | core | database => []
   | run | analytics | session | todo | eventBus => [core]

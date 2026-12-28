@@ -3,10 +3,12 @@ import Ironstar
 import Lean.Data.Json
 open Ironstar TriedData Lean
 
-/-! `cases data` prints data sets with the answer of `Shape.accept` for each, one JSON object in a
-line, and `cases todo`, `session`, `workspace` and `analytics` lists of commands and events
-with what comes of them, and `cases name` names. The Rust
-is given the same and must answer the same. -/
+/-! Prints cases, one JSON object in a line, each with the answer of the Lean. The Rust is given
+the same and must answer the same. Without an argument: descriptions of data, and data sets with the
+answer of `Shape.accept`. With one: `todo`, `session`, `workspace` and `analytics` are lists of
+commands and of events with what comes of them, `run` also what the workflow does then, `door` and
+`key` sign-in, rights and keys, and `name` the short texts. An argument that is none of these prints
+the data sets. -/
 
 namespace Sha256
 
@@ -159,8 +161,12 @@ def print : IO Unit := do
   let many (n : Nat) (c : Char) := String.ofList (List.replicate n c)
   for n in [1, 2, 3, 4] do
     for s in lists [.create "a", .updateText "b", .updateText " ", .complete, .uncomplete, .delete, .clear] n do IO.println (decided s)
-  for t in ["", " ", " a ", "\u00a0\u2003 a b \u3000", "\u00a0", "\u200b", "\t\n", many 500 'ä', many 501 'a', " " ++ many 500 'a' ++ "\n", many 501 'ä'] do
-    IO.println (decided [.create t, .updateText t])
+  let longest := TodoText.longest
+  let typed := ["", " ", " a ", "\u00a0\u2003 a b \u3000", "\u00a0", "\u200b", "\t\n", many longest 'ä', many (longest + 1) 'a',
+    " " ++ many longest 'a' ++ "\n", many (longest + 1) 'ä']
+  for t in typed do IO.println (decided [.create t, .updateText t])
+  -- Where `create` refuses a text, there is no entry whose text `updateText` could refuse.
+  for t in typed do IO.println (decided [.create "a", .updateText t])
   for n in [1, 2, 3, 4] do
     for s in lists [.created ⟨"a"⟩, .textUpdated ⟨"b"⟩, .completed, .uncompleted, .deleted] n do IO.println (evolved s)
 end TodoCases

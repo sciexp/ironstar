@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds the specification, compares its Rust names with the source, and breaks it
-# on purpose: every fault below must be noticed by a law or by the lists.
+# Builds the specification, compares it with the source (names, pictures of flows, cases,
+# crates), and breaks it on purpose: every fault below must be noticed by an example, by a
+# rule of the crates, or by the lists of names.
 #   check.sh            both
 #   check.sh source     only the comparison with the source, which is quick
 #   check.sh faults     only the faults, which need nothing of the Rust
@@ -172,6 +173,7 @@ A=Ironstar/Area.lean
 broken "a deleted entry comes back" TodoTried $T '  | .complete, _ => .error .cannotComplete' '  | .complete, _ => .ok [.completed]'
 broken "blanks count as a text" TodoTried $T 'if text.isEmpty then' 'if typed.isEmpty then'
 broken "a text one letter too long is taken" TodoTried $T 'if longest < text.length' 'if longest + 1 < text.length'
+broken "a text of just the allowed length is refused" TodoTried $T 'if longest < text.length' 'if longest ≤ text.length'
 broken "clearing takes what is not done" TodoTried $T '  | .clear, .active _ | .clear, .deleted => .ok []' '  | .clear, .active _ => .ok [.deleted]
   | .clear, .deleted => .ok []'
 broken "clearing takes nothing" TodoTried $T 'filter (·.completed)' 'filter (!·.completed)'
@@ -265,10 +267,18 @@ broken "a command from the wrong hand is taken" TodoTried $A 'if id.actor ≠ ar
 broken "a change goes to the first entry" TodoTried $A 'if id = stream then (id, f state) :: rest' 'if id = stream ∨ id = "a" then (id, f state) :: rest'
 while [ "$running" -gt 0 ]; do one_ended; done
 G=Ironstar/CrateGraph.lean
-if (change $G '| analysis | analyticsInfra => [core, run]' '| analysis | analyticsInfra => [core, run, session]'; cd "$copy" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: an adapter uses a domain"; exit 1; fi
-echo "noticed: an adapter uses a domain"
-if (change $G '| door => [core, database, session,' '| door => [core, database, session, todo,'; cd "$copy" && lake build -q Ironstar.CrateGraph >/dev/null 2>&1); then echo "NOT NOTICED: the door knows a program"; exit 1; fi
-echo "noticed: the door knows a program"
+# The rules of the crates stand beside the graph and are settled by `decide`, so here the changed
+# module itself must fail, and because a rule became false: any other error shows nothing.
+broken_graph() ( # what is broken, old text, new text
+  change $G "$2" "$3"
+  cd "$copy"
+  if lake build Ironstar.CrateGraph >out 2>&1; then echo "NOT NOTICED: $1"; exit 1; fi
+  grep -qE "error: Ironstar/CrateGraph\.lean:[0-9]+:[0-9]+: Tactic .decide. proved that the proposition" out ||
+    { echo "failed for another reason: $1"; grep error out | head -3; exit 1; }
+  echo "noticed: $1"
+)
+broken_graph "an adapter uses a domain" '| analysis | analyticsInfra => [core, run]' '| analysis | analyticsInfra => [core, run, session]'
+broken_graph "the door knows a program" '| door => [core, database, session,' '| door => [core, database, session, todo,'
 broken "a name is in no list" Realization Ironstar/Names.lean 'end Ironstar' 'def extra : Nat := 0
 end Ironstar'
 while [ "$running" -gt 0 ]; do one_ended; done

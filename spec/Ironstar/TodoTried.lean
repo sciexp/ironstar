@@ -20,8 +20,7 @@ def mistakes : Course TodoCommand := ⟨"What is refused, and what needs nothing
   [on "a" 1 (.create "   "), on "a" 2 (.create "Buy milk"), on "a" 3 (.create "Buy bread"), on "a" 4 .uncomplete,
    on "a" 5 .delete, on "a" 6 .complete]⟩
 def changed : Course TodoCommand := ⟨"A text is changed, and the entry is opened again",
-  [on "a" 1 (.create "Buy milk"), on "a" 2 .complete, on "a" 3 (.updateText "Buy oat milk"), on "a" 4 .uncomplete,
-   on "a" 4 .uncomplete]⟩
+  [on "a" 1 (.create "Buy milk"), on "a" 2 .complete, on "a" 3 (.updateText "Buy oat milk"), on "a" 4 .uncomplete]⟩
 def cleared : Course TodoCommand := ⟨"What is done is cleared, and one is opened again before its turn",
   [on "a" 1 (.create "Buy milk"), on "b" 2 (.create "Walk the dog"), on "c" 3 (.create "Water the plants"),
    on "a" 4 .complete, on "b" 5 .complete, on "a" 6 .clear, on "b" 7 .uncomplete, on "b" 8 .clear]⟩
@@ -35,7 +34,9 @@ def shown (c : Course TodoCommand) := (todos.play c).map fun d => todoItems d.pa
 #guard answers mistakes = [.refused .emptyText, .wrote [.created ⟨"Buy milk"⟩], .refused .alreadyExists, .nothingToDo,
   .wrote [.deleted], .refused .cannotComplete]
 #guard answers changed = [.wrote [.created ⟨"Buy milk"⟩], .wrote [.completed], .wrote [.textUpdated ⟨"Buy oat milk"⟩],
-  .wrote [.uncompleted], .known]
+  .wrote [.uncompleted]]
+-- The last command sent again, with its id. Under a new id it would be `nothingToDo`.
+#guard (answers ⟨"", changed.deeds ++ [on "a" 4 .uncomplete]⟩).getLast? = some .known
 #guard (shown changed).getLast? = some [⟨"a", "Buy oat milk", false⟩]
 #guard (shown changed)[2]? = some [⟨"a", "Buy oat milk", true⟩]
 
@@ -46,6 +47,7 @@ def shown (c : Course TodoCommand) := (todos.play c).map fun d => todoItems d.pa
 #guard ((todos.play cleared).getLast?.map fun d => clearCompleted d.page) = some []
 
 def many (n : Nat) (c : Char) := String.ofList (List.replicate n c)
+-- 500 and 501 are written out and not taken from `TodoText.longest`, so that a changed limit is noticed here.
 #guard text (many 500 'ä') = "taken: " ++ many 500 'ä'
 #guard text (many 501 'a') = "too long: 501"
 #guard text (" " ++ many 500 'a' ++ "\n") = "taken: " ++ many 500 'a'

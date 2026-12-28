@@ -18,14 +18,15 @@ import Ironstar.Analytics
 /-!
 # Which Rust stands for which name
 
-Every declaration of this specification is in exactly one of three lists:
+Every declaration of this specification is in exactly one of four lists:
 
-- `realized`: the Rust item exists and is meant to agree.
+- `inForce`: the Rust gives the same answers, and a check compares them.
+- `realized`: the Rust item exists; the list does not say that it agrees.
 - `planned`: the Rust item does not exist yet, or does not yet say this.
 - `specOnly`: there will be none, with the reason.
 
 A renamed or removed declaration stops this file from compiling, and so does a new
-one that is in no list or in two. `check-names` compares the paths with the source.
+one that is in no list or in two. `check.sh source` compares the paths with the source.
 -/
 namespace Ironstar
 
