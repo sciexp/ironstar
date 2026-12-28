@@ -1,257 +1,218 @@
 # ironstar, the program
 
-This is the program that you start. On its pages people look at scientific tables, see them as charts, and run a program of their own on them.
-The rules, the storage and the signing in are in libraries, and this crate joins them. [Crates](../README.md) says what each library is for.
-
-Read on if you run ironstar for others, load data into it or change its pages. To try it first, follow [Start it](../../README.md#start-it) in the README of the project.
-
-## Module structure
-
-The `src/` directory is organized into three layers plus configuration and state. The rules of each area are in crates of their own.
-
-```
-src/
-  main.rs              startup sequence, graceful shutdown
-  lib.rs               top-level module declarations
-  commands.rs          what `ironstar copy` asks of a running server
-  config.rs            Config from environment variables (12-factor)
-  state.rs             AppState container, FromRef implementations
-
-  application/
-    mod.rs             re-exports
-    error.rs           AggregateError, CommandPipelineError
-    give.rs            give: decide on a command, save, tell the open pages
-    data.rs            how data come in, and which may be used
-    runs.rs            asking for a run, carrying it on and stopping it
-    checksum.rs        the SHA-256 checksum of a file
-    todo/              query_all_todos, query_todo_state
-    catalog/           query_catalog_state, query_catalog_metadata
-    query_session/     start_query, end_interrupted_query, the queries of the history
-    workspace/         what workspaces, dashboards, saved queries and preferences show
-
-  infrastructure/
-    mod.rs             the scripts for the tables, in their order
-    unused_sessions.sql  a table that was never used, kept for the order
-    assets.rs          AssetManifest, static file router (rust-embed)
-    error.rs           InfrastructureError, InfrastructureErrorKind
-    telemetry.rs       what the program tells a collector of itself
-
-  presentation/
-    mod.rs             app_router composition, middleware stack
-    todo.rs            Todo HTTP handlers and SSE endpoints
-    todo_templates.rs  hypertext templates for Todo UI
-    analytics.rs       Analytics HTTP handlers
-    chart.rs           A chart of a data set and the values for it
-    data.rs            The page with the data that may be used
-    runs.rs            The page with the runs, and the table that a run has computed
-    chart_templates.rs ECharts template rendering
-    chart_transformer.rs  what turns a QueryResult into the options of an ECharts chart
-    bar_chart_transformer.rs  bar chart specialization
-    workspace.rs       Workspace HTTP handlers
-    components.rs      Reusable UI components (button, checkbox, icon, ...)
-    live.rs            the stream of an open page, when the event bus is heard
-    signals.rs         what the browser and the server tell each other about a chart
-    rights.rs          what a key may be allowed
-    start.rs           GET /, where one begins
-    layout.rs          Page layout template
-    health.rs          /health, /health/ready, /health/live endpoints
-    middleware.rs      UUID v7 request ID generation
-    hotreload.rs       Hot reload SSE endpoint (debug builds only)
-    error.rs           AppError → HTTP response mapping
-```
-
-## Startup sequence
-
-The `main.rs` entry point follows a deterministic initialization.
-
-1. Load `Config` from environment variables
-2. Initialize tracing subscriber with `RUST_LOG` filter
-3. Begin to send telemetry, if a collector is named
-4. Create the directory of the database if needed
-5. Open the database; if another program has it open, end
-6. Run database migrations
-7. Load asset manifest (graceful fallback if frontend not built)
-8. Initialize Zenoh event bus in embedded mode (optional, graceful fallback)
-9. Open the folder with the tables, `IRONSTAR_DATA_DIR` (optional)
-10. Construct `AppState` and the router
-11. Start HTTP server; after SIGINT or SIGTERM open requests have `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` to finish
-
-If Zenoh or the tables cannot be opened, ironstar logs a warning and continues with reduced functionality.
-
-## Who can reach it
-
-ironstar listens on `127.0.0.1`, so only programs on the same machine reach it. A browser there is one of them, and it sends requests for any page that is open in it. A change is therefore refused when the page is not one of ironstar's own. As long as nobody signs in, whoever uses this machine may see and change everything. ironstar then refuses to start with an `IRONSTAR_HOST` that lets other machines in.
-
-A query can only read, and only the tables in the folder named by `IRONSTAR_DATA_DIR`, nothing else on the machine. It has an answer or an error after 60 seconds at the latest, and sorting, grouping and joining take at most 1 GiB of memory. Canceling it, or that time, ends its work at the next pause. One call of a function on a very large value has no pause and no limit of memory. Whoever may ask queries can therefore still use up the machine: [what the limits hold](../ironstar-analytics-infra/README.md#what-the-limits-hold-and-what-not).
-
-## Signing in
-
-People sign in at an OpenID Connect server; ironstar itself handles neither passwords nor passkeys. It needs the server's address, a name and a secret there, and its own public address. The name in that public address is also the only one by which a proxy may pass requests on.
-
-The server must know two addresses of ironstar. After signing in, the browser comes back to `<address>/callback`. At `<address>/sign-out/server` the server says that somebody has signed out (back-channel logout).
-
-On Linux the machine needs its root certificates, or `SSL_CERT_FILE` names a file with them; without any, ironstar does not start.
-
-To try it on your own machine, `cargo run --example sign_in_server` starts a small sign-in server that asks for no proof of who somebody is. It prints the settings that ironstar needs to use it.
-
-### Who may come in
-
-Everybody whom the server lets in becomes a person here, without any right, so the server decides who has an account at all. Somebody new may do nothing until he is given the right to use ironstar.
-
-One account is named in the settings, by its subject at the server. Whoever owns it may always do everything, and gives the rights to others at `/people`. Nobody can take the right to give rights from himself.
-
-### What needs a proof
-
-Whoever gives or takes rights, or adds or takes off an account at `/you`, has to prove anew who he is. The server is asked to have him sign in again, by an account that is his already, and its answer has to say `mfa`. At Rauthy that stands for a passkey, and the client needs `force_mfa`; at another server it can be something weaker.
-
-ironstar does not give out keys to programs yet, although [ironstar-door](../ironstar-door/README.md) can.
-
-### What belongs to whom
-
-Whoever has begun a list entry, a workspace or a query owns it, and nobody else learns that it exists. Others see a workspace once it is made public, but cannot change anything in it.
-
-What was written while nobody signed in belongs to nobody, and this includes workspaces that were made public. It is seen again only without signing in.
-
-### How long somebody stays signed in
-
-Somebody stays signed in for twelve hours, or until he signs out here or at the server.
-
-When the server changes its keys, signing in can fail for up to a minute.
-
-## Looking after it
-
-### One program has the database open
-
-Only one program can have the database open, and a second one is refused. The commands therefore ask the running server, over a socket beside the database, `<database>.socket`. Only the server's own account can use that socket. Without a server the commands open the database themselves.
-
-No other tool may open the file while ironstar runs, `sqlite3` included: both would write as if they were alone. A copy can be opened by anything that reads SQLite's format.
-
-### Making a backup
-
-`ironstar copy <new file>` copies the database, and reads the copy through. The command reads the same `IRONSTAR_DATABASE`. A server that is running makes the copy, without stopping. Only the account that made the copy may read it, since it holds what everybody has written.
-
-Names of the form `<database>.copy-<UUID>` beside the database belong to the program: it removes them when it starts.
-
-The tables in `IRONSTAR_DATA_DIR` are not in the copy. Those with data can be made again from their source files, but what a worker has computed is only in the table of its run, `run-<identifier of the run>`. So the folder belongs in the backup too. Copy it after the database, because a run is written to the log only when its table is complete. If the table of a run is missing, ask for the run again.
-
-### Putting a copy back
-
-1. Stop the program.
-2. Move the database away, and `<database>-wal` with it.
-3. Put the copy in the place of the database.
-4. Run `ironstar end-sessions`.
-5. Start the program.
-
-What was written last is in `<database>-wal` and not yet in the database. If that file were left beside the copy, it would be taken for a part of it.
-
-Without `ironstar end-sessions`, whoever has signed out since the copy is signed in again. The command is for a stopped program, and beside a running one it is refused.
-
-**Rights that were taken away since the copy are there again:** look at `/people`.
-
-### A database made with SQLite
-
-ironstar takes a file that was made with SQLite as it is. The first ironstar command that opens it brings it up to date, `ironstar copy` included. So before the first start, copy it with `sqlite3 <database> ".backup <file>"`. That also ends a write that was broken off when the program was killed, which only SQLite itself can do.
-
-The copy is also the way back. `sqlite3` still reads the file after ironstar has opened it, but nobody has tried to start an older ironstar on it.
-
-### Whether it is well
-
-`/health` says whether ironstar is well, with the version and what is switched off; 503 means that the log cannot be read. `/health/ready` and `/health/live` answer with the status alone. All three answer without signing in and are meant for this machine: let the proxy keep them from others.
-
-### Telemetry
-
-`OTEL_EXPORTER_OTLP_ENDPOINT` names a collector on the same machine, `http://127.0.0.1:4318` for example. Without it nothing is sent. With it, ironstar needs the root certificates that signing in needs, although nothing is encrypted here.
-
-No identifier of a person or a thing is sent, and nothing that people wrote or asked. Measurements are sent once a minute and at the end, so a program that is killed loses those of up to a minute.
-
-### Stopping
-
-SIGTERM stops ironstar. The streams of open pages end at once, and the pages ask again until the program is back. Other open requests have `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` to finish, 30 seconds if it is not set.
-
-### Settings
-
-All settings are listed in [src/config.rs](src/config.rs).
-
-## A first table
-
-ironstar comes without data. A program of your own says how a file is read and what is known about it, and brings the table in. [examples/first_table.rs](examples/first_table.rs) is such a program, with three made-up days. While ironstar is not running, in `nix develop` at the top of the repository:
-
-```sh
-(cd crates/ironstar/web && bun install --frozen-lockfile && bun run build)   # the pages' scripts and styles, which the program embeds
-export IRONSTAR_DATA_DIR=data/tables
-cargo run --example first_table <whom to ask about the data>
-just rust serve
-```
-
-`accept` in [ironstar-run](../ironstar-run/src/data_set.rs) judges the file. It refuses a file in three cases:
-
-- It is not the file described.
-- Something about it is not known, such as its origin, its license, or the unit of a column.
-- A row is missing, there twice, or not expected.
-
-What passes becomes a table, and the log, `IRONSTAR_DATABASE`, says that it may be used, with everything known about it. If you load the same rows with the same details once more, the table and the log stay as they are.
-
-**To correct data, load them again under the same name,** from a corrected file or with a corrected program. If the rows or the details differ, that makes version 2. Version 1 keeps its table, and a run on it still reads its rows. Each version is a full copy in `IRONSTAR_DATA_DIR`, in a folder with its number, such as `days-2.lance`. ironstar never removes one. If you remove one by hand, that version cannot be read any more, and no other rows take its place.
-
-If the program is killed between the table and the log, load the same data once more, and it goes on. With other data it stops and tells you which folder to move away. No version uses that folder.
-
-`/data` lists each version with all that is known about it, and whoever may use ironstar sees there whom to ask. `/charts/<name>` draws the numbers of the newest version. Queries and the chart read only what the log lets be used, in the version of the table that it names. A table put into the folder by hand stays unread.
-
-`/data` also shows the SHA-256 checksum of the program that read the file. When the same file has two versions, the checksum tells whether that program had changed. It covers the program's own file, but not a library that is loaded when it starts or a second file that it reads.
-
-The type of a row says which column takes what from it (`Stored`), so the table has the rows that were accepted and no others. A missing value is kept without a reason. If the reason matters, give it a column of its own.
-
-## Runs
-
-A run is a computation that goes on when its page is closed. At `/runs` somebody asks for one on data that may be used, sees how far it is, and can ask it to stop. A run is in the log, and belongs to whoever asked for it.
-
-<picture>
-  <source media="(max-width: 600px)" srcset="../../spec/flows/run-1.narrow.svg">
-  <img src="../../spec/flows/run-1.svg" alt="An analysis in five steps. A person allows the use of the data and asks to compute with it: the page shows that it waits. The workflow starts the run, a worker gives the rows, and the workflow ends the run: the page shows the result, with the version of the data.">
-</picture>
-
-After a kill, ironstar takes up every run whose workflow is saved and has not ended. The step that was broken off begins again; what was finished is not done twice ([a kill after the table was kept](../../spec/flows/run-5.svg)). So a run has one result.
-
-A failed attempt is made twice more, unless it would fail the same way again. An attempt ends after 15 minutes at the latest. When somebody asks a run to stop, no further attempt begins. The attempt that is running is not broken off, and if it succeeds, the run ends with its result.
-
-Two steps of all runs together go on at once, and the others wait.
-
-When an older log holds runs of a form that this version does not know, `/runs` cannot show any run and answers with an error.
-
-One question counts the rows of a table and takes as long as is said, to try all this. The other gives them to a worker: a program of your own that computes something from them. `IRONSTAR_WORKER` names it with its full path. Without that setting the page says that no worker is configured, and nothing starts.
-
-The worker is started once for each attempt. On its standard input it gets all rows of the data, 10,000 at most, as an [Arrow stream](https://arrow.apache.org/docs/format/Columnar.html#ipc-streaming-format). It writes one table to its standard output in the same way, 256 MiB at most. The columns it brings are whole numbers (`uint32`, none missing), decimal numbers (`float64`) or texts (`utf8`). An end with an error is a failed attempt. The worker is told nothing of ironstar's settings: not even `PATH` is set.
-
-Each column can say more in its metadata: `unit` and `meaning`. A column that a worker gets without `unit` has none. When a worker brings a column without `unit`, ironstar does not know whether it has none.
-
-ironstar asks only that the table has columns, each with a name of its own. It keeps the table as it is, under the name `run-<identifier of the run>`, with what it was made from. What the numbers mean, ironstar does not know. The page of the run shows at most 100 rows, in no promised order.
-
-With every table ironstar keeps the SHA-256 checksum of the file that `IRONSTAR_WORKER` names, and the page of the run shows it. So the file has to be readable, and an attempt fails when the file changes meanwhile. The checksum covers this file alone. It does not cover an interpreter, libraries, or anything else that the program reads or starts.
-
-A worker can also say what it is, in the metadata of the Arrow schema: `worker` for its name and `worker_version` for its version. ironstar keeps the first 200 characters of each and shows them as the worker's own word. A version without a name is not kept, and neither is anything else in that metadata.
-
-The smallest worker brings back what it got:
-
-```sh
-#!/bin/sh
-exec /bin/cat
-```
+This crate is the binary `ironstar` and the library it is linked from.
+It is the composition root of the workspace: `src/main.rs` opens the one database file, builds every adapter, hands them to the routes, and owns the order in which things start and stop.
+It also holds what no other crate has: the HTML pages, the use cases for datasets and runs, and the two command-line subcommands.
+
+This page is for a Rust developer who changes a page, a route, a use case or the start-up, or who writes the program that loads a table.
+The patterns and the names of the source are explained on [`../README.md`](../README.md), and this page uses its terms.
+Whoever installs and operates ironstar reads [`../../docs/running-ironstar.md`](../../docs/running-ironstar.md), which has the settings, sign-in, backup, updating, and the limits of analysis programs and SQL queries.
+
+The files to open as the model are `src/presentation/todo.rs` and `todo_templates.rs` for a page with commands and a live feed, `src/presentation/data.rs` for a page that only reads, and `src/application/todo/queries.rs` for a query.
+
+## Modules, and why they are cut this way
+
+| Module | Holds |
+|---|---|
+| `src/main.rs` | the composition root: settings, start-up and shut-down order, the choice between sign-in and local mode, the subcommands `copy` and `end-sessions` |
+| `config` | `Config`, the settings other than sign-in |
+| `state` | `AppState`, one `EventRepository` per aggregate type, and `FromRef` implementations that give each group of handlers only its part |
+| `application` | use cases: the command handler `give`, the queries that fold events through a `View`, the admission of datasets (`data`), the runs and their workflow step (`runs`), the SQL query session |
+| `presentation` | the route table, handlers, HTML templates, the live feeds, the health endpoints, the mapping from errors to HTTP status |
+| `infrastructure` | embedded static files, OpenTelemetry, and `MIGRATIONS`, the ordered list of SQL scripts of all crates |
+| `commands` | what a subcommand asks of a running server over the local socket; today only `Copy` |
+| `web/` | style sheets, the browser script and one web component, built with `bun run build` into `web/dist`, which the binary embeds |
+
+The cut is by direction of dependency, and it is narrower than the names suggest.
+`presentation` knows HTTP and HTML and calls `application`; `application` knows the adapters and the domain crates and nothing of HTTP; the rules themselves are in the domain crates and in `ironstar-run`.
+`infrastructure` is not the persistence layer: the event store, the tables and the workflow engine are crates of their own, which `application` calls directly, without a trait between them.
+`state` depends on both `application` and `presentation`, because it implements `FromRef` for types they define.
+
+The module `application` is in this crate, and not in a crate of its own, for one reason that shows in the code: its use cases join adapters that must not know each other.
+`let_be_used` joins the tables and the event log, and `Runs` joins the log, the tables, the worker, the workflow engine and the notifications.
+Whoever builds another program on these crates copies and adapts these two; [`../README.md`](../README.md) says which crates to take.
+
+Two type aliases fix what a run is in this application: `Question` (count rows, or hand the rows to the worker) and `Answer`, the input and the result with which `ironstar-run`'s generic `Run` and `Plan` are instantiated.
+`FirstPlan` in `application/runs.rs` is the one implementation of `Plan`.
 
 ## How a request is answered
 
-`presentation/` reads the request, and answers with JSON, with HTML, or with a stream of events that change an open page. For this it uses `application/`, which gives a command to the rules of its area, or reads from the log what a page shows.
+From the outside in, a request passes these layers; the first is added in `main`, the others in `app_router` in `presentation/mod.rs`.
 
-The rules are in the crate of the area, such as [ironstar-todo](../ironstar-todo/README.md). They get a command and the state so far, and use neither the database nor the network.
+1. `own_pages_only` (`ironstar-door`): the `Host` and `Origin` check.
+2. Removal of any `x-request-id` the client sent, then a new UUID v7 as request id.
+3. A tracing span with method, route template and request id, and the duration metric.
+4. The route's guard, for every route built from the `List` and for `/people`: it finds the principal from the session cookie, or in local mode inserts `Guest::local()`, and puts a `Guest` into the request extensions.
+5. The handler.
 
-For a command, `give` in `application/give.rs` reads the events so far, asks the rules and saves what follows, all in one transaction. Then it tells the open pages. A request for a run is saved together with the start of its workflow, so `application/runs.rs` does this itself.
+Routes come from four places.
+`health::routes()` and the door's `open_routes` (sign-in, callback, sign-out, `/you`) are reachable without a session.
+The door's `guest_routes` add `/people` behind the guard; it is not in the list below, so the test of the commands does not cover `POST /people`.
+Everything else is one `List<AppState>`, assembled in `presentation::list()` from the `list()` of each module: `/`, `/todos`, `/analytics`, `/charts`, `/data`, `/runs`, `/workspace`.
+Static files under `/static` and, in debug builds only, the hot-reload endpoint `/reload` are merged in beside them.
 
-What a page shows of the log is computed anew from its events each time, and not stored.
+A handler takes its state through `Mine<T>`, which builds `T` from `AppState` by `FromRef` and scopes its repositories to the principal (`ForGuest::of`).
+A command handler builds the command, taking the time from `Utc::now()` and a new id where one is needed, and calls `application::give`.
+`give` looks up the `Decider` for the command's type through the trait `Command`, which the macro `commands!` in `application/give.rs` implements for eight command types, calls `EventRepository::give`, and publishes the stored events on the Zenoh session.
+The handler answers 202 with the id and the number of events, or for the catalog commands with the number alone; the page learns the new state through its feed.
+A failed publication is logged and ignored, because every feed also reads the log by itself.
 
-`infrastructure/` has the static files, the telemetry, an error type, and the order of the scripts that make the tables of the database.
+A page handler runs a query from `application`, which fetches events and folds them through a `View`, and renders with a template function.
+A feed handler calls `presentation::live::live` with the aggregate types it listens to and a `look` function that returns the fragments to send.
+Without a Zenoh session `live` answers 503.
 
-`AppState` in `state.rs` holds what the program has opened, such as the database, the event bus and the folder with the tables. A handler gets only the part that it needs, such as `TodoAppState`.
+Errors reach the client in two forms.
+Handlers that return `AppError` answer JSON with a code and a status from `ErrorCode::http_status` in `ironstar-core`: 400 for a validation failure, 404, 409, 401 for a credential that ended, 500 for a database error (a write lock that was not obtained in time is one of these), 503 for missing tables or notifications.
+The runs handlers return `RunsError`, which answers plain text with 404, 409, 401 or 500, and 422 for a body that names no dataset version or question.
 
-## Read more
+Three paths do not go through `application::give`, and a change has to know them.
 
-- [Crates](../README.md): what each library is for, and which one uses which.
-- [Specification](../../spec/README.md): the rules in Lean, with pictures.
+- Runs. `Runs::request` uses `EventRepository::write` so that the start of the workflow is committed with the event, and the workflow's steps give their commands through `Runs::give`.
+- SQL queries. A handler must call `application::query_session::start_query`, which gives the command and then spawns the task that runs the query. With `give` alone, the query would be in the log and never run.
+- Datasets. `let_be_used` is called by a separate program, not by a handler.
+
+## Adding to it
+
+The steps for a new command, a new aggregate with a page, a stored column and a change of an existing page are in "Making a change" on [`../README.md`](../README.md).
+A new aggregate begins in the Lean specification, as that page says; a page over data that exists does not touch it.
+In this crate the changes come to these places.
+
+| Change | Place |
+|---|---|
+| A route | the `list()` of its module in `presentation`, as `page`, `read` or `command`, and for a command the line in `tests/all/commands.txt` |
+| A new aggregate type | a line in `commands!`, a repository field and a `FromRef` in `state.rs`, queries in `application`, a module in `presentation` mounted in `presentation::list()` |
+| A table in the database file | a new script appended to `MIGRATIONS` in `infrastructure/mod.rs`, and its SHA-256 appended in the test below it |
+| A setting | `Config` and `from_env`, the table in the module comment, and "All settings" in [`../../docs/running-ironstar.md`](../../docs/running-ironstar.md) |
+| A subcommand | `commands::Command`, `Doing::do_it`, and the `match` in `run`; decide whether it asks a running server, as `copy` does, or opens the database itself, as `end-sessions` does |
+| A style or the browser script | `web/`, then `bun run build`; a release build embeds `web/dist`, a debug build serves it from the working tree |
+
+### A new page over data that exists
+
+This is the smallest change: one handler, one template, one line in a `list()`.
+The following is `presentation/data.rs` reduced to its shape.
+
+```rust
+pub fn list() -> List<AppState> {
+    List::default().page("/", data_page)
+}
+
+async fn data_page(
+    State(database): State<Database>,
+    State(assets): State<AssetManifest>,
+) -> Result<Response, StatusCode> {
+    let all = usable_data(&DataLog::new(database)).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(page(&assets, "Data", listed(&all)))
+}
+
+fn listed(all: &[(DataRef, MayBeUsed)]) -> impl Renderable {
+    maud! { main class="center stack" { h1 { "Data" } /* … */ } }
+}
+```
+
+- `page` in `presentation/layout.rs` puts the content into the frame that every page shares: the head with the style sheet and the script, the link back to `/`, and the notice that appears when a request fails.
+- The module is mounted with `.below("/data", data::list())` in `presentation::list()`, and the page gets into the navigation by a line in `start_page` in `presentation/start.rs`; there is no other menu.
+- `List::page` is for people only. `List::read` is a `GET` that would also be open to an API key with the named right, and `List::command` a `POST`, `PUT` or `DELETE` with a name and such a right. For a signed-in person all three need the right `use` and nothing more; what the person then sees is decided by the repository.
+- This handler reads datasets, which belong to nobody, and so takes the `Database` from the state. A page over a person's own streams takes `Mine<T>` instead, as `todo_page_handler` does.
+- The API keys are implemented in `ironstar-door`. None can be made in this program because `entrance` in `src/main.rs` builds the door with an empty list of key rights; the rights that the routes declare are checked against that list only when it is not empty.
+
+The edit loop: `nix run .#dev-platform` in the development shell runs the server under `cargo watch` and rebuilds the files under `web/` when they change.
+A debug build serves `web/dist` from the working tree, and every page of a debug build holds a connection to `/reload`, which makes the browser load the page again when the server has restarted.
+Without the watcher, run `bun run build` in `web/` after a change there and load the page again; a debug build reads the manifest anew for every page.
+To see a page as a signed-in person without a provider, the tests in `tests/all/sign_in.rs` start the program with a provider made up in `tests/all/support/mod.rs`; `examples/sign_in_server.rs` runs that provider by itself.
+
+## Loading a table
+
+A table enters through Rust code; there is no upload page and no import command.
+Two files are the template: [`tests/all/days.rs`](tests/all/days.rs) describes a table of three rows, and [`examples/first_table.rs`](examples/first_table.rs) admits it.
+The root [`README`](../../README.md) shows how to run that example.
+For a table of your own:
+
+1. Copy `tests/all/days.rs` to a new file and replace its contents step by step.
+   The row type (`DayCount`) is a plain struct with one field per column.
+2. Implement `Shape` for a marker type, as `ThreeDays` does.
+   `layout` lists the columns, each with a name, a `Kind`, a unit (or the explicit statement `InUnit::None`) and a meaning, and names the key columns.
+   `key` gives the key of a row, `expected` the exact set of keys if it is known beforehand, and `read` parses the text of the source files into rows.
+3. Describe each source file as a `SourceFile`: where it comes from, its SHA-256, its license (`License::Stated` or `License::NoneStated`) and the day it was downloaded.
+   Pass the file's actual text as a `Download`; `days.rs` has it in a constant, your code will read it from disk.
+4. Call `accept` with the shape, a person to ask about the data, the source files and the downloads.
+   It returns a `DataSet` or says what is missing or wrong: an empty field, a checksum that differs from the stated one, an unreadable row, a duplicate key, a missing or unexpected row.
+5. Implement `Stored` for the row type: for each column name, a `Take` that reads the value from a row as a whole number, a decimal or a text.
+6. Copy `examples/first_table.rs` to a new file in `examples/` and point its `#[path]` at your file. Change the dataset name, which is the constant `DAYS` in your copy of `days.rs` and not in the example: left as it is, your table is loaded as a new version of `days`.
+   The name becomes the table name in SQL.
+   It may have lowercase letters, digits, `_` and `-` only (`Tables::is_a_name`), and a name with `-` has to be written in double quotes in every query, so use `_`.
+7. Stop ironstar, run your example with the same `IRONSTAR_DATABASE` and `IRONSTAR_DATA_DIR` as the server, and start ironstar again.
+   The example opens the database itself, and only one process can.
+
+The use case behind the example is `let_be_used` in `src/application/data.rs`.
+It writes the rows as a Lance table named `<dataset>-<version>`, a folder `<dataset>-<version>.lance` under `IRONSTAR_DATA_DIR`, and then appends the event that publishes the version.
+Running it again with the same description and the same rows changes nothing.
+Running it with anything changed, including the person to ask, admits the next version with a table of its own; earlier versions and what was computed from them stay.
+A query reads the newest version under the dataset's name.
+
+The types `Shape`, `Layout`, `Kind` and `SourceFile` and the rules of `accept` are on the page of [`ironstar-run`](../ironstar-run/README.md).
+`accept` checks that a unit and a meaning are stated; nothing checks that they are true.
+
+## Start-up order, and what depends on it
+
+`main` starts telemetry if a collector is named, installs the log subscriber, reads the settings and calls `run`.
+The settings are read after the subscriber so that the warnings of `Config::from_env` are printed.
+The module comment of `main.rs` numbers eleven steps and leaves out what happens after the bind; this is what `run` does, and the order carries meaning at the marked step.
+
+1. Reject `IRONSTAR_DATABASE_URL`. Without this, a deployment with the old variable would silently begin an empty database at the default path.
+2. If a subcommand was given, run it and exit.
+3. `open_database`: create the folder, `Database::open`, `Database::bring_up_to_date(&MIGRATIONS)`. A second process fails here, before it touches anything else.
+4. Load the asset manifest, open the Zenoh session, open the tables. Each of the three may fail or be absent, and the program goes on with an empty manifest, without a bus, without tables.
+5. Build `AppState`, then `entrance`: sign-in if the settings say so, otherwise `Local::at`, which fails for an address that is not loopback.
+6. Build the router. `List::router` panics here if two commands have the same name.
+7. Bind the listening socket.
+8. `end_interrupted_query`: record as ended the SQL query that the last process left running. **After the bind**, because a second start that loses the port must not end a query that the first process is still running. The bind is a second guard besides the database lock; it guards only two processes on the same port.
+9. `Runs::carry_on`: start the workflow runtime, which releases every lock of the last process and resumes every unfinished run. A run whose workflow the engine gave up is ended by `Runs::broken_off`, which is called every five seconds.
+10. `remove_left_copies`, then listen on the socket for subcommands. If the socket cannot be made, only `ironstar copy` is affected.
+11. Serve.
+
+Shut-down is `serve_until`.
+On the signal, axum stops accepting connections and waits for requests in flight; a response layer (`end_with`) makes every `text/event-stream` body end with an error at that moment.
+The error is deliberate: Datastar reconnects after a broken stream and does not after an orderly end, so open pages find the next process by themselves. That holds without a proxy; a proxy that answers 502 meanwhile ends the repetition, and the page has to be loaded again.
+After `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` the remaining requests are dropped.
+Then the socket task is aborted and `Workflows::stop` gives the runtime one second; a step broken off there is repeated by the next process.
+Telemetry is flushed last, in `main`, with three seconds at most for the traces and three for the metrics.
+
+## What the tests guard
+
+All integration tests are one test binary, `tests/all/main.rs`, because every binary that links this crate links the query engine again.
+None of the following was seen to fail on a planted fault that the source keeps, so by the three words of evidence on [`../README.md`](../README.md) all of it is *Open*: a test that passes, no more.
+The comment of `at_once.rs` says its test fails twenty-fold when a command is decided in one transaction and saved in another; that fault is not kept.
+
+| Guarded | Test |
+|---|---|
+| One process per database file; `copy` with and without a server; a refused existing target; leftover copies removed, a person's own copies kept | `the_commands_work_beside_a_server_and_without_one` in `one_program.rs`, against the built binary |
+| A killed server resumes its runs: three events per run, one computed table | `a_killed_server_takes_its_runs_up_again` in `runs.rs`, against the built binary with a worker |
+| A run whose attempt the server never survives ends as failed, with three events | `a_run_that_the_server_never_survives_ends_as_failed` in `runs.rs`, against the built binary |
+| Concurrent identical commands are decided one after the other | `the_same_wish_twenty_times_is_written_once` in `at_once.rs` |
+| A database written by an earlier version opens, receives the newer scripts and its events can still be read | `a_file_with_four_scripts_gets_the_fifth_and_keeps_its_content` in `kept_file.rs` |
+| No migration script was changed | `no_script_has_changed_since_it_was_published` in `infrastructure/mod.rs` |
+| Every command has a name and a declared key right | `every_command_stands_here_with_its_right` in `commands.rs` |
+| Sign-in, rights, account linking, ownership of streams, feeds that end with the session, local mode only on loopback | `sign_in.rs`, over real connections with a provider made up in `support/mod.rs` |
+| A feed after a lost connection, and an event between subscribing and reading | `feeds.rs`, `todo_feed.rs` |
+| Telemetry carries nothing that people wrote | `the_collector_learns_nothing_that_people_wrote` in `telemetry.rs` |
+| Shut-down: open streams break at once, a short request is answered, the limit holds | the four tests in `src/main.rs` |
+| Admission of a dataset once and after a crash; the run's step function | the tests in `application/data.rs` and `application/runs.rs` |
+
+The API-key tests in `sign_in.rs` run a second, made-up program with key rights; they test `ironstar-door`, not a behavior of this binary.
+
+`kept_file.rs` and its recording need a word, because a change of a stored event meets them first.
+The test loads `kept_file.sql`, a dump that `sqlite3` made of a database an earlier program had written, reads each recorded event through its Rust type and requires the JSON that comes back to equal the stored one.
+It therefore fails if a new field is required, and also if an absent optional field is written back as `null`.
+No recipe makes a recording.
+To cover events with a new field, add `INSERT` lines to the dump, raise the count in the test, and for a to-do event extend the list of entries compared at its end; an aggregate type that is new to the dump also needs a line in `understood`.
+Never replace the old lines: that the program still reads them is the point of the test.
+
+Nothing guards these:
+
+- most of the settings. `a_setting_that_cannot_be_used_is_named_in_the_log` in `one_program.rs` holds the warnings; no test starts the binary behind a proxy, with sign-in settings from the environment, or with a data folder that is missing.
+- the order of steps 7 to 9 of the start-up. Moving `end_interrupted_query` before the bind compiles and passes.
+- that a handler uses `Mine<T>`. A handler that takes a repository from `AppState` directly reads and writes without ownership.
+- that a handler that starts a query calls `start_query` and not `give`.
+- restore. `a_copy_that_is_put_back_is_what_it_was` in `ironstar-database` covers the database file; no test restores a database together with a folder of tables, or one without the other.
+- the pages against the specification. The browser tests under `../../e2e/` cover a few paths, and none is derived from the Lean.
+- the behavior behind a reverse proxy, and sign-in against a real provider.

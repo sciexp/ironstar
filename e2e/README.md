@@ -1,0 +1,70 @@
+# Browser tests
+
+The four files here drive a running ironstar through a real browser with [Playwright](https://playwright.dev).
+They are the only tests of what the Rust tests cannot see: that the Datastar attributes in the HTML, the browser script and the server-sent event stream work together in a page.
+
+## Running them
+
+As a check, with nothing to prepare (put `aarch64-darwin` on a Mac with Apple silicon):
+
+```sh
+nix build -L .#checks.x86_64-linux.ironstar-e2e
+```
+
+The check (`../modules/web/e2e.nix`) starts the program that Nix built, with a new database in a temporary directory and a free port, and sets `CI`.
+With `CI` set, only Chromium runs, with two workers, and a failed test is tried twice more; by Playwright's rule a test that passes on a later try does not fail the run.
+The check keeps no report: its output is an empty file, and the log is all there is.
+
+In the development shell:
+
+```sh
+(cd crates/ironstar/web && bun install --frozen-lockfile && bun run build)
+just bun install
+just e2e test
+just e2e test smoke.spec.ts --project chromium
+just e2e test --project chromium -g "add todo via data-on-submit command"
+just e2e test --project controls --no-deps
+just e2e ui
+```
+
+The first line builds the web files, which Cargo does not do.
+Arguments after `test` go to Playwright: a file, `--project`, and `-g` with the title of one test.
+Without `CI` the first three files run in Chromium, Firefox and WebKit, with no retries; `controls.spec.ts` always runs in Chromium alone, in the project `controls`, which is why `--project chromium` runs none of it.
+Playwright starts the program with `just rust serve`, the debug build, and waits up to three minutes for `/health/ready`, which a first compilation can exceed; let that command compile once before.
+If something already answers on port 3000, Playwright uses that and starts nothing, so the tests then write their to-do entries into whatever database that server has.
+
+After a local run the HTML report is in `playwright-report/`, and screenshots and videos of failed tests are in `test-results/`; a trace is kept only for a retried test, so not locally.
+Entries collect in `./data/ironstar.db` from run to run, while the check starts from an empty database.
+When a test is red here and green in the check, or the reverse, run `just platform reset`, which deletes the database and both report folders, and try again.
+
+The browsers come from the flake, not from a download, so the npm packages of Playwright must have the version of the flake input `playwright-web-flake`; `just bun playwright-check` says whether they do.
+
+## What they cover
+
+| File | Covers |
+|---|---|
+| `smoke.spec.ts` | the three health endpoints; that `/todos` loads without an error in the console, and `/charts/days` loads; that the feed of the to-do list accepts a connection |
+| `datastar-hypermedia.spec.ts` | adding, completing and deleting an entry through the Datastar attributes; that the list changes through the event stream and the footer shows a count and "Clear completed", without comparing the number; several commands in quick succession |
+| `sse-lifecycle.spec.ts` | the event stream of the to-do list: it opens and delivers, and after the connection is cut (through a TCP relay inside the test) the page asks again and shows the whole list |
+| `controls.spec.ts` | the controls of the to-do page, each pressed and its effect looked at on the page and again after a reload; the one bar of the chart, clicked; the notices for a refusal, a server error, a lost sign-in and a lost connection; the contrast of the chart's text in the light and the dark scheme |
+
+What they do not cover:
+
+- The pages `/data` and `/runs`, beyond a link from the start page leading to them. Datasets, runs and analysis programs are tested in Rust only.
+- Sign-in. The server runs without sign-in settings, so every request is the single local user.
+- A chart of real data. The server runs without a folder of tables, so the chart tests either expect its error message or answer the chart's request themselves with `page.route`.
+- The server's answers in the notice tests: status 401, 500 and the lost connection are produced by `page.route`, not by ironstar.
+
+## Adding a test
+
+All tests of a run share one server and one database.
+The first three files run in parallel, test by test; `controls.spec.ts` runs its tests one after the other.
+Give every entry a text of its own, as `uid()` and `unique()` in the files do, and look for that text, not for the total number of entries.
+
+`controls.spec.ts` is a Playwright project of its own that starts when all others have finished, because "Clear completed" removes the completed entries of every test.
+A test in another file must not press it.
+
+Its first test collects the distinct labels of the links, buttons and inputs of the to-do page and compares them with a fixed list.
+A control with a new label fails it until the label is added, and the file's rule is that the control is then pressed in a test too.
+
+Nothing formats, lints or type-checks these files: the lists of Biome in `../modules/formatting.nix` do not name `e2e/`, and no check runs `tsc` over them.

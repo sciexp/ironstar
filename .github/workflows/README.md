@@ -1,47 +1,50 @@
-# What the build checks
+# The GitHub workflows
 
-The checks are Nix builds. `just nix check-fast` builds them all for the system you are on, and `nix build .#checks.<system>.<name>` builds one of them.
+None of the six workflows in this directory builds or tests ironstar.
+The tests of the code are the checks of the Nix flake, which [`../../modules/README.md`](../../modules/README.md) lists, and no workflow runs them.
+The files expect another service to do that: [`../mergify.yml`](../mergify.yml) requires the commit statuses `nixbot/nix-eval`, `nixbot/nix-build` and `nixbot/effects`, and [`../../nixbot.toml`](../../nixbot.toml) tells [nixbot](https://github.com/Mic92/nixbot), a build service for Nix flakes, to evaluate `checks.x86_64-linux`.
+Whether such a service reports on this public repository cannot be read from the files.
+ironstar is developed in a private monorepo; [`../renovate.json`](../renovate.json) says that its dependencies are updated there and switches Renovate off.
 
-## Each crate is a build of its own
+So the one check that the files here give a pull request is `check-fast-forward`, the job of the workflow "PR Check Fast-forward".
+To know whether a change passes, run `just nix check` in the development shell, or build the single check you touched as the modules page shows.
 
-```mermaid
-flowchart TD
-  lock["Cargo.nix<br/>which crates there are"] --> crates["a build for each crate,<br/>ours and others'"]
-  source["crates/<br/>our source"] --> crates
-  web["crates/ironstar/web/<br/>styles and scripts"] --> crates
-  crates --> tests["for each of ours:<br/>its tests, and clippy"]
-  crates --> program["ironstar<br/>the program"]
-  program --> browser["ironstar-e2e<br/>in a browser"]
-```
+## What runs
 
-So a change builds the crate it is in and those that use it, and nothing else. A new version of a dependency builds that dependency and whatever uses it. `crates/ironstar/web/` is built into the crate `ironstar` alone, which holds the finished styles and scripts.
+| File | Starts on | Does | Needs |
+|---|---|---|---|
+| `pr-check.yaml` | a pull request opened, reopened or updated | runs the action `sequoia-pgp/fast-forward` with `merge: false` and `comment: on-error` | nothing to set |
+| `pr-merge.yaml` | every comment on an issue or pull request, new or edited; the job runs if the comment is on a pull request and its text contains `/fast-forward` anywhere, in a quotation too | the same action with `merge: true` | the variable `FAST_FORWARD_ACTOR` and the secret `FAST_FORWARD_PAT`, which the workflow puts into the environment as `GITHUB_ACTOR` and `GITHUB_TOKEN` |
+| `labeler.yml` | a push to `main` | runs `crazy-max/ghaction-github-labeler` on [`../labels.yml`](../labels.yml) with `skip-delete: true` | nothing to set |
+| `update-flake-inputs.yaml` | Mondays at 03:00 UTC, by hand, or called from another workflow | makes a token for a GitHub App, checks out with it, and runs `mic92/update-flake-inputs` with the label `flake-update`, sign-off, and auto-merge only if the input `auto_merge` is set | the secrets `FLAKE_UPDATER_APP_ID` and `FLAKE_UPDATER_PRIVATE_KEY` |
+| `cd.yaml` | by hand only | despite its name it deploys nothing: it runs `scripts/bootstrap.sh` on a fresh runner, then `make verify` | nothing to set |
+| `release.yaml` | by hand only; the trigger on pushes to `main` is commented out under the line "DISABLED" | runs semantic-release inside `packages/docs`, as a dry run unless you clear the input `dry-run` | nothing to set |
 
-`Cargo.nix` is made from `Cargo.lock` by `just nix cargo-nix` and committed. The build is described in [modules/rust/workspace.nix](../../modules/rust/workspace.nix).
+`pr-merge.yaml` itself does not restrict who may write `/fast-forward`.
+`../mergify.yml` configures merge queues as a second way to merge; Mergify acts only where its GitHub App is installed.
 
-## The checks
+## What is switched off
 
-Each of our crates has three: `<crate>-tests`, `<crate>-clippy`, and `<crate>-clippyTests`, which is clippy on its tests.
+Releases on a push, as the table says, and Renovate (`"enabled": false` in `../renovate.json`).
+No workflow deploys.
+The deployment of the site under `packages/docs` and its release are defined as effects in `../../modules/effects/`, for a build service to run, and are what the status `nixbot/effects` would report.
 
-| Check | What it finds |
-|-------|---------------|
-| **The program** | |
-| `ironstar` | the program does not build |
-| `ironstar-e2e` | a page does not do in a browser what it should |
-| `sqlite` | a file made with SQLite cannot be taken over, or a copy cannot be read |
-| **The specification** | |
-| `lean-spec` | the Lean does not build, or its names, cases, pictures or crates are not those of the source |
-| `lean-spec-faults` | a fault planted in the specification is not noticed |
-| `decisions` | [docs/decisions.md](../../docs/decisions.md) names other packages than the manifests, or a manifest one that the code does not use |
-| **The build itself** | |
-| `cargo-nix-current` | `Cargo.lock` or a manifest changed after `Cargo.nix` was made |
-| `lints-refuse` | clippy lets a planted fault pass |
-| `structure-package-set-invariant` | a package has no check |
-| `recheck` | a test of the program behind `just nix recheck` fails |
-| `justfile-lint-recipes`, `justfile-lint-references` | a recipe is missing, or a text names one that does not exist |
-| `effect-run-context` | a pull request would be published as if it were the main branch, or the main branch as a preview |
-| `dev-platform` | the services for development do not build |
-| **The guides** | |
-| `ironstar-docs`, `ironstar-docs-unit`, `ironstar-docs-e2e` | the site does not build, a test of it fails, or a page does not work in a browser |
-| **Every file** | |
-| `treefmt` | a file is not formatted |
-| `gitleaks` | a secret stands in a file |
+## A fork
+
+A fork gets the six workflows and none of the settings.
+
+| To have | Set in the fork |
+|---|---|
+| the fast-forward check on pull requests | nothing |
+| `/fast-forward` | the variable `FAST_FORWARD_ACTOR` and the secret `FAST_FORWARD_PAT` |
+| weekly updates of the flake inputs | a GitHub App of your own and its two secrets; otherwise disable the workflow |
+| your own issue labels | edit `../labels.yml` or disable `labeler.yml`: it runs on every push to `main` and writes the labels of that file into the fork |
+| the checks of the code on each pull request | nothing here provides them: run `just nix check` yourself, or connect a service that builds `checks.x86_64-linux` |
+
+GitHub does not run scheduled workflows in a fork until its owner enables them; that is GitHub's rule and was not tried on this repository.
+
+[`../../vars/shared.yaml`](../../vars/shared.yaml) holds secrets, encrypted with [sops](https://github.com/getsops/sops) for the two age keys in `../../.sops.yaml`: a Cachix token and cache name, a GitGuardian key, a Cloudflare token and account, an age key, and the two secrets of the flake updater.
+A fork cannot decrypt it, and `just secrets bootstrap` does not start a new one there: with real keys in `.sops.yaml` and the file present, the recipe adds a key and encrypts the existing file again, which needs a key that can already read it.
+A fork can leave the file alone: no step of the present workflows reads it, and the four values that are used, the two of the flake updater and the two for `/fast-forward`, are set by hand in GitHub.
+
+Of the two binary caches named in `../../flake.nix`, one belongs to the nix-community project and the other to the authors; a fork reads both like anyone else and writes to neither.

@@ -1,38 +1,64 @@
 # ironstar-core
 
-Whether a command is allowed, and what follows from it, should be testable without a web server or a database.
-This crate has what such rules are built from. A `Decider` turns a command and the state so far into new events, or refuses it. A `View` turns events into what is shown.
-You need it when you write the rules for a new area of ironstar.
+This crate holds what the domain crates and the event store have to agree on without knowing each other.
+[`ironstar-event-store`](../ironstar-event-store/README.md) stores events of any type, and a domain crate such as [`ironstar-todo`](../ironstar-todo/README.md) defines events without a database; the three traits here are the whole contract between them.
+The crate does no I/O and depends on fmodel-rust, serde and uuid only.
+[`../README.md`](../README.md) describes the patterns these items serve; this page says what stands here and why.
 
-Both types come from the library fmodel-rust. The other crates take them from here, so its version is set in one place.
-The [specification](../../spec/Ironstar/Decider.lean) says what they do, and the [overview of the crates](../README.md) shows who uses this one.
+## What is shared
 
-## What it holds
+**The contract with the event store.**
+An event or command type implements these traits, and beyond them the store asks of an event type only serde's `Serialize` and `DeserializeOwned`.
 
-| File | What is in it |
-|------|---------------|
-| `lib.rs` | `Decider`, `View` and `Identifier` from fmodel-rust. For tests also `EventComputation`, `ViewStateComputation` and `DeciderTestSpecification`. |
-| `traits.rs` | `DeciderType` names the kind of thing that a command or an event is about, such as `Todo`. `EventType` names the event, and has the number of the form in which it is stored. `IsFinal` marks the events after which the log takes no more in the same stream. |
-| `error.rs` | `ValidationError` is for a value that is not allowed, such as a text that is too long. `DomainError` is for something that the present state does not allow. Each error gets a UUID of its own. |
-| `error_code.rs` | `ErrorCode` is the kind of error that an answer names, each with its HTTP status. |
-| `values.rs` | `BoundedString`, described below. |
-
-## Correspondence to spec
-
-The Lean has a `Decider` and a `View` too. A `Decider` consists of `decide`, `evolve` and the initial state, and a `View` is the same without `decide`.
-`IsFinal` is the trait of the same name.
-When an event asks for further work, a workflow does it: see [Workflow.lean](../../spec/Ironstar/Workflow.lean).
-
-This crate does not keep the log or wake its readers: [ironstar-event-store](../ironstar-event-store/README.md) keeps it, and [ironstar-event-bus](../ironstar-event-bus/README.md) wakes them.
-
-## BoundedString
-
-`BoundedString<MIN, MAX>` is a text whose length is checked when it is made.
+| Trait | On | Gives the store |
+|---|---|---|
+| `EventType` | the event type | `event_type()`, written to the column `event_type`; and the constant `FORM`, the version number of the type's JSON form, 1 unless overridden, written to `schema_version` and compared on every read |
+| `IsFinal` | the event type | whether this event closes its stream; the table rejects any later append to it |
+| `DeciderType` | the command type and the event type, despite its name | from the command, the aggregate type string under which its events are stored; from the event, the same string for [`ironstar-event-bus`](../ironstar-event-bus/README.md), which builds the key of its notification from it |
 
 ```rust
-let title: BoundedString<1, 200> = BoundedString::new("  Sales Overview  ", "title")?;
-assert_eq!(title.as_str(), "Sales Overview");
+pub trait EventType {
+    const FORM: i64 = 1;
+    fn event_type(&self) -> String;
+}
+pub trait IsFinal {
+    fn is_final(&self) -> bool;
+}
+pub trait DeciderType {
+    fn decider_type(&self) -> String;
+}
 ```
 
-`new` removes the blanks around the text and counts characters, not bytes. If the length is outside the bounds, it gives a `ValidationError` with the name of the field, the bound and the length.
-`DashboardTitle`, `TabTitle` and `QueryName` in [ironstar-workspace](../ironstar-workspace/README.md) are built on it. Their length is also checked when they are read from JSON.
+The store itself asks `DeciderType` of the command only; a program without the event bus need not implement it on its events.
+[`ironstar-event-store`](../ironstar-event-store/README.md) has a complete small program with an implementation of each and a `Decider` value.
+The traits stand here and not in the event store so that a domain crate can implement them without depending on an adapter, which the layering forbids.
+The error and value types below are not part of this contract, and the store needs none of them from its user.
+
+**fmodel-rust, re-exported.**
+`Decider`, `View` and `Identifier`, the traits `EventComputation` and `ViewStateComputation` that fold events through them, and `DeciderTestSpecification`, the given-when-then helper that the domain crates' unit tests use.
+No other crate names [fmodel-rust](https://github.com/fraktalio/fmodel-rust) in its manifest, so its version is set in one place.
+Only these items are used; fmodel-rust's repository traits and its event-sourced aggregate are not.
+
+**Error types.**
+`ValidationError` for a rejected field and `DomainError` for a broken rule, each a kind plus a random UUID that identifies the occurrence in logs.
+`ErrorCode` is a closed list of error categories with `http_status()`, which the adapters' error types and `ironstar` map their errors to.
+
+**One value type.**
+`BoundedString<MIN, MAX>` is a smart constructor for a trimmed string whose length in characters lies between two const generic bounds.
+
+## Where it ends
+
+- The shared error and value types are less shared than the crate comment says. Among the domain crates, `BoundedString` and `ValidationError` are used by `ironstar-workspace` alone and `DomainError` by three; `ironstar-run` and `ironstar-analytics` use none of them.
+- `DomainErrorKind::InsufficientFunds` and `DomainErrorKind::VersionConflict` are produced by nothing. The second is documented as optimistic locking, which ironstar does not have.
+- `ErrorCode` puts HTTP status numbers into the lowest layer. It is a convenience for the one program that exists, not a boundary.
+- The specification assigns this crate much that it does not contain. `spec/Ironstar/Realization.lean` lists under planned, with paths that begin `ironstar_core::`, the append with an expected version (`Append`, `LogStore`), the page model (`Page`), `Area`, `Actor` and `UserId`. Today `Actor` is in `ironstar-event-store` and `UserId` in [`ironstar-shared-kernel`](../ironstar-shared-kernel/README.md).
+
+## Changing it
+
+Eleven of the fifteen other crates name this one in their manifest, all but `ironstar-database`, `ironstar-workflow`, `ironstar-shared-kernel` and `ironstar-live`, so a change here is a change nearly everywhere.
+
+Raising `FORM` on an event type is done in the domain crate, not here, and its effect is in the event store: the program then refuses every stored event of that type with the old number until a conversion exists.
+Nothing checks that `event_type()` equals the serde tag of the variant.
+Nothing checks either that three strings agree: `DeciderType` on the command, `DeciderType` on the event, and the aggregate type its queries pass to the store.
+If the command's differs from the queries', events are stored that no query finds; if the event's differs, the events are stored correctly and an open page hears nothing of them until its 15 seconds pass.
+A new fmodel-rust version arrives through the workspace `Cargo.toml` and this crate's re-exports, and the comparison with the specification in each domain crate is the check that the deciders still answer the same.

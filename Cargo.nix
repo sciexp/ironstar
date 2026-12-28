@@ -11890,6 +11890,7 @@ let
         crateName = "ironstar-run";
         version = "0.0.0";
         edition = "2024";
+        readme = "README.md";
         cargoLints = {
           clippy = {
             as_conversions = "warn";

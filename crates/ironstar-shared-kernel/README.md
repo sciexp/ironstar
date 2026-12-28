@@ -1,22 +1,16 @@
 # ironstar-shared-kernel
 
-A workspace has to say whose it is, without knowing anything about signing in.
-This crate therefore has the one type that both need: `UserId`, the number by which ironstar knows a person.
-[ironstar-session](../ironstar-session/README.md) uses it for who has signed in, and [ironstar-workspace](../ironstar-workspace/README.md) for who owns a workspace.
+One type, `UserId`: the identifier of a person, a UUID in a newtype.
 
-The [specification](../../spec/Ironstar/Names.lean) has the type as `UserId` too. The [overview of the crates](../README.md) shows where this one belongs.
+It is a shared kernel in the sense of domain-driven design, a type that two bounded contexts both use and neither owns.
+`ironstar-session` decides which person an OpenID Connect account belongs to, and `ironstar-workspace` records who owns a workspace; with the type here, neither depends on the other.
+The crate comment also names the analytics context, and `ironstar-analytics` does not depend on this crate.
 
-## The type
+`UserId` serializes as the bare UUID string (`#[serde(transparent)]`), and in that form it stands in stored events, so changing its representation changes the stored form of every event that carries one.
+The same string is the principal under which [`ironstar-door`](../ironstar-door/README.md) scopes an `EventRepository`, and so the owner recorded in a stream's first event.
+`UserId::new()` draws a random UUID v4, and `Default` does the same, so a defaulted `UserId` is a new person and not an empty value.
+`UserId::from_uuid` takes any UUID; the one person there is when ironstar runs without sign-in has the nil UUID.
 
-```rust
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct UserId(Uuid);
-```
-
-`UserId` wraps a UUID and stands in JSON as its text.
-`UserId::new()` makes a new random one (version 4), and `UserId::from_uuid(uuid)` takes one that is there already.
-
-## Who somebody is
-
-`UserId` is an identifier of ironstar's own, and what a person does is written under it only. Whose an account at a sign-in server is, the log says in one stream for each account. So another account can be linked to a person without changing any event that was written.
+The specification plans for the type to move.
+The planned dependency graph in `spec/Ironstar/CrateGraph.lean` has no such crate, and `spec/Ironstar/Realization.lean` lists `UserId` as planned under the path `ironstar_core::UserId`.
+[`../README.md`](../README.md) says how the planned graph and today's manifests are compared.

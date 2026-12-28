@@ -1,37 +1,49 @@
 # ironstar-event-bus
 
-An open page should show what is new without a reload, so something has to tell it when to look.
-After the program has saved an event, it publishes it here, and every open page that follows this kind of event gets a notice.
-The program [ironstar](../ironstar/README.md) uses the crate for its lists, such as the to-do list and the runs. The library [Zenoh](https://zenoh.io) carries the messages.
+`ironstar-event-bus` tells the open pages of one process that something was committed.
+It is the notification half of "notification, then re-read" in [`../README.md`](../README.md); the re-read half is [`ironstar-live`](../ironstar-live/README.md).
 
-A notice only says that there is something new. The page then reads the log, so it does not become wrong when a notice is lost, late or repeated. For a page that does not take its notices only the last one is kept, so it holds up nobody who saves. The [specification](../../spec/Ironstar/Feed.lean) says this in Lean. The [overview of the crates](../README.md) shows where this one belongs.
+Because a page reads the log after every notification, the bus has to guarantee very little, and it does not: a publication is not part of the commit, is not retried, and may be dropped.
+The one property it must have is that publishing never waits for a subscriber, since the publisher is the command handler of somebody else's request.
+`notices` has that property; a subscriber declared on the Zenoh session directly has it only if it chooses a ring buffer too.
 
-## Publishing and following
+It is built on an in-process [Zenoh](https://zenoh.io) session.
+A channel of `tokio` would do the same inside one process; [`../../docs/decisions.md`](../../docs/decisions.md) says why Zenoh is kept.
 
-| What | How |
-|------|-----|
-| Publish an event | `publish` of `ZenohEventBus`, from the trait `EventBus` |
-| Publish several | `publish_events_fire_and_forget`: a failure is logged, and the others are still tried |
-| Get notices | `ZenohEventBus::notices`: a stream without content, for the kinds of events that you name |
-| Follow by Zenoh's own means | `declare_subscriber` on `ZenohEventBus::session()`, with a `RingChannel`, so that nobody who saves waits for a reader |
+## What it does
 
-The trait `EventBus` can only publish. A subscription of Zenoh ends when its `Subscriber` is dropped, so whoever follows has to hold that value.
+`open_embedded_session` opens a Zenoh session from `zenoh_embedded_config`, which sets no listening endpoint, no endpoint to connect to, and switches multicast and gossip scouting off.
 
-Zenoh runs inside the program and does not use the network: `zenoh_embedded_config()` gives it no address to listen at or to connect to.
-Sending events to other machines would need another configuration there, and only one program can have the database open.
+`ZenohEventBus::publish(event)` puts the event, serialized as JSON, on the key `events/{aggregate_type}/{id}`, where the id is what the event's `Identifier` returns.
+`publish_events_fire_and_forget` does that for each event of a command; it awaits each publication, and "fire and forget" means that an error is logged and ignored.
+`ironstar` calls it after the commit, in `application/give.rs` and `application/runs.rs`.
 
-## Keys
+`ZenohEventBus::notices(kinds)` subscribes to `events/{kind}/**` for each aggregate type named and returns one merged stream of `()`.
+The payload and the key are discarded: a subscriber learns that some stream of one of these types changed, and nothing else.
+Each subscription uses a ring buffer of one sample, so for each aggregate type at most one notification waits, the last, and a page that does not read holds up nobody.
+An empty list of kinds gives a stream that ends at once, and a page that stops after its first look.
 
-An event is published under a key that names its kind and the thing it is about, such as `events/Todo/abc-123`. Whoever follows names a pattern of keys. `key_expr.rs` makes both:
+`EventBus` is the trait with the one method `publish`, and `ZenohEventBus` is its only implementation.
+The trait has no `subscribe`; a subscriber uses `notices`, or `ZenohEventBus::session()` for Zenoh itself.
+Zenoh's default handler is a bounded queue that makes the publisher wait when it is full, so whoever subscribes through `session()` passes a `RingChannel`, or a slow reader holds up commands.
 
-| Function | Result | For |
-|----------|--------|-----|
-| `event_key_without_sequence("Todo", "abc-123")` | `events/Todo/abc-123` | The key under which `publish` sends |
-| `aggregate_type_pattern("Todo")` | `events/Todo/**` | All events of a kind; `notices` uses it |
-| `aggregate_instance_pattern("Todo", "abc-123")` | `events/Todo/abc-123/**` | The events of one thing |
-| `ALL_EVENTS` | `events/**` | All events |
-| `event_key("Todo", "abc-123", 5)` | `events/Todo/abc-123/5` | One event, by its number; nothing is published so yet |
+## Where it ends
 
-`EventKeyExpr` takes a key apart into these pieces and puts it together again.
+- Nothing is delivered outside the process, and nothing is transactional with the commit. This is not an outbox. A process that stops after the commit and before the publication loses the notification, and no page is open any more to miss it.
+- A publication that fails is logged at `warn`, and the pages show the change at their next look, about 15 seconds later at most. No test covers a failed publication.
+- Without a bus commands work and every page feed answers 503. `ironstar` runs without one when `IRONSTAR_ENABLE_ZENOH=false`, and also when the session fails to open, which it logs as a warning.
+- Not every kind is published. The events of the door (`Account`, `Rights`, `Session`, `Key`) are not, since `ironstar-door` does not depend on this crate, and neither are the `Data` events that publish a dataset version.
+- The id in the key is not always the stream's id. `Catalog` and `QuerySession` events return a constant, so all users publish them on one key each, while their streams are stored per person.
+- The whole event is published, although no subscriber in this repository reads a payload, and stream ownership does not exist on the bus. Any code that holds the session can subscribe to `events/**` and receive the events of every principal, and it cannot tell them apart: the owner is in the log's metadata, not in the event. The embedded configuration is the only thing between these events and the network. `ZenohEventBus::new` takes any session, the TCP and TLS transports of Zenoh are compiled in, and this crate adds no authentication or encryption of its own.
 
-The events themselves are kept by [ironstar-event-store](../ironstar-event-store/README.md).
+## Code that nothing uses
+
+The module `key_expr` describes keys of the form `events/{aggregate_type}/{aggregate_id}/{sequence}` with a sequence number per aggregate, and provides `event_key`, `EventKeyExpr` with a parser, `aggregate_instance_pattern` and `ALL_EVENTS`.
+No such sequence exists in the event store, `publish` uses `event_key_without_sequence`, and nothing outside this crate calls any of these items; only `aggregate_type_pattern` is used, by `notices`.
+The example in the doc comment of `ZenohEventBus::session` shows a ring buffer of 256; `notices` uses 1.
+
+## Tests
+
+In `src/event_bus.rs`: `publish_and_subscribe_roundtrip`; `key_expression_filtering_works`; `a_page_that_does_not_read_holds_up_nobody`, which publishes 2,000 events to a subscriber that reads nothing and requires the publisher to finish; `zenoh_embedded_config_creates_valid_config`, which checks that a session opens and not that it stays off the network; and `fire_and_forget_logs_errors_but_continues`, which publishes two valid events and asserts nothing.
+`src/key_expr.rs` tests its key builders and its parser, and `src/error.rs` has three tests.
+None was seen to fail on a planted fault.
