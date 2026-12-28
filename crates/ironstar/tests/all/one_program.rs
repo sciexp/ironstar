@@ -164,6 +164,8 @@ async fn the_commands_work_beside_a_server_and_without_one() {
     let folder = Folder::new();
     let (done, said) = folder.says(&["copy", "none.db"]);
     assert!(!done && said.contains("there is no log.db"), "{said}");
+    let (done, said) = folder.says(&["end-sessions"]);
+    assert!(!done && said.contains("there is no log.db"), "{said}");
     assert!(!folder.0.join("log.db").exists() && !folder.0.join("none.db").exists());
 
     let mut server = start(&folder);

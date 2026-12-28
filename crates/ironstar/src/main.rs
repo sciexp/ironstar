@@ -139,6 +139,11 @@ async fn copy_log(config: &Config) -> Result<(), StartupError> {
 /// After an older copy of the database was put back, somebody who has signed out since then
 /// would be signed in again.
 async fn end_sessions(config: &Config) -> Result<(), StartupError> {
+    if !config.database.exists() {
+        // It would make an empty one, and say that it has ended all sessions.
+        let database = config.database.display();
+        return Err(StartupError::SignIn(format!("there is no {database}")));
+    }
     let people = People::new(&open_database(config).await?, None);
     let ended = people
         .end_all(chrono::Utc::now())
