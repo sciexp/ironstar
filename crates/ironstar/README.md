@@ -76,7 +76,8 @@ Every route that gives one command honors the header; a handler that first gives
 
 The pages send a key from the forms that begin something, which are Add on `/todos` and Start and Compute on `/runs`.
 `Keyed` in the same file renders a random id into the form, and the form sends that id, a slash and a count.
-The count goes up when the page has heard what became of the request, a success or a status below 500, and stays when no answer came or the server answered 500 or above, so that what Datastar repeats by itself and what the next press sends go out under the key of the request whose outcome is unknown.
+The key stands for what the form sends: when it sends the same as the last time and the last one was never answered, the same key goes out, as with the repetitions that Datastar sends by itself; in every other case the count goes up before the request is made.
+So a page never sends two different requests under one key, and a text that was changed after a lost answer is a new command.
 The other controls ask for what a repetition leaves as it is, and send no key.
 
 Three paths do not go through `application::give`, and a change has to know them.

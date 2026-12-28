@@ -72,10 +72,11 @@ where
 /// What a form of a page needs so that its command is stored once, however often it goes out.
 ///
 /// The server makes an id when it renders the form, so each form in each window has its own,
-/// and the page counts beside it. A request goes out under `<id>/<count>`. The page counts up
-/// when it has heard what became of the command: that it was stored, or that it was refused.
-/// While it has heard nothing, the same key goes out again, with the repetitions that Datastar
-/// sends by itself and with the next press.
+/// and the page counts beside it. A request goes out under `<id>/<count>`, and the key stands
+/// for what the form sends. When it sends the same as the last time, and the last one was never
+/// answered, the same key goes out, as it does with the repetitions that Datastar sends by
+/// itself. In every other case the page counts up before it makes the request, so a page never
+/// sends two different requests under one key.
 pub struct Keyed {
     id: Uuid,
     count: &'static str,
@@ -89,10 +90,23 @@ impl Keyed {
         Self { id, count }
     }
 
-    /// For `data-signals` of the form.
+    /// For `data-signals` of the form: the count, what was sent last, whether that is still
+    /// without an answer, and how many requests of the form are under way.
     #[must_use]
     pub fn signal(&self) -> String {
-        format!("{}: 0", self.count)
+        let count = self.count;
+        format!("{count}: 0, {count}_last: null, {count}_open: false, {count}_under: 0")
+    }
+
+    /// To be run before the request is made, in parentheses with it. `what` is an expression
+    /// for what the form sends.
+    #[must_use]
+    pub fn next(&self, what: &str) -> String {
+        let count = self.count;
+        format!(
+            "(${count}_open && ${count}_last === ({what})) || ${count}++, \
+             ${count}_last = ({what}), ${count}_open = true, ${count}_under++"
+        )
     }
 
     /// For the options of the request. Datastar reads them once, when the request is made, and
@@ -103,15 +117,15 @@ impl Keyed {
         format!("headers: {{'Idempotency-Key': '{id}/' + ${count}}}")
     }
 
-    /// For `data-on:datastar-fetch` of the form. `$_refused` is set by the notice of the page,
-    /// also when the server did not answer or answered with an error of its own; then the
-    /// outcome is not known, and the count stays.
+    /// For `data-on:datastar-fetch` of the form: a request of the form has ended. When none is
+    /// under way any more, and the notice of the page holds no refusal, no lost connection and
+    /// no error of the server in `$_refused`, the last one was answered, and `then` is run.
     #[must_use]
-    pub fn heard(&self) -> String {
+    pub fn heard(&self, then: &str) -> String {
         let count = self.count;
         format!(
-            "evt.detail.el === el && (evt.detail.type === 'finished' ? !$_refused \
-             : evt.detail.type === 'error' && evt.detail.argsRaw.status < '500') && ${count}++"
+            "evt.detail.el === el && evt.detail.type === 'finished' && (${count}_under--, \
+             ${count}_under === 0 && !$_refused && (${count}_open = false, {then}))"
         )
     }
 }

@@ -58,15 +58,14 @@ pub fn todo_app(todos: &[TodoItemView]) -> impl Renderable {
 /// The entry goes out under an idempotency key, see [`Keyed`]: sent again, it is added once.
 fn add_todo_form() -> impl Renderable {
     let once = Keyed::new("_added");
-    let signals = format!("{{_sent: '', {}}}", once.signal());
+    let signals = format!("{{{}}}", once.signal());
     let submit = format!(
-        "($isFetching && $input === $_sent) || ($_sent = $input, @post('/todos/api', {{payload: {{text: $input}}, {}, requestCancellation: 'disabled'}}))",
+        "($_added_under > 0 && $input === $_added_last) || ({}, @post('/todos/api', {{payload: {{text: $input}}, {}, requestCancellation: 'disabled'}}))",
+        once.next("$input"),
         once.header()
     );
-    let heard = format!(
-        "(evt.detail.el === el && evt.detail.type === 'finished' && !$_refused && $input === $_sent && ($input = '')), ({})",
-        once.heard()
-    );
+    // The answer to one text does not empty a field that holds another, sent or typed since.
+    let heard = once.heard("$input === $_added_last && ($input = '')");
     maud! {
         form
             class="cluster"

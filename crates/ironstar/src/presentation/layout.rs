@@ -111,7 +111,6 @@ fn notice() -> impl Renderable {
         : evt.detail.el.feed && evt.detail.type !== 'error' ? ($_cut = false) \
         : evt.detail.type === 'error' ? (setTimeout(() => evt.detail.el.feed?.abort()), $_lost = false, $_refused = \
             evt.detail.argsRaw.status === '401' ? 'You are signed out. Load the page again.' \
-            : evt.detail.argsRaw.status === '412' ? 'Something else was sent from here before and was saved, though its answer did not arrive. Nothing was changed now. Press again to send this too.' \
             : evt.detail.argsRaw.status < '500' ? 'The server refused this, and nothing was changed. Look at what you have entered, or load the page again.' \
             : 'This did not work: there was an error in the server. Load the page again to see what was done.') \
         : evt.detail.type === 'retrying' ? ($_lost = true) \

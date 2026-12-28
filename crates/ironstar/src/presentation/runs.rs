@@ -82,7 +82,7 @@ async fn runs_page(
                 @if usable.is_empty() {
                     p { "No data may be used yet, so no run can start. " a href="/data" { "Data" } }
                 } @else {
-                    form class="cluster" "data-signals"=(format!("{{{}}}", start.signal())) "data-on:submit__prevent"=(format!("@post('/runs/api', {{payload: {{data: $data, seconds: $seconds}}, {}, requestCancellation: 'disabled'}})", start.header())) "data-on:datastar-fetch"=(start.heard()) "data-indicator"="starting" {
+                    form class="cluster" "data-signals"=(format!("{{{}}}", start.signal())) "data-on:submit__prevent"=(format!("({}, @post('/runs/api', {{payload: {{data: $data, seconds: $seconds}}, {}, requestCancellation: 'disabled'}}))", start.next("$data + ' ' + $seconds"), start.header())) "data-on:datastar-fetch"=(start.heard("true")) "data-indicator"="starting" {
                         label {
                             "Count the rows of "
                             select "data-bind:data" {
@@ -102,7 +102,7 @@ async fn runs_page(
                 @if runs.worker.is_none() {
                     p { "Without a worker, ironstar only counts rows. To compute anything else, name the program that does it in the setting " code { "IRONSTAR_WORKER" } "." }
                 } @else if !usable.is_empty() {
-                    form class="cluster" "data-signals"=(format!("{{{}}}", hand.signal())) "data-on:submit__prevent"=(format!("@post('/runs/api', {{payload: {{data: $data, question: 'compute'}}, {}, requestCancellation: 'disabled'}})", hand.header())) "data-on:datastar-fetch"=(hand.heard()) "data-indicator"="handing" {
+                    form class="cluster" "data-signals"=(format!("{{{}}}", hand.signal())) "data-on:submit__prevent"=(format!("({}, @post('/runs/api', {{payload: {{data: $data, question: 'compute'}}, {}, requestCancellation: 'disabled'}}))", hand.next("$data"), hand.header())) "data-on:datastar-fetch"=(hand.heard("true")) "data-indicator"="handing" {
                         span { "Give the same data to the worker" }
                         button class="button filled" type="submit" { "Compute" }
                         (loading_spinner("handing"))

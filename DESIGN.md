@@ -226,11 +226,11 @@ The page shows a change only after the server has stored it.
 A press sends the command, a loading indicator turns beside the control while the request runs, and the list changes when the feed delivers it.
 An optimistic update would show an entry that the Decider may still refuse, which the second of the four rules excludes.
 
-What was typed stays until the server has taken it: `add_todo_form` in `todo_templates.rs` empties the field only when its own request has finished without a refusal and the field still holds what was sent.
+What was typed stays until the server has taken it: `add_todo_form` in `todo_templates.rs` empties the field only when no request of the form is under way any more, the last one has finished without a refusal, and the field still holds what was sent last.
 While a request is under way, the same text is not sent a second time.
 The form sends its command under an idempotency key, which is an id that the server rendered into the form, a slash and a count (`Keyed` in `src/presentation/once.rs`).
 A request that Datastar repeats carries the same key, so the server stores the entry once and answers the repetition as it answered the first.
-The count goes up when the page has heard what became of the request, and stays when no answer came or the server answered 500 or above.
+The key stands for what is sent: the same text after an answer that never came goes out under the same key, and every other press counts up first, so another text is a new command, stored at its first press.
 
 A page can be behind, while its feed is down or between two looks, and then offers a control that no longer fits.
 A command carries no version of the state it was composed against, so the Decider decides it against the state as it is, and refuses it or does nothing.
@@ -617,13 +617,12 @@ A refusal speaks in the terms of the domain, without an HTTP status and without 
 A failed run reads "failed: the data cannot be read"; the clause is the `Display` of the domain's `Failure`, written to follow "failed: ".
 A table that cannot be charted reads "There is no chart of days: it has no column of numbers beside its key."
 
-For a request that Datastar sends, the notice says one of six sentences.
+For a request that Datastar sends, the notice says one of five sentences.
 The browser chooses it from what happened to the request, whichever control sent it.
 
 | What happened | Sentence |
 |---|---|
 | a command, the request of the chart or the feed is answered 401 | "You are signed out. Load the page again." |
-| a command is answered 412: its form sent something else before, which was stored without the page hearing of it | "Something else was sent from here before and was saved, though its answer did not arrive. Nothing was changed now. Press again to send this too." |
 | a command, the request of the chart or the feed is answered another status below 500 | "The server refused this, and nothing was changed. Look at what you have entered, or load the page again." |
 | a command, or the request of the chart, is answered 500 or above | "This did not work: there was an error in the server. Load the page again to see what was done." |
 | a command, or the request of the chart, gets no answer, and Datastar is retrying | "The server does not answer. Trying again." |
