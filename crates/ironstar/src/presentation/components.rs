@@ -6,6 +6,21 @@
 use hypertext::Raw;
 use hypertext::prelude::*;
 
+/// A word as HTML writes it, so that it can be put between tags and into quotes.
+fn escaped(word: &str) -> String {
+    let mut html = String::with_capacity(word.len());
+    for c in word.chars() {
+        match c {
+            '&' => html.push_str("&amp;"),
+            '<' => html.push_str("&lt;"),
+            '>' => html.push_str("&gt;"),
+            '"' => html.push_str("&quot;"),
+            c => html.push(c),
+        }
+    }
+    html
+}
+
 /// Button component.
 ///
 /// # Arguments
@@ -13,7 +28,7 @@ use hypertext::prelude::*;
 /// * `text` - Button label
 /// * `variant` - "filled" for what the page is for, "outlined" for everything else
 /// * `size` - Optional: "small"
-/// * `extra_attrs` - Raw HTML attributes string (e.g., `r#"data-on:click="@post('/api/save')""#`)
+/// * `extra_attrs` - Attributes as they are written in HTML; not escaped, so nothing a person has typed (e.g., `r#"data-on:click="@post('/api/save')""#`)
 ///
 /// # Example
 ///
@@ -27,7 +42,8 @@ pub fn button(text: &str, variant: &str, size: Option<&str>, extra_attrs: &str) 
         None => format!("button {}", variant),
     };
 
-    // XSS SAFETY: html is constructed from escaped literals and trusted variant names
+    let (class, text) = (escaped(&class), escaped(text));
+    // XSS SAFETY: everything but `extra_attrs` is escaped
     let html = if extra_attrs.is_empty() {
         format!(r#"<button class="{class}">{text}</button>"#)
     } else {
@@ -43,7 +59,7 @@ pub fn button(text: &str, variant: &str, size: Option<&str>, extra_attrs: &str) 
 ///
 /// * `name` - Input name attribute
 /// * `label` - What to write into it
-/// * `extra_attrs` - Raw HTML attributes string for the input element
+/// * `extra_attrs` - Attributes of the input as they are written in HTML; not escaped, so nothing a person has typed
 ///
 /// # Example
 ///
@@ -52,7 +68,8 @@ pub fn button(text: &str, variant: &str, size: Option<&str>, extra_attrs: &str) 
 /// let field = text_field("email", "Email", r#"data-model="email""#);
 /// ```
 pub fn text_field(name: &str, label: &str, extra_attrs: &str) -> impl Renderable {
-    // XSS SAFETY: html is constructed from escaped literals and trusted parameter values
+    let (name, label) = (escaped(name), escaped(label));
+    // XSS SAFETY: everything but `extra_attrs` is escaped
     let space = if extra_attrs.is_empty() { "" } else { " " };
     let html = format!(
         r#"<label class="field">{label}<input type="text" name="{name}"{space}{extra_attrs}></label>"#
@@ -67,7 +84,7 @@ pub fn text_field(name: &str, label: &str, extra_attrs: &str) -> impl Renderable
 ///
 /// * `name` - Input name attribute
 /// * `checked` - Whether the checkbox is checked
-/// * `extra_attrs` - Raw HTML attributes string
+/// * `extra_attrs` - Attributes as they are written in HTML; not escaped, so nothing a person has typed
 ///
 /// # Example
 ///
@@ -78,7 +95,8 @@ pub fn text_field(name: &str, label: &str, extra_attrs: &str) -> impl Renderable
 pub fn checkbox(name: &str, checked: bool, extra_attrs: &str) -> impl Renderable {
     let checked_attr = if checked { " checked" } else { "" };
 
-    // XSS SAFETY: html is constructed from escaped literals and trusted parameter values
+    let name = escaped(name);
+    // XSS SAFETY: everything but `extra_attrs` is escaped
     let html = if extra_attrs.is_empty() {
         format!(r#"<input type="checkbox" name="{name}"{checked_attr}>"#)
     } else {
@@ -104,10 +122,10 @@ pub fn checkbox(name: &str, checked: bool, extra_attrs: &str) -> impl Renderable
 /// // Renders: <span class="loading-spinner" data-show="$isLoading" ...>
 /// ```
 pub fn loading_spinner(signal_name: &str) -> impl Renderable {
-    let data_show = format!("${}", signal_name);
+    let data_show = format!("${}", escaped(signal_name));
     let svg = r#"<svg class="spinner" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" opacity="0.3"/><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>"#;
 
-    // XSS SAFETY: html is constructed from escaped literals and a static svg
+    // XSS SAFETY: the name is escaped, the svg is static
     let html = format!(
         r#"<span class="loading-spinner" data-show="{data_show}" aria-label="Loading">{svg}</span>"#
     );
@@ -145,6 +163,22 @@ pub fn icon(name: &str, size: Option<&str>) -> impl Renderable {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn words_are_escaped() {
+        let bad = r#""><script>alert(1)</script>"#;
+        for html in [
+            button(bad, bad, Some(bad), "").render().into_inner(),
+            text_field(bad, bad, "").render().into_inner(),
+            checkbox(bad, false, "").render().into_inner(),
+            loading_spinner(bad).render().into_inner(),
+        ] {
+            assert!(
+                !html.contains("<script") && !html.contains("\"\""),
+                "{html}"
+            );
+        }
+    }
 
     #[test]
     fn button_renders_with_variant() {
