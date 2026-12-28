@@ -59,7 +59,7 @@ What follows from the two together:
 | `structure-package-set-invariant` | `checks/package-set-invariant.nix` | every package of the flake, except those in its `excluded` list, has a check of the same name |
 | `justfile-lint-recipes`, `justfile-lint-references` | [`checks/justfile-lint/`](checks/justfile-lint/) | each `just` recipe is a call and not a program, and every `just` or `make` command written as code in the scanned texts exists |
 | `datastar-pin` | `datastar-pin/` | the vendored browser file of Datastar, the crate in `Cargo.lock` and the options the pages use belong to the release that `../datastar.json` pins |
-| `rust-toolchain-parity`, `lean-toolchain-parity`, `unstable-features`, `package-aeneas`, `package-charon` | `lift/` | the Rust nightly and the Lean are the ones the pinned tools for translating Rust to Lean were built for, and no crate switches on a feature that only a nightly has |
+| `aeneas-toolchain-rust-parity`, `aeneas-toolchain-lean-parity`, `aeneas-toolchain-unstable-features`, `aeneas-toolchain-aeneas`, `aeneas-toolchain-charon` | `aeneas-toolchain/` | the Rust nightly and the Lean are the ones the pinned tools for translating Rust to Lean were built for, and no crate switches on a feature that only a nightly has |
 | `prose-gate`, `crate2nix-rebuild-cost` | [`prose-gate/`](prose-gate/), `crate2nix-rebuild-cost/` | the own tests of the two tools pass; `prose-gate` does not judge your text, the commit hook does |
 | `ironstar-docs`, `ironstar-docs-unit`, `ironstar-docs-e2e`, `effect-run-context`, `dev-platform` | `checks/docs.nix`, `checks/effect-run-context.nix`, `rust/workspace.nix` | the site under `packages/docs` builds and its tests pass, the script that decides how it is deployed answers its cases, and the setup behind `just platform up` builds |
 
@@ -206,16 +206,16 @@ The build service evaluates `checks.x86_64-linux` only, so a check that exists o
 | `justfile-lint-recipes` | a recipe is a program and not a call (more than three lines, a pipe, `&&`, a shell keyword), stands in the root `justfile`, or its module does not run in the root directory | move the body into a script or a flake app; an exception takes the hash the check prints and a reason |
 | `decisions` | a dependency was added or removed without its row in `docs/decisions.md`, or is unused | change the row, or remove the dependency |
 | `datastar-pin` | the vendored file differs from the pinned release; or a page uses an option the release does not have, the crate in `Cargo.lock` is made for another release, or the license is missing | `just bun datastar` for the first; the others are edits of the page, the lock or `THIRD-PARTY.md` |
-| `rust-toolchain-parity`, `lean-toolchain-parity` | a toolchain file names another version than the Aeneas bundle in `lift/pin.json`, or the Lean pinned there is not the one in `spec/lean-toolchain` | the message says which file to change: the bundle decides the toolchain files, and `spec/lean-toolchain` decides the Lean in `pin.json` |
+| `aeneas-toolchain-rust-parity`, `aeneas-toolchain-lean-parity` | a toolchain file names another version than the Aeneas bundle in `aeneas-toolchain/pin.json`, or the Lean pinned there is not the one in `spec/lean-toolchain` | the message says which file to change: the bundle decides the toolchain files, and `spec/lean-toolchain` decides the Lean in `pin.json` |
 | `lean-spec` | a name, a case file or a dependency between crates differs from the specification | [`../spec/README.md`](../spec/README.md) |
 | `ironstar-workflow-test-integration-duroxide` prints "a third try" and fails | one of the seven timed tests failed three times, which a fully loaded machine can cause | build the check again |
 | a commit is refused by `prose-gate` | this is a Git hook and no flake check; the development shell installs it with treefmt and gitleaks, and it judges new or changed Markdown, comments and the commit message against `prose-gate/rules.ini` and `../.prose-rules` | reword, or record an exception with its reason in `../.prose-exceptions` |
 
 ## Directories that are copies
 
-Six directories are copies of an original that is kept elsewhere, and are not edited here: `prose-gate/`, `lift/`, `datastar-pin/`, `crate2nix-regen/`, `crate2nix-rebuild-cost/` and `checks/justfile-lint/`.
+Six directories are copies of an original that is kept elsewhere, and are not edited here: `prose-gate/`, `aeneas-toolchain/`, `datastar-pin/`, `crate2nix-regen/`, `crate2nix-rebuild-cost/` and `checks/justfile-lint/`.
 An edit to a copy is lost when the copy is next replaced, and nothing in this repository compares a copy with its original.
-To change what one of them does for ironstar, change its settings, which are ironstar's: the file of the same name beside the directory (`prose-gate.nix`, `lift.nix`, `datastar-pin.nix`, `checks/justfile-lint.nix`; for `crate2nix-regen/` it is `rust/crate2nix-regen.nix`), and for the prose gate also `../.prose-rules`, `../.prose-exceptions` and the paths that `../.gitattributes` exempts.
+To change what one of them does for ironstar, change its settings, which are ironstar's: the file of the same name beside the directory (`prose-gate.nix`, `aeneas-toolchain.nix`, `datastar-pin.nix`, `checks/justfile-lint.nix`; for `crate2nix-regen/` it is `rust/crate2nix-regen.nix`), and for the prose gate also `../.prose-rules`, `../.prose-exceptions` and the paths that `../.gitattributes` exempts.
 ironstar is developed in a private monorepo; the files here do not say how a change proposed against this repository reaches it.
 
 ## The program and the shell

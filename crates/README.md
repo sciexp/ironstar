@@ -474,7 +474,7 @@ By reading, today's graph differs from the planned one only in the three points 
 - A large part of the specification describes what the Rust does not do yet. The list `planned` in `Realization.lean` includes the append with an expected version and a command id (`Log.append`), the page model (`Page`), the `Area` that says who may give which command, and everything under `ironstar_analysis`. Theorems about those are results about a design. The list itself says less than its name: an entry means that no public Rust item of that name exists, and the program already does some of what is listed, such as clearing the completed entries.
 - The list `realized` in `Realization.lean` records only that a Rust item of that name exists. The run and its `Plan` stand in that list although their cases are compared; of them only `Run.brokenOff` stands in `inForce`.
 - The adapters and `ironstar` are outside the comparison: transactions, HTTP handlers, HTML, the workflow provider and the tables have only their own Rust tests.
-- The flake packages Charon and Aeneas, two tools that translate Rust into a Lean model about which theorems could be proved (`../modules/lift/`). No check in this repository runs them on these crates.
+- The flake packages Charon and Aeneas, two tools that translate Rust into a Lean model about which theorems could be proved (`../modules/aeneas-toolchain/`). No check in this repository runs them on these crates.
 - Whether the specification says what is intended is a question for review.
 
 [`../spec/README.md`](../spec/README.md) has the numbers of cases and faults, the file that holds the theorems of each area, and the detail for whoever maintains these checks.

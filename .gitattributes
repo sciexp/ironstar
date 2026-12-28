@@ -16,7 +16,7 @@ modules/checks/justfile-lint/** linguist-vendored
 modules/crate2nix-rebuild-cost/** linguist-vendored
 modules/crate2nix-regen/** linguist-vendored
 modules/datastar-pin/** linguist-vendored
-modules/lift/** linguist-vendored
+modules/aeneas-toolchain/** linguist-vendored
 modules/prose-gate/** linguist-vendored
 # Old plans and closed changes, which nobody rewrites.
 docs/notes/** -prose-gate

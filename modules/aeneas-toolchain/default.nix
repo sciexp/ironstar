@@ -2,9 +2,7 @@
 # the one Lean that a project may use: Charon and Aeneas, as their makers bundle
 # them, work with no other.
 #
-# The original is kit/lift in the repository this comes from. A project that
-# has to build alone holds a copy and sets `lift` in a file of its own beside
-# it; the copy itself is not edited. It needs the flake input `rust-overlay`.
+# It needs the flake input `rust-overlay`.
 {
   config,
   inputs,
@@ -13,14 +11,14 @@
 }:
 let
   inherit (lib) mkOption types;
-  cfg = config.lift;
+  cfg = config.aeneas-toolchain;
   pin = lib.importJSON ./pin.json;
 
   rustChannel = (lib.importTOML (cfg.root + "/rust-toolchain.toml")).toolchain.channel;
   leanToolchain = lib.trim (builtins.readFile (cfg.root + "/${cfg.leanToolchain}"));
 in
 {
-  options.lift = {
+  options.aeneas-toolchain = {
     root = mkOption {
       type = types.path;
       description = "The project's directory, which holds rust-toolchain.toml.";
@@ -82,8 +80,13 @@ in
 
       # What charon-driver is linked against and what charon calls.
       rustToolchain =
-        (inputs.rust-overlay.lib.mkRustBin { } pkgs)
-        .nightly.${lib.removePrefix "nightly-" rustChannel}.minimal.override
+        (
+          (inputs.rust-overlay
+            or (throw "aeneas-toolchain needs the input `rust-overlay`, from which it takes the Rust nightly that charon runs with")
+          ).lib.mkRustBin
+            { }
+            pkgs
+        ).nightly.${lib.removePrefix "nightly-" rustChannel}.minimal.override
         {
           extensions = [
             "llvm-tools-preview"
@@ -122,25 +125,25 @@ in
     in
     {
       packages = lib.optionalAttrs (bundles ? ${system}) {
-        aeneas = pkgs.callPackage ./_packages/aeneas.nix {
+        aeneas-toolchain-aeneas = pkgs.callPackage ./_packages/aeneas.nix {
           src = bundles.${system};
           inherit (pin.aeneas) version;
         };
-        charon = pkgs.callPackage ./_packages/charon.nix {
+        aeneas-toolchain-charon = pkgs.callPackage ./_packages/charon.nix {
           src = bundles.${system};
           inherit (pin.aeneas) version;
           inherit rustToolchain;
         };
-        lean4-bin = pkgs.callPackage ./_packages/lean4-bin.nix {
+        aeneas-toolchain-lean = pkgs.callPackage ./_packages/lean4-bin.nix {
           src = (assets pin.lean).${system};
           inherit (pin.lean) version;
         };
       };
 
       checks = {
-        rust-toolchain-parity = pkgs.runCommand "rust-toolchain-parity" { } ''
+        aeneas-toolchain-rust-parity = pkgs.runCommand "aeneas-toolchain-rust-parity" { } ''
           ${parity {
-            name = "rust-toolchain-parity";
+            name = "aeneas-toolchain-rust-parity";
             ours = rustChannel;
             file = "rust-toolchain.toml";
             marker = "rust-toolchain";
@@ -149,7 +152,7 @@ in
           touch $out
         '';
 
-        unstable-features =
+        aeneas-toolchain-unstable-features =
           let
             source = lib.fileset.toSource {
               inherit (cfg) root;
@@ -177,11 +180,11 @@ in
                 ) cfg.crates
               );
             };
-            allowed = pkgs.writeText "unstable-features-allowed" (
+            allowed = pkgs.writeText "aeneas-toolchain-unstable-features-allowed" (
               lib.concatMapStrings (entry: "${entry.file}: ${entry.feature}\n") cfg.unstable
             );
           in
-          pkgs.runCommand "unstable-features" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+          pkgs.runCommand "aeneas-toolchain-unstable-features" { nativeBuildInputs = [ pkgs.python3 ]; } ''
             mkdir -p planted/.cargo
             cat > planted/lib.rs <<'EOF'
             //! #![feature(in_a_comment)]
@@ -224,12 +227,12 @@ in
             rustfmt.toml: group_imports
             EOF
             python3 ${./unstable.py} planted | diff -u expected - || {
-              echo "unstable-features: the planted features are not found as expected" >&2
+              echo "aeneas-toolchain-unstable-features: the planted features are not found as expected" >&2
               exit 1
             }
             python3 ${./unstable.py} ${source} > found
             LC_ALL=C sort ${allowed} | diff -u - found || {
-              echo "unstable-features: a line with + is something that only a nightly has; do without it, or give the reason in lift.unstable" >&2
+              echo "aeneas-toolchain-unstable-features: a line with + is something that only a nightly has; do without it, or give the reason in aeneas-toolchain.unstable" >&2
               echo "a line with - is an exception that nothing needs any more" >&2
               exit 1
             }
@@ -238,21 +241,22 @@ in
       }
       // lib.optionalAttrs (bundles ? ${system}) {
         # Each starts its programs once.
-        package-aeneas = self'.packages.aeneas;
-        package-charon = self'.packages.charon;
+        aeneas-toolchain-aeneas = self'.packages.aeneas-toolchain-aeneas;
+        aeneas-toolchain-charon = self'.packages.aeneas-toolchain-charon;
 
-        lean-toolchain-parity =
-          pkgs.runCommand "lean-toolchain-parity" { nativeBuildInputs = [ self'.packages.lean4-bin ]; }
+        aeneas-toolchain-lean-parity =
+          pkgs.runCommand "aeneas-toolchain-lean-parity"
+            { nativeBuildInputs = [ self'.packages.aeneas-toolchain-lean ]; }
             ''
               ${parity {
-                name = "lean-toolchain-parity";
+                name = "aeneas-toolchain-lean-parity";
                 ours = leanToolchain;
                 file = cfg.leanToolchain;
                 marker = "backends/lean/lean-toolchain";
                 read = "cat";
               }}
               lean --version | grep -F ${lib.escapeShellArg "version ${lib.removePrefix "leanprover/lean4:v" leanToolchain},"} || {
-                echo "lean-toolchain-parity: pin.json has $(lean --version)" >&2
+                echo "aeneas-toolchain-lean-parity: pin.json has $(lean --version)" >&2
                 echo "give it the version in ${cfg.leanToolchain} and that version's hashes" >&2
                 exit 1
               }

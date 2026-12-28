@@ -1,5 +1,5 @@
 {
-  lift = {
+  aeneas-toolchain = {
     root = ../.;
     crates = [ "crates" ];
   };

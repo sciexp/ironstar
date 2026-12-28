@@ -17,7 +17,7 @@
 #   - ironstar-docs-deps: build intermediate, exercised via ironstar-docs
 #   - playwright-browsers-nixpkgs: shared e2e dependency, exercised
 #       via ironstar-docs-e2e, ironstar-e2e
-#   - aeneas, charon, lean4-bin: from modules/lift, which brings their checks
+#   - aeneas-toolchain-*: from modules/aeneas-toolchain, which brings their checks
 #
 # Failure mode: the diff shows package names present in `actual` but
 # absent from `expected` (i.e., packages that lack a corresponding check).
@@ -37,9 +37,9 @@
         "frontendAssets"
         "ironstar-docs-deps"
         "playwright-browsers-nixpkgs"
-        "aeneas"
-        "charon"
-        "lean4-bin"
+        "aeneas-toolchain-aeneas"
+        "aeneas-toolchain-charon"
+        "aeneas-toolchain-lean"
       ];
       packages = self.packages.${system};
       checks = self.checks.${system};
