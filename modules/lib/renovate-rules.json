@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "What Renovate may raise in this repository. It does not read this file yet: .github/renovate.json, where it looks, switches it off. Nothing here merges by itself.",
+  "description": "What Renovate may raise in this repository. It does not read this file yet: .github/renovate.json, where it looks, switches it off. Of all updates only the crates in their one pull request merge by themselves, once the checks have passed.",
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "labels": ["dependencies"],
   "rangeStrategy": "bump",
@@ -50,6 +50,7 @@
       "description": "One pull request for all crates. Cargo.nix, its checksums and the hashes of crates from git are written from Cargo.lock in the same commit; two pull requests would always conflict in the checksums. Only Cargo.lock moves where the version in Cargo.toml allows it.",
       "matchManagers": ["cargo"],
       "groupName": "crates",
+      "automerge": true,
       "rangeStrategy": "update-lockfile",
       "postUpgradeTasks": {
         "commands": ["nix run .#crate2nix-regen"],
