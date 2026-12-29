@@ -145,7 +145,7 @@ What the requests are is the program's choice; the crate only carries them.
 | `copy_beside` | make a copy next to the database under `<file>.copy-<uuid>` and return its absolute path |
 | `take` | move such a copy to the place the user named and `fsync`; it makes a hard link, which fails if the name is taken, so unlike `Database::copy` it has no moment in which it could replace a file |
 | `remove_left_copies` | at startup, delete copies under exactly those names that a killed process left; other files are not touched |
-| `is_answered` | whether a server listens at the socket; nothing in this repository calls it |
+| `is_answered` | whether a server listens at the socket; a socket that this account may not use counts as one, because its server can be running. Nothing in this repository calls it |
 
 `ironstar copy <new file>` is built from these: it asks the running server, or opens the file itself when none runs, and then takes the copy.
 The module uses Unix sockets and permissions without a fallback, so the crate builds only for Unix.

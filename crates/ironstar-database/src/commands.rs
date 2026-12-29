@@ -147,10 +147,24 @@ where
     stream.write_all(&serde_json::to_vec(&done)?).await
 }
 
+/// Whether nobody listens at a socket that could not be reached for this reason. A name can be too
+/// long for a socket: then no server has one there either.
+fn is_nobody(error: &std::io::Error) -> bool {
+    use std::io::ErrorKind::{ConnectionRefused, InvalidInput, NotADirectory, NotFound};
+    matches!(
+        error.kind(),
+        ConnectionRefused | InvalidInput | NotADirectory | NotFound
+    )
+}
+
 /// Whether a program answers beside this name. It can be one whose database has been moved away
-/// under it: then it still has the old file open.
+/// under it: then it still has the old file open. A socket that this account may not use counts as
+/// answered, since its server can be running.
 pub async fn is_answered(database: &Path) -> bool {
-    UnixStream::connect(socket_of(database)).await.is_ok()
+    match UnixStream::connect(socket_of(database)).await {
+        Ok(_) => true,
+        Err(error) => !is_nobody(&error),
+    }
 }
 
 /// Asks the server that has this database open, or answers nothing when there is none.
@@ -159,14 +173,10 @@ pub async fn is_answered(database: &Path) -> bool {
 ///
 /// When the server does not do what it was asked, or does not answer.
 pub async fn ask(database: &Path, command: &impl Serialize) -> Result<Option<String>, String> {
-    // A name can be too long for a socket. Then the server has none either, and if one is running
-    // the database says so itself.
-    use std::io::ErrorKind::{ConnectionRefused, InvalidInput, NotFound};
     let mut server = match UnixStream::connect(socket_of(database)).await {
         Ok(server) => server,
-        Err(e) if matches!(e.kind(), ConnectionRefused | InvalidInput | NotFound) => {
-            return Ok(None);
-        }
+        // If one is running without a socket, the database says so itself.
+        Err(e) if is_nobody(&e) => return Ok(None),
         Err(e) => return Err(format!("the server that is running cannot be asked: {e}")),
     };
     let asked = serde_json::to_vec(command).map_err(|e| e.to_string())?;
@@ -229,6 +239,20 @@ mod tests {
         let unknown = ask(&database, &7).await.unwrap_err();
         assert!(unknown.contains("not a command"), "{unknown}");
         answering.abort();
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_socket_that_may_not_be_used_counts_as_answered() {
+        let folder = std::env::temp_dir().join(format!("ironstar-closed-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let database = folder.join("log.db");
+        assert!(!is_answered(&database).await);
+        let _listener = listen(&database).unwrap();
+        assert!(is_answered(&database).await);
+        let nobody = std::os::unix::fs::PermissionsExt::from_mode(0o000);
+        std::fs::set_permissions(socket_of(&database), nobody).unwrap();
+        assert!(is_answered(&database).await);
         std::fs::remove_dir_all(&folder).unwrap();
     }
 }
