@@ -257,29 +257,6 @@
         "type": "github"
       }
     },
-    "hercules-ci-effects": {
-      "inputs": {
-        "flake-parts": [
-          "flake-parts"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797310776,
-        "narHash": "sha256-PQ1qpiIxrwuVJ7BLNrNbhMs9uAclCsR9Lb+tlP1kA3s=",
-        "owner": "hercules-ci",
-        "repo": "hercules-ci-effects",
-        "rev": "6caf6f3f9e7352a8dff0b8cd83f9ae998e0d5a60",
-        "type": "github"
-      },
-      "original": {
-        "owner": "hercules-ci",
-        "repo": "hercules-ci-effects",
-        "type": "github"
-      }
-    },
     "import-tree": {
       "locked": {
         "lastModified": 1788467110,
@@ -459,7 +436,6 @@
         "crate2nix": "crate2nix",
         "flake-parts": "flake-parts_3",
         "git-hooks": "git-hooks_2",
-        "hercules-ci-effects": "hercules-ci-effects",
         "import-tree": "import-tree",
         "nixpkgs": "nixpkgs_3",
         "pkgs-by-name-for-flake-parts": "pkgs-by-name-for-flake-parts",

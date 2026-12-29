@@ -78,11 +78,10 @@ stdenv.mkDerivation (finalAttrs: {
     runHook postBuild
   '';
 
-  # Install the output of the @astrojs/cloudflare adapter verbatim. A deploy has to
-  # use the config that the adapter writes, dist/client/wrangler.json, and
-  # apps.deploy-sites points wrangler at that file in $out. The source
-  # wrangler.jsonc is kept beside it for reference. Its main field is a module
-  # specifier that is resolved at build time, not the path of something to deploy.
+  # Install the output of the @astrojs/cloudflare adapter verbatim: the browser
+  # tests serve it with the config that the adapter writes,
+  # dist/client/wrangler.json. The source wrangler.jsonc is kept beside it for
+  # reference. Its main field is a module specifier that is resolved at build time.
   installPhase = ''
     runHook preInstall
     mkdir -p $out

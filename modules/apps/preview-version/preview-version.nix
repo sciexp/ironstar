@@ -5,8 +5,7 @@
 #
 # Hermetic: semantic-release and plugins are provided by the per-package
 # deps derivation linked into the temporary worktree at runtime; no
-# `nix develop -c bun ...` invocation. Compatible with the bwrap effect
-# sandbox, which has no nix daemon.
+# `nix develop -c bun ...` invocation.
 #
 # Template bifurcation (writeShellApplication): PURE READFILE FORM,
 # parametrised per-package via runtimeEnv. Per-package node_modules trees

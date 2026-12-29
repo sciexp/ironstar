@@ -67,29 +67,6 @@ test-ui:
 test-coverage:
     bun run test:coverage
 
-[doc('Upload a preview of the site to Cloudflare, with uncommitted changes to tracked files, under the name of the branch')]
-deploy-preview branch="":
-    sops exec-env vars/shared.yaml 'nix run .#deploy-sites -- ironstar-docs preview {{ branch }}'
-
-[doc("Put this commit's site into production: the preview if there is one, else a new build")]
-deploy-production:
-    sops exec-env vars/shared.yaml 'nix run .#deploy-sites -- ironstar-docs production'
-
-[doc('List the versions at Cloudflare')]
-[working-directory('packages/docs')]
-versions limit="10":
-    sops exec-env ../../vars/shared.yaml "bunx wrangler versions list --limit {{ limit }}"
-
-[doc('List the deployments at Cloudflare')]
-[working-directory('packages/docs')]
-deployments:
-    sops exec-env ../../vars/shared.yaml "bunx wrangler deployments list"
-
-[doc('Follow the logs of the site at Cloudflare')]
-[working-directory('packages/docs')]
-tail:
-    sops exec-env ../../vars/shared.yaml "bunx wrangler tail"
-
 [doc('Generate the types of the Cloudflare worker')]
 [working-directory('packages/docs')]
 types:

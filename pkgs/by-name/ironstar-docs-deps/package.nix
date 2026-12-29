@@ -27,9 +27,9 @@ stdenv.mkDerivation {
     bunNix = ../../../bun.nix;
   };
 
-  # Skip lifecycle (postinstall) scripts. wrangler and the @cloudflare/* tooling
-  # consumed at runtime are pure JS, so the node_modules tree of this derivation
-  # does not need a native build.
+  # Skip lifecycle (postinstall) scripts. semantic-release and its plugins,
+  # which are run from here, are pure JS, so the node_modules tree of this
+  # derivation does not need a native build.
   dontRunLifecycleScripts = true;
 
   # The bun2nix hook materializes node_modules via bunNodeModulesInstallPhase
@@ -54,7 +54,7 @@ stdenv.mkDerivation {
   '';
 
   meta = {
-    description = "Hermetic node_modules tree for packages/docs (wrangler runtime)";
+    description = "Hermetic node_modules tree for packages/docs (semantic-release)";
     license = lib.licenses.asl20;
   };
 }

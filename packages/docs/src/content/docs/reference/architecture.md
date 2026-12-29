@@ -1,9 +1,9 @@
 ---
 title: Architecture decisions
-description: How ironstar's packages, releases, tools and deployment are arranged, and why
+description: How ironstar's packages, releases and tools are arranged, and why
 ---
 
-This page explains how the packages, releases, tools and deployment of ironstar are arranged.
+This page explains how the packages, releases and tools of ironstar are arranged.
 Which libraries ironstar uses, and why, is in [Decisions](https://github.com/sciexp/ironstar/blob/main/docs/decisions.md).
 How the Rust code is divided is in [Crates](https://github.com/sciexp/ironstar/blob/main/crates/README.md).
 
@@ -21,9 +21,8 @@ ironstar uses [semantic-release](https://semantic-release.gitbook.io/) for autom
 
 **Key decisions:**
 
-#### Two ways to release
+#### Releases start by hand
 - The GitHub Actions workflow `release.yaml` starts only by hand, by default as a dry run; its other triggers are commented out
-- A build server that runs the effects releases on each push to `main`, with the effect `release-docs`
 
 #### Changelog and versions
 - Includes `@semantic-release/changelog` plugin - generates CHANGELOG.md, which is not committed back
@@ -224,33 +223,19 @@ See [Secrets management guide](/guides/secrets-management) for workflows and set
 ### nixbot and GitHub Actions
 
 The checks are Nix builds, and nixbot, a build server, is set up to run them.
-The site has no address yet, so a deployment to production stops with a message.
-Once there is a Cloudflare account and the server has the secrets, two effects in `modules/effects/herculesCI/` do the rest:
-- `deploy-docs` deploys the site to Cloudflare Workers from `main`
-- `release-docs` runs semantic-release from `main`
-
-A new directory in `packages/` gets the same two effects under its own name.
-They work only once the scripts in `modules/apps/` know the package.
+They are all that it runs: ironstar has no effects, which are scripts that nixbot runs after a push, so nothing is deployed or released by itself.
 
 GitHub Actions has the workflow `release.yaml`, which starts by hand, and others for pull requests, lock files, flake inputs, labels and the bootstrap script.
 
 See [CI/CD setup guide](/guides/ci-cd-setup) for detailed configuration.
 
-## Deployment architecture
+## The site
 
-### Cloudflare Workers
-
-The docs package deploys as a Cloudflare Worker using the Astro Cloudflare adapter.
-
-**Build process:**
-1. Astro builds static site and SSR components
-2. Cloudflare adapter creates Worker bundle
-3. Wrangler deploys to Cloudflare Workers
+The docs package is built for Cloudflare Workers with the Astro Cloudflare adapter, and nothing deploys it there.
 
 **Configuration:**
-- `wrangler.jsonc` - Worker name, routes, and settings
+- `wrangler.jsonc` - Worker name and settings, for the preview on your machine
 - `astro.config.ts` - Cloudflare adapter configuration
-- Environment variables from SOPS
 
 SSR is possible for content that is computed for each request; this site is prerendered.
 

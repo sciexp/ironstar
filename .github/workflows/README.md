@@ -25,8 +25,8 @@ To know whether a change passes, run `just nix check` in the development shell, 
 ## What is switched off
 
 Releases on a push, as the table says, and Renovate (`"enabled": false` in `../renovate.json`).
-No workflow deploys.
-The deployment of the site under `packages/docs` and its release are defined as effects in `../../modules/effects/`, for a build service to run, and are what the status `nixbot/effects` would report.
+Nothing here deploys: no workflow does, and the flake defines no effect, which is a script that nixbot runs after a push.
+So the status `nixbot/effects` has nothing to report on.
 
 ## A fork
 
@@ -42,7 +42,7 @@ A fork gets the five workflows and none of the settings.
 
 GitHub does not run scheduled workflows in a fork until its owner enables them; that is GitHub's rule and was not tried on this repository.
 
-[`../../vars/shared.yaml`](../../vars/shared.yaml) holds secrets, encrypted with [sops](https://github.com/getsops/sops) for the two age keys in `../../.sops.yaml`: a Cachix token and cache name, a GitGuardian key, a Cloudflare token and account, an age key, and the two secrets of the flake updater.
+[`../../vars/shared.yaml`](../../vars/shared.yaml) holds secrets, encrypted with [sops](https://github.com/getsops/sops) for the two age keys in `../../.sops.yaml`: a Cachix token and cache name, a GitGuardian key, a Cloudflare token and account, which nothing uses any more, an age key, and the two secrets of the flake updater.
 A fork cannot decrypt it, and `just secrets bootstrap` does not start a new one there: with real keys in `.sops.yaml` and the file present, the recipe adds a key and encrypts the existing file again, which needs a key that can already read it.
 A fork can leave the file alone: no step of the present workflows reads it, and the four values that are used, the two of the flake updater and the two for `/fast-forward`, are set by hand in GitHub.
 

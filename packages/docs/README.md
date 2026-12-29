@@ -12,7 +12,7 @@ If you want to use ironstar, read the [README of the project](../../README.md).
 - [Vitest](https://vitest.dev) runs the unit tests
 - [Playwright](https://playwright.dev) runs the browser tests
 - [Biome](https://biomejs.dev) formats and lints the code
-- [Cloudflare Workers](https://workers.cloudflare.com) is the service to which the site can be deployed
+- [Cloudflare Workers](https://workers.cloudflare.com) is the platform that the site is built for; it is not deployed there
 
 ## Project structure
 
@@ -101,20 +101,14 @@ bun run lint
 bun run check:fix
 ```
 
-## Deployment
-
-### Cloudflare Workers
+## Looking at the built site
 
 ```bash
-# Preview locally
+# Build the site and serve it on this machine as Cloudflare would
 bun run preview
-
-# Deploy
-bun run deploy
-
-# Put the site of this commit into production, from the root
-just docs deploy-production
 ```
+
+Nothing in this repository deploys the site.
 
 ## Adding content
 

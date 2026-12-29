@@ -20,7 +20,7 @@ FLAKE_UPDATER_PRIVATE_KEY: your-github-app-private-key-pem
 
 ## Cloudflare Secrets
 
-To deploy to Cloudflare Workers, you need:
+Nothing in this repository deploys to Cloudflare Workers any more, so nothing reads these two and you can leave them out:
 
 1. **CLOUDFLARE_ACCOUNT_ID**: Your Cloudflare account ID
    - Find at: https://dash.cloudflare.com/ → (select account) → Workers & Pages → Overview (right sidebar)

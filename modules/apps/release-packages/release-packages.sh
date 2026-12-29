@@ -12,10 +12,6 @@
 # in the per-package dispatch case below.
 #
 # Required (config, injected by release-packages.nix):
-#   IRONSTAR_DOCS_PAYLOAD              ironstar-docs derivation outPath
-#                                      (currently unused by the release path;
-#                                      retained for parity with deploy-sites
-#                                      and future post-release artifact use).
 #   IRONSTAR_DOCS_NODE_MODULES         ironstar-docs-deps node_modules tree
 #                                      hosting node_modules/.bin/semantic-release.
 #
@@ -24,22 +20,18 @@
 #                        release publish. Filtered-out plugin list under
 #                        --dry-run means no token is consulted in that mode.
 #
-# Optional (CI-mode signaling; required by env-ci on the effect path):
+# Optional (CI-mode signaling):
 #   CI                   "true" tells semantic-release / env-ci that the
-#                        run is non-interactive CI. Required in the
-#                        bwrap sandbox of the effects (not a recognized
-#                        CI provider; semantic-release would otherwise
-#                        abort `running on a CI environment is required`).
+#                        run is non-interactive CI. Without it, where env-ci
+#                        does not recognize a CI provider, semantic-release
+#                        does a dry run.
 #
 # Optional (repo-root resolution; env-first with errexit-tolerant fallback):
 #   RELEASE_REPO_ROOT    absolute path to the working tree's repo root.
-#                        Required in the bwrap sandbox (no .git bind-mount;
-#                        `git rev-parse --show-toplevel` would fail).
 #                        Fallback: git rev-parse --show-toplevel || pwd.
 #
-# Optional (git identity; env-first, NO .git/config writes — bwrap mounts
-# /nix/store ro-bind, so `git config user.email …` would fail to lock
-# .git/config). git honors these natively without any config write.
+# Optional (git identity; from the environment, so that .git/config is not
+# written). git honors these natively.
 # Defaults applied if unset:
 #   GIT_AUTHOR_NAME      / GIT_AUTHOR_EMAIL    (semantic-release@ironstar.local)
 #   GIT_COMMITTER_NAME   / GIT_COMMITTER_EMAIL (semantic-release@ironstar.local)
@@ -74,7 +66,7 @@ Environment contract (see top-of-file header for full details):
   Required (secret, production path only):
     GITHUB_TOKEN
   Required (config, injected by release-packages.nix):
-    IRONSTAR_DOCS_PAYLOAD,             IRONSTAR_DOCS_NODE_MODULES
+    IRONSTAR_DOCS_NODE_MODULES
   Optional:
     CI, RELEASE_REPO_ROOT,
     GIT_AUTHOR_NAME, GIT_AUTHOR_EMAIL,
@@ -118,16 +110,14 @@ shift
 
 # --- per-package dispatch -------------------------------------------------
 #
-# Resolve the payload, node_modules tree, monorepo subpath, and
+# Resolve the node_modules tree, monorepo subpath, and
 # package.json name (= tag prefix root) up front. The tag prefix matches
 # semantic-release-monorepo's default tagFormat `${name}-v${version}`
 # applied to the package.json `name` field, which is `@ironstar/<dirname>`.
 
 case "$pkg_name" in
   ironstar-docs)
-    : "${IRONSTAR_DOCS_PAYLOAD:?IRONSTAR_DOCS_PAYLOAD not set; release-packages.nix must inject the nix-built payload}"
     : "${IRONSTAR_DOCS_NODE_MODULES:?IRONSTAR_DOCS_NODE_MODULES not set; release-packages.nix must expose ironstar-docs-deps via runtimeEnv}"
-    payload="$IRONSTAR_DOCS_PAYLOAD"
     node_modules_path="$IRONSTAR_DOCS_NODE_MODULES"
     pkg_dirname="docs"
     pkg_json_name="@ironstar/docs"
@@ -138,11 +128,6 @@ case "$pkg_name" in
     exit 2
     ;;
 esac
-
-[[ -d "$payload" ]] || {
-  echo "error: payload path '$payload' is not a directory" >&2
-  exit 1
-}
 
 package_path="packages/${pkg_dirname}"
 tag_glob="${pkg_json_name}-v*"
@@ -218,12 +203,7 @@ done
 # --- repo root + cd into package -----------------------------------------
 #
 # Repo-root resolution: env-first, then error-tolerant git fallback, then
-# pwd. Required because the bwrap sandbox of the effects does not bind-mount
-# the working tree's .git. There `git rev-parse --show-toplevel` would fail with
-# `fatal: not a git repository` (exit 128) and abort the script.
-# The effect preamble sets RELEASE_REPO_ROOT="$clone_dir" so this branch
-# resolves without invoking git. Local-shell callers leave RELEASE_REPO_ROOT
-# unset, exercising the git fallback against the live worktree.
+# pwd.
 
 repo_root="${RELEASE_REPO_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 cd "$repo_root"
@@ -245,12 +225,8 @@ if [ ! -d "$package_path" ]; then
 fi
 
 # Git identity: exported via GIT_AUTHOR_* / GIT_COMMITTER_* env vars rather
-# than written to .git/config. Required because the bwrap sandbox of the effects
-# renders .git read-only (mounts /nix/store ro-bind only) and
-# `git config user.email "…"` would fail with `error: could not lock config
-# file .git/config`. git honors these env vars natively without any config
-# write. Each export uses parameter-expansion default chaining so a pre-set
-# value (effect preamble or caller env) is preserved unchanged.
+# than written to .git/config. Each export uses parameter-expansion default
+# chaining so a value that the caller has set is preserved unchanged.
 export GIT_AUTHOR_NAME="${GIT_AUTHOR_NAME:-semantic-release}"
 export GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-semantic-release@ironstar.local}"
 export GIT_COMMITTER_NAME="${GIT_COMMITTER_NAME:-semantic-release}"

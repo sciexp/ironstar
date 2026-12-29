@@ -81,7 +81,7 @@ ironstar/
 │       ├── e2e/              # Browser tests of the site
 │       ├── tests/            # Fixtures and types for the tests
 │       └── package.json      # Package configuration
-├── modules/                  # Nix modules: checks, development shell, deployment
+├── modules/                  # Nix modules: checks, development shell, releases
 ├── justfiles/                # The recipes behind `just`
 ├── package.json              # Root of the Bun workspace
 ├── flake.nix                 # Inputs of the Nix flake
@@ -183,18 +183,14 @@ The page will be automatically available at `/guides/my-guide/`.
 The directory `packages/` holds the packages of the Bun workspace.
 Create `packages/my-package/package.json`, with the `release` section of `packages/docs/package.json` as an example, and a `tsconfig.json` that extends the one at the root.
 
-Every directory in `packages/` also gets the effects `deploy-<directory>` and `release-<directory>`, which nixbot runs.
-They call the package `ironstar-<directory>`, but the scripts behind them know only `ironstar-docs`.
+The scripts that release a package know only `ironstar-docs`.
 So a new package also needs:
 
-- a case in the scripts in `modules/apps/deploy-sites/`, `modules/apps/preview-version/` and `modules/apps/release-packages/`, and its paths in the `.nix` file beside each script
+- a case in the scripts in `modules/apps/preview-version/` and `modules/apps/release-packages/`, and its paths in the `.nix` file beside each script
 - packages like `ironstar-docs` and `ironstar-docs-deps` in `pkgs/by-name/`
 - a check with the name of each of these packages, or an entry in `excluded` in `modules/checks/package-set-invariant.nix`, as `ironstar-docs-deps` has
 - an entry in the matrix of `.github/workflows/release.yaml`
 - a new `bun.nix`, which names each package: `just nix bun-nix` makes it from the `bun.lock` that `bun install` writes
-
-Without the scripts and the Nix packages, its effects fail.
-If the package is not a site, leave it out of `packageNames` in `modules/effects/herculesCI/deploy-sites.nix`.
 
 ### Running commands in specific packages
 
@@ -205,24 +201,6 @@ just docs dev              # Run dev in docs package
 # Using bun directly
 bun run --filter '@ironstar/docs' dev
 ```
-
-### Deploying to Cloudflare Workers
-
-`bun run deploy` uploads the site at once, under the name in `packages/docs/wrangler.jsonc`.
-Nobody can open it before that file names an address under `routes`.
-`just docs deploy-production` stops until `deploy-sites.sh` names the address too.
-First do steps 1 to 3 of the [CI/CD setup guide](/guides/ci-cd-setup).
-
-```bash
-# Build and deploy
-cd packages/docs
-bun run deploy
-
-# Or use justfile
-just docs deploy-production
-```
-
-See [CI/CD setup guide](/guides/ci-cd-setup) for automated deployment.
 
 ## Troubleshooting
 
@@ -310,7 +288,7 @@ just docs test-e2e
 
 ### Documentation
 
-- [CI/CD setup guide](/guides/ci-cd-setup) - Automated deployment
+- [CI/CD setup guide](/guides/ci-cd-setup) - Checks, releases and the GitHub workflows
 - [Testing guide](/guides/testing) - Unit, component and E2E tests
 - [Secrets management guide](/guides/secrets-management) - SOPS workflow
 - [Architecture decisions](/reference/architecture) - Design rationale

@@ -23,7 +23,7 @@ mod e2e 'justfiles/e2e.just'
 [group('modules')]
 mod platform 'justfiles/platform.just'
 
-[doc('The documentation site: dev, build, test, deploy-preview, diagrams, ...')]
+[doc('The documentation site: dev, build, test, diagrams, ...')]
 [group('modules')]
 mod docs 'justfiles/docs.just'
 

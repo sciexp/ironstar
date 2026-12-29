@@ -13,22 +13,16 @@
 # package-specific deps derivation and linked into the package directory
 # at runtime. Callers do not need to run `bun install`.
 #
-# Expected caller environment (CI-only):
+# Expected caller environment, for a release that is no dry run:
 #   GITHUB_TOKEN, CI, RELEASE_REPO_ROOT,
 #   GIT_AUTHOR_NAME / GIT_AUTHOR_EMAIL,
 #   GIT_COMMITTER_NAME / GIT_COMMITTER_EMAIL.
-#
-# Template bifurcation (writeShellApplication): INTERPOLATION FORM.
-# `text` is a nix string that injects the eval-time-computed payload path
-# (IRONSTAR_DOCS_PAYLOAD via config.packages.ironstar-docs) into the script
-# preamble before the readFile'd sidecar body.
 #
 # runtimeEnv sets IRONSTAR_DOCS_NODE_MODULES to the path of the package's
 # node_modules tree. So the writeShellApplication wrapper guarantees that the
 # variable is set whenever the script runs, and the .sh body need not export it
 # again. The tree comes from pkgs/by-name/ironstar-docs-deps, which provides
-# $out/packages/<pkg>/node_modules/.bin/semantic-release. deploy-sites.nix does
-# the same.
+# $out/packages/<pkg>/node_modules/.bin/semantic-release.
 { ... }:
 {
   perSystem =
@@ -53,9 +47,9 @@
               pkgs.git
               pkgs.gnugrep
               # Declare every program that release-packages.sh, a semantic-release
-              # plugin or a node_modules helper might run. The bwrap sandbox of
-              # the effects does not have the programs of the host on PATH. So a
-              # missing input is noticed only at runtime, as `command not found`.
+              # plugin or a node_modules helper might run. A missing one is
+              # noticed only at runtime, as `command not found`, and only where
+              # the host does not have it on PATH.
               pkgs.gnused
               pkgs.gawk
               pkgs.findutils
@@ -63,10 +57,7 @@
             runtimeEnv = {
               IRONSTAR_DOCS_NODE_MODULES = "${config.packages.ironstar-docs-deps}/packages/docs/node_modules";
             };
-            text = ''
-              export IRONSTAR_DOCS_PAYLOAD=${lib.escapeShellArg config.packages.ironstar-docs}
-              ${builtins.readFile ./release-packages.sh}
-            '';
+            text = builtins.readFile ./release-packages.sh;
           }
         );
       };

@@ -64,7 +64,7 @@ What follows from the two together:
 | `prose-gate`, `crate2nix-rebuild-cost` | [`prose-gate/`](prose-gate/), `crate2nix-rebuild-cost/` | the own tests of the two tools pass; `prose-gate` does not judge your text, the commit hook does |
 | `look` | `look/` | the program behind `just look` starts ironstar with data in the home directory, and refuses another host than this machine and a port that is taken |
 | `ironstar-book` | [`book/`](book/default.nix) | every link in the book, and every link from its pages to a file of this repository, leads to a file and a heading that exist; the contents name every page of `docs/`; no page loads a file from another server; see [The book](#the-book) |
-| `ironstar-docs`, `ironstar-docs-unit`, `ironstar-docs-e2e`, `effect-run-context`, `dev-platform` | `checks/docs.nix`, `checks/effect-run-context.nix`, `rust/workspace.nix` | the site under `packages/docs` builds and its tests pass, the script that decides how it is deployed answers its cases, and the setup behind `just platform up` builds |
+| `ironstar-docs`, `ironstar-docs-unit`, `ironstar-docs-e2e`, `dev-platform` | `checks/docs.nix`, `rust/workspace.nix` | the site under `packages/docs` builds and its tests pass, and the setup behind `just platform up` builds |
 
 `lean-spec` and `lean-spec-faults` exist only on `x86_64-linux` and `aarch64-darwin`, for which `lean-spec.nix` has a hash of the Lean release.
 

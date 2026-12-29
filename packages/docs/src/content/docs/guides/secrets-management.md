@@ -27,8 +27,8 @@ This guide documents the complete workflow for managing SOPS keys and secrets fo
    - Uploaded directly via `gh secret set`
 
 2. **SOPS-managed secrets** (in `vars/shared.yaml`):
-   - `CLOUDFLARE_API_TOKEN` - Cloudflare Workers deployment
-   - `CLOUDFLARE_ACCOUNT_ID` - Cloudflare account
+   - `CLOUDFLARE_API_TOKEN` - Cloudflare Workers, which nothing uses at present
+   - `CLOUDFLARE_ACCOUNT_ID` - Cloudflare account, which nothing uses at present
    - `CI_AGE_KEY` - Backup of CI private key (for re-uploading)
    - `FLAKE_UPDATER_APP_ID`, `FLAKE_UPDATER_PRIVATE_KEY` - GitHub App that updates the flake inputs
    - `CACHIX_AUTH_TOKEN`, `GITGUARDIAN_API_KEY` - Nix binary cache and secret scanning, which no workflow uses at present
@@ -517,8 +517,8 @@ gh secret list | grep SOPS_AGE_KEY
 | Secret | Location | Purpose |
 |--------|----------|---------|
 | `SOPS_AGE_KEY` | GitHub Secret | CI age private key; no workflow decrypts with it at present |
-| `CLOUDFLARE_API_TOKEN` | vars/shared.yaml → GitHub Secret | Cloudflare deploy with `just docs` |
-| `CLOUDFLARE_ACCOUNT_ID` | vars/shared.yaml → GitHub Secret | Cloudflare account |
+| `CLOUDFLARE_API_TOKEN` | vars/shared.yaml → GitHub Secret | Cloudflare Workers; nothing uses it at present |
+| `CLOUDFLARE_ACCOUNT_ID` | vars/shared.yaml → GitHub Secret | Cloudflare account; nothing uses it at present |
 | `CI_AGE_KEY` | vars/shared.yaml | Backup of SOPS_AGE_KEY |
 | `FAST_FORWARD_PAT` | GitHub Secret | `pr-merge.yaml` |
 | `FLAKE_UPDATER_APP_ID`, `FLAKE_UPDATER_PRIVATE_KEY` | vars/shared.yaml, GitHub Secret | `update-flake-inputs.yaml` |

@@ -30,10 +30,6 @@
 
     process-compose-flake.url = "github:Platonic-Systems/process-compose-flake";
 
-    hercules-ci-effects.url = "github:hercules-ci/hercules-ci-effects";
-    hercules-ci-effects.inputs.flake-parts.follows = "flake-parts";
-    hercules-ci-effects.inputs.nixpkgs.follows = "nixpkgs";
-
     # The Playwright packages in package.json and packages/docs/package.json must have the
     # version of these browsers: `just bun playwright-pin` sets it there.
     playwright-web-flake.url = "github:pietdevries94/playwright-web-flake/1.66.1";
