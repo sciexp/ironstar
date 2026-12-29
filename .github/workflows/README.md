@@ -26,7 +26,6 @@ To know whether a change passes, run `just nix check` in the development shell, 
 
 Releases on a push, as the table says, and Renovate (`"enabled": false` in `../renovate.json`).
 Nothing here deploys: no workflow does, and the flake defines no effect, which is a script that nixbot runs after a push.
-So the status `nixbot/effects` has nothing to report on.
 
 ## A fork
 
