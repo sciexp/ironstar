@@ -55,8 +55,8 @@ async fn he_comes_in_by_the_new_name_and_nobody_by_the_old() {
 
 #[tokio::test]
 async fn nobody_loses_an_account_who_has_something() {
-    let people = People::new(&database().await, None);
     let (old, new) = (account("old"), account("new"));
+    let people = People::new(&database().await, Some(old.clone()));
     let he = people.came(&old, None).await.expect("came");
     let other = people.came(&new, None).await.expect("came");
     let giver = Giver::of(he, &[Right::GiveRights]).expect("he may");

@@ -25,7 +25,7 @@ Each is a `Decider` of fmodel-rust, as described in [`../README.md`](../README.m
 What each stream boundary buys:
 
 - One stream per account means that two first sign-ins with the same account at the same moment cannot make two people: the second `Link` is decided on what the first stored and is refused, and the door reads again.
-- One stream per person for rights, and a separate one per account, means that a right is decided without knowing the accounts and the reverse. In return, a rule across streams is not atomic: `Giver`, the witness that somebody holds `GiveRights`, is made from rights read just before the command, so a `GiveRights` that is taken at that moment can serve once more. The comment on `Giver` says so. `LinkCommand::Unlink` likewise cannot know whether it is the person's last account; the door reads the person's other accounts inside the transaction that unlinks.
+- One stream per person for rights, and a separate one per account, means that a right is decided without knowing the accounts and the reverse. In return, a decider cannot keep a rule across streams: `Giver`, the witness that somebody holds `GiveRights`, is made from rights read before the command, and the door reads them again inside the transaction that stores the change, without the events of the change itself. `LinkCommand::Unlink` likewise cannot know whether it is the person's last account; the door reads the person's other accounts inside the transaction that unlinks.
 - `Ended` and `Invalidated` are final events, so the event store refuses any further event on such a stream.
 
 Departures from what the names suggest:

@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use ironstar_database::{Database, get};
-use ironstar_door::{Account, People, PeopleError, TABLES, UserId};
+use ironstar_door::{Account, Giver, People, PeopleError, Right, RightCommand, TABLES, UserId};
 use ironstar_event_store::EVENTS_MIGRATION_SQL;
 use ironstar_session::{Entry, SignedOut, Trusted};
 use tokio::sync::Barrier;
@@ -26,15 +26,26 @@ impl Drop for Folder {
     }
 }
 
+impl Folder {
+    fn new(name: &str) -> Self {
+        let folder = format!("ironstar-races-{name}-{}", std::process::id());
+        let folder = std::env::temp_dir().join(folder);
+        std::fs::create_dir_all(&folder).expect("a folder");
+        Self(folder)
+    }
+
+    async fn database(&self) -> Database {
+        let database = Database::open(&self.0.join("log.db")).await;
+        let database = database.expect("a database");
+        let tables = [EVENTS_MIGRATION_SQL, TABLES[0], TABLES[1]];
+        database.bring_up_to_date(&tables).await.expect("tables");
+        database
+    }
+}
+
 async fn people(name: &str) -> (Folder, Database, Arc<People>) {
-    let folder = std::env::temp_dir().join(format!("ironstar-races-{name}-{}", std::process::id()));
-    std::fs::create_dir_all(&folder).expect("a folder");
-    let folder = Folder(folder);
-    let database = Database::open(&folder.0.join("log.db"))
-        .await
-        .expect("a database");
-    let tables = [EVENTS_MIGRATION_SQL, TABLES[0], TABLES[1]];
-    database.bring_up_to_date(&tables).await.expect("tables");
+    let folder = Folder::new(name);
+    let database = folder.database().await;
     let people = Arc::new(People::new(&database, None));
     (folder, database, people)
 }
@@ -85,6 +96,101 @@ async fn of_two_accounts_that_are_taken_off_at_once_one_stays() {
         locked_out += usize::from(left == 0);
     }
     assert_eq!(locked_out, 0, "of 10 people have no account left");
+}
+
+/// Each may give rights, and each takes that from the other. Had both done it, nobody could.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn of_two_who_take_the_right_from_each_other_one_keeps_it() {
+    let folder = Folder::new("rights");
+    let database = folder.database().await;
+    let first = Account::new(ISSUER, "first");
+    let settings = People::new(&database, Some(first.clone()));
+    let he = settings.came(&first, None).await.expect("came");
+    let giver = Giver::of(he, &settings.rights_of(he).await.expect("read")).expect("he may");
+    // The settings name nobody any more.
+    let people = Arc::new(People::new(&database, None));
+    for round in 0..10 {
+        let mut two = Vec::new();
+        for which in ["a", "b"] {
+            let account = Account::new(ISSUER, format!("{which}{round}"));
+            let person = settings.came(&account, None).await.expect("came");
+            let give = RightCommand::Give {
+                person,
+                right: Right::GiveRights,
+                giver,
+            };
+            settings.change(&give).await.expect("given");
+            let rights = people.rights_of(person).await.expect("read");
+            two.push(Giver::of(person, &rights).expect("may"));
+        }
+        // While somebody else writes, both get as far as they can without writing.
+        let writing = database.write().await.expect("to write");
+        let together = Arc::new(Barrier::new(3));
+        let both = [(two[0], two[1]), (two[1], two[0])].map(|(giver, other)| {
+            let (people, together) = (Arc::clone(&people), Arc::clone(&together));
+            tokio::spawn(async move {
+                together.wait().await;
+                let take = RightCommand::Take {
+                    person: other.person(),
+                    right: Right::GiveRights,
+                    giver,
+                };
+                people.change(&take).await
+            })
+        });
+        together.wait().await;
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        writing.undo().await;
+        let mut refused = 0;
+        for one in both {
+            match one.await.expect("no panic") {
+                Err(PeopleError::NotAllowed) => refused += 1,
+                other => other.expect("taken"),
+            }
+        }
+        assert_eq!(refused, 1);
+        let mut may = 0;
+        for giver in two {
+            let rights = people.rights_of(giver.person()).await.expect("read");
+            may += usize::from(rights.contains(&Right::GiveRights));
+        }
+        assert_eq!(may, 1, "of two");
+    }
+}
+
+/// His command was made while he had the right.
+#[tokio::test]
+async fn what_was_taken_from_somebody_he_does_not_give_back_to_himself() {
+    let folder = Folder::new("himself");
+    let database = folder.database().await;
+    let [named, ada] = ["named", "ada"].map(|name| Account::new(ISSUER, name));
+    let people = People::new(&database, Some(named.clone()));
+    let named = people.came(&named, None).await.expect("came");
+    let ada = people.came(&ada, None).await.expect("came");
+    let giver = async |person| {
+        let rights = people.rights_of(person).await.expect("read");
+        Giver::of(person, &rights).expect("may")
+    };
+    let give = |person, giver| RightCommand::Give {
+        person,
+        right: Right::GiveRights,
+        giver,
+    };
+    let first = giver(named).await;
+    people.change(&give(ada, first)).await.expect("given");
+    let before = giver(ada).await;
+    let take = RightCommand::Take {
+        person: ada,
+        right: Right::GiveRights,
+        giver: first,
+    };
+    people.change(&take).await.expect("taken");
+
+    let back = people.change(&give(ada, before)).await;
+    assert!(matches!(back, Err(PeopleError::NotAllowed)), "{back:?}");
+    assert!(people.rights_of(ada).await.expect("read").is_empty());
+    // Whom the settings name has the right without the log, and may write it down.
+    people.change(&give(named, first)).await.expect("given");
 }
 
 /// Runs `ending` as soon as the log says that a session has begun, and counts the sessions that

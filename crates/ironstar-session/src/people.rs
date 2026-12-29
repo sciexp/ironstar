@@ -92,8 +92,9 @@ pub enum Right {
 }
 
 /// Somebody who may change rights. Without the right to it nobody can be one, so no command
-/// can be written that comes from anybody else. What he holds was read just before: it stands
-/// in another stream, so a right that is taken from him at that moment may still serve him once.
+/// can be written that comes from anybody else. What he holds stands in another stream and can be
+/// taken from him before the command is stored, so whoever stores it asks for it
+/// again, and does not count what the command itself has written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Giver(UserId);
 
@@ -121,6 +122,14 @@ pub enum RightCommand {
         right: Right,
         giver: Giver,
     },
+}
+
+impl RightCommand {
+    #[must_use]
+    pub fn giver(&self) -> Giver {
+        let (Self::Give { giver, .. } | Self::Take { giver, .. }) = self;
+        *giver
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

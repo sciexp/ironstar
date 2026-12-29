@@ -6,7 +6,7 @@ use ironstar_core::{Decider, DeciderType, EventType, Identifier, IsFinal};
 use ironstar_database::Database;
 use ironstar_event_store::{EventRepository, EventStoreError, GiveError};
 use ironstar_session::{
-    self as session, Account, Asked, Entry, KeyCommand, KeyEvent, KeyRefusal, LinkCommand,
+    self as session, Account, Asked, Entry, Giver, KeyCommand, KeyEvent, KeyRefusal, LinkCommand,
     LinkEvent, LinkRefusal, NotTaken, Purpose, Right, RightCommand, RightEvent, RightRefusal,
     SessionCommand, SessionEvent, SessionId, SessionState, SignedOut, Trusted, UserId,
     link_decider, right_decider, session_decider,
@@ -113,18 +113,14 @@ impl People {
     ///
     /// When the log cannot be read.
     pub async fn rights_of(&self, person: UserId) -> Result<Vec<Right>, PeopleError> {
-        let written = self.given_to(person).await?;
-        let his = match &self.named {
-            Some(named) if self.owner(named).await? == Some(person) => vec![named.clone()],
-            _ => Vec::new(),
-        };
-        Ok(session::held(self.named.as_ref(), &his, written))
+        let reads = Reads::Database(&self.database);
+        Ok(reads.rights_before(0, self.named.as_ref(), person).await?)
     }
 
     /// Without those that he has by the settings.
     async fn given_to(&self, person: UserId) -> Result<Vec<Right>, PeopleError> {
-        let id = person.to_string();
-        Ok(state(&self.rights, &right_decider(), "Rights", &id).await?)
+        let reads = Reads::Database(&self.database);
+        Ok(reads.rights_before(0, None, person).await?)
     }
 
     /// Everybody who has signed in, in the order in which they came.
@@ -160,10 +156,11 @@ impl People {
     ///
     /// # Errors
     ///
-    /// When the log cannot be written.
+    /// When the giver may not give rights any more, or the log cannot be written.
     pub async fn change(&self, command: &RightCommand) -> Result<(), PeopleError> {
-        self.rights
-            .give(&right_decider(), &command.identifier(), command)
+        let unsaved = self
+            .rights
+            .write(&right_decider(), &command.identifier(), command)
             .await
             .map_err(|e| match e {
                 GiveError::Store(e) => PeopleError::from(e),
@@ -172,6 +169,24 @@ impl People {
                     PeopleError::NotOurs
                 }
             })?;
+        // Asked in the step that writes: two who take it from each other would both lose it. That
+        // holds because one writer waits for the other, and not where each has its own snapshot. What
+        // this command has written does not count, or he could give himself what was taken from him.
+        let giver = command.giver().person();
+        let new = match command {
+            RightCommand::Give { person, .. } | RightCommand::Take { person, .. }
+                if *person == giver =>
+            {
+                unsaved.events.len()
+            }
+            _ => 0,
+        };
+        let reads = Reads::Writing(&unsaved.writing);
+        let rights = reads.rights_before(new, self.named.as_ref(), giver).await?;
+        if Giver::of(giver, &rights).is_none() {
+            return Err(PeopleError::NotAllowed);
+        }
+        unsaved.save().await?;
         Ok(())
     }
 

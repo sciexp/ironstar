@@ -177,7 +177,8 @@ Whether a person keeps another account is read in the transaction that unlinks o
 `Right::Use` lets a person in, and `Right::GiveRights` lets a person grant and revoke both on `/people`.
 They are read from the log at every request.
 The door has no others: a person with `Use` passes the guard of every route of the `List`, and what he may read and change beyond that is stream ownership and the program's own rules.
-The witness that a person holds `GiveRights` is read just before the change is decided, in another stream, so a `GiveRights` taken in that moment can serve once more.
+Whether a person holds `GiveRights` is read again in the transaction that stores the change, without the events of this very change; so two who take it from each other at the same moment cannot both lose it, and nobody gives himself back what was taken from him.
+This relies on the database letting one writer wait for the other.
 
 **API keys.**
 A key's text is `{name}_key_` and 64 hexadecimal digits; it is shown once and only its SHA-256 is stored, as the id of a stream of kind `Key`.

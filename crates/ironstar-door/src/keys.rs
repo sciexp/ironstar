@@ -9,7 +9,7 @@ use ironstar_database::{Database, DatabaseError, Row, Writing, get};
 use ironstar_event_store::{CameBy, EventStoreError, GiveError, event_from};
 use ironstar_session::{
     Account, ByKey, Key, KeyCommand, KeyEvent, KeyHash, LinkEvent, MayEnter, Right, RightEvent,
-    Scope, UserId, Way, key_decider, link_decider, may, right_decider,
+    Scope, UserId, Way, held, key_decider, link_decider, may, right_decider,
 };
 use ironstar_session_store::random_text;
 use serde::de::DeserializeOwned;
@@ -101,6 +101,27 @@ impl Reads<'_> {
     pub(crate) async fn owner(&self, account: &Account) -> Result<Option<UserId>, EventStoreError> {
         let links: Vec<(i64, LinkEvent)> = self.events("Account", &account.stream()).await?;
         Ok(replay(&link_decider(), &links))
+    }
+
+    /// What this person might do before the last `new` events of his rights, by the log and by the
+    /// settings, which name an account.
+    pub(crate) async fn rights_before(
+        &self,
+        new: usize,
+        named: Option<&Account>,
+        person: UserId,
+    ) -> Result<Vec<Right>, EventStoreError> {
+        let mut written: Vec<(i64, RightEvent)> =
+            self.events("Rights", &person.to_string()).await?;
+        written.truncate(written.len().saturating_sub(new));
+        let mut his = Vec::new();
+        if let Some(named) = named
+            && self.owner(named).await? == Some(person)
+        {
+            his.push(named.clone());
+        }
+        let written = replay(&right_decider(), &written);
+        Ok(held(named, &his, written))
     }
 
     /// The accounts by which this person can come in.
