@@ -130,15 +130,16 @@ in
       description = "Workspaces beside this one whose crates are used from there, by their path from the root, which begins with `../`. That path is what Cargo.nix names; the files are taken from `source`. The manifests of the crates that Cargo.lock names are summed too.";
     };
     cargoConfig = mkOption {
-      type = types.nullOr types.str;
+      type = types.nullOr types.path;
       default = null;
-      description = "A Cargo configuration to run with, as a path from the top of the git repository.";
+      example = lib.literalExpression "./cargo/local.toml";
+      description = "A Cargo configuration to run with. The app installs it as `.cargo/config.toml` in its copy of the root, so relative paths in it begin at the root.";
     };
     place = mkOption {
       type = types.nullOr types.str;
       default = null;
       example = "projects/program";
-      description = "Where the root lies, from the top of a git repository. By default it is the top itself, or, with `besides` or `cargoConfig`, where it lies in the repository that the app runs in. Cargo.nix names the directories above the root, so a project with either that lies in two repositories sets this to get the same file in both.";
+      description = "Where the root lies, from the top of a git repository. By default it is the top itself, or, with `besides`, where it lies in the repository that the app runs in. Cargo.nix names the directories above the root, so a project with `besides` that lies in two repositories sets this to get the same file in both.";
     };
   };
 
@@ -210,7 +211,7 @@ in
                   at=$copy/${
                     if cfg.place != null then
                       lib.escapeShellArg cfg.place
-                    else if cfg.besides == { } && cfg.cargoConfig == null then
+                    else if cfg.besides == { } then
                       ""
                     else
                       "$(git rev-parse --show-prefix)"
@@ -225,8 +226,8 @@ in
                   '') cfg.besides
                 )
                 + lib.optionalString (cfg.cargoConfig != null) ''
-                  mkdir "$copy/.cargo"
-                  cp "$(git rev-parse --show-toplevel)"/${lib.escapeShellArg cfg.cargoConfig} "$copy/.cargo/config.toml"
+                  mkdir -p "$at/.cargo"
+                  cp --no-preserve=mode ${cfg.cargoConfig} "$at/.cargo/config.toml"
                 ''
                 + ''
                   (cd "$at" && crate2nix generate)
