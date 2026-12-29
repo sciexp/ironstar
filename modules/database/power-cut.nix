@@ -71,6 +71,8 @@ _: {
             done
             kill -9 $server; wait $server || true
             umount /mnt/at; dmsetup remove logw
+            # What udev read from the log's disk before dm-log-writes wrote there may still be in memory.
+            blockdev --flushbufs /dev/vdc
           '';
           environment.etc."cut.sh".source = pkgs.writeShellScript "cut" ''
             # cut.sh <entry> <answered> <copied 0|1>: prints how many are there, or what is wrong.

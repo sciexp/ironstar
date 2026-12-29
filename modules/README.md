@@ -220,7 +220,7 @@ The Markdown of a page lies beside it, with `.md` in place of `.html`.
 
 [Durability under power loss](../docs/reference/durability.md) says what the test ([`database/power-cut.nix`](database/power-cut.nix)) does and what its result covers.
 
-Last run: 28 December 2026, with Turso 0.9.0-pre.10 at its commit `c1021adcf0f9`.
+Last run: 29 December 2026, with Turso 0.9.0-pre.10 at its commit `c1021adcf0f9`.
 The result holds for the code it ran on.
 Compare your checkout with it:
 
@@ -228,7 +228,7 @@ Compare your checkout with it:
 git rev-parse HEAD:./crates/ironstar-database/src HEAD:./crates/ironstar-event-store/src HEAD:./Cargo.lock
 ```
 
-The three hashes of the tested code begin with `9a84fbd648fb`, `312985923688` and `17299fe7ec52`.
+The three hashes of the tested code begin with `9a84fbd648fb`, `f2d590493337` and `952a4ef28f65`.
 If one of yours differs, the database layer, the event store or a dependency has changed since, and the result above does not cover your code until the test is run again.
 It needs an x86_64 Linux machine with KVM, and it is no check of the flake, so nothing runs it by itself:
 
