@@ -89,9 +89,9 @@
       devShells = {
         default = pkgs.mkShell {
           name = "ironstar-dev";
-          inputsFrom = [
-            config.pre-commit.devShell
-            config.ironstar.crateInputs
+          inputsFrom = [ config.ironstar.crateInputs ];
+          nativeBuildInputs = config.pre-commit.settings.enabledPackages ++ [
+            config.pre-commit.settings.package
           ];
           packages =
             config.ironstar.lean
@@ -163,6 +163,13 @@
               # Generate biome.json symlink for IDE integration (mirrors pre-commit pattern)
               ln -sfn ${biomeConfig} "$REPO_ROOT/biome.json"
             fi
+
+            # Hooks belong to a whole repository. Where this project is a directory
+            # of a larger one, that one sets its own.
+            if top=$(git rev-parse --show-toplevel 2>/dev/null) && [[ -d $top/crates/ironstar ]]; then
+              ${config.pre-commit.settings.installationScript}
+            fi
+            unset top
 
             # Playwright browser configuration (version-locked via flake input)
             export PLAYWRIGHT_BROWSERS_PATH="${playwrightDriver.browsers}"
