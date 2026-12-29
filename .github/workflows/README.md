@@ -5,6 +5,7 @@ The tests of the code are the checks of the Nix flake, which [`../../modules/REA
 The files expect another service to do that: [`../mergify.yml`](../mergify.yml) requires the commit statuses `nixbot/nix-eval` and `nixbot/nix-build`, and [`../../nixbot.toml`](../../nixbot.toml) tells [nixbot](https://github.com/Mic92/nixbot), a build service for Nix flakes, to evaluate `checks.x86_64-linux`.
 Whether such a service reports on this public repository cannot be read from the files.
 ironstar is developed in a private monorepo; [`../renovate.json`](../renovate.json) says that its dependencies are updated there and switches Renovate off.
+The rules by which it would work here stand ready in [`../../modules/lib/renovate-rules.json`](../../modules/lib/renovate-rules.json).
 
 So the one check that the files here give a pull request is `check-fast-forward`, the job of the workflow "PR Check Fast-forward".
 To know whether a change passes, run `just nix check` in the development shell, or build the single check you touched as the modules page shows.

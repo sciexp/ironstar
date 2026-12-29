@@ -1,0 +1,112 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "What Renovate may raise in this repository. It does not read this file yet: .github/renovate.json, where it looks, switches it off. Nothing here merges by itself.",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "labels": ["dependencies"],
+  "rangeStrategy": "bump",
+  "rebaseWhen": "conflicted",
+  "automerge": false,
+  "automergeStrategy": "rebase",
+  "nix": {
+    "enabled": true
+  },
+  "packageRules": [
+    {
+      "description": "Inputs that the monorepo raises in all its projects at once, so that they stay at one revision. A check there holds this list.",
+      "matchManagers": ["nix"],
+      "matchDepNames": [
+        "bun2nix",
+        "crate2nix",
+        "flake-parts",
+        "git-hooks",
+        "import-tree",
+        "nixpkgs",
+        "pkgs-by-name-for-flake-parts",
+        "playwright-web-flake",
+        "process-compose-flake",
+        "rust-overlay",
+        "systems",
+        "treefmt-nix"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "The Rust toolchain is the one that the tools for the proofs were built for (modules/aeneas-toolchain), and is raised with them.",
+      "matchManagers": ["rust-toolchain"],
+      "enabled": false
+    },
+    {
+      "description": "One pull request for all crates. Cargo.nix, its checksums and the hashes of crates from git are written from Cargo.lock in the same commit; two pull requests would always conflict in the checksums. Only Cargo.lock moves where the version in Cargo.toml allows it.",
+      "matchManagers": ["cargo"],
+      "groupName": "crates",
+      "rangeStrategy": "update-lockfile",
+      "postUpgradeTasks": {
+        "commands": ["nix run .#crate2nix-regen"],
+        "fileFilters": ["Cargo.nix", "cargo-nix.sum", "crate-hashes.json"],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "description": "A version that may break its users would hold up all the others in the one pull request. It gets a pull request of its own, once somebody asks for it on the dashboard.",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["major"],
+      "groupName": null,
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Below 1.0 the second number is the one that may break.",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["minor"],
+      "matchCurrentVersion": "<1.0.0",
+      "groupName": null,
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "A person raises these, for the reasons in docs/decisions.md and Cargo.toml: turso stands at one commit of its main branch and brings its own version of branches, a new duroxide can bring other tables, and datastar belongs to the release that datastar.json pins.",
+      "matchManagers": ["cargo"],
+      "matchDepNames": ["turso", "branches", "duroxide", "datastar"],
+      "groupName": null,
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "One pull request for the packages of the documentation site and of the releases, which share bun.lock. bun.nix is written from it in the same commit. A person merges it: these packages run when the site is deployed and a release is made, with the tokens for both.",
+      "matchFileNames": ["bun.lock"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "documentation packages",
+      "automerge": false
+    },
+    {
+      "description": "One pull request for the packages of the web pages, which have a bun.lock of their own.",
+      "matchFileNames": ["crates/ironstar/web/bun.lock"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "web packages",
+      "automerge": false
+    },
+    {
+      "description": "astro, its integrations and starlight fit one another only in one pull request, a new major version included.",
+      "matchPackageNames": ["astro", "@astrojs/**"],
+      "groupName": "astro",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Each bun.nix is written from its bun.lock in the same commit.",
+      "matchManagers": ["bun"],
+      "postUpgradeTasks": {
+        "commands": ["nix run .#regenerate-bun-nix"],
+        "fileFilters": ["bun.nix", "crates/ironstar/web/bun.nix"],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "description": "Playwright's packages have the version of the flake's browsers: just bun playwright-pin.",
+      "matchManagers": ["bun"],
+      "matchPackageNames": ["playwright", "@playwright/test"],
+      "enabled": false
+    },
+    {
+      "description": "A person merges every pinned action, since a workflow runs it with the repository's secrets.",
+      "matchManagers": ["github-actions"],
+      "automerge": false
+    }
+  ]
+}
