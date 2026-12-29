@@ -25,7 +25,7 @@
       # for library search paths. Its baked-in paths only cover clang-lib and
       # libcxx; libiconv comes exclusively from this environment variable.
       # Prepend to preserve any inherited value from the devShell.
-      darwinLdSetup = lib.optionalString pkgs.stdenv.isDarwin ''
+      darwinLdSetup = lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
         export NIX_LDFLAGS="-L${pkgs.libiconv}/lib ''${NIX_LDFLAGS:-}"
       '';
     in

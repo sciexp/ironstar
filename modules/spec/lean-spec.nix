@@ -33,8 +33,11 @@
           url = "https://github.com/leanprover/lean4/releases/download/v${version}/lean-${version}-${archive.name}.tar.zst";
           inherit (archive) hash;
         };
-        nativeBuildInputs = [ pkgs.zstd ] ++ lib.optional pkgs.stdenv.isLinux pkgs.autoPatchelfHook;
-        buildInputs = lib.optional pkgs.stdenv.isLinux pkgs.stdenv.cc.cc.lib;
+        nativeBuildInputs = [
+          pkgs.zstd
+        ]
+        ++ lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.autoPatchelfHook;
+        buildInputs = lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.stdenv.cc.cc.lib;
         installPhase = "cp -r . $out";
         dontStrip = true;
       };
@@ -48,7 +51,7 @@
       }
       # Lean's own compiler makes programs that need a loader the sandbox
       # does not have.
-      // lib.optionalAttrs pkgs.stdenv.isLinux { LEAN_CC = "cc"; };
+      // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux { LEAN_CC = "cc"; };
 
       source =
         fileset:

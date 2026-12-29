@@ -17,7 +17,7 @@ let
   # PT_INTERP + RUNPATH against stdenv glibc + libstdc++. Both `astro build`
   # (via @cloudflare/vite-plugin loading miniflare) and `astro preview`
   # (miniflare's webServer) spawn this binary.
-  patchBundledWorkerd = lib.optionalString stdenv.isLinux ''
+  patchBundledWorkerd = lib.optionalString stdenv.hostPlatform.isLinux ''
     shopt -s nullglob
     for binary in node_modules/.bun/@cloudflare+workerd-linux-64@*/node_modules/@cloudflare/workerd-linux-64/bin/workerd; do
       # bun's isolated linker leaves files r-xr-xr-x; patchelf needs u+w.
@@ -45,9 +45,9 @@ stdenv.mkDerivation (finalAttrs: {
     nodejs-slim
     jq
   ]
-  ++ lib.optionals stdenv.isLinux [ autoPatchelfHook ];
+  ++ lib.optionals stdenv.hostPlatform.isLinux [ autoPatchelfHook ];
 
-  buildInputs = lib.optionals stdenv.isLinux [ stdenv.cc.cc.lib ];
+  buildInputs = lib.optionals stdenv.hostPlatform.isLinux [ stdenv.cc.cc.lib ];
 
   # Patch the bundled workerd binary manually in buildPhase; $out has no ELFs.
   dontAutoPatchelf = true;
@@ -144,9 +144,9 @@ stdenv.mkDerivation (finalAttrs: {
       cacert
       nodejs-slim
     ]
-    ++ lib.optionals stdenv.isLinux [ autoPatchelfHook ];
+    ++ lib.optionals stdenv.hostPlatform.isLinux [ autoPatchelfHook ];
 
-    buildInputs = lib.optionals stdenv.isLinux [ stdenv.cc.cc.lib ];
+    buildInputs = lib.optionals stdenv.hostPlatform.isLinux [ stdenv.cc.cc.lib ];
 
     dontAutoPatchelf = true;
 

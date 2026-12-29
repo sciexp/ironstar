@@ -31,7 +31,7 @@
 let
   playwrightDriver = inputs.playwright-web-flake.packages.${stdenv.system}.playwright-driver;
 in
-if stdenv.isLinux then
+if stdenv.hostPlatform.isLinux then
   let
     browsersJSON = playwrightDriver.passthru.browsersJSON;
     chromiumRevision = browsersJSON.chromium.revision;
