@@ -1,4 +1,4 @@
-//! Pure Catalog Decider implementing fmodel-rust patterns.
+//! The rules of `Catalog`, as a [`Decider`].
 //!
 //! The Decider keeps which catalog is chosen, and what is said to be in it.
 //! It is a pure function with no side effects.

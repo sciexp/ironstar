@@ -66,7 +66,6 @@ fn evolve(state: &CatalogViewState, event: &CatalogEvent) -> CatalogViewState {
 #[cfg(test)]
 mod tests {
     use chrono::Utc;
-    use ironstar_core::ViewStateComputation;
 
     use super::*;
     use crate::catalog::DatasetInfo;

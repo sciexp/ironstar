@@ -127,10 +127,6 @@ zenoh = { version = "1.7", default-features = false, features = [
   "transport_tls",
 ] }
 
-# Functional event sourcing (Decider pattern)
-# Default features require Send bounds, enabling axum multi-threaded handler compatibility
-fmodel-rust = { version = "0.9" }
-
 # Workspace-internal crates
 ironstar-analytics = { path = "crates/ironstar-analytics" }
 ironstar-analytics-infra = { path = "crates/ironstar-analytics-infra" }

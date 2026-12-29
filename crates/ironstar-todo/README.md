@@ -56,7 +56,7 @@ Two limits are particular to this file.
 Every case uses one id and one time, so the view is compared only for lists of one entry, and no case looks at a timestamp; the view's handling of several entries has only the unit tests in `src/view.rs`.
 And the test compares `say_state`, a summary of status and text, not the fields `completed_at` and `deleted_at`.
 
-The unit tests in `src/decider.rs` use the given-when-then helper `DeciderTestSpecification` that `ironstar-core` re-exports from fmodel-rust.
+The unit tests in `src/decider.rs` use the given-when-then helper `DeciderTestSpecification` of `ironstar-core`.
 For a new aggregate they are the quickest tests to write, and they compare with nothing but your own expectation.
 
 To change a rule here, or to start an aggregate from this one, follow "Making a change" on [`../README.md`](../README.md).

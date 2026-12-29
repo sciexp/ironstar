@@ -6,7 +6,6 @@
 //! # Usage
 //!
 //! ```rust,ignore
-//! use ironstar_core::ViewStateComputation;
 //! use ironstar_todo::{todo_view, TodoViewState, TodoEvent};
 //!
 //! let view = todo_view();
@@ -87,7 +86,6 @@ pub type TodoView<'a> = View<'a, TodoViewState, TodoEvent>;
 /// # Example
 ///
 /// ```rust,ignore
-/// use ironstar_core::ViewStateComputation;
 /// use ironstar_todo::todo_view;
 ///
 /// let view = todo_view();
@@ -195,7 +193,6 @@ fn evolve(state: &TodoViewState, event: &TodoEvent) -> TodoViewState {
 mod tests {
     use super::*;
     use chrono::{DateTime, Utc};
-    use ironstar_core::ViewStateComputation;
     use uuid::Uuid;
 
     use crate::values::{TodoId, TodoText};
@@ -575,7 +572,7 @@ mod tests {
         assert!(!state.todos[0].completed);
     }
 
-    // --- ViewStateComputation trait ---
+    // --- compute_new_state ---
 
     #[test]
     fn compute_with_current_state() {

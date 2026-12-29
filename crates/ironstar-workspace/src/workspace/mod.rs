@@ -1,4 +1,4 @@
-//! Workspace domain implementation using fmodel-rust Decider pattern.
+//! Workspaces.
 //!
 //! A workspace has a name, an owner and a visibility. Dashboards and saved queries are
 //! aggregates of their own that name their workspace; no rule here checks that it exists.

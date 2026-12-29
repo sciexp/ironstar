@@ -2,7 +2,7 @@
 
 This crate holds what the domain crates and the event store have to agree on without knowing each other.
 [`ironstar-event-store`](../ironstar-event-store/README.md) stores events of any type, and a domain crate such as [`ironstar-todo`](../ironstar-todo/README.md) defines events without a database; the three traits here are the whole contract between them.
-The crate does no I/O and depends on fmodel-rust, serde and uuid only.
+The crate does no I/O and depends on serde and uuid only.
 [`../README.md`](../README.md) describes the patterns these items serve; this page says what stands here and why.
 
 ## What is shared
@@ -34,10 +34,9 @@ The store itself asks `DeciderType` of the command only; a program without the e
 The traits stand here and not in the event store so that a domain crate can implement them without depending on an adapter, which the layering forbids.
 The error and value types below are not part of this contract, and the store needs none of them from its user.
 
-**fmodel-rust, re-exported.**
-`Decider`, `View` and `Identifier`, the traits `EventComputation` and `ViewStateComputation` that fold events through them, and `DeciderTestSpecification`, the given-when-then helper that the domain crates' unit tests use.
-No other crate names [fmodel-rust](https://github.com/fraktalio/fmodel-rust) in its manifest, so its version is set in one place.
-Only these items are used; fmodel-rust's repository traits and its event-sourced aggregate are not.
+**Deciders and views.**
+`src/decider.rs` has the structs `Decider` and `View`, each with a method that folds events through it, the trait `Identifier`, and `DeciderTestSpecification`, the given-when-then helper that the domain crates' unit tests use.
+The two structs have the parts that `spec/Ironstar/Decider.lean` gives them; `initial` there is `initial_state` here.
 
 **Error types.**
 `ValidationError` for a rejected field and `DomainError` for a broken rule, each a kind plus a random UUID that identifies the occurrence in logs.
@@ -61,4 +60,4 @@ Raising `FORM` on an event type is done in the domain crate, not here, and its e
 Nothing checks that `event_type()` equals the serde tag of the variant.
 Nothing checks either that three strings agree: `DeciderType` on the command, `DeciderType` on the event, and the aggregate type its queries pass to the store.
 If the command's differs from the queries', events are stored that no query finds; if the event's differs, the events are stored correctly and an open page hears nothing of them until its 15 seconds pass.
-A new fmodel-rust version arrives through the workspace `Cargo.toml` and this crate's re-exports, and the comparison with the specification in each domain crate is the check that the deciders still answer the same.
+After a change to `src/decider.rs`, the comparison with the specification in each domain crate shows whether the deciders still answer the same.

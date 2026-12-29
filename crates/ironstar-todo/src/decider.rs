@@ -1,4 +1,4 @@
-//! Pure Todo Decider implementing fmodel-rust patterns.
+//! The rules of `Todo`, as a [`Decider`].
 //!
 //! The Decider is the core decision-making component that embodies the
 //! state machine from `spec/Ironstar/Todo.lean`. It is a pure function with
@@ -62,7 +62,6 @@ pub type TodoDecider<'a> = Decider<'a, TodoCommand, Option<TodoState>, TodoEvent
 /// # Example
 ///
 /// ```rust,ignore
-/// use ironstar_core::EventComputation;
 /// use ironstar_todo::{todo_decider, TodoCommand, TodoId};
 /// use chrono::Utc;
 ///

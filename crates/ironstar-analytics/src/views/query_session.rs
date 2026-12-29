@@ -243,7 +243,6 @@ fn build_history_entry(
 #[cfg(test)]
 mod tests {
     use chrono::Utc;
-    use ironstar_core::ViewStateComputation;
 
     use super::*;
 

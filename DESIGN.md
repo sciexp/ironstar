@@ -184,7 +184,7 @@ The forms pass `requestCancellation: 'disabled'`, so that the second of two quic
 
 Limits:
 
-- No read model is stored. At each look, the feed of `/todos` reads all to-do events in the principal's streams, compares the position, and folds them with `todo_view`, a view in the sense of [fmodel-rust](https://github.com/fraktalio/fmodel-rust), only when it has changed; the feed of `/runs` folds first and compares then. The cost grows with the log and was not measured on a large one.
+- No read model is stored. At each look, the feed of `/todos` reads all to-do events in the principal's streams, compares the position, and folds them with `todo_view`, a `View` of `ironstar-core`, only when it has changed; the feed of `/runs` folds first and compares then. The cost grows with the log and was not measured on a large one.
 - Without the event bus (`IRONSTAR_ENABLE_ZENOH=false`) a feed answers 503. The page stays as it was first rendered, goes on asking, and says all the time that the server does not answer.
 - At each look, also one that sends nothing, `Guest::still` asks whether the principal may still be here, and the feed ends when not.
 - The chart page has no feed. It asks for its values once.

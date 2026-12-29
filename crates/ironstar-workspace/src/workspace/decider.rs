@@ -1,4 +1,4 @@
-//! Pure Workspace Decider implementing fmodel-rust patterns.
+//! The rules of `Workspace`, as a [`Decider`].
 //!
 //! The Decider is the core decision-making component that embodies the
 //! state machine from `spec/Ironstar/Workspace.lean`. It is a pure function with
@@ -56,7 +56,6 @@ pub type WorkspaceDecider<'a> =
 /// # Example
 ///
 /// ```rust,ignore
-/// use fmodel_rust::decider::EventComputation;
 /// use ironstar_workspace::{WorkspaceCommand, workspace_decider};
 /// use ironstar_workspace::workspace::WorkspaceId;
 /// use chrono::Utc;

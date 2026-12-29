@@ -1,4 +1,4 @@
-//! Pure QuerySession Decider implementing fmodel-rust patterns.
+//! The rules of `QuerySession`, as a [`Decider`].
 //!
 //! The Decider is the core decision-making component that manages the
 //! lifecycle of analytics query sessions. It is a pure function with

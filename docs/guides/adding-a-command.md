@@ -43,7 +43,7 @@ pub enum TodoEvent {
 }
 ```
 
-`todo_decider()` in `decider.rs` returns the `Decider` of [fmodel-rust](https://github.com/fraktalio/fmodel-rust): `decide`, `evolve` and the initial state `None`, the stream without events.
+`todo_decider()` in `decider.rs` returns a `Decider`, a struct of `ironstar-core`: `decide`, `evolve` and the initial state `None`, the stream without events.
 `decide` matches on the command and the state and returns events or a refusal:
 
 ```rust

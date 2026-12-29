@@ -1,10 +1,11 @@
 //! Core domain abstractions for ironstar.
 //!
 //! This crate contains what the domain crates of ironstar build on: domain traits, error
-//! types, validated value objects, error codes, and re-exports from fmodel-rust.
+//! types, validated value objects, error codes, deciders and views.
 //!
 //! `Decider` and `View` are specified in `spec/Ironstar/Decider.lean`.
 
+mod decider;
 pub mod error;
 pub mod error_code;
 pub mod traits;
@@ -16,17 +17,4 @@ pub use error_code::ErrorCode;
 pub use traits::{DeciderType, EventType, IsFinal};
 pub use values::BoundedString;
 
-// Re-export fmodel-rust core abstractions.
-//
-// Domain crates depend only on ironstar-core, not fmodel-rust directly.
-// This keeps its version in one place.
-pub use fmodel_rust::Identifier;
-pub use fmodel_rust::decider::Decider;
-pub use fmodel_rust::view::View;
-
-// Re-export fmodel-rust computation traits used by application layer
-pub use fmodel_rust::decider::EventComputation;
-pub use fmodel_rust::view::ViewStateComputation;
-
-// Re-export fmodel-rust test specification for aggregate testing
-pub use fmodel_rust::specification::DeciderTestSpecification;
+pub use decider::{Decider, DeciderTestSpecification, Identifier, View};

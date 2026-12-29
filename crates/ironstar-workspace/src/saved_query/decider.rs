@@ -1,4 +1,4 @@
-//! Pure SavedQuery Decider implementing fmodel-rust patterns.
+//! The rules of `SavedQuery`, as a [`Decider`].
 //!
 //! The Decider embodies the state machine from
 //! `spec/Ironstar/Workspace.lean`. It is a pure function with

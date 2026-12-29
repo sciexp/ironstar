@@ -200,7 +200,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 `give` asks `DeciderType` of the command only, and `EventType`, `IsFinal`, `Serialize`, `DeserializeOwned`, `Clone`, `Send` and `Sync` of the event.
-`DeciderType` on the event type is needed only to publish it on [`ironstar-event-bus`](../ironstar-event-bus/README.md), and fmodel-rust's `Identifier` is not needed at all, because the stream identifier is an argument.
+`DeciderType` on the event type is needed only to publish it on [`ironstar-event-bus`](../ironstar-event-bus/README.md), and the trait `Identifier` is not needed at all, because the stream identifier is an argument.
 The error and value types of [`ironstar-core`](../ironstar-core/README.md) are not needed either.
 `CameBy`, `NoMore` and `NotYours` concern only a program that scopes repositories to principals with `of`; a program for one person never meets them.
 `Another` concerns only a command that is given with an idempotency key.
@@ -218,7 +218,7 @@ serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["full"] }
 ```
 
-Turso and fmodel-rust do not have to be named: Cargo reads them from ironstar's own workspace manifest, which fixes Turso at one git commit, and `Decider` comes through `ironstar-core`.
+Turso does not have to be named: Cargo reads it from ironstar's own workspace manifest, which fixes it at one git commit. `Decider` comes from `ironstar-core`.
 Take the toolchain from ironstar's `rust-toolchain.toml`, a dated nightly, and the edition 2024.
 Put `#![recursion_limit = "256"]` at the root of your crate if the compiler reports a recursion overflow while it checks that a future can move between threads, as when a handler that calls the database is spawned or given to axum.
 [`ironstar-database`](../ironstar-database/README.md) names the crates that set it and why; this crate and its tests, which spawn nothing, compile without.

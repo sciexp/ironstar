@@ -6625,15 +6625,6 @@ let
           "serde"
         ];
       };
-      "diff" = rec {
-        crateName = "diff";
-        version = "0.1.13";
-        edition = "2015";
-        readme = "README.md";
-        sha256 = "1j0nzjxci2zqx63hdcihkp0a4dkdmzxd7my4m7zk6cjyfy34j9an";
-        authors = [ "Utkarsh Kukreti <utkarshkukreti@gmail.com>" ];
-
-      };
       "digest 0.10.7" = rec {
         crateName = "digest";
         version = "0.10.7";
@@ -7474,25 +7465,6 @@ let
           "nanorand"
           "select"
         ];
-      };
-      "fmodel-rust" = rec {
-        crateName = "fmodel-rust";
-        version = "0.9.1";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "1jw6h04mg3df3bnrhnvcn2k02lnxpr8injfi2g6pwh27gqjw4l14";
-        dependencies = [
-          "pretty_assertions"
-          {
-            name = "serde";
-            packageId = "serde";
-            features = [ "derive" ];
-          }
-        ];
-        features = {
-          "default" = [ ];
-        };
-        resolvedDefaultFeatures = [ "default" ];
       };
       "fnv" = rec {
         crateName = "fnv";
@@ -11416,7 +11388,6 @@ let
         localCrate = "/crates/ironstar-core";
         libDoctest = false;
         dependencies = [
-          "fmodel-rust"
           {
             name = "serde";
             packageId = "serde";
@@ -19349,29 +19320,6 @@ let
         };
         resolvedDefaultFeatures = [
           "simd"
-          "std"
-        ];
-      };
-      "pretty_assertions" = rec {
-        crateName = "pretty_assertions";
-        version = "1.4.1";
-        edition = "2018";
-        readme = "README.md";
-        sha256 = "0v8iq35ca4rw3rza5is3wjxwsf88303ivys07anc5yviybi31q9s";
-        authors = [
-          "Colin Kiegel <kiegel@gmx.de>"
-          "Florent Fayolle <florent.fayolle69@gmail.com>"
-          "Tom Milligan <code@tommilligan.net>"
-        ];
-        dependencies = [
-          "diff"
-          "yansi"
-        ];
-        features = {
-          "default" = [ "std" ];
-        };
-        resolvedDefaultFeatures = [
-          "default"
           "std"
         ];
       };
@@ -32588,30 +32536,6 @@ let
         features = {
         };
         resolvedDefaultFeatures = [ "xxh3" ];
-      };
-      "yansi" = rec {
-        crateName = "yansi";
-        version = "1.0.1";
-        edition = "2021";
-        readme = "README.md";
-        sha256 = "0jdh55jyv0dpd38ij4qh60zglbw9aa8wafqai6m0wa7xaxk3mrfg";
-        authors = [ "Sergio Benitez <sb@sergio.bz>" ];
-        features = {
-          "default" = [ "std" ];
-          "detect-env" = [ "std" ];
-          "detect-tty" = [
-            "is-terminal"
-            "std"
-          ];
-          "hyperlink" = [ "std" ];
-          "is-terminal" = [ "dep:is-terminal" ];
-          "std" = [ "alloc" ];
-        };
-        resolvedDefaultFeatures = [
-          "alloc"
-          "default"
-          "std"
-        ];
       };
       "yoke" = rec {
         crateName = "yoke";

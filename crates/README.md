@@ -74,7 +74,7 @@ The layer of a crate is the one that `Crate.layer` in [`../spec/Ironstar/CrateGr
 
 | Crate | Layer | Contains |
 |---|---|---|
-| [`ironstar-core`](ironstar-core/README.md) | foundation | re-exports `Decider` and `View` from [fmodel-rust](https://github.com/fraktalio/fmodel-rust); the traits `EventType`, `DeciderType`, `IsFinal`; error and value types that some of the domain crates use (`DomainError` three, `ValidationError` two, `BoundedString` one, `ironstar-run` none) |
+| [`ironstar-core`](ironstar-core/README.md) | foundation | the structs `Decider` and `View`; the traits `EventType`, `DeciderType`, `IsFinal`; error and value types that some of the domain crates use (`DomainError` three, `ValidationError` two, `BoundedString` one, `ironstar-run` none) |
 | [`ironstar-run`](ironstar-run/README.md) | foundation | provenance metadata of a dataset and its only constructor `accept`; the aggregate of one analysis run; `Plan`, the trait by which an application says what a run's workflow does next |
 | [`ironstar-shared-kernel`](ironstar-shared-kernel/README.md) | none | `UserId`, used by `ironstar-session` and `ironstar-workspace` |
 | [`ironstar-todo`](ironstar-todo/README.md) | domain | the to-do list: one aggregate and one read model; the smallest complete example |
@@ -105,7 +105,7 @@ This table is for looking up: pass over it now, and come back when an identifier
 
 | Identifier | Established term |
 |---|---|
-| `EventRepository` (`ironstar-event-store`) | repository over the event table for one aggregate type, and also the command handler. It is not fmodel-rust's trait of that name. |
+| `EventRepository` (`ironstar-event-store`) | repository over the event table for one aggregate type, and also the command handler. |
 | `EventRepository::give` | command handler: load, fold, decide, append, commit |
 | `EventRepository::write`, `Unsaved`, `Unsaved::save` | the same without the commit; the open transaction with the appended events; commit |
 | `EventRepository::decide` | the same for rules given as a closure and not as a `Decider` |
@@ -145,7 +145,7 @@ Where it ends:
 
 ### Decider
 
-The rules of each aggregate are a `Decider`, the struct of fmodel-rust that holds three functions: `decide` maps a command and the state to new events or a refusal, `evolve` applies one event to the state, and `initial_state` gives the state before the first event.
+The rules of each aggregate are a `Decider`, a struct of `ironstar-core` that holds three functions: `decide` maps a command and the state to new events or a refusal, `evolve` applies one event to the state, and `initial_state` gives the state before the first event.
 The shape is chosen because it makes the rules pure functions that run without a database, and because the specification has the same three parts (`Decider` in `../spec/Ironstar/Decider.lean`), so the two can be run on the same cases.
 These are the signatures for the to-do list, and the command handler that takes any `Decider`:
 
@@ -167,7 +167,6 @@ Time and new identifiers reach `decide` inside the command: the HTTP handler cal
 
 Departures from the usual form:
 
-- Only the `Decider` and `View` structs of fmodel-rust are used. Its `EventRepository` trait and its event-sourced aggregate are not; the module comment of `ironstar-event-store` says the trait is implemented, and it is not.
 - Several `evolve` functions are total by ignoring what does not fit. `Run::evolve` ends in `(run, _) => run`, and the session and workspace deciders end in `_ => state.clone()`. A new event variant therefore compiles without a decision on what it does to the state. `evolve` in `ironstar-todo` matches every variant.
 - `run_decider(usable)` closes over a fact from other streams, the list of published dataset versions. `Runs::request` reads that list before the write transaction begins. This is harmless today only because a published version is never withdrawn.
 - The aggregate type under which events are stored is taken from the command (`DeciderType`), not from the event.
@@ -223,7 +222,7 @@ Three methods of the repository read past the owner, and whoever calls them deci
 
 ### Read models folded on every request
 
-A query replays events through a `View`, fmodel-rust's name for the `evolve` and the initial state of a read model, and returns the result.
+A query replays events through a `View`, a struct of `ironstar-core` with the `evolve` and the initial state of a read model, and returns the result.
 `query_all_todos` in `ironstar` is the example.
 No projection is stored, so there is no projector, no position to save and nothing to rebuild.
 Commands and queries take different paths through the code, and that separation is all that is here of CQRS: both sides read the same table in the same process.
@@ -577,7 +576,7 @@ It also takes over the nightly toolchain pinned in `../rust-toolchain.toml`, the
 
 | You need | Take | You also get | Note |
 |---|---|---|---|
-| An event log in one file | `ironstar-event-store`, `ironstar-database`, `ironstar-core` | fmodel-rust, Turso | Run `EVENTS_MIGRATION_SQL` and, after it, `NO_REPLACE_MIGRATION_SQL` as two of your scripts through `Database::bring_up_to_date`. Use `give` with a `Decider`, or `decide` with a closure and free metadata (`beside`) when your rules have another shape; `ironstar` itself does not use the second. Without the door, `EventRepository::new` gives a repository that belongs to nobody, and `.of(Actor::person(name))` one for a principal you name. |
+| An event log in one file | `ironstar-event-store`, `ironstar-database`, `ironstar-core` | Turso | Run `EVENTS_MIGRATION_SQL` and, after it, `NO_REPLACE_MIGRATION_SQL` as two of your scripts through `Database::bring_up_to_date`. Use `give` with a `Decider`, or `decide` with a closure and free metadata (`beside`) when your rules have another shape; `ironstar` itself does not use the second. Without the door, `EventRepository::new` gives a repository that belongs to nobody, and `.of(Actor::person(name))` one for a principal you name. |
 | Sign-in, rights and API keys for an axum program | `ironstar-door` | `ironstar-session`, `ironstar-session-store`, `ironstar-shared-kernel`, and the three above | Build every route from a `List`. Run `EVENTS_MIGRATION_SQL` and the scripts in `ironstar_door::TABLES` among your migrations. The door writes streams of the kinds `Account`, `Rights`, `Session` and `Key` into your log; do not use these names. Keys exist only if you pass rights to `SignIn::door`. |
 | Pages that update themselves | `ironstar-live` | `ironstar-door` and all it brings | `follow` and `patch` need only a stream of `()` and a function that reads, and a `tokio` channel can stand in for Zenoh. The crate depends on the door for `feed` alone, which takes a `Guest` and stops the stream when the principal may no longer see it. If you never build a `Door`, you need none of its tables: `Guest::local()` is the principal of a program without sign-in. |
 | Notifications between parts of one process | `ironstar-event-bus` | Zenoh | Inside one process a channel does the same; `../docs/decisions.md` says why Zenoh is kept. |

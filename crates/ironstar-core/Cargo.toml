@@ -2,7 +2,7 @@
 name = "ironstar-core"
 version.workspace = true
 edition.workspace = true
-description = "Core domain abstractions: traits, error types, value objects, and fmodel-rust re-exports"
+description = "Core domain abstractions: traits, error types, value objects, deciders and views"
 license.workspace = true
 publish.workspace = true
 
@@ -10,7 +10,6 @@ publish.workspace = true
 doctest = false
 
 [dependencies]
-fmodel-rust = { workspace = true }
 serde = { workspace = true }
 uuid = { workspace = true }
 

@@ -13,7 +13,7 @@ The crate is named for one of its four aggregates.
 
 ## The four aggregates
 
-Each is a `Decider` of fmodel-rust, as described in [`../README.md`](../README.md).
+Each is a `Decider`, as described in [`../README.md`](../README.md).
 
 | Kind of stream | One stream per | Decider | Commands | Events | State |
 |---|---|---|---|---|---|

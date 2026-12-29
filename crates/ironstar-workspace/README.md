@@ -62,7 +62,7 @@ A new event variant in `WorkspaceEvent` compiles without a decision on what it d
 
 ## The read models
 
-The four views in `views/workspace.rs` are fmodel-rust `View`s, folded on every request by `ironstar`; none is stored.
+The four views in `views/workspace.rs` are `View`s, folded on every request by `ironstar`; none is stored.
 `workspace_list_view` lists workspaces with name, owner and visibility; `dashboard_layout_view` holds the placements and tabs of one dashboard; `saved_query_list_view` lists saved queries and filters by workspace; `user_preferences_view` holds theme, locale and UI state.
 
 ## Evidence

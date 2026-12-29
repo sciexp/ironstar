@@ -117,7 +117,7 @@ pub fn allow_decider<'a>() -> Decider<'a, Allow, u64, MayBeUsed, AllowRefusal> {
 With two versions recorded, the table `days-2` offered again gives no event, the table `days-3` gives the event `MayBeUsed`, and any other table is refused with the name that was needed.
 The state matters: the same command is accepted, ignored or refused according to how many versions there are.
 
-The type `Decider` in Rust comes from [fmodel-rust](https://github.com/fraktalio/fmodel-rust), which `ironstar-core` re-exports, so a crate of rules needs no library for deciders of its own; `ironstar-run` and `ironstar-todo` depend on `ironstar-core` alone.
+The type `Decider` in Rust is a struct of `ironstar-core`, so a crate of rules needs no library for deciders; `ironstar-run` and `ironstar-todo` depend on `ironstar-core` alone.
 A read model is the decider's smaller relative, a `View`, with `evolve` and `initial` only.
 [`crates/README.md`](../../crates/README.md) says how a command reaches its decider and how the events are stored.
 

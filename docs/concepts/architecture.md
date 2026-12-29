@@ -39,7 +39,7 @@ More: [Event sourcing](../../crates/README.md#event-sourcing), [Read models fold
 ## Deciders
 
 The rules of each aggregate are a decider: `decide` maps a command and the state to new events or a refusal, `evolve` applies one event to the state, and an initial state starts the fold.
-The struct is `Decider` of [fmodel-rust](https://github.com/fraktalio/fmodel-rust).
+The struct is `Decider` of [`ironstar-core`](../../crates/ironstar-core/README.md).
 
 The rules are therefore pure, synchronous functions that run without a database or a clock; time and new identifiers arrive inside the command.
 The specification has the same three parts, so the Lean definitions and the Rust functions run on the same cases.

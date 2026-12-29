@@ -1,11 +1,11 @@
-//! fmodel-rust identifier trait re-export and ironstar-specific marker traits.
+//! What the event store and the event bus have to know of a command or an event.
 //!
-//! - `Identifier`: Re-exported from fmodel-rust, used for aggregate identity in event sourcing
+//! - `Identifier`: Which stream a command or an event belongs to
 //! - `EventType`: How the log names an event, and in which form it stores it
 //! - `DeciderType`: Aggregate type name, for the log and the event bus
 //! - `IsFinal`: Terminal state marker for aggregate lifecycle
 
-pub use fmodel_rust::Identifier;
+pub use crate::decider::Identifier;
 
 /// How the log names an event, and in which form it stores it.
 ///

@@ -1,7 +1,7 @@
 //! QuerySession Decider module.
 //!
 //! The QuerySession Decider manages the lifecycle of an analytics query session
-//! using the fmodel-rust Decider pattern.
+//! as a `Decider`.
 
 mod commands;
 mod decider;

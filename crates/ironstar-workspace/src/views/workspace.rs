@@ -450,7 +450,6 @@ mod tests {
     use crate::dashboard::values::{ChartDefinitionRef, GridPosition};
     use crate::dashboard::{DashboardTitle, GridSize, TabTitle};
     use ironstar_analytics::{DatasetRef, SqlQuery};
-    use ironstar_core::ViewStateComputation;
     use uuid::Uuid;
 
     fn sample_workspace_id() -> WorkspaceId {

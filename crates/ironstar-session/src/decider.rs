@@ -1,4 +1,4 @@
-//! Pure Session Decider implementing fmodel-rust patterns.
+//! The rules of `Session`, as a [`Decider`].
 //!
 //! The Decider is the core decision-making component that embodies the
 //! state machine from `spec/Ironstar/Session.lean`. It is a pure function with
@@ -58,7 +58,6 @@ pub type SessionDecider<'a> = Decider<'a, SessionCommand, SessionState, SessionE
 /// # Example
 ///
 /// ```rust,ignore
-/// use ironstar_core::EventComputation;
 /// use ironstar_session::{session_decider, SessionCommand, SessionId, UserId};
 /// use chrono::Utc;
 ///

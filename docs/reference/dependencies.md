@@ -11,7 +11,6 @@ Standard ones, such as serde, tokio or axum, are left out; `STANDARD` in [`modul
 | [`datafusion`](https://github.com/apache/datafusion) | runs the read-only SQL over the tables | Apache-2.0 |
 | [`datastar`](https://github.com/starfederation/datastar-rust) | writes the server-sent events that change an open page | MIT |
 | [`duroxide`](https://github.com/microsoft/duroxide) | runs the durable workflows | MIT |
-| [`fmodel-rust`](https://github.com/fraktalio/fmodel-rust) | gives the types of a decider and of a view, and the given-when-then tests of the rules | Apache-2.0 |
 | [`hypertext`](https://github.com/vidhanio/hypertext) | writes the HTML, checked at compile time | MIT |
 | [`jsonwebtoken`](https://github.com/Keats/jsonwebtoken) | checks the signed answer of the sign-in server | MIT |
 | [`lance`](https://github.com/lance-format/lance) | stores the tables and their versions | Apache-2.0 |

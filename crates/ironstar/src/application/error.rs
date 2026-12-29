@@ -7,8 +7,8 @@
 //!
 //! The 'Aggregate' in [`AggregateError`] refers to *error aggregation* (combining
 //! multiple validation errors into a single result), not domain aggregates or
-//! event sourcing aggregates. This error type works equally well with fmodel-rust's
-//! Decider pattern and traditional aggregate patterns.
+//! event sourcing aggregates. This error type works equally well with
+//! deciders and with traditional aggregates.
 
 use ironstar_core::{DomainError, ErrorCode, ValidationError};
 use std::fmt;

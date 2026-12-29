@@ -1,4 +1,4 @@
-//! Pure UserPreferences Decider implementing fmodel-rust patterns.
+//! The rules of `UserPreferences`, as a [`Decider`].
 //!
 //! The Decider embodies the state machine from
 //! `spec/Ironstar/Workspace.lean`. It is a pure function with
