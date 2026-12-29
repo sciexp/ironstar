@@ -204,6 +204,30 @@ async fn first(ironstar: &Ironstar) -> Browser {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn no_answer_may_be_shown_in_a_frame() {
+    let ironstar = ironstar().await;
+    let browser = Browser::new(&ironstar);
+    for (method, place, status) in [
+        (Method::GET, "/sign-in", StatusCode::OK),
+        (Method::GET, "/health/ready", StatusCode::OK),
+        (Method::GET, "/static/nothing.css", StatusCode::NOT_FOUND),
+        (Method::POST, "/sign-out", StatusCode::FORBIDDEN),
+    ] {
+        let asked = browser
+            .request(method, place)
+            .header("origin", "https://neighbor.example.org");
+        let answer = asked.send().await.expect("an answer");
+        assert_eq!(answer.status(), status, "{place}");
+        let policy = answer.headers().get("content-security-policy");
+        assert_eq!(
+            policy.map(|p| p.as_bytes()),
+            Some(b"frame-ancestors 'none'".as_slice()),
+            "{place}"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn nothing_is_shown_before_somebody_signs_in() {
     let ironstar = ironstar().await;
     let mut browser = Browser::new(&ironstar);

@@ -4,18 +4,23 @@ use std::net::IpAddr;
 use std::sync::Arc;
 
 use axum::extract::{Request, State};
-use axum::http::header::{HOST, ORIGIN};
+use axum::http::header::{CONTENT_SECURITY_POLICY, HOST, HeaderValue, ORIGIN};
 use axum::http::uri::Authority;
 use axum::http::{HeaderMap, StatusCode};
 use axum::middleware::Next;
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 
 /// Refuses what a page of another site asks for.
 ///
 /// A browser sends some requests from any page to any address, also to a program on the
 /// same machine, and names in `Origin` the site of the page. If the request changes something,
 /// that site has to be the address the request went to. A program that is not a browser leaves
-/// `Origin` out, and this check lets it through.
+/// `Origin` out, and this check lets it through. Browsers of today also say in
+/// `Sec-Fetch-Site` where the page stands, and then only the own site may change something,
+/// not a neighbor under the same domain.
+///
+/// No page of any site may show this program in a frame, where it could lead a click onto a
+/// button of it. Every answer says so, a refusal too.
 ///
 /// The address itself has to be one of this machine, or the one in the settings, for reading
 /// too: a site can let its own name point here. For the browser the page and this program are
@@ -28,14 +33,22 @@ pub async fn own_pages_only(
     State(own_name): State<Option<Arc<str>>>,
     request: Request,
     next: Next,
-) -> Result<Response, StatusCode> {
+) -> Response {
+    let mut answer = match refused(own_name.as_deref(), &request) {
+        Some(refusal) => refusal.into_response(),
+        None => next.run(request).await,
+    };
+    answer.headers_mut().append(
+        CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static("frame-ancestors 'none'"),
+    );
+    answer
+}
+
+fn refused(own_name: Option<&str>, request: &Request) -> Option<StatusCode> {
     let headers = request.headers();
     let host = headers.get(HOST).and_then(|h| h.to_str().ok());
-    let named = |host: &str| {
-        own_name
-            .as_ref()
-            .is_some_and(|own| host.eq_ignore_ascii_case(own))
-    };
+    let named = |host: &str| own_name.is_some_and(|own| host.eq_ignore_ascii_case(own));
     let here = host.is_some_and(|host| is_local(host) || named(host))
         || request.uri().path().starts_with("/health");
     let proxied = own_name.is_none() && THROUGH_A_PROXY.iter().any(|h| headers.contains_key(*h));
@@ -44,26 +57,30 @@ pub async fn own_pages_only(
             ?host,
             "Refused a request that came through a proxy: this program runs without signing in"
         );
-        return Err(StatusCode::FORBIDDEN);
+        return Some(StatusCode::FORBIDDEN);
     }
     let own = request.method().is_safe() || host.is_some_and(|host| is_own(headers, host));
     if !(here && own) {
         tracing::warn!(?host, origin = ?headers.get(ORIGIN), "Refused a request from another site");
-        return Err(StatusCode::FORBIDDEN);
+        return Some(StatusCode::FORBIDDEN);
     }
-    Ok(next.run(request).await)
+    None
 }
 
 const THROUGH_A_PROXY: [&str; 3] = ["forwarded", "x-forwarded-for", "x-forwarded-host"];
 
 fn is_own(headers: &HeaderMap, host: &str) -> bool {
-    headers.get(ORIGIN).is_none_or(|origin| {
-        origin
-            .to_str()
-            .ok()
-            .and_then(|o| o.split_once("://"))
-            .is_some_and(|(_, address)| address.eq_ignore_ascii_case(host))
-    })
+    let from_here = headers
+        .get("sec-fetch-site")
+        .is_none_or(|site| site == "same-origin");
+    from_here
+        && headers.get(ORIGIN).is_none_or(|origin| {
+            origin
+                .to_str()
+                .ok()
+                .and_then(|o| o.split_once("://"))
+                .is_some_and(|(_, address)| address.eq_ignore_ascii_case(host))
+        })
 }
 
 fn is_local(host: &str) -> bool {
@@ -134,6 +151,18 @@ mod tests {
                 ("origin", "http://example.org:3000"),
             ];
             assert!(!ask(None, method.clone(), &theirs).await);
+            // What the browser says of the page, also where it leaves `Origin` out.
+            for (site, own) in [
+                ("same-origin", true),
+                ("same-site", false),
+                ("cross-site", false),
+            ] {
+                assert_eq!(
+                    ask(None, method.clone(), &[here, ("sec-fetch-site", site)]).await,
+                    own,
+                    "{site}"
+                );
+            }
             // The same names are right when the settings say that they are its own.
             assert!(ask(Some("example.org:3000"), method.clone(), &theirs).await);
             assert!(
