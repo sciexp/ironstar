@@ -149,7 +149,7 @@ let
     profilesFromCargoToml = {
       bench = {
         inherits = "release";
-        lto = true;
+        lto = "thin";
         opt-level = "z";
         strip = true;
       };
@@ -161,7 +161,7 @@ let
         };
       };
       release = {
-        lto = true;
+        lto = "thin";
         opt-level = "z";
         strip = true;
       };
