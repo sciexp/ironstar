@@ -118,6 +118,14 @@ async fn the_collector_learns_nothing_that_people_wrote() {
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
     }
+    // A limit between two groups of requests, as it is sent. The times are seconds.
+    let limit = 0.075_f64.to_le_bytes();
+    let got_limit = got
+        .lock()
+        .expect("the bytes")
+        .windows(8)
+        .any(|part| part == limit);
+    assert!(got_limit, "the limits are not those for seconds");
     tokio::time::sleep(Duration::from_millis(500)).await;
     for library in ["duroxide", "lance", "datafusion", "turso"] {
         assert!(!sent(library), "a span of {library} was sent");

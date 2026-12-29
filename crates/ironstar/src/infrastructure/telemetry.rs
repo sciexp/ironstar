@@ -102,10 +102,17 @@ fn is_our_own(target: &str) -> bool {
     first.is_some_and(|name| name == "ironstar" || name.starts_with("ironstar_"))
 }
 
+/// The library's own limits are made for milliseconds, and nearly every request would be under
+/// the first. These are the ones that OpenTelemetry recommends for the time of a request.
+const LIMITS: [f64; 14] = [
+    0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1.0, 2.5, 5.0, 7.5, 10.0,
+];
+
 static REQUESTS: LazyLock<Histogram<f64>> = LazyLock::new(|| {
     global::meter("ironstar")
         .f64_histogram("http.server.request.duration")
         .with_unit("s")
+        .with_boundaries(LIMITS.to_vec())
         .with_description("Time until the answer began")
         .build()
 });
@@ -114,6 +121,7 @@ static QUERIES: LazyLock<Histogram<f64>> = LazyLock::new(|| {
     global::meter("ironstar")
         .f64_histogram("ironstar.query.duration")
         .with_unit("s")
+        .with_boundaries(LIMITS.to_vec())
         .with_description("Time for a query")
         .build()
 });
