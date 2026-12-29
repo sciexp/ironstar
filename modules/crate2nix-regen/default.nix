@@ -127,12 +127,18 @@ in
       );
       default = { };
       example = lib.literalExpression "{ \"../library\".source = inputs.library; }";
-      description = "Workspaces beside this one in the same git repository whose crates are used from there, by their path from the root, which begins with `../`. The manifests of the crates that Cargo.lock names are summed too.";
+      description = "Workspaces beside this one whose crates are used from there, by their path from the root, which begins with `../`. That path is what Cargo.nix names; the files are taken from `source`. The manifests of the crates that Cargo.lock names are summed too.";
     };
     cargoConfig = mkOption {
       type = types.nullOr types.str;
       default = null;
       description = "A Cargo configuration to run with, as a path from the top of the git repository.";
+    };
+    place = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      example = "projects/program";
+      description = "Where the root lies, from the top of a git repository. By default it is the top itself, or, with `besides` or `cargoConfig`, where it lies in the repository that the app runs in. Cargo.nix names the directories above the root, so a project with either that lies in two repositories sets this to get the same file in both.";
     };
   };
 
@@ -201,25 +207,27 @@ in
                   mkdir "$copy/.git"
                   # A file that was deleted is still among those git names.
                   there() { while IFS= read -r -d "" file; do [ ! -e "$file" ] || printf '%s\0' "$file"; done; }
+                  at=$copy/${
+                    if cfg.place != null then
+                      lib.escapeShellArg cfg.place
+                    else if cfg.besides == { } && cfg.cargoConfig == null then
+                      ""
+                    else
+                      "$(git rev-parse --show-prefix)"
+                  }
+                  mkdir -p "$at"
+                  git ls-files -z | there | tar -c --null -T - | tar -x -C "$at"
                 ''
-                + (
-                  if cfg.besides == { } && cfg.cargoConfig == null then
-                    ''
-                      git ls-files -z | there | tar -c --null -T - | tar -x -C "$copy"
-                      at=$copy
-                    ''
-                  else
-                    ''
-                      top=$(git rev-parse --show-toplevel)
-                      at=$copy/$(git rev-parse --show-prefix)
-                      git ls-files -z --full-name . ${lib.escapeShellArgs (lib.attrNames cfg.besides)} |
-                        (cd "$top" && there | tar -c --null -T -) | tar -x -C "$copy"
-                    ''
-                    + lib.optionalString (cfg.cargoConfig != null) ''
-                      mkdir "$copy/.cargo"
-                      cp "$top"/${lib.escapeShellArg cfg.cargoConfig} "$copy/.cargo/config.toml"
-                    ''
+                + lib.concatStrings (
+                  lib.mapAttrsToList (path: other: ''
+                    mkdir -p "$at"/${lib.escapeShellArg path}
+                    cp -R --no-preserve=mode,ownership ${other.source}/. "$at"/${lib.escapeShellArg path}
+                  '') cfg.besides
                 )
+                + lib.optionalString (cfg.cargoConfig != null) ''
+                  mkdir "$copy/.cargo"
+                  cp "$(git rev-parse --show-toplevel)"/${lib.escapeShellArg cfg.cargoConfig} "$copy/.cargo/config.toml"
+                ''
                 + ''
                   (cd "$at" && crate2nix generate)
                   rm -f crate-hashes.json
