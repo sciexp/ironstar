@@ -63,6 +63,7 @@
       "matchManagers": ["cargo"],
       "matchUpdateTypes": ["major"],
       "groupName": null,
+      "automerge": false,
       "dependencyDashboardApproval": true
     },
     {
@@ -71,6 +72,7 @@
       "matchUpdateTypes": ["minor"],
       "matchCurrentVersion": "<1.0.0",
       "groupName": null,
+      "automerge": false,
       "dependencyDashboardApproval": true
     },
     {
@@ -78,6 +80,7 @@
       "matchManagers": ["cargo"],
       "matchDepNames": ["turso", "branches", "duroxide", "datastar"],
       "groupName": null,
+      "automerge": false,
       "dependencyDashboardApproval": true
     },
     {
