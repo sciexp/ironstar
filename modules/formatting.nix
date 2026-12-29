@@ -7,6 +7,39 @@
 
   perSystem =
     { config, pkgs, ... }:
+    let
+      # gitleaks passes over lock files and others by their names, and it cuts a long
+      # input anywhere. So it gets the added lines once more, without a name, in
+      # pieces that overlap.
+      staged-secrets = pkgs.writeShellApplication {
+        name = "staged-secrets";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.git
+          pkgs.gitleaks
+          pkgs.gnused
+        ];
+        text = ''
+          cd "$(git rev-parse --show-toplevel)"
+          gitleaks protect --staged --verbose --redact
+          lines=$(mktemp)
+          trap 'rm -f "$lines"' EXIT
+          git diff --cached --no-renames --no-ext-diff --text --unified=0 | sed -n 's/^+//p' | tr -d '\0' >"$lines"
+          size=$(wc -c <"$lines")
+          for ((at = 1; at <= size; at += 80000)); do
+            # In this order neither program ends before the other has written all;
+            # the one that still wrote would fail, and the commit with it.
+            head -c "$((at + 89999))" "$lines" | tail -c "+$at" >"$lines.part"
+            gitleaks stdin --redact --no-banner --config .gitleaks.toml <"$lines.part" || {
+              rm -f "$lines.part"
+              echo "a secret is among the added lines, perhaps in a lock file" >&2
+              exit 1
+            }
+          done
+          rm -f "$lines.part"
+        '';
+      };
+    in
     {
       treefmt = {
         projectRootFile = "flake.nix";
@@ -146,11 +179,52 @@
           enable = true;
           name = "gitleaks";
           # The entry is the whole command; git-hooks would append arguments of its own.
-          entry = "${pkgs.gitleaks}/bin/gitleaks protect --staged --verbose --redact";
+          entry = lib.getExe staged-secrets;
           args = [ ];
           language = "system";
           pass_filenames = false;
         };
       };
+
+      # A large commit passes, and a token in it is found wherever the cuts fall. The
+      # name of the file is one that gitleaks itself passes over.
+      checks.staged-secrets =
+        pkgs.runCommand "staged-secrets-check"
+          {
+            nativeBuildInputs = [
+              pkgs.git
+              staged-secrets
+            ];
+          }
+          ''
+            export HOME=$PWD
+            git init -q repository
+            cd repository
+            cp ${../.gitleaks.toml} .gitleaks.toml
+            git add .gitleaks.toml
+            token=ghp_$(echo planted | sha256sum | tr -d ' -' | cut -c 1-36)
+            # stage <byte> <text>: a file of 400,000 bytes with the text at that byte.
+            stage() {
+              yes 'some text' | head -c "$1" >package-lock.json || true
+              printf '\n%s\n' "$2" >>package-lock.json
+              yes 'some text' | head -c "$((400000 - $1))" >>package-lock.json || true
+              git add package-lock.json
+            }
+            stage 85000 harmless
+            if ! staged-secrets >said 2>&1; then
+              cat said >&2
+              echo "a harmless commit of 400,000 bytes is refused" >&2
+              exit 1
+            fi
+            for at in 100 79960 79990 85000 89940 89960 89980 350000; do
+              stage "$at" "token = \"$token\""
+              if staged-secrets >said 2>&1 || ! grep -q 'a secret is among the added lines' said; then
+                cat said >&2
+                echo "a token at byte $at of a lock file is not found" >&2
+                exit 1
+              fi
+            done
+            touch $out
+          '';
     };
 }
