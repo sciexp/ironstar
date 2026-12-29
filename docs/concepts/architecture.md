@@ -24,7 +24,7 @@ It is generated from the specification, and a check fails when the two differ.
 
 ## Event sourcing
 
-What users and the program did is stored as events in one append-only table, and triggers reject `UPDATE` and `DELETE`.
+What users and the program did is stored as events in one append-only table, and triggers reject `UPDATE`, `DELETE` and `INSERT OR REPLACE`.
 Current state is never stored: it is a left fold over the events of one stream.
 
 The history is the product.

@@ -129,7 +129,7 @@ This table is for looking up: pass over it now, and come back when an identifier
 ### Event sourcing
 
 The durable record of what users and the program did is one append-only table, `events`, created by `events_migration.sql` in `ironstar-event-store`.
-Triggers reject `UPDATE` and `DELETE`, a stream is a chain through the unique column `previous_id`, and an event marked `final` closes its stream.
+Triggers reject `UPDATE`, `DELETE` and `INSERT OR REPLACE`, a stream is a chain through the unique column `previous_id`, and an event marked `final` closes its stream.
 Current state is never stored: it is a left fold over the events of one stream.
 
 The history is stored because the application's purpose is to answer what happened: which dataset version was admitted with which description, who requested a run, how it ended.
@@ -577,7 +577,7 @@ It also takes over the nightly toolchain pinned in `../rust-toolchain.toml`, the
 
 | You need | Take | You also get | Note |
 |---|---|---|---|
-| An event log in one file | `ironstar-event-store`, `ironstar-database`, `ironstar-core` | fmodel-rust, Turso | Run `EVENTS_MIGRATION_SQL` as one of your scripts through `Database::bring_up_to_date`. Use `give` with a `Decider`, or `decide` with a closure and free metadata (`beside`) when your rules have another shape; `ironstar` itself does not use the second. Without the door, `EventRepository::new` gives a repository that belongs to nobody, and `.of(Actor::person(name))` one for a principal you name. |
+| An event log in one file | `ironstar-event-store`, `ironstar-database`, `ironstar-core` | fmodel-rust, Turso | Run `EVENTS_MIGRATION_SQL` and, after it, `NO_REPLACE_MIGRATION_SQL` as two of your scripts through `Database::bring_up_to_date`. Use `give` with a `Decider`, or `decide` with a closure and free metadata (`beside`) when your rules have another shape; `ironstar` itself does not use the second. Without the door, `EventRepository::new` gives a repository that belongs to nobody, and `.of(Actor::person(name))` one for a principal you name. |
 | Sign-in, rights and API keys for an axum program | `ironstar-door` | `ironstar-session`, `ironstar-session-store`, `ironstar-shared-kernel`, and the three above | Build every route from a `List`. Run `EVENTS_MIGRATION_SQL` and the scripts in `ironstar_door::TABLES` among your migrations. The door writes streams of the kinds `Account`, `Rights`, `Session` and `Key` into your log; do not use these names. Keys exist only if you pass rights to `SignIn::door`. |
 | Pages that update themselves | `ironstar-live` | `ironstar-door` and all it brings | `follow` and `patch` need only a stream of `()` and a function that reads, and a `tokio` channel can stand in for Zenoh. The crate depends on the door for `feed` alone, which takes a `Guest` and stops the stream when the principal may no longer see it. If you never build a `Door`, you need none of its tables: `Guest::local()` is the principal of a program without sign-in. |
 | Notifications between parts of one process | `ironstar-event-bus` | Zenoh | Inside one process a channel does the same; `../docs/decisions.md` says why Zenoh is kept. |

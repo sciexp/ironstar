@@ -7,7 +7,8 @@
 use ironstar_core::{EventType, IsFinal};
 use ironstar_database::Database;
 use ironstar_event_store::{
-    Actor, COMMAND_IDS_MIGRATION_SQL, EVENTS_MIGRATION_SQL, EventRepository, GiveError, Sent,
+    Actor, COMMAND_IDS_MIGRATION_SQL, EVENTS_MIGRATION_SQL, EventRepository, GiveError,
+    NO_REPLACE_MIGRATION_SQL, Sent,
 };
 use serde::{Deserialize, Serialize};
 
@@ -37,7 +38,11 @@ impl IsFinal for Written {
 /// Each command names a new stream, as one that begins something does.
 async fn played(sendings: &[[String; 5]]) -> Vec<String> {
     let database = Database::in_memory().await.unwrap();
-    let scripts = [EVENTS_MIGRATION_SQL, COMMAND_IDS_MIGRATION_SQL];
+    let scripts = [
+        EVENTS_MIGRATION_SQL,
+        COMMAND_IDS_MIGRATION_SQL,
+        NO_REPLACE_MIGRATION_SQL,
+    ];
     database.bring_up_to_date(&scripts).await.unwrap();
     let nobody: EventRepository<(), Written> = EventRepository::new(database);
     let mut answers = Vec::new();

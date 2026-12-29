@@ -13,5 +13,5 @@ pub mod event_store;
 pub use error::{EventStoreError, EventStoreErrorKind};
 pub use event_store::{
     Actor, COMMAND_IDS_MIGRATION_SQL, CameBy, EVENTS_MIGRATION_SQL, EventRepository, GiveError,
-    Noted, Sent, StoredEvent, Unsaved, event_from,
+    NO_REPLACE_MIGRATION_SQL, Noted, Sent, StoredEvent, Unsaved, event_from,
 };

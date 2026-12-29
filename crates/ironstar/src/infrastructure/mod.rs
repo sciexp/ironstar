@@ -22,7 +22,9 @@ pub mod assets;
 pub mod error;
 pub mod telemetry;
 
-use ironstar_event_store::{COMMAND_IDS_MIGRATION_SQL, EVENTS_MIGRATION_SQL};
+use ironstar_event_store::{
+    COMMAND_IDS_MIGRATION_SQL, EVENTS_MIGRATION_SQL, NO_REPLACE_MIGRATION_SQL,
+};
 use ironstar_session_store::{KEYS_MIGRATION_SQL, SESSIONS_MIGRATION_SQL};
 
 pub use assets::{AssetManifest, StaticAssets, create_static_router, static_file_handler};
@@ -32,7 +34,7 @@ pub use telemetry::Telemetry;
 /// The scripts that make the tables, in the order in which they came. A file only knows how many
 /// of them it has seen. So a new one comes at the end, and none is taken out, moved, or changed in
 /// what it does.
-pub const MIGRATIONS: [&str; 6] = [
+pub const MIGRATIONS: [&str; 7] = [
     EVENTS_MIGRATION_SQL,
     // The program never used this table, and the next script replaces it.
     include_str!("unused_sessions.sql"),
@@ -40,6 +42,7 @@ pub const MIGRATIONS: [&str; 6] = [
     ironstar_workflow::WORKFLOWS_MIGRATION_SQL,
     KEYS_MIGRATION_SQL,
     COMMAND_IDS_MIGRATION_SQL,
+    NO_REPLACE_MIGRATION_SQL,
 ];
 
 #[cfg(test)]
@@ -65,6 +68,7 @@ mod tests {
                 "a9e9c2ef9fff221b950697468abdbe71a24f46e0268b212799d6acfc572aa06a",
                 "b4dca573492bba296b58fc8cd7dbccca0825152c15ff05d881464c1bdeddabd2",
                 "170c81d37b84329055f033381b51923e4d7296b692d84becb7ee5d4e42d3eee8",
+                "1fac8763aa2de166ee42c4f90ca5f351bbfa789d6fa35234666bbfb69aefc4b4",
             ]
         );
     }

@@ -632,7 +632,8 @@ pub struct Unsaved<'a, E> {
 impl<E> Unsaved<'_, E> {
     /// # Errors
     ///
-    /// When it cannot be saved. Then nothing is.
+    /// When it cannot be saved: then nothing is, or, when the disk failed during the commit, it is
+    /// not known. See [`Writing::commit`].
     pub async fn save(self) -> Result<Vec<(E, String)>, EventStoreError> {
         self.writing.commit().await?;
         if self.before.is_none() && !self.events.is_empty() {
@@ -799,6 +800,10 @@ pub const EVENTS_MIGRATION_SQL: &str = include_str!("events_migration.sql");
 /// runs it as a script after [`EVENTS_MIGRATION_SQL`].
 pub const COMMAND_IDS_MIGRATION_SQL: &str = include_str!("command_ids_migration.sql");
 
+/// The triggers that refuse an event whose id, or whose place in its stream, is taken already. A
+/// program runs it as a script after [`EVENTS_MIGRATION_SQL`].
+pub const NO_REPLACE_MIGRATION_SQL: &str = include_str!("no_replace_migration.sql");
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -890,7 +895,11 @@ mod tests {
         EventRepository::new(database)
     }
 
-    const SCRIPTS: [&str; 2] = [EVENTS_MIGRATION_SQL, COMMAND_IDS_MIGRATION_SQL];
+    const SCRIPTS: [&str; 3] = [
+        EVENTS_MIGRATION_SQL,
+        COMMAND_IDS_MIGRATION_SQL,
+        NO_REPLACE_MIGRATION_SQL,
+    ];
 
     /// A file that the test has for itself.
     struct File(std::path::PathBuf);
@@ -936,6 +945,73 @@ mod tests {
         let unsaved = log.write_once(&rules, stream, &command, Some(sent)).await?;
         let before = unsaved.before.clone();
         Ok((before, unsaved.save().await?))
+    }
+
+    /// Statements that this program does not contain. Another one could run them on the file.
+    #[tokio::test]
+    async fn no_statement_changes_an_event() {
+        let log = in_memory().await;
+        let first = Uuid::new_v4().to_string();
+        let second = Uuid::new_v4().to_string();
+        let put = async |how: &str, id: &str, event: &str, before: &str, last: &str| {
+            let sql = format!(
+                "INSERT {how} INTO events
+                    (id, event_id, aggregate_type, aggregate_id, previous_id, event_type, payload, final)
+                VALUES ({id}, '{event}', 'Seat', 's', {before}, 'x', '{{}}', {last})"
+            );
+            log.database
+                .change(&sql, ())
+                .await
+                .map_err(|e| e.to_string())
+        };
+        put("", "5", &first, "NULL", "0").await.unwrap();
+        let after_first = format!("'{first}'");
+        put("", "NULL", &second, &after_first, "0").await.unwrap();
+        let after_second = format!("'{second}'");
+        let all = async || {
+            let rows = log
+                .database
+                .rows("SELECT id, event_id FROM events ORDER BY id", ());
+            let rows = rows.await.unwrap();
+            let row = |row| (get::<i64>(row, 0).unwrap(), get::<String>(row, 1).unwrap());
+            rows.iter().map(row).collect::<Vec<_>>()
+        };
+        let before = all().await;
+        assert_eq!(before, [(5, first.clone()), (6, second.clone())]);
+
+        let new = Uuid::new_v4().to_string();
+        let immutable = "Events are immutable";
+        for (how, id, event, previous, last, why) in [
+            ("OR REPLACE", "6", &new, &after_second, "0", immutable),
+            ("OR REPLACE", "NULL", &second, &after_second, "0", immutable),
+            ("OR REPLACE", "NULL", &new, &after_first, "0", immutable),
+            ("", "NULL", &new, &after_first, "0", immutable),
+            ("", "3", &new, &after_second, "0", "above all others"),
+            (
+                "OR REPLACE",
+                "3",
+                &new,
+                &after_second,
+                "0",
+                "above all others",
+            ),
+            ("", "0", &new, &after_second, "0", "above all others"),
+            ("", "-1", &new, &after_second, "0", "above all others"),
+            ("", "NULL", &new, &after_second, "2", "final must be"),
+        ] {
+            let said = put(how, id, event, previous, last).await;
+            assert!(
+                said.as_ref().is_err_and(|e| e.contains(why)),
+                "{how} {id}: {said:?}"
+            );
+            assert_eq!(all().await, before);
+        }
+        for sql in ["UPDATE events SET payload = '[]'", "DELETE FROM events"] {
+            let said = log.database.change(sql, ()).await.unwrap_err();
+            assert!(said.to_string().contains(immutable), "{said}");
+        }
+        put("", "NULL", &new, &after_second, "1").await.unwrap();
+        assert_eq!(all().await.len(), 3);
     }
 
     /// The answer was lost and the command comes again. Whoever handles it has made a new stream

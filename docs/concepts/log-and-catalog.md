@@ -77,5 +77,5 @@ So the front page's "a version with a billion rows" is a statement about what th
 
 ## What is never removed
 
-A trigger refuses every update and delete on `events`, and ironstar removes no table.
+Triggers refuse every statement that would change, remove or replace a row of `events`, and ironstar removes no table.
 Both stores only grow; [Running ironstar](../running-ironstar.md) says what to do when the disk fills.

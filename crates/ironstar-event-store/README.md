@@ -30,11 +30,12 @@ These are the further identifiers of this crate.
 | `event_from`, `EventStoreErrorKind::UnknownForm` | deserialization of one payload after a check of its schema version; the error when the version is not the one the program knows |
 | `EVENTS_MIGRATION_SQL` | the migration script that creates the table |
 | `COMMAND_IDS_MIGRATION_SQL` | the migration script that adds the index by which an idempotency key is found |
+| `NO_REPLACE_MIGRATION_SQL` | the migration script that adds the triggers against replacing an event and against an event before the last one |
 | `Sent`, `write_once`, `decide_once`, `Unsaved::before`, `GiveError::Another` | an idempotency key with a checksum of the request it came with; `write` and `decide` for a command that has one; the stream of the events that were stored when the command came the first time; the error when the key was used for another request |
 
 ## The table
 
-`src/events_migration.sql` creates the table, its indexes and its triggers.
+`src/events_migration.sql` creates the table, its indexes and its first five triggers; `src/no_replace_migration.sql` adds three.
 It is adapted from [fstore-sql](https://github.com/fraktalio/fstore-sql), and several of its comments describe that origin and not this crate.
 `src/command_ids_migration.sql` adds one index, on `command_id`, by which an idempotency key is found.
 
@@ -53,12 +54,16 @@ It is adapted from [fstore-sql](https://github.com/fraktalio/fstore-sql), and se
 | `created_at` | the column default `datetime('now', 'utc')`, to the second | `noted` |
 | `command_id` | the idempotency key in `write_once` and `decide_once`, `NULL` without one; the other methods leave it `NULL` | `decide_once`, before it decides |
 
-Five triggers hold what the application code is not trusted with.
+Eight triggers hold what the application code is not trusted with.
 `prevent_event_update` and `prevent_event_delete` abort every `UPDATE` and `DELETE` statement, the program's own included.
-That makes the table append-only against a mistake, not against intent: a connection can drop a trigger, and in SQLite `INSERT OR REPLACE` replaces a row without firing the delete trigger unless `recursive_triggers` is on (tried with `sqlite3` 3.51.0); Turso, tried by hand at the pinned commit, replaces the row too.
-The program contains no such statement.
+`INSERT OR REPLACE` would fire neither of them, so `prevent_event_replace` aborts an insert whose `id`, `event_id` or `previous_id` is in the table already.
+That makes the table append-only against a mistake, not against intent: a connection can drop a trigger.
+`check_event_is_last` aborts an insert with an explicit `id` that is not above all others, because a feed that reads on from an `id` would never see that event.
+An explicit `id` far above the others passes, and with the largest possible one, 9223372036854775807, every later append fails.
+Both triggers find their rows through the indexes, so an append takes as long with 100,000 events as with 1,000.
 `check_first_event` and `check_previous_id_same_aggregate` make each stream one chain: only its first event may have no predecessor, and a predecessor must belong to the same stream.
-`check_not_final` aborts an insert into a stream that holds an event marked `final`.
+`check_not_final` aborts an insert into a stream that holds an event marked `final`, and `check_final_is_yes_or_no` one whose `final` is neither 0 nor 1.
+The test `no_statement_changes_an_event` sends such statements to Turso.
 
 The chain and the `UNIQUE` on `previous_id` are what an append with an expected version would rest on: a second successor of the same event would be rejected by the table.
 Under the write lock that rejection cannot happen, because `append` takes the predecessor from the stream it has just read in the same transaction.
@@ -405,6 +410,7 @@ What the absence of the field means for an old event is decided in the code that
 | An event whose command was answered with success is in the log after loss of power | the virtual-machine test `modules/database/power-cut.nix`, described in [`modules/README.md`](../../modules/README.md#the-power-failure-test) | Tested, for creating to-do entries, on ext4, on the source it names |
 | Concurrent commands on one stream are decided one after the other | `of_many_at_once_one_gets_the_seat` here (forty commands for ten streams give ten events and thirty refusals); `the_same_wish_twenty_times_is_written_once` in `ironstar/tests/all/at_once.rs`, whose comment says it finds twenty events when the decision and the append are in separate transactions | Open: no such fault is kept |
 | A refusal and a dropped `Unsaved` store nothing; ownership hides and protects a stream; `beside` and the time are read back | `a_command_is_decided_on_what_was_written`, `what_stands_beside_an_event_is_kept_with_it` | Open |
+| No statement changes, removes or replaces an event, and none puts one before the last | `no_statement_changes_an_event` | Tested: it fails without any one of the three triggers of `no_replace_migration.sql`, and without any one of the three columns that `prevent_event_replace` compares |
 | Nothing is appended after a final event | `nothing_is_written_after_the_last_event` | Open |
 | An event of an unknown form is refused by every read and by `give` | `an_event_of_a_form_that_is_not_known_is_refused` | Open |
 | A command under a revoked API key is not stored | `what_was_under_way_is_not_written_after_the_end` in `ironstar/tests/all/sign_in.rs` | Open |
