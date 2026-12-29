@@ -1,0 +1,7 @@
+{{#if (ne path "404.md")}}
+<link rel="alternate" type="text/markdown" href="{{ path_to_root }}{{ path }}">
+{{/if}}
+{{#if (eq path "index.md")}}
+{{!-- The front page begins with the name itself. --}}
+<style>.menu-title { visibility: hidden; }</style>
+{{/if}}

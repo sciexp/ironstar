@@ -63,6 +63,7 @@ What follows from the two together:
 | `aeneas-toolchain-rust-parity`, `aeneas-toolchain-lean-parity`, `aeneas-toolchain-unstable-features`, `aeneas-toolchain-aeneas`, `aeneas-toolchain-charon` | `aeneas-toolchain/` | the Rust nightly and the Lean are the ones the pinned tools for translating Rust to Lean were built for, and no crate switches on a feature that only a nightly has |
 | `prose-gate`, `crate2nix-rebuild-cost` | [`prose-gate/`](prose-gate/), `crate2nix-rebuild-cost/` | the own tests of the two tools pass; `prose-gate` does not judge your text, the commit hook does |
 | `look` | `look/` | the program behind `just look` starts ironstar with data in the home directory, and refuses another host than this machine and a port that is taken |
+| `ironstar-book` | [`book/`](book/default.nix) | every link in the book, and every link from its pages to a file of this repository, leads to a file and a heading that exist; the contents name every page of `docs/`; no page loads a file from another server; see [The book](#the-book) |
 | `ironstar-docs`, `ironstar-docs-unit`, `ironstar-docs-e2e`, `effect-run-context`, `dev-platform` | `checks/docs.nix`, `checks/effect-run-context.nix`, `rust/workspace.nix` | the site under `packages/docs` builds and its tests pass, the script that decides how it is deployed answers its cases, and the setup behind `just platform up` builds |
 
 `lean-spec` and `lean-spec-faults` exist only on `x86_64-linux` and `aarch64-darwin`, for which `lean-spec.nix` has a hash of the Lean release.
@@ -193,6 +194,27 @@ A check is a derivation that succeeds, and a module that adds one is a file of t
 
 A new package needs a check of the same name or an entry in `excluded` of `checks/package-set-invariant.nix`.
 The build service evaluates `checks.x86_64-linux` only, so a check that exists on another system alone is never run by it.
+
+## The book
+
+`packages.ironstar-book` is a folder of static files for the root of a web server, made with [mdBook](https://rust-lang.github.io/mdBook/) from the [front README](../README.md) and `../docs/`:
+
+```sh
+nix build .#ironstar-book
+python3 -m http.server --directory result
+```
+
+While you write, this serves the book on port 3001 and builds it again at each change; run it in the directory of `flake.nix`:
+
+```sh
+nix run .#ironstar-book.serve
+```
+
+[`../docs/SUMMARY.md`](../docs/SUMMARY.md) is the table of contents.
+A new page needs its line there, or the build fails and names the page; `../docs/notes/` is left out.
+A link from a page to a file outside `../docs/` leads to that file on GitHub, and a picture from there is copied into the book ([`book/pages.py`](book/pages.py)).
+Colors and typefaces are those of the web pages, from `../crates/ironstar/web/styles/look/`, and [`book/book.css`](book/book.css) applies them to mdBook.
+The Markdown of a page lies beside it, with `.md` in place of `.html`.
 
 ## The power-failure test
 

@@ -18,6 +18,18 @@ These files come from other projects, in whole or in part, and keep the license 
 | `crates/ironstar/datasets/disturbances/disturbance_treatments.csv` | [Data of Karakoç and others, 2017](https://doi.org/10.5061/dryad.1gq66), unchanged | CC0 1.0 |
 | `.github/CODE_OF_CONDUCT.md` | [Contributor Covenant](https://www.contributor-covenant.org) 2.1, named in the file | CC BY 4.0 |
 
+The site that `nix build .#ironstar-book` makes from the documentation also gives out these files, which are not in this repository but come from the packages of nixpkgs that build the site:
+
+| Files | From | License |
+|---|---|---|
+| the scripts and style sheets of the pages | [mdBook](https://github.com/rust-lang/mdBook) | Mozilla Public License 2.0 |
+| `highlight.js` | [highlight.js](https://github.com/highlightjs/highlight.js) | BSD 3-Clause |
+| `elasticlunr.min.js` | [elasticlunr](https://github.com/weixsong/elasticlunr.js) | MIT |
+| `mark.min.js` | [mark.js](https://github.com/julmot/mark.js) | MIT |
+| `clipboard.min.js` | [clipboard.js](https://github.com/zenorocha/clipboard.js) | MIT |
+| `mermaid.min.js` | [Mermaid](https://github.com/mermaid-js/mermaid), with [DOMPurify](https://github.com/cure53/DOMPurify) in it | MIT; DOMPurify under Apache License 2.0 or Mozilla Public License 2.0 |
+| the icons in the pages | [Font Awesome Free](https://fontawesome.com/license/free) | CC BY 4.0 |
+
 ## Datastar
 
 ```text

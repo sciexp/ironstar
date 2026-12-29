@@ -1,0 +1,165 @@
+/* mdBook's pages in the colors and typefaces of ironstar's own, which stand
+   before this in the same file. One rem is 10 pixels in mdBook.
+   html:root outweighs the classes with which mdBook sets its themes. */
+
+html:root {
+  color-scheme: light dark;
+  --content-max-width: 78rem;
+  --ground: var(--color-surface);
+  --mono-font: var(--font-code);
+  --code-font-size: 0.9em;
+
+  --bg: var(--color-surface);
+  --fg: var(--color-text);
+  --links: var(--color-link);
+  --icons: var(--color-text-muted);
+  --icons-hover: var(--color-text);
+  --inline-code-color: inherit;
+  --scrollbar: var(--color-text-muted);
+
+  --sidebar-bg: var(--color-surface-alt);
+  --sidebar-fg: var(--color-text);
+  --sidebar-active: var(--color-here);
+  --sidebar-header-border-color: var(--color-here-mark);
+  --sidebar-spacer: var(--color-separator);
+
+  --quote-bg: var(--color-surface-alt);
+  --quote-border: var(--color-separator);
+  --table-border-color: var(--color-separator);
+  --table-header-bg: transparent;
+  --table-alternate-bg: transparent;
+
+  --searchbar-bg: var(--color-surface);
+  --searchbar-fg: var(--color-text);
+  --searchbar-border-color: var(--color-text-muted);
+  --searchbar-shadow-color: transparent;
+  --searchresults-header-fg: var(--color-text-muted);
+  --searchresults-border-color: var(--color-separator);
+  --searchresults-li-bg: var(--color-surface-alt);
+  --search-mark-bg: color-mix(in srgb, var(--color-here-mark) 40%, transparent);
+
+  --theme-popup-bg: var(--color-surface);
+  --theme-popup-border: var(--color-separator);
+  --theme-hover: var(--color-surface-alt);
+  --footnote-highlight: var(--color-here-mark);
+
+  font-family: var(--font-body);
+}
+
+/* The pages follow the reader's system, as those of ironstar and the pictures do. */
+#mdbook-theme-toggle {
+  display: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-here);
+  outline-offset: 2px;
+}
+
+.content {
+  font-size: 1.8rem;
+  line-height: 1.5;
+}
+
+.content main a {
+  text-decoration: underline;
+}
+
+.content main a.header {
+  text-decoration: none;
+}
+
+.content :is(h1, h2, h3, h4) {
+  line-height: 1.25;
+}
+
+.content h1 {
+  font-size: 3.2rem;
+}
+
+.content h2 {
+  font-size: 2.4rem;
+}
+
+.content h3 {
+  font-size: 2rem;
+}
+
+.content hr {
+  border: 0;
+  border-block-start: 1px solid var(--color-separator);
+}
+
+.content table {
+  font-size: 1.6rem;
+  margin: 0;
+}
+
+.content :is(th, td) {
+  border: 0;
+  padding: 0.8rem 1.6rem 0.8rem 0;
+  text-align: start;
+  vertical-align: top;
+}
+
+.content thead tr {
+  border: 0;
+}
+
+.content thead {
+  border-block-end: 1px solid var(--color-text-muted);
+}
+
+.content tbody tr + tr {
+  border-block-start: 1px solid var(--color-separator);
+}
+
+/* On a narrow screen a table is wider than the page and scrolls by itself. */
+@media (max-width: 600px) {
+  .content :is(th, td):not(:first-child) {
+    min-inline-size: 16rem;
+  }
+}
+
+/* A short name such as --local moves to the next line whole. */
+.content :not(pre) > code {
+  display: inline-block;
+  line-height: 1.3;
+  max-inline-size: 100%;
+  overflow: visible;
+  text-decoration: inherit;
+}
+
+/* The class is on every piece of code, also within a line. */
+.hljs {
+  background: var(--color-surface-alt);
+  color: inherit;
+}
+
+.content pre > code {
+  display: block;
+  padding: 1.2rem;
+  --ground: var(--color-surface-alt);
+}
+
+/* What is wider than the page scrolls, with a shadow at each side where more
+   follows: the first two layers move with the content and cover the shadows
+   at its ends. Many systems show no scroll bar before one scrolls. */
+.content :is(pre > code, .table-wrapper, .diagram) {
+  --shadow: color-mix(in srgb, var(--color-text) 35%, transparent);
+  background:
+    linear-gradient(to right, var(--ground) 40%, transparent) left / 4rem 100% no-repeat local,
+    linear-gradient(to left, var(--ground) 40%, transparent) right / 4rem 100% no-repeat local,
+    linear-gradient(to right, var(--shadow), transparent) left / 1rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--shadow), transparent) right / 1rem 100% no-repeat scroll,
+    var(--ground);
+  overflow-x: auto;
+}
+
+.hljs-comment {
+  color: var(--color-text-muted);
+}
+
+.diagram {
+  margin-block: 2rem;
+}

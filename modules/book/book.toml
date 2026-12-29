@@ -1,0 +1,30 @@
+[book]
+title = "ironstar"
+description = "Web application that keeps scientific tables with their origin and runs programs on them"
+language = "en"
+
+[build]
+create-missing = false
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+# As GitHub shows the same pages.
+smart-punctuation = false
+definition-lists = false
+# Some pages number their own headings.
+no-section-label = true
+git-repository-url = "https://github.com/sciexp/ironstar"
+additional-js = ["diagrams.js"]
+# The style sheet names the typefaces as they are.
+hash-files = false
+
+[output.html.playground]
+# The button would send the code to play.rust-lang.org.
+runnable = false
+
+[output.html.print]
+enable = false
+
+# Each page's Markdown, beside the page.
+[output.markdown]
