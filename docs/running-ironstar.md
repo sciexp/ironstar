@@ -148,7 +148,7 @@ With it, the service is ended and started again for everybody, and runs that wer
 Choose the limit for what the machine can spare, and give the right to use ironstar to people you would trust with that.
 
 **How to run a subcommand.**
-`ironstar copy` and `ironstar end-sessions` must run as the service's user with its settings and working directory.
+`ironstar copy`, `ironstar end-sessions` and `ironstar try` must run as the service's user with its settings and working directory.
 Save this as `/usr/local/bin/ironstar-as-service` and call it as root:
 
 ```sh
@@ -156,6 +156,10 @@ Save this as `/usr/local/bin/ironstar-as-service` and call it as root:
 exec runuser -u ironstar -- sh -c \
   'set -a; . /etc/ironstar/env; set +a; cd /var/lib/ironstar; exec /opt/ironstar/current/bin/ironstar "$@"' sh "$@"
 ```
+
+`ironstar try` says whether this version can work with a database and its tables, before they are the ones that count.
+Point `IRONSTAR_DATABASE` and `IRONSTAR_DATA_DIR` at a copy of both, because the copy is brought up to date by it.
+It does what a start does, but opens no port and carries on no run; it ends with 0, or with 1 and the reason.
 
 ## The provider
 

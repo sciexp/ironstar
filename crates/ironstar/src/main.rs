@@ -24,8 +24,9 @@
 // Whether a request can move between threads is asked through all layers of the database.
 #![recursion_limit = "256"]
 
-use axum::extract::FromRef;
+use axum::extract::{FromRef, State};
 use axum::http::header;
+use axum::response::IntoResponse;
 use futures::{StreamExt, stream};
 use ironstar::application::data::this_program;
 use ironstar::application::ingestion::Ingestions;
@@ -36,6 +37,7 @@ use ironstar::config::Config;
 use ironstar::infrastructure::{AssetManifest, MIGRATIONS, Telemetry};
 use ironstar::presentation::analytics::AnalyticsAppState;
 use ironstar::presentation::app_router;
+use ironstar::presentation::health::{self, HealthState};
 use ironstar::presentation::layout::{look, say_on_every_page};
 use ironstar::state::AppState;
 use ironstar_analytics_infra::{Limits, Tables, Worker};
@@ -69,7 +71,7 @@ pub enum StartupError {
     #[error("Signing in: {0}")]
     SignIn(String),
 
-    #[error("There is no command {0:?}, only copy, end-sessions and --local")]
+    #[error("There is no command {0:?}, only copy, end-sessions, try and --local")]
     Command(std::ffi::OsString),
 
     #[error("Telemetry: {0}")]
@@ -77,6 +79,9 @@ pub enum StartupError {
 
     #[error("The copy was not made: {0}")]
     Copy(String),
+
+    #[error("This version cannot work with these data: {0}")]
+    Try(String),
 }
 
 /// Has a running server make a copy beside the database, or makes it here when there is none.
@@ -225,12 +230,14 @@ async fn run(config: &Config) -> Result<(), StartupError> {
         return Err(StartupError::Setting(instead.into()));
     }
 
-    let mut local = false;
+    let (mut local, mut only_try) = (false, false);
     let mut words = std::env::args_os().skip(1);
     if let Some(command) = words.next() {
         match (command.to_str(), words.next()) {
             (Some("copy"), _) => return copy_log(config).await,
             (Some("end-sessions"), None) => return end_sessions(config).await,
+            (Some("try"), None) => only_try = true,
+            (Some("try"), Some(how)) if how == "--local" => (local, only_try) = (true, true),
             (Some("--local"), None) => local = true,
             (_, more) => return Err(StartupError::Command(more.unwrap_or(command))),
         }
@@ -246,6 +253,12 @@ async fn run(config: &Config) -> Result<(), StartupError> {
         shutdown_timeout_secs = config.shutdown_timeout.as_secs(),
         "Starting ironstar"
     );
+
+    if only_try && !config.database.exists() {
+        // It would make an empty one, with which every version works.
+        let database = config.database.display();
+        return Err(StartupError::Try(format!("there is no {database}")));
+    }
 
     // 4. and 5. Open the database
     let database = open_database(config).await?;
@@ -291,6 +304,9 @@ async fn run(config: &Config) -> Result<(), StartupError> {
     } else {
         open_tables(config.data_dir.as_deref()).await
     };
+    if only_try && tables.is_none() && config.data_dir.is_some() {
+        return Err(StartupError::Try("the tables cannot be opened".into()));
+    }
     let doing = Doing {
         database: database.clone(),
         file: config.database.clone(),
@@ -313,6 +329,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
     };
 
     // 10. Compose router
+    let health = HealthState::from_ref(&app_state);
     let runs = Runs::from_ref(&app_state);
     let mut ingestions = Ingestions::from_ref(&app_state);
     let query_sessions = AnalyticsAppState::from_ref(&app_state).query_session_repo;
@@ -320,6 +337,16 @@ async fn run(config: &Config) -> Result<(), StartupError> {
         own_name,
         own_pages_only,
     ));
+
+    if only_try {
+        // What has not ended in the database is not carried on: that is work for the data that count.
+        let answer = health::ready(State(health)).await.into_response();
+        if !answer.status().is_success() {
+            return Err(StartupError::Try("the log cannot be read".into()));
+        }
+        tracing::info!("This version works with these data");
+        return Ok(());
+    }
 
     // 11. Start server with graceful shutdown
     let addr = config.socket_addr();

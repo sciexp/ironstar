@@ -149,6 +149,18 @@ async fn a_run_that_an_older_program_left_at_work_ends() {
         assert_eq!(version.expect("a table").version, 1);
     }
 
+    // A trial brings the file up to date and leaves the run to the server.
+    let version = async || {
+        let database = folder.database().await;
+        let rows = database.rows("PRAGMA user_version", ()).await;
+        get::<i64>(rows.expect("rows").first().expect("a row"), 0).expect("a number")
+    };
+    let before = log(&folder.database().await).await;
+    assert_eq!(version().await, 7);
+    assert_eq!(folder.tries(), (true, String::new()));
+    assert!(version().await > 7);
+    assert_eq!(log(&folder.database().await).await, before);
+
     let server = folder.start();
     server.shows("/runs", "<span>1953 rows</span>").await;
     all_there(&server).await;

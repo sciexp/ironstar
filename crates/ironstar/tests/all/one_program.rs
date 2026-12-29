@@ -131,6 +131,29 @@ async fn events(folder: &Folder, copy: &str) -> i64 {
     get(rows.first().expect("a row"), 0).expect("a number")
 }
 
+#[tokio::test]
+async fn a_trial_refuses_what_this_version_cannot_work_with() {
+    let folder = Folder::new();
+    let (went, said) = folder.says(&["try", "--local"]);
+    assert!(!went && said.contains("there is no"), "{said}");
+    assert!(!folder.0.join("log.db").exists());
+
+    drop(start(&folder));
+    let (went, said) = folder.says(&["try", "--local"]);
+    assert!(went, "{said}");
+    // Nothing says who may come in, as at the start.
+    assert!(!folder.says(&["try"]).0);
+
+    let database = Database::open(&folder.0.join("log.db")).await.expect("it");
+    let writing = database.write().await.expect("to write");
+    let later = format!("PRAGMA user_version = {}", MIGRATIONS.len() + 1);
+    writing.script(&later).await.expect("later");
+    writing.commit().await.expect("kept");
+    drop(database);
+    let (went, said) = folder.says(&["try", "--local"]);
+    assert!(!went, "{said}");
+}
+
 #[test]
 fn a_setting_that_cannot_be_used_is_named_in_the_log() {
     let folder = Folder::new();

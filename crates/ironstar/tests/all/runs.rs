@@ -73,6 +73,19 @@ impl Folder {
         std::fs::set_permissions(worker, run).expect("a program");
     }
 
+    /// Whether the program can work with the data here, and what it says if not.
+    pub fn tries(&self) -> (bool, String) {
+        let tried = Command::new(env!("CARGO_BIN_EXE_ironstar"))
+            .args(["try", "--local"])
+            .env("IRONSTAR_DATABASE", self.0.join("log.db"))
+            .env("IRONSTAR_DATA_DIR", self.0.join("tables"))
+            .env("RUST_LOG", "off")
+            .output()
+            .expect("an end");
+        let said = String::from_utf8_lossy(&tried.stderr).into_owned();
+        (tried.status.success(), said)
+    }
+
     pub fn start(&self) -> Server {
         self.start_with(|program| program.arg("--local"))
     }

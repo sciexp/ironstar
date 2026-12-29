@@ -14,7 +14,7 @@ The files to open as the model are `src/presentation/todo.rs` and `todo_template
 
 | Module | Holds |
 |---|---|
-| `src/main.rs` | the composition root: settings, start-up and shut-down order, the choice between sign-in and local mode, the subcommands `copy` and `end-sessions` |
+| `src/main.rs` | the composition root: settings, start-up and shut-down order, the choice between sign-in and local mode, the subcommands `copy`, `end-sessions` and `try` |
 | `config` | `Config`, the settings other than sign-in |
 | `state` | `AppState`, one `EventRepository` per aggregate type, and `FromRef` implementations that give each group of handlers only its part |
 | `application` | use cases: the command handler `give`, the queries that fold events through a `View`, the admission of datasets (`data`), the requests for the datasets that come with the program and their workflow step (`ingestion`), the runs and theirs (`runs`), the runtime that carries both (`workflows`), the SQL query session |
