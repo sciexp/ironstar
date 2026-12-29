@@ -1,5 +1,8 @@
 # Development workflow
 
+This is a plan from the time before ironstar was written, and most of it was built in another way: there is no `db-init`, no `typegen` and no `web-components`.
+How ironstar is started today is in [Getting started](../../../guides/getting-started.md), and the processes of `just develop` are in `modules/process-compose.nix`.
+
 This document covers ironstar's development workflow including process orchestration, hot reload patterns, and build commands.
 
 ## Getting started

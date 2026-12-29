@@ -3,8 +3,10 @@
 	"type": "module",
 	"scripts": {
 		"build:css": "postcss styles/main.css -o styles/processed.css",
-		"dev": "bun run build:css && rolldown -c rolldown.config.ts --watch",
+		"dev": "rolldown -c rolldown.config.ts --watch",
+		"dev:css": "postcss styles/main.css -o styles/processed.css --watch",
 		"build": "bun run build:css && rolldown -c rolldown.config.ts",
+		"build:if-missing": "test -e dist/manifest.json || (bun install --frozen-lockfile && bun run build)",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest",
 		"test:coverage": "vitest --coverage"

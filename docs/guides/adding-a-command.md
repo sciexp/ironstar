@@ -170,12 +170,12 @@ You add the route, the handler and the field on the page; the rules and the spec
 Start the edit loop in place of `just rust serve`:
 
 ```sh
-just platform up
+just develop
 ```
 
 This is `nix run .#dev-platform -- up -t=false`: it runs the server under `cargo watch` and rebuilds the files under `web/` when they change, on the same address and the same database file.
 After each saved Rust file the server is rebuilt and restarted, which takes some 20 seconds, and the open pages reconnect.
-Its log is verbose; stop it with Ctrl-C.
+Stop it with Ctrl-C.
 
 **1. The handler**, in `crates/ironstar/src/presentation/todo.rs`, beside `uncomplete_todo`:
 

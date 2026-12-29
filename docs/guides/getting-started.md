@@ -29,13 +29,15 @@ nix develop
 `nix develop` opens the development shell, with the Rust toolchain, `bun` and `just`.
 Every command from here on runs in that shell.
 
+To look at ironstar without changing it, `just look` is enough: Nix builds or downloads the finished program and starts it, and its data lie in `~/.local/state/ironstar/look`.
+Nobody has to sign in there, so while it runs every account of this machine can open it.
+
 ```sh
-(cd crates/ironstar/web && bun install --frozen-lockfile && bun run build)
 just rust serve
 ```
 
-The first line builds the style sheet and the script of the pages, which the Rust build embeds; without it the crate `ironstar` does not compile.
-`just rust serve` is `cargo run --package ironstar -- --local`: the server listens on <http://127.0.0.1:3000>, asks nobody to sign in, and keeps its state in the folder `data`: the log in `data/ironstar.db`, the tables in `data/tables`.
+`just rust serve` first builds the style sheet and the script of the pages if they are missing, because the crate `ironstar` does not compile without them.
+Then it runs `cargo run --package ironstar -- --local`: the server listens on <http://127.0.0.1:3000>, asks nobody to sign in, and keeps its state in the folder `data`: the log in `data/ironstar.db`, the tables in `data/tables`.
 
 Open <http://127.0.0.1:3000/dashboard>.
 It shows ten experiments: over time, rotifers against algae, and in a table, with the SQL below each.
@@ -119,10 +121,11 @@ The instructions stand in the page as an attribute of the element `ds-echarts`, 
 Start the edit loop in place of `just rust serve`:
 
 ```sh
-just platform up
+just develop
 ```
 
-It builds and starts the server again after each saved Rust file; stop it with Ctrl-C.
+It builds and starts the server again after each saved Rust file, which takes some 20 seconds, and the open page loads again.
+A changed style sheet is there when you load the page again. Stop it with Ctrl-C.
 
 **1. Draw the eggs too.**
 The files also count the rotifers' eggs, and the table has them in the column `eggs`.

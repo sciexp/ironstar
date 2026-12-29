@@ -62,6 +62,7 @@ What follows from the two together:
 | `datastar-pin` | `datastar-pin/` | the vendored browser file of Datastar, the crate in `Cargo.lock` and the options the pages use belong to the release that `../datastar.json` pins |
 | `aeneas-toolchain-rust-parity`, `aeneas-toolchain-lean-parity`, `aeneas-toolchain-unstable-features`, `aeneas-toolchain-aeneas`, `aeneas-toolchain-charon` | `aeneas-toolchain/` | the Rust nightly and the Lean are the ones the pinned tools for translating Rust to Lean were built for, and no crate switches on a feature that only a nightly has |
 | `prose-gate`, `crate2nix-rebuild-cost` | [`prose-gate/`](prose-gate/), `crate2nix-rebuild-cost/` | the own tests of the two tools pass; `prose-gate` does not judge your text, the commit hook does |
+| `look` | `look/` | the program behind `just look` starts ironstar with data in the home directory, and refuses another host than this machine and a port that is taken |
 | `ironstar-docs`, `ironstar-docs-unit`, `ironstar-docs-e2e`, `effect-run-context`, `dev-platform` | `checks/docs.nix`, `checks/effect-run-context.nix`, `rust/workspace.nix` | the site under `packages/docs` builds and its tests pass, the script that decides how it is deployed answers its cases, and the setup behind `just platform up` builds |
 
 `lean-spec` and `lean-spec-faults` exist only on `x86_64-linux` and `aarch64-darwin`, for which `lean-spec.nix` has a hash of the Lean release.

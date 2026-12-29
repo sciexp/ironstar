@@ -1,6 +1,7 @@
 # Recipes run in the development shell (`nix develop`). `just` lists the areas, `just <area>` the recipes of one.
 
 import 'justfiles/common.just'
+import 'justfiles/start.just'
 
 [doc('Check, format and lock with Nix: check, check-fast, fmt, cargo-nix, bun-nix')]
 [group('modules')]

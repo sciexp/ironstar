@@ -23,8 +23,9 @@ clippy:
 test *args:
     cargo nextest run --workspace "$@"
 
-[doc('Run the program without signing in, on http://localhost:3000/todos')]
+[doc('Run the program without signing in, on http://localhost:3000/dashboard')]
 serve:
+    bun run --cwd crates/ironstar/web build:if-missing
     cargo run --package ironstar -- --local
 
 [doc('Build the optimized program')]

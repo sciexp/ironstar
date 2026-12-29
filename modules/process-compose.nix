@@ -37,20 +37,40 @@
 
           environment = {
             RUST_BACKTRACE = "1";
-            RUST_LOG = "debug,sqlx=warn,tower_http=debug";
+            RUST_LOG = "info,lance=warn";
           };
 
           processes = {
-            # One-shot: ensure data directory exists for the database, which the program makes
-            db-init = {
+            port = {
               command = pkgs.writeShellApplication {
-                name = "db-init";
+                name = "port-is-free";
+                runtimeInputs = [ pkgs.curl ];
                 text = ''
-                  mkdir -p data
-                  echo "data directory ready"
+                  if curl --silent --output /dev/null --max-time 2 http://127.0.0.1:3000/; then
+                    echo "Port 3000 is taken: another program answers there. Stop it and start again; 'just platform port' names it."
+                    exit 1
+                  fi
                 '';
               };
-              availability.restart = "no";
+              availability.restart = "exit_on_failure";
+            };
+
+            # The program holds these files, and does not compile without them.
+            web = {
+              command = pkgs.writeShellApplication {
+                name = "web-files";
+                runtimeInputs = [
+                  pkgs.bun
+                  pkgs.nodejs
+                ];
+                text = ''
+                  cd crates/ironstar/web
+                  bun install --frozen-lockfile
+                  bun run build
+                '';
+              };
+              depends_on.port.condition = "process_completed_successfully";
+              availability.restart = "exit_on_failure";
             };
 
             # Frontend: Rolldown/PostCSS dev watcher for CSS/JS bundling
@@ -63,10 +83,31 @@
                 ];
                 text = ''
                   cd crates/ironstar/web
-                  bun install --frozen-lockfile
                   bun run dev
                 '';
               };
+              depends_on.web.condition = "process_completed_successfully";
+              availability = {
+                restart = "on_failure";
+                backoff_seconds = 2;
+              };
+            };
+
+            # PostCSS makes one sheet of all style sheets, and the bundler above watches that one.
+            styles = {
+              command = pkgs.writeShellApplication {
+                name = "styles-dev";
+                runtimeInputs = [
+                  pkgs.bun
+                  pkgs.nodejs
+                ];
+                # It ends when its input ends.
+                text = ''
+                  cd crates/ironstar/web
+                  tail -f /dev/null | bun run dev:css
+                '';
+              };
+              depends_on.web.condition = "process_completed_successfully";
               availability = {
                 restart = "on_failure";
                 backoff_seconds = 2;
@@ -86,31 +127,28 @@
                     -x 'run --package ironstar -- --local'
                 '';
               };
-              depends_on = {
-                db-init.condition = "process_completed_successfully";
-                frontend.condition = "process_started";
-              };
-              readiness_probe = {
-                http_get = {
-                  host = "127.0.0.1";
-                  port = 3000;
-                  path = "/health/ready";
-                };
-                initial_delay_seconds = 15;
-                period_seconds = 5;
-                failure_threshold = 10;
-              };
-              liveness_probe = {
-                http_get = {
-                  host = "127.0.0.1";
-                  port = 3000;
-                  path = "/health/live";
-                };
-                period_seconds = 10;
-              };
+              depends_on.web.condition = "process_completed_successfully";
               environment = {
                 IRONSTAR_DATABASE = "./data/ironstar.db";
+                IRONSTAR_PORT = "3000";
               };
+            };
+
+            # A probe of process-compose would end the backend while it is compiled for the first time.
+            page = {
+              command = pkgs.writeShellApplication {
+                name = "page-is-there";
+                runtimeInputs = [ pkgs.curl ];
+                text = ''
+                  echo "The first build takes a quarter of an hour or more, later ones less than a minute."
+                  until curl --silent --fail --output /dev/null --max-time 2 http://127.0.0.1:3000/health/ready; do
+                    sleep 1
+                  done
+                  echo "Open http://127.0.0.1:3000/dashboard in a browser. Ctrl-C stops everything."
+                '';
+              };
+              depends_on.web.condition = "process_completed_successfully";
+              availability.restart = "no";
             };
           };
         };
