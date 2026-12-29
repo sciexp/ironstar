@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": "What Renovate may raise in this repository. It does not read this file yet: .github/renovate.json, where it looks, switches it off. Of all updates only the crates in their one pull request merge by themselves, once the checks have passed.",
-  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "extends": ["config:recommended"],
   "labels": ["dependencies"],
   "rangeStrategy": "bump",
   "rebaseWhen": "conflicted",
@@ -9,6 +9,14 @@
   "automergeStrategy": "rebase",
   "nix": {
     "enabled": true
+  },
+  "github-actions": {
+    "description": "A person raises the actions: Renovate's App has no right to change a workflow, and GitHub refuses a push that does.",
+    "enabled": false
+  },
+  "vulnerabilityAlerts": {
+    "description": "Renovate's App has no right to read GitHub's alerts, so asking for them would only warn at every run.",
+    "enabled": false
   },
   "statusCheckNames": {
     "artifactError": null,
@@ -117,11 +125,6 @@
       "matchManagers": ["bun"],
       "matchPackageNames": ["playwright", "@playwright/test"],
       "enabled": false
-    },
-    {
-      "description": "A person merges every pinned action, since a workflow runs it with the repository's secrets.",
-      "matchManagers": ["github-actions"],
-      "automerge": false
     }
   ]
 }
