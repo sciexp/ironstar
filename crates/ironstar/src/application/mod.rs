@@ -62,6 +62,7 @@
 //! - HTTP routing or request parsing (belongs in [`crate::presentation`])
 //! - Async primitives in domain types (domain must remain sync)
 
+pub mod algae_pairs;
 pub mod catalog;
 mod checksum;
 pub mod chemostat;

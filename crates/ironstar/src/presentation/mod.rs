@@ -113,6 +113,7 @@ pub mod components;
 pub mod dashboard;
 pub mod data;
 pub mod error;
+pub mod figures;
 pub mod health;
 #[cfg(debug_assertions)]
 pub mod hotreload;
@@ -120,6 +121,7 @@ pub mod layout;
 pub mod live;
 pub mod middleware;
 pub mod once;
+pub mod pairs;
 pub mod plot;
 pub mod rights;
 pub mod runs;

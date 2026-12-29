@@ -33,7 +33,7 @@ pub struct MayBeUsed {
 The description names whom to ask about the data, the origin, SHA-256, license and download day of each source file, and the kind, unit and meaning of every column ([One contract](one-contract.md)).
 `table` is a name and the version number that Lance gave the table when it was written, not a path.
 The event has no rows and no count of them.
-For the bundled dataset it describes ten files and eight columns, and the table it names has 1,953 rows; were there a billion, the event would be the same size.
+For the dataset `chemostat` it describes ten files and eight columns, and the table it names has 1,953 rows; were there a billion, the event would be the same size.
 
 ## When a version is published
 

@@ -174,7 +174,10 @@ async fn a_killed_server_takes_its_runs_up_again() {
     let mut tables = folder.tables().await.names().await.expect("names");
     tables.sort();
     let run = format!("run-{compute}");
-    assert_eq!(tables, ["chemostat-1", "days-1", run.as_str()]);
+    assert_eq!(
+        tables,
+        ["algae_pairs-1", "chemostat-1", "days-1", run.as_str()]
+    );
 }
 
 /// A computation that brings the server down each time would do so for ever.

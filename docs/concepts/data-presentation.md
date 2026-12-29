@@ -6,7 +6,7 @@ Position along a common scale is judged most exactly; length, slope, area, light
 So the design of a figure, a table or a whole page begins with the one comparison the reader has to make, and gives it the best channel that is free.
 
 The dashboard at `/dashboard` is the worked example.
-It shows the bundled dataset, algae and the rotifers that eat them in ten chemostats ([Datasets](../reference/datasets.md)), and most rules below name the function that keeps them.
+It shows one of the two bundled datasets, algae and the rotifers that eat them in ten chemostats ([Datasets](../reference/datasets.md)), and most rules below name the function that keeps them.
 The files are [`dashboard.rs`](../../crates/ironstar/src/presentation/dashboard.rs) and [`plot.rs`](../../crates/ironstar/src/presentation/plot.rs) in `crates/ironstar/src/presentation/`.
 
 ## Figures
@@ -15,6 +15,13 @@ The files are [`dashboard.rs`](../../crates/ironstar/src/presentation/dashboard.
 The ten experiments stand beside each other as small multiples [[3]](#references), one small figure each.
 `common_ends` computes one end for each axis from all ten answers, and every axis begins at zero, so a taller curve in one panel means a higher density than in the next.
 The longest experiment is also drawn large, with ends of its own, because there its own course is the subject; it says so by standing apart.
+
+**Densities over five powers of ten need a logarithmic scale.**
+On `/dashboard/pairs` the eight algae differ by more than a thousandfold, and on a scale from zero the rarer one of a pair would lie on the axis.
+`Bundles` draws all 36 small figures between the same powers of ten.
+A logarithmic scale has no zero, so a zero breaks the line and leaves a short stroke at the foot of the figure, as a missing count does; at the pointer the figure says "0" or "no count".
+The figures form a triangle, a row and a column for each species, so a reader follows one species through all its partners; its bottles alone stand at the corner where its row meets its column.
+The comparison the page is about, with company or alone, does not need a second look elsewhere: each pair also has one pale line for each species, the median of its bottles alone, computed in the query that the page shows.
 
 **Two units are two scales.**
 Algae are counted in 10⁶ cells/ml and rotifers in animals/ml.
@@ -35,6 +42,7 @@ A line that runs straight across a gap states measurements that nobody made.
 
 **An axis has a name and a unit, from one place.**
 `named` takes both from the dataset's description, the same one that ingestion validated, so a figure cannot show a column whose unit is unknown under a unit that somebody typed into the plot.
+The large figure of `/dashboard/pairs` names its axes in words, "Cells per ml"; there a test compares the words with the units of the description.
 
 **Color is never the only cue.**
 The two line colors differ also for readers who confuse red and green, and keep a contrast of 3 to 1 on a light and on a dark page; the name of each upright axis says the same without color.
@@ -74,7 +82,7 @@ Linked views such as those of [Mosaic](https://github.com/uwdata/mosaic) would g
 For this dashboard that means marking forty days in one experiment and seeing the same samples light up among the points.
 
 Rendering on the GPU is for the case that the bundled data are not.
-SVG keeps an element for every mark, which is comfortable for the 1,953 rows here and fails for millions.
+SVG keeps an element for every mark, which is comfortable for the few thousand rows here and fails for millions.
 A shader, written in [WGSL](https://www.w3.org/TR/WGSL/) and run through [wgpu](https://github.com/gfx-rs/wgpu), computes the position and color of each mark on the graphics card, so a large table can be drawn, and drawn again while the reader brushes, without a pause that breaks the comparison.
 All three are intended; no line of ironstar uses them yet.
 

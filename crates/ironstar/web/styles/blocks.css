@@ -118,6 +118,64 @@ ul.stack {
 
 }
 
+/* Small figures for every two of eight, each in the row of the one and the column of the other,
+   where the window has room for eight beside each other. The words that explain them take the
+   corner that stays empty. */
+.triangle {
+  display: grid;
+  gap: var(--space-apart) var(--space-near);
+  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 45%), 1fr));
+  /* What a figure shows at the pointer is wider than the figure. */
+  overflow-x: clip;
+
+  & > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  & > figure > figcaption {
+    font-size: var(--text-small);
+    line-height: var(--font-lineheight-1);
+  }
+
+  @media (min-width: 80rem) {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+
+    & > figure {
+      grid-area: var(--row) / var(--column);
+    }
+
+    & > :first-child {
+      grid-area: 1 / 5 / 5 / 9;
+    }
+  }
+
+  & > :first-child > figure {
+    margin-block-start: var(--space-apart);
+  }
+
+  & figcaption {
+    font-weight: inherit;
+
+    & > span {
+      display: block;
+    }
+  }
+
+  /* Beside each other, so that the corner is no higher than the four rows beside it. */
+  & > :first-child figcaption > span {
+    display: inline-block;
+    margin-inline-end: var(--space-apart);
+  }
+}
+
+/* A piece of the line that the name beside it has in a figure. */
+.stroke {
+  display: inline-block;
+  inline-size: 1.25em;
+  margin-inline-end: var(--space-tight);
+  vertical-align: middle;
+}
+
 figure {
   margin: 0;
   min-inline-size: 0;

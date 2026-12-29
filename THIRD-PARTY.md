@@ -14,6 +14,7 @@ These files come from other projects, in whole or in part, and keep the license 
 | `modules/prose-gate/styles/ai-tells/*.yml`, changed | [vale-ai-tells](https://github.com/tbhb/vale-ai-tells) | MIT |
 | `crates/ironstar/web/styles/look/fonts/*.woff2` | [New Computer Modern](https://ctan.org/pkg/newcomputermodern) by Antonis Tsolomitis: the same characters, in another container | GUST Font License |
 | `crates/ironstar/datasets/chemostat/*.csv` | [Time series of long-term experimental predator-prey cycles](https://doi.org/10.6084/m9.figshare.10045976.v1) by Blasius, Fussmann, Gaedke and Weithoff, unchanged | CC BY 4.0 |
+| `crates/ironstar/datasets/algae_pairs/*.csv` | [Data of Narwani and others, 2017](https://doi.org/10.5061/dryad.2959s), two files of the archive at [Zenodo](https://zenodo.org/records/4992336), unchanged | CC0 1.0 |
 | `crates/ironstar/tests/all/disturbance_treatments.csv` | [Data of Karakoç and others, 2017](https://doi.org/10.5061/dryad.1gq66), unchanged | CC0 1.0 |
 | `.github/CODE_OF_CONDUCT.md` | [Contributor Covenant](https://www.contributor-covenant.org) 2.1, named in the file | CC BY 4.0 |
 

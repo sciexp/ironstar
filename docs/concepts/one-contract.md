@@ -5,7 +5,7 @@ This page follows one type, the description of a dataset, through its four forms
 At each step it names the check that would show a difference, and says where that check is still missing.
 [Refinement](refinement.md) has the definitions this page uses; of the stored types, `Description` is the only one that goes the whole way today.
 
-One column is enough to follow: `algae` of the bundled dataset, a decimal number in 10⁶ cells/ml.
+One column is enough to follow: `algae` of the bundled dataset `chemostat`, a decimal number in 10⁶ cells/ml.
 
 ```mermaid
 flowchart TB

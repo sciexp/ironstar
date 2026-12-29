@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use ironstar_event_store::{EventRepository, EventStoreError};
 use ironstar_run::{
-    Allow, DataRef, DataSet, DataSetId, Description, InUnit, Kind, Layout, MayBeUsed, TableRef,
-    allow_decider, usable,
+    Allow, Column, DataRef, DataSet, DataSetId, Description, InUnit, Kind, Layout, MayBeUsed,
+    TableRef, allow_decider, usable,
 };
 use tokio::sync::OnceCell;
 
@@ -199,6 +199,17 @@ pub async fn usable_data(log: &DataLog) -> Result<Vec<(DataRef, MayBeUsed)>, Eve
     Ok(usable(events.into_iter().map(|(event, _)| event)))
 }
 
+/// What the description says of one column. Without a unit it states that there is none.
+#[must_use]
+pub fn column(name: &str, kind: Kind, unit: Option<&str>, meaning: &str) -> Column {
+    Column {
+        name: name.to_owned(),
+        kind,
+        unit: Some(unit.map_or(InUnit::None, |unit| InUnit::Unit(unit.to_owned()))),
+        meaning: meaning.to_owned(),
+    }
+}
+
 /// What a query may read: of each data set the newest version that may be used, under the name of
 /// the data set.
 ///
@@ -241,7 +252,7 @@ pub mod tests {
     use ironstar_analytics_infra::{Limits, Values};
     use ironstar_database::Database;
     use ironstar_event_store::EVENTS_MIGRATION_SQL;
-    use ironstar_run::{Column, Download, Release, Shape, Unreadable, accept};
+    use ironstar_run::{Download, Release, Shape, Unreadable, accept};
 
     /// Writes only into the log, for a table that need not be there.
     pub async fn write_into_log(database: &Database, name: &str, version: u64) {

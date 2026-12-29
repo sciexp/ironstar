@@ -6,7 +6,7 @@ The foundation, the versioned tables, durable runs of one analysis program and t
 ## What works today
 
 - **Tables with provenance.** A dataset is admitted with its origin, the SHA-256 of each source file, its license, the day it was downloaded, a person to ask, and the unit and meaning of every column. Each admitted version is an immutable Lance table. See [Loading a table](../guides/loading-a-table.md).
-- **A dashboard.** The page `/dashboard` shows the dataset that comes with ironstar, counts of algae and rotifers in ten chemostats, as lines, points and a table, each from an SQL query on its Lance table.
+- **Two pages of figures.** The page `/dashboard` shows the first of the two datasets that come with ironstar, counts of algae and rotifers in ten chemostats, as lines, points and a table, each from an SQL query on its Lance table. The page `/dashboard/pairs` shows the second, eight green algae alone and in 28 pairs, a small figure for each.
 - **Durable runs.** A run passes a table to an analysis program and stores the table it returns, with the dataset version and the checksum of the program. A run resumes after the server is stopped or killed, retries a failed attempt, and can be canceled. See [Analysis programs](../guides/analysis-programs.md).
 - **Dispatch across languages.** The analysis program is any executable that reads and writes an Arrow IPC stream. It was run in Python with pyarrow.
 - **Live pages.** An open page updates as the log grows, without a reload: an entry added to the to-do list in one window appears in the other, and the list of runs follows each from waiting to finished. Charts of a table are web components.

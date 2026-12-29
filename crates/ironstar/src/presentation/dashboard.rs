@@ -1,4 +1,5 @@
-//! `GET /dashboard`: figures and a table of the dataset that comes with ironstar.
+//! `GET /dashboard`: figures and a table of the first dataset that comes with ironstar. The page
+//! of the second is in `pairs.rs`.
 //!
 //! Each is the answer of an SQL query on the dataset's table, asked when the page is opened. The
 //! figures stand whole in the page, because the version of a dataset never changes.
@@ -17,13 +18,13 @@ use ironstar_run::{InUnit, Layout, MayBeUsed};
 
 use super::chart::with_unit;
 use super::chart_transformer::{ChartConfig, ChartTransformer, ChartType, QueryResult};
-use super::components::escaped;
 use super::data::{columns, origin};
+use super::figures::{chart, newest, nothing, others, query, whole};
 use super::layout::page;
+use super::pairs;
 use super::plot::{Lines, Points, common_ends};
 use super::runs::table;
 use crate::application::chemostat::{CHEMOSTAT, experiments};
-use crate::application::data::{DataLog, readable, usable_data};
 use crate::infrastructure::assets::AssetManifest;
 use crate::state::AppState;
 
@@ -39,7 +40,9 @@ group by experiment
 order by length(experiment), experiment";
 
 pub fn list() -> List<AppState> {
-    List::default().page("/", dashboard)
+    List::default()
+        .page("/", dashboard)
+        .page("/pairs", pairs::pairs)
 }
 
 async fn dashboard(
@@ -47,39 +50,11 @@ async fn dashboard(
     State(database): State<Database>,
     State(assets): State<AssetManifest>,
 ) -> Result<Response, StatusCode> {
-    let log = DataLog::new(database);
-    let failed = |error| {
-        tracing::error!(%error, "Could not read which data may be used");
-        StatusCode::INTERNAL_SERVER_ERROR
+    let newest = newest(tables, database, CHEMOSTAT).await?;
+    let Some((may, what)) = newest else {
+        return Ok(page(&assets, "Dashboard", nothing("Dashboard")));
     };
-    let mut usable = usable_data(&log).await.map_err(failed)?.into_iter();
-    let newest = usable.rfind(|(name, _)| name.data.0 == CHEMOSTAT);
-    let (Some(tables), Some((_, what))) = (tables, newest) else {
-        return Ok(page(&assets, "Dashboard", nothing()));
-    };
-    let may = readable(&tables, &log).await.map_err(failed)?;
-    let content = match drawn(&may, &what).await {
-        Ok(drawn) => drawn,
-        Err(why) => {
-            tracing::error!(error = %why, "Could not draw the dashboard");
-            return Err(StatusCode::INTERNAL_SERVER_ERROR);
-        }
-    };
-    let components = format!("/static/{}", assets.resolve("bundle.js"));
-    let content = maud! {
-        main class="center stack broad" { (content) }
-        script defer type="module" src=(components) {}
-    };
-    Ok(page(&assets, "Dashboard", content))
-}
-
-fn nothing() -> impl Renderable {
-    maud! {
-        main class="center stack" {
-            h1 { "Dashboard" }
-            p { "The dataset of this page is not there. " code { "ironstar --local" } " brings it in when it starts." }
-        }
-    }
+    whole(&assets, "Dashboard", drawn(&may, &what).await)
 }
 
 struct Figure {
@@ -170,6 +145,7 @@ async fn drawn(may: &Readable, what: &MayBeUsed) -> Result<Raw<String>, String> 
     let content = maud! {
         h1 { "Predator and prey in ten chemostats" }
         p { "Rotifers eat algae. Both were counted about once a day, for 85 to 374 days." }
+        (others("/dashboard"))
         section class="stack" {
             h2 { "The longest experiment" }
             (figure(&large, "26rem"))
@@ -218,25 +194,12 @@ fn figure(Figure { title, sql, option }: &Figure, height: &str) -> impl Renderab
     }
 }
 
-fn query(sql: &str) -> impl Renderable {
-    maud! {
-        details { summary { "SQL" } pre { code { (sql) } } }
-    }
-}
-
-/// `maud!` has no name with a hyphen for an element, so this is written as text.
-fn chart(option: &serde_json::Value, height: &str) -> Raw<String> {
-    let option = escaped(&option.to_string());
-    Raw::dangerously_create(format!(
-        r#"<ds-echarts option="{option}" style="height: {height}; width: 100%; display: block;"></ds-echarts>"#
-    ))
-}
-
 #[cfg(test)]
 #[expect(clippy::expect_used, reason = "tests")]
 mod tests {
     use super::*;
     use crate::application::chemostat::bring_in;
+    use crate::application::data::{DataLog, readable, usable_data};
     use ironstar_analytics_infra::Limits;
 
     #[tokio::test]

@@ -134,4 +134,23 @@ test.describe("Navigation", () => {
 		await expect(page.getByText("CC BY 4.0").first()).toBeVisible();
 		expect(errors).toEqual([]);
 	});
+
+	test("the pairs of algae draw every figure at /dashboard/pairs", async ({
+		page,
+	}) => {
+		const errors: string[] = [];
+		page.on("pageerror", (error) => errors.push(error.message));
+		await page.goto("/dashboard");
+		await page.getByRole("link", { name: "eight green algae" }).click();
+		await expect(page).toHaveURL(/\/dashboard\/pairs$/);
+		await expect(page.locator("figure")).toHaveCount(37);
+		await expect(
+			page.locator('figure [aria-label*="cells (cells/ml) from"]'),
+		).toHaveCount(37);
+		await expect(page.locator("figure svg")).toHaveCount(37);
+		await expect(page.getByText("CC0 1.0").first()).toBeVisible();
+		await page.getByRole("link", { name: "predator and prey" }).click();
+		await expect(page).toHaveURL(/\/dashboard$/);
+		expect(errors).toEqual([]);
+	});
 });

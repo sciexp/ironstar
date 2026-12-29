@@ -18,6 +18,8 @@ modules/datastar-pin/** linguist-vendored
 modules/aeneas-toolchain/** linguist-vendored
 modules/prose-gate/** linguist-vendored
 scripts/bootstrap.sh linguist-vendored
+# Their checksums hold for the bytes as published, line ends included.
+crates/ironstar/datasets/**/*.csv -text
 # Old plans and closed changes, which nobody rewrites.
 docs/notes/** -prose-gate
 openspec/changes/archive/** -prose-gate

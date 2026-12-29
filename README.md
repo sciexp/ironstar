@@ -22,7 +22,7 @@ Today ironstar is a reference implementation, to run, to read and to fork.
 Its example application is a data dashboard.
 It is applied first to published time series of interacting species, the kind of system that Lotka-Volterra equations describe, and any other public dataset can pass through the same ingestion; datasets about two further kinds of phenomena are to be added, to exercise every part of the workflow.
 The first dataset is algae and rotifers counted about daily in ten chemostats [[2]](#references): it is ingested with its units and provenance, stored as versioned tables, queried in SQL, and shown as figures and tables on one page.
-Others are to follow through the same ingestion, such as green algae competing in pairs [[3]](#references) and bacteria and their predator under disturbance [[4]](#references); [Datasets](docs/reference/datasets.md) lists them with their primary sources and terms.
+Green algae competing in pairs [[3]](#references) have passed through the same ingestion, with a page of their own; others are to follow, such as bacteria and their predator under disturbance [[4]](#references); [Datasets](docs/reference/datasets.md) lists them with their primary sources and terms.
 
 The architecture is systematic so that an application can grow without being rebuilt.
 The rules are pure functions that know nothing of storage, so the tables can move to other storage without changing the rules, and so can the recorded events together with the state of long-running jobs, which share one database.

@@ -1,11 +1,11 @@
 //! Lines and points from the answer of a query.
 //!
-//! Both have a numeric horizontal axis. Every axis is named by the description of the dataset,
+//! All have a numeric horizontal axis. Every axis is named by the description of the dataset,
 //! with the unit that stands there.
 
 use std::collections::HashMap;
 
-use ironstar_run::{Column, Layout};
+use ironstar_run::{Column, Kind, Layout};
 use serde_json::{Value, json};
 
 use super::chart::{say, with_unit};
@@ -54,6 +54,23 @@ fn round_up(value: f64) -> f64 {
 const LINES: [&str; 3] = ["#2b8c80", "#c8683a", "#8c6bb8"];
 const POINTS: &str = "#6f7885";
 
+/// The first two lines differ also in their stroke, where both are in one grid.
+const STROKES: [&str; 2] = ["solid", "dashed"];
+
+/// How the lines of a kind are drawn in [`Bundles`], for the style of its name beside the figure.
+#[must_use]
+pub fn stroke(kind: Option<usize>) -> (&'static str, &'static str) {
+    let Some(place) = kind else {
+        return (POINTS, "solid");
+    };
+    let color = LINES.get(place % LINES.len());
+    let stroke = STROKES.get(place % STROKES.len());
+    (
+        color.copied().unwrap_or(POINTS),
+        stroke.copied().unwrap_or("solid"),
+    )
+}
+
 /// One line for each value column, below each other in a grid of its own, because two units are
 /// two scales. The horizontal axis is common to all.
 pub struct Lines<'a> {
@@ -65,6 +82,45 @@ pub struct Lines<'a> {
 pub struct Points<'a> {
     pub layout: &'a Layout,
     pub ends: &'a Ends,
+}
+
+/// One value column on a logarithmic axis, with a line for each value of the column `each`. The
+/// lines of one value of the column `kind` look alike, and gray where there is one kind only.
+///
+/// A row without a value or with a zero, which has no place on this axis, breaks its line and leaves
+/// a short stroke at the foot of the figure. At the pointer the figure says which of the two it is.
+pub struct Bundles<'a> {
+    pub layout: &'a Layout,
+    pub ends: &'a Ends,
+    /// The powers of ten between which the upright axis lies.
+    pub decades: (i32, i32),
+    pub kind: &'a str,
+    pub each: &'a str,
+    /// A column with a value of the whole kind on each day, drawn as one pale line for each kind.
+    pub beside: Option<&'a str>,
+    /// What the axes are called, across and upright. Without names they have only their numbers,
+    /// for figures that stand beside a named one.
+    pub names: Option<[&'a str; 2]>,
+    /// How far the numbers on the horizontal axis lie apart.
+    pub step: f64,
+}
+
+/// The powers of ten that enclose the values of a column above zero.
+#[must_use]
+pub fn decades(answer: &QueryResult, column: &str) -> Option<(i32, i32)> {
+    let place = answer.column_index(column)?;
+    let values = || {
+        let values = answer
+            .rows
+            .iter()
+            .filter_map(|row| row.get(place)?.as_f64());
+        values.filter(|value| *value > 0.0)
+    };
+    let (least, most) = (values().reduce(f64::min)?, values().reduce(f64::max)?);
+    let mut powers = -300..=300;
+    let end = powers.clone().find(|power| 10_f64.powi(*power) >= most)?;
+    let start = powers.rfind(|power| 10_f64.powi(*power) <= least)?;
+    Some((start, end))
 }
 
 impl ChartTransformer for Lines<'_> {
@@ -150,6 +206,206 @@ impl ChartTransformer for Points<'_> {
             }],
             "aria": in_words("Points", self.layout, config, result),
             "tooltip": { "trigger": "item" },
+            "animation": false
+        }))
+    }
+}
+
+/// The lines of one figure, in the order in which they come: the kind, what the line is of, its rows.
+type Strands<'a> = Vec<(&'a str, String, Vec<Vec<Value>>)>;
+
+impl Bundles<'_> {
+    fn strands<'a>(&self, result: &'a QueryResult) -> Result<Strands<'a>, TransformError> {
+        let place = |name: &str| {
+            let found = result.column_index(name);
+            found.ok_or_else(|| TransformError::MissingColumn(name.to_owned()))
+        };
+        let (kind, each) = (place(self.kind)?, place(self.each)?);
+        let mut strands = Strands::new();
+        for row in &result.rows {
+            let of = row.get(kind).and_then(Value::as_str).unwrap_or_default();
+            let one = row.get(each).map(Value::to_string).unwrap_or_default();
+            let there = strands
+                .iter_mut()
+                .find(|(kind, each, _)| *kind == of && *each == one);
+            match there {
+                Some((.., rows)) => rows.push(row.clone()),
+                None => strands.push((of, one, vec![row.clone()])),
+            }
+        }
+        Ok(strands)
+    }
+
+    /// The scale, and a second axis over it for the numbers beside it: ECharts writes the labels of
+    /// a logarithmic axis in full, and 10000000 takes a third of a small figure.
+    fn upright_axes(&self) -> [Value; 2] {
+        let (least, most) = self.decades;
+        let scale = json!({
+            "type": "log", "min": 10_f64.powi(least), "max": 10_f64.powi(most), "show": false
+        });
+        let labels = (least..=most).map(|power| match power % 2 {
+            0 => power_of_ten(power),
+            _ => String::new(),
+        });
+        let mut numbers = json!({
+            "type": "category", "position": "left", "boundaryGap": false,
+            "data": labels.collect::<Vec<_>>(),
+            "axisLabel": { "interval": 0 }, "axisTick": { "show": false },
+            "splitLine": { "show": true, "interval": 0, "lineStyle": { "opacity": 0.4 } }
+        });
+        if let Some([_, name]) = self.names {
+            say(&mut numbers, "", "name", name.into());
+            numbers = upright(numbers);
+        }
+        [scale, numbers]
+    }
+}
+
+/// A number without its fraction, with a comma between thousands.
+#[must_use]
+pub fn grouped(value: f64) -> String {
+    let digits = format!("{value:.0}");
+    let mut words = String::new();
+    for (place, digit) in digits.chars().enumerate() {
+        if place > 0 && (digits.len() - place).is_multiple_of(3) {
+            words.push(',');
+        }
+        words.push(digit);
+    }
+    words
+}
+
+/// Each point with the words that stand for it at the pointer. A zero has words and no height.
+fn in_a_bundle(points: Vec<Pair>) -> Vec<Value> {
+    let measured: Vec<f64> = points.iter().map(|(x, _)| *x).collect();
+    let point = |(x, value): Pair| match value.as_f64() {
+        Some(count) if count > 0.0 => json!([x, count, grouped(count)]),
+        Some(count) => json!([x, null, grouped(count)]),
+        None if measured.contains(&x) => json!([x, null, "no count"]),
+        None => json!([x, null, null]),
+    };
+    broken_at_gaps(points).into_iter().map(point).collect()
+}
+
+/// Tells ECharts which of the three in a point is which.
+fn say_what_is_what(series: &mut Value) {
+    say(
+        series,
+        "",
+        "encode",
+        json!({ "x": 0, "y": 1, "tooltip": 2 }),
+    );
+    let words = json!({ "name": "words", "type": "ordinal" });
+    say(series, "", "dimensions", json!(["x", "y", words]));
+}
+
+fn power_of_ten(power: i32) -> String {
+    let digits = power.to_string();
+    let raised = digits.chars().map(|digit| match digit {
+        '-' => '⁻',
+        '1' => '¹',
+        '2' => '²',
+        '3' => '³',
+        digit => digit
+            .to_digit(10)
+            .and_then(|digit| char::from_u32(0x2070 + digit))
+            .unwrap_or(digit),
+    });
+    format!("10{}", raised.collect::<String>())
+}
+
+impl ChartTransformer for Bundles<'_> {
+    fn transform(
+        &self,
+        result: &QueryResult,
+        config: &ChartConfig,
+    ) -> Result<Value, TransformError> {
+        if config.value_columns.len() != 1 {
+            return Err(TransformError::TransformFailed(
+                "lines in bundles need one column".to_owned(),
+            ));
+        }
+        // Asked first, because it says what is wrong with the answer as a whole.
+        pairs(result, config, ChartType::Line)?;
+        let strands = self.strands(result)?;
+        let mut kinds: Vec<&str> = strands.iter().map(|(kind, ..)| *kind).collect();
+        kinds.dedup();
+        let foot = 10_f64.powi(self.decades.0);
+        let has_none = |(_, value): &Pair| value.as_f64().is_none_or(|value| value <= 0.0);
+        let series = strands.iter().map(|(kind, each, rows)| {
+            let place = kinds.iter().position(|known| known == kind);
+            let (color, stroke) = stroke(place.filter(|_| kinds.len() > 1));
+            let rows = QueryResult::new(result.columns.clone(), rows.clone());
+            let points = pairs(&rows, config, ChartType::Line)?.swap_remove(0);
+            let missing = points.iter().filter(|point| has_none(point));
+            let missing: Vec<_> = missing
+                .map(|(x, _)| json!({ "coord": [x, foot] }))
+                .collect();
+            let mut series = json!({
+                "name": format!("{kind}, {} {each}", self.each), "type": "line",
+                "data": in_a_bundle(points), "color": color,
+                "lineStyle": { "width": 1, "type": stroke },
+                "symbol": "circle", "symbolSize": 2.5, "showAllSymbol": true
+            });
+            say_what_is_what(&mut series);
+            if !missing.is_empty() {
+                let marks = json!({
+                    "data": missing, "symbol": "rect", "symbolSize": [2, 8],
+                    "symbolOffset": [0, -4],
+                    "silent": true, "label": { "show": false }
+                });
+                say(&mut series, "", "markPoint", marks);
+            }
+            Ok(series)
+        });
+        let mut series = series.collect::<Result<Vec<_>, TransformError>>()?;
+        let mut what = format!("{}, {} lines", kinds.join(" and "), series.len());
+        if let Some(column) = self.beside {
+            what = format!("{what} and {} pale ones ({column})", kinds.len());
+            let config = ChartConfig {
+                value_columns: vec![column.to_owned()],
+                ..config.clone()
+            };
+            // Every line of a kind has the same values here, so the first is enough.
+            for (place, one) in kinds.iter().enumerate() {
+                let rows = strands.iter().find(|(kind, ..)| kind == one);
+                let rows = rows.map(|(.., rows)| rows.clone()).unwrap_or_default();
+                let rows = QueryResult::new(result.columns.clone(), rows);
+                let points = pairs(&rows, &config, ChartType::Line)?.swap_remove(0);
+                let (color, stroke) = stroke(Some(place));
+                let mut line = json!({
+                    "name": format!("{one}, {column}"), "type": "line", "z": 1,
+                    "data": in_a_bundle(points), "color": color, "symbol": "none",
+                    "lineStyle": { "width": 1, "type": stroke, "opacity": 0.7 }
+                });
+                say_what_is_what(&mut line);
+                series.push(line);
+            }
+        }
+        let mut x_axis = axis(self.layout, self.ends, &config.category_column);
+        say(&mut x_axis, "", "splitLine", json!({ "show": false }));
+        let x_column = &config.category_column;
+        let mut pointer = json!({ "formatter": format!("{x_column} {{value}}") });
+        let mut known = self.layout.columns.iter();
+        if known.any(|known| known.name == *x_column && known.kind == Kind::WholeNumber) {
+            say(&mut pointer, "", "precision", 0.into());
+        }
+        say(&mut x_axis, "", "axisPointer", json!({ "label": pointer }));
+        say(&mut x_axis, "", "interval", self.step.into());
+        let grid = if let Some([name, _]) = self.names {
+            say(&mut x_axis, "", "name", name.into());
+            json!({ "left": 48, "right": 12, "top": 32, "bottom": 44 })
+        } else {
+            say(&mut x_axis, "", "name", Value::Null);
+            json!({ "left": 28, "right": 10, "top": 6, "bottom": 22 })
+        };
+        Ok(json!({
+            "grid": grid,
+            "xAxis": x_axis,
+            "yAxis": self.upright_axes(),
+            "series": series,
+            "aria": in_words(&what, self.layout, config, result),
+            "tooltip": { "trigger": "axis" },
             "animation": false
         }))
     }
@@ -283,7 +539,7 @@ fn in_words(what: &str, layout: &Layout, config: &ChartConfig, result: &QueryRes
 #[expect(clippy::expect_used, reason = "tests")]
 mod tests {
     use super::*;
-    use ironstar_run::{InUnit, Kind};
+    use ironstar_run::InUnit;
 
     fn layout() -> Layout {
         let column = |name: &str, unit: &str| Column {
@@ -338,6 +594,90 @@ mod tests {
         assert_eq!(
             option["aria"]["label"]["description"],
             "Lines of a and b by day, 4 rows. day (days) from 0 to 9. a (g) from 1 to 4. b (m) from 7 to 12."
+        );
+    }
+
+    #[test]
+    fn a_bundle_has_a_line_for_each_bottle_and_a_mark_where_a_value_is_missing() {
+        let layout = layout();
+        let rows = [
+            ("Ada", 1, 0.0, json!(20.0)),
+            ("Ada", 1, 2.0, Value::Null),
+            ("Ada", 2, 0.0, json!(3000.0)),
+            ("Ada", 2, 2.0, json!(0.0)),
+            ("Bob", 1, 0.0, json!(100_001.0)),
+        ];
+        let rows = rows.map(|(who, bottle, day, a)| {
+            let b = if who == "Ada" { 50.0 } else { 60.0 };
+            vec![json!(who), json!(bottle), json!(day), a, json!(b)]
+        });
+        let columns = ["who", "bottle", "day", "a", "b"].map(str::to_owned);
+        let answer = QueryResult::new(columns.into(), rows.into());
+        assert_eq!(decades(&answer, "a"), Some((1, 6)));
+        let bundles = Bundles {
+            layout: &layout,
+            ends: &common_ends([&answer]),
+            decades: (1, 6),
+            kind: "who",
+            each: "bottle",
+            beside: Some("b"),
+            names: Some(["Day", "Grams"]),
+            step: 1.0,
+        };
+        let config = config(ChartType::Line, "day", &["a"]);
+        let option = bundles.transform(&answer, &config).expect("bundles");
+        let series = option["series"].as_array().expect("series");
+        let names: Vec<_> = series.iter().map(|one| &one["name"]).collect();
+        assert_eq!(
+            names,
+            [
+                "Ada, bottle 1",
+                "Ada, bottle 2",
+                "Bob, bottle 1",
+                "Ada, b",
+                "Bob, b"
+            ]
+        );
+        assert_eq!(
+            series[3]["data"],
+            json!([[0.0, 50.0, "50"], [2.0, 50.0, "50"]])
+        );
+        assert_eq!(series[3]["color"], series[0]["color"]);
+        assert_eq!(series[4]["lineStyle"]["type"], "dashed");
+        assert_eq!(series[4]["symbol"], "none");
+        assert_eq!(
+            series[0]["data"],
+            json!([[0.0, 20.0, "20"], [2.0, null, "no count"]])
+        );
+        // A mark at the foot of the axis, on the day without a value.
+        assert_eq!(
+            series[0]["markPoint"]["data"],
+            json!([{ "coord": [2.0, 10.0] }])
+        );
+        // A zero has no place on the axis either, and is not a missing value.
+        assert_eq!(
+            series[1]["data"],
+            json!([[0.0, 3000.0, "3,000"], [2.0, null, "0"]])
+        );
+        assert_eq!(
+            series[1]["markPoint"]["data"],
+            json!([{ "coord": [2.0, 10.0] }])
+        );
+        assert_eq!(series[2]["markPoint"], Value::Null);
+        assert_eq!(series[0]["color"], series[1]["color"]);
+        assert_ne!(series[0]["color"], series[2]["color"]);
+        assert_eq!(series[2]["lineStyle"]["type"], "dashed");
+        assert_eq!(option["yAxis"][0]["type"], "log");
+        assert_eq!(option["yAxis"][0]["max"], 1_000_000.0);
+        assert_eq!(
+            option["yAxis"][1]["data"],
+            json!(["", "10²", "", "10⁴", "", "10⁶"])
+        );
+        assert_eq!(option["yAxis"][1]["name"], "Grams");
+        assert_eq!(option["xAxis"]["name"], "Day");
+        assert_eq!(
+            option["aria"]["label"]["description"],
+            "Ada and Bob, 3 lines and 2 pale ones (b) of a by day, 5 rows. day (days) from 0 to 2. a (g) from 0 to 100001."
         );
     }
 

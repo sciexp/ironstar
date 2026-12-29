@@ -1,19 +1,19 @@
 # Datasets
 
 The example application shows published time series of interacting species: a predator and its prey, or two competitors.
-One dataset is bundled today, and four are to follow.
+Two datasets are bundled today, and three are to follow.
 They are chosen for what they demand of ingestion as much as for what they show, and all pass through the same `accept` ([Loading a table](../guides/loading-a-table.md)).
 The terms quoted below were read on the publishers' pages on 28 December 2026; they are quotations, and no legal advice.
 
 | Dataset | In the repository | Terms of the data | Size | What it exercises at ingestion |
 |---|---|---|---|---|
 | Algae and rotifers in ten chemostats [[1]](#references) | bundled, ingested at the first start with `--local` | "CC BY 4.0" | 10 files, 1,953 rows, 76,874 bytes | densities in three units, a concentration and a ratio; missing values with two different reasons |
+| Green algae alone and in 28 pairs [[2]](#references) | bundled, ingested at the first start with `--local` | "Creative Commons Zero v1.0 Universal" | 2 files, 2,616 rows, 17,613 bytes | zeros written as 1; missing values; unit in another file; repeated column names |
 | Bacteria and their predator under disturbance [[3]](#references) | as a test of a refusal | "Creative Commons Zero v1.0 Universal" | 1 file, 660 rows, 31,696 bytes | duplicate keys; decimal commas |
-| Green algae alone and in 28 pairs [[2]](#references) | intended | "Creative Commons Zero v1.0 Universal" | 13 dates by 192 series, 14,767 bytes | a value that stands for "missing"; unit in another file; repeated column names |
 | Hare and lynx, 1845–1935 [[4,5]](#references) | never; you fetch it | none stated | 91 rows, 1,606 bytes | provenance over four steps; no header |
 | Hare and lynx, 1900–1920 [[6]](#references) | never; you fetch it | none stated | 21 rows, 470 bytes | a second published version that disagrees with the first |
 
-## The bundled dataset
+## Algae and rotifers
 
 Algae and the rotifers that eat them were counted about daily in ten chemostats, for 85 to 374 days [[1]](#references).
 The ten files are in [`crates/ironstar/datasets/chemostat/`](../../crates/ironstar/datasets/chemostat/README.md), unchanged, with the SHA-256 of each in [`chemostat.rs`](../../crates/ironstar/src/application/chemostat.rs), which also holds the description and the parser.
@@ -40,6 +40,30 @@ What the files leave open, and what ingestion does about it:
 - **Two columns disagree.** Eggs should equal rotifers times egg ratio, and do, except on 10 days in C6 and 9 in C7. ironstar has no rule that finds this.
 - **The dilution rate is not in the files,** though it was changed during C10.
 
+## Green algae in pairs
+
+Eight species of green algae grew for 46 days, each alone and with each of the seven others, in three bottles each [[2]](#references).
+The two files are in [`crates/ironstar/datasets/algae_pairs/`](../../crates/ironstar/datasets/algae_pairs/README.md), unchanged; [`algae_pairs.rs`](../../crates/ironstar/src/application/algae_pairs.rs) holds the description, the checksums and the parser, and the page `/dashboard/pairs` draws them.
+
+They become one table, `algae_pairs`, with a row for each count and the key `species`, `bottle` and `day`:
+
+| Column | Unit | What the description says of it, shortened |
+|---|---|---|
+| `species` | none, stated | the alga that was counted, by genus |
+| `partner` | none, stated | the other alga in the same bottle; missing where the counted one grew alone |
+| `bottle` | none, stated | 1 to 24 hold one species, 25 to 108 two |
+| `day` | days | the day of the experiment |
+| `cells` | cells/ml | density of the counted species; 0 where none was found in the sample |
+
+What the files leave open, and what ingestion does about it:
+
+- **Who and where follows from the place of a column.** The header has `chl` 24 times and names neither pair nor bottle. The parser requires the whole header as it expects it, and refuses the file otherwise.
+- **The table of pairs has every number one too high.** The parser takes the one off. No text of the authors says this; the README beside the files gives the two calculations that show it.
+- **A 1 in the table of pairs is a zero.** It stands there 27 times, and becomes a 0: none was found in the sample. That it is not a missing count is inferred, because the other species in the same bottle has a count on each of these days.
+- **The table of single species has 6 empty places,** without a reason. They become missing values.
+- **The unit is not in the table.** It stands in the authors' scripts and workbooks.
+- **Some bottles were contaminated.** The authors say so of *Tetraedron* alone, and no file says from which day. The table keeps the counts.
+
 ## Those to follow
 
 **Bacteria and their predator** [[3]](#references) is the true case of a refusal.
@@ -47,11 +71,7 @@ With treatment, trophic level, day and replicate as the key, 18 keys occur twice
 The published file is in the repository already, as `crates/ironstar/tests/all/disturbance_treatments.csv`, and [`labeled_twice.rs`](../../crates/ironstar/tests/all/labeled_twice.rs) requires that `accept` refuses it and names the 18 keys.
 To ingest it, the import has to relabel one bottle, where the correction can be seen; the published file stays unchanged.
 
-**Green algae in pairs** [[2]](#references) has eight species, each alone and with each other, three bottles for each.
-In the table of pairs every count is one higher than in the table of single species, so a 1 may mean zero or not measured, and the file cannot tell which.
-Its reader has to decide, and say so in the meaning of the column.
-
-Neither has a page yet, and nothing in ironstar compares two datasets.
+It has no page yet, and nothing in ironstar compares two datasets.
 
 ## Hare and lynx, which you fetch yourself
 

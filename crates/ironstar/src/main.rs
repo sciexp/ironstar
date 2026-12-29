@@ -24,7 +24,8 @@
 use axum::extract::FromRef;
 use axum::http::header;
 use futures::{StreamExt, stream};
-use ironstar::application::chemostat::bring_in;
+use ironstar::application::algae_pairs::{self, ALGAE_PAIRS};
+use ironstar::application::chemostat::{self, CHEMOSTAT};
 use ironstar::application::data::DataLog;
 use ironstar::application::runs::Runs;
 use ironstar::commands::{Command, Doing};
@@ -123,7 +124,7 @@ async fn open_tables(folder: Option<&Path>) -> Option<Tables> {
 }
 
 /// With `--local` there is always a folder with tables, beside the database if none is named, and
-/// in it the dataset that comes with the program.
+/// in it the datasets that come with the program. One that fails does not keep the other out.
 async fn tables_here(config: &Config, database: &Database) -> Option<Tables> {
     let beside = || config.database.with_file_name("tables");
     let folder = config.data_dir.clone().unwrap_or_else(beside);
@@ -131,10 +132,16 @@ async fn tables_here(config: &Config, database: &Database) -> Option<Tables> {
         tracing::warn!(error = %e, path = %folder.display(), "Could not make the folder for tables");
     }
     let tables = open_tables(Some(&folder)).await?;
-    match bring_in(&tables, &DataLog::new(database.clone())).await {
-        Ok(name) => tracing::info!(data = %name.data.0, version = name.version, "May be used"),
-        Err(e) => {
-            tracing::warn!(error = %e, "Continuing without the dataset that comes with ironstar")
+    let log = DataLog::new(database.clone());
+    for (data, brought_in) in [
+        (CHEMOSTAT, chemostat::bring_in(&tables, &log).await),
+        (ALGAE_PAIRS, algae_pairs::bring_in(&tables, &log).await),
+    ] {
+        match brought_in {
+            Ok(name) => tracing::info!(data, version = name.version, "May be used"),
+            Err(e) => {
+                tracing::warn!(data, error = %e, "Continuing without a dataset that comes with ironstar")
+            }
         }
     }
     Some(tables)

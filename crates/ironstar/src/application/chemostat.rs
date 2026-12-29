@@ -1,15 +1,15 @@
-//! The dataset that comes with ironstar: algae and the rotifers that eat them, counted about once
+//! The first dataset that comes with ironstar: algae and the rotifers that eat them, counted about once
 //! a day in ten chemostats. `datasets/chemostat/README.md` names the authors and the license.
 //!
 //! It is brought in as any other dataset is, so it is also the example for one of your own.
 
 use ironstar_analytics_infra::{Stored, Tables, Take};
 use ironstar_run::{
-    Column, DataRef, DataSet, Day, Download, InUnit, Kind, Layout, License, Refused, Shape,
-    SourceFile, Unreadable, accept,
+    DataRef, DataSet, Day, Download, Kind, Layout, License, Refused, Shape, SourceFile, Unreadable,
+    accept,
 };
 
-use super::data::{DataLog, let_be_used};
+use super::data::{DataLog, column, let_be_used};
 
 /// The name of the dataset, and of its table in SQL.
 pub const CHEMOSTAT: &str = "chemostat";
@@ -95,12 +95,6 @@ impl Shape for Chemostats {
     type Key = String;
 
     fn layout(&self) -> Layout {
-        let column = |name: &str, kind: Kind, unit: Option<&str>, meaning: &str| Column {
-            name: name.to_owned(),
-            kind,
-            unit: Some(unit.map_or(InUnit::None, |unit| InUnit::Unit(unit.to_owned()))),
-            meaning: meaning.to_owned(),
-        };
         let number = |name, unit, meaning| column(name, Kind::Decimal, Some(unit), meaning);
         Layout {
             version: 1,
