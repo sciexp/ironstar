@@ -6,6 +6,9 @@ The files expect another service to do that: [`../mergify.yml`](../mergify.yml) 
 Whether such a service reports on this public repository cannot be read from the files.
 ironstar is developed in a private monorepo; [`../renovate.json`](../renovate.json) says that its dependencies are updated there and switches Renovate off.
 The rules by which it would work here stand ready in [`../../modules/lib/renovate-rules.json`](../../modules/lib/renovate-rules.json).
+A new version of a crate is taken once it is three days old.
+Renovate itself looks only at the age of the crates in `Cargo.toml`; the crates that come along with them are held to the same age by cargo, from version 1.100 on, because the rules pass the age to it.
+An older cargo takes those at any age, and no version of cargo looks at the age of a crate from git.
 
 So the one check that the files here give a pull request is `check-fast-forward`, the job of the workflow "PR Check Fast-forward".
 To know whether a change passes, run `just nix check` in the development shell, or build the single check you touched as the modules page shows.
