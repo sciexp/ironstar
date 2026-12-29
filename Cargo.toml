@@ -196,6 +196,11 @@ large_futures = "warn"
 print_stdout = "warn"
 print_stderr = "warn"
 
+# On Linux the debug information of the libraries is most of the program that
+# `nix run` downloads. Without it a trace names their functions and no lines.
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 strip = true
 opt-level = "z"

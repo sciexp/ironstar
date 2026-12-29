@@ -153,7 +153,13 @@ let
         opt-level = "z";
         strip = true;
       };
-      dev = { };
+      dev = {
+        package = {
+          "*" = {
+            debug = false;
+          };
+        };
+      };
       release = {
         lto = true;
         opt-level = "z";
@@ -161,6 +167,11 @@ let
       };
       test = {
         inherits = "dev";
+        package = {
+          "*" = {
+            debug = false;
+          };
+        };
       };
     };
 
