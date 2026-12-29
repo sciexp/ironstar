@@ -11,14 +11,14 @@ How to start ironstar itself is in the [README](https://github.com/sciexp/ironst
 
 Before you begin, ensure you have:
 
-- [Nix](https://nixos.org/download.html) with flakes enabled
-- [direnv](https://direnv.net/) (recommended for automatic shell activation)
+- [Nix](https://nixos.org) with flakes enabled; where there is no Nix, `bash scripts/bootstrap.sh`, run in the clone, installs it
+- [direnv](https://direnv.net/) (recommended for automatic shell activation); the same script offers it, and `bash scripts/bootstrap.sh --with-direnv` adds it to a Nix that is there
 - [Git](https://git-scm.com/) for version control
 - A [GitHub](https://github.com) account (for CI/CD features)
 
 ### Enabling Nix flakes
 
-If you have not enabled flakes yet, add this to `~/.config/nix/nix.conf`:
+In a Nix that was there before, flakes may be switched off. To enable them, add this to `~/.config/nix/nix.conf`:
 
 ```
 experimental-features = nix-command flakes

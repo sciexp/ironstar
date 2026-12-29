@@ -2,7 +2,6 @@
 scripts/** linguist-detectable=false
 .envrc linguist-detectable=false
 justfile linguist-detectable=false
-Makefile linguist-detectable=false
 *.mdx linguist-documentation
 
 # Not judged by the prose gate (modules/prose-gate).
@@ -18,6 +17,7 @@ modules/crate2nix-regen/** linguist-vendored
 modules/datastar-pin/** linguist-vendored
 modules/aeneas-toolchain/** linguist-vendored
 modules/prose-gate/** linguist-vendored
+scripts/bootstrap.sh linguist-vendored
 # Old plans and closed changes, which nobody rewrites.
 docs/notes/** -prose-gate
 openspec/changes/archive/** -prose-gate

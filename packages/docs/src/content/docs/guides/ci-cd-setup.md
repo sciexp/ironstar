@@ -35,7 +35,6 @@ GitHub Actions runs these workflows from `.github/workflows/`:
 | Workflow | What it does | When |
 |----------|--------------|------|
 | `release.yaml` | Runs semantic-release, by default as a dry run | By hand |
-| `cd.yaml` | Tests `scripts/bootstrap.sh` on a fresh GitHub runner | By hand |
 | `pr-check.yaml` | Checks that a pull request can be merged fast-forward | On each pull request |
 | `pr-merge.yaml` | Merges a pull request fast-forward | On a comment with `/fast-forward` |
 | `update-flake-inputs.yaml` | Proposes new versions of the flake inputs | Each Monday, and by hand |

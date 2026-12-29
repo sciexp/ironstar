@@ -35,14 +35,24 @@ The model holds the parts together: where one rule is implemented in several pla
 nix run github:sciexp/ironstar -- --local
 ```
 
-Open <http://127.0.0.1:3000/dashboard>.
+It needs [Nix](https://nixos.org) with flakes, on x86_64 Linux or a Mac with Apple silicon.
+Without Nix yet, install it first, from a clone:
+
+```sh
+git clone https://github.com/sciexp/ironstar && cd ironstar
+bash scripts/bootstrap.sh
+```
+
+The script says what it will change and asks before it does; then run the command above in a new terminal.
+On a Mac, FileVault does not protect `/nix`, where Nix keeps everything, so keep nothing secret there.
+
+Once ironstar runs, open <http://127.0.0.1:3000/dashboard>.
 It shows the bundled predator-prey data as small figures, time series and prey against predator, with labeled axes and units, and a table, each the result of an SQL query that the page shows.
 Below them is the dataset's provenance: source, license, SHA-256 of each file, and the meaning of each column.
 On first start the dataset is validated and ingested by the same schema and metadata checks that any other dataset ingested by a system like this should be required to pass, so that its provenance can be stated, a result can be reproduced from a named version, and no value is shown without its unit.
 
 `--local` disables sign-in, so use it on your own machine only.
-The command needs [Nix](https://nixos.org) with flakes.
-Accept the binary caches of the flake when Nix asks; Nix uses them only if its daemon trusts your account, and without them the first run builds from source, about half an hour on a four-core Linux machine ([Running ironstar](docs/running-ironstar.md)).
+Accept the binary caches of the flake when Nix asks; Nix uses them only if its daemon trusts your account, as it does after a yes to the script's first question, and without them the first run builds from source, about half an hour on a four-core Linux machine ([Running ironstar](docs/running-ironstar.md)).
 
 [Getting started](docs/guides/getting-started.md) follows the bundled dataset through the code, from ingestion to a figure.
 To begin an application of your own, fork the repository.

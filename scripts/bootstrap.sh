@@ -1,707 +1,357 @@
 #!/usr/bin/env bash
-# ironstar bootstrap script
-# https://github.com/sciexp/ironstar
+# Installs Nix with flakes switched on, where there is no Nix yet:
 #
-# One-liner installation:
-#   bash <(curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/sciexp/ironstar/main/scripts/bootstrap.sh)
-
+#   bash scripts/bootstrap.sh
+#
+# With --dry-run it installs nothing. It has to run before anything else is
+# there, under the bash of every system, which is 3.2 on a Mac.
+#
+# A project holds this file as a copy, and a change to the copy is lost.
 set -euo pipefail
 
-# Script metadata
-readonly VERSION="1.0.0"
-readonly NIX_INSTALLER_VERSION="2.33.0"
-SCRIPT_NAME=""
-SCRIPT_NAME="$(basename "$0")"
-readonly SCRIPT_NAME
+# The release of https://github.com/NixOS/nix-installer that is used, and the
+# SHA-256 of its program for each platform. The release has the number of the
+# Nix that it installs.
+pins='
+aarch64-darwin 2.35.4 42cb8b257ace0bce5a5ee0d5bc36af47a6887004c00e8801940112c6e37beca3
+aarch64-linux 2.35.4 4f02039533e0912cb5e6f819a2abcac87d78e19b76e377c2ee98e5ec10402341
+x86_64-linux 2.35.4 60f39200fc2690bcf4da7ba3f8b2e4dee0118f487bc9f41cd4e153d1a02dce77
+'
+
+# The revision of nixpkgs that direnv is taken from, and the hash of its files,
+# without which Nix would take whatever GitHub sends for that revision.
+nixpkgs='dc6ea0273c338051f4e9a3cbfc6f6525e1a04aa0?narHash=sha256-Xzd94Vb2UCVgPn2bCJ3LAsga%2BoRiIb8/d8sUdNqcZNY%3D'
+
+nix_dir=/nix
+systemd_dir=/run/systemd/system
 
-# Global flags
-DRY_RUN=false
-VERBOSE=false
-QUIET=false
-AUTO_YES=false
-SKIP_DIRENV=false
-SKIP_AGE_KEY=false
-
-# Color codes (will be empty if not a TTY)
-RED=""
-GREEN=""
-YELLOW=""
-BLUE=""
-BOLD=""
-RESET=""
-
-# Exit codes
-readonly EXIT_SUCCESS=0
-readonly EXIT_ERROR=1
-readonly EXIT_INVALID_ARGS=2
-
-# Cleanup tracking
-CLEANUP_FILES=()
-CLEANUP_DIRS=()
-
-################################################################################
-# Utility Functions
-################################################################################
-
-# setup_colors: Initialize color codes if output is to a TTY
-setup_colors() {
-  if [[ -t 1 ]] && [[ "${NO_COLOR:-}" != "1" ]]; then
-    RED='\033[0;31m'
-    GREEN='\033[0;32m'
-    YELLOW='\033[0;33m'
-    BLUE='\033[0;34m'
-    BOLD='\033[1m'
-    RESET='\033[0m'
-  fi
-}
-
-# info: Print informational message with blue prefix
-info() {
-  if [[ "${QUIET}" != "true" ]]; then
-    printf "${BLUE}==>${RESET} ${BOLD}%s${RESET}\n" "$*" >&2
-  fi
-}
-
-# success: Print success message with green prefix
-success() {
-  if [[ "${QUIET}" != "true" ]]; then
-    printf "${GREEN}==>${RESET} ${BOLD}%s${RESET}\n" "$*" >&2
-  fi
-}
-
-# warn: Print warning message with yellow prefix
-warn() {
-  printf "${YELLOW}Warning:${RESET} %s\n" "$*" >&2
-}
-
-# error: Print error message with red prefix to stderr
-error() {
-  printf "${RED}Error:${RESET} %s\n" "$*" >&2
-}
-
-# die: Print error message and exit with error code
-die() {
-  error "$@"
-  exit "${EXIT_ERROR}"
-}
-
-# verbose: Print message only if verbose mode is enabled
-verbose() {
-  if [[ "${VERBOSE}" == "true" ]]; then
-    printf "${BLUE}[verbose]${RESET} %s\n" "$*" >&2
-  fi
-}
-
-# run: Execute command, respecting dry-run mode
-# In dry-run, prints the command with [DRY-RUN] prefix
-# Otherwise, executes the command
-run() {
-  if [[ "${DRY_RUN}" == "true" ]]; then
-    printf "${YELLOW}[DRY-RUN]${RESET} %s\n" "$*" >&2
-  else
-    verbose "Executing: $*"
-    if [[ "${VERBOSE}" == "true" ]]; then
-      "$@"
-    else
-      "$@" > /dev/null 2>&1
-    fi
-  fi
-}
-
-# run_quiet: Execute command, suppress stdout unless verbose
-run_quiet() {
-  if [[ "${DRY_RUN}" == "true" ]]; then
-    printf "${YELLOW}[DRY-RUN]${RESET} %s\n" "$*" >&2
-  else
-    verbose "Executing: $*"
-    if [[ "${VERBOSE}" == "true" ]]; then
-      "$@"
-    else
-      "$@" 2>&1 | grep -v "^$" || true
-    fi
-  fi
-}
-
-# confirm: Prompt user for yes/no confirmation
-# Returns 0 for yes, 1 for no
-# Auto-returns yes if AUTO_YES is true or if not a TTY
-confirm() {
-  local prompt="${1}"
-  local default="${2:-n}"
-
-  # Auto-confirm in non-interactive mode or if --yes flag is set
-  if [[ "${AUTO_YES}" == "true" ]] || ! [[ -t 0 ]]; then
-    verbose "Auto-confirming: ${prompt}"
-    return 0
-  fi
-
-  local yn_prompt
-  if [[ "${default}" == "y" ]]; then
-    yn_prompt="[Y/n]"
-  else
-    yn_prompt="[y/N]"
-  fi
-
-  while true; do
-    printf "${BOLD}%s${RESET} %s " "${prompt}" "${yn_prompt}" >&2
-    read -r response
-
-    # Use default if response is empty
-    if [[ -z "${response}" ]]; then
-      response="${default}"
-    fi
-
-    case "${response}" in
-      [Yy]|[Yy][Ee][Ss])
-        return 0
-        ;;
-      [Nn]|[Nn][Oo])
-        return 1
-        ;;
-      *)
-        warn "Please answer yes or no"
-        ;;
-    esac
-  done
-}
-
-# cleanup: Remove temporary files and directories
-cleanup() {
-  local exit_code=$?
-
-  if [[ "${#CLEANUP_FILES[@]}" -gt 0 ]]; then
-    verbose "Cleaning up temporary files"
-    for file in "${CLEANUP_FILES[@]}"; do
-      if [[ -f "${file}" ]]; then
-        rm -f "${file}" 2>/dev/null || true
-      fi
-    done
-  fi
-
-  if [[ "${#CLEANUP_DIRS[@]}" -gt 0 ]]; then
-    verbose "Cleaning up temporary directories"
-    for dir in "${CLEANUP_DIRS[@]}"; do
-      if [[ -d "${dir}" ]]; then
-        rm -rf "${dir}" 2>/dev/null || true
-      fi
-    done
-  fi
-
-  exit "${exit_code}"
-}
-
-# setup_traps: Register cleanup handlers
-setup_traps() {
-  trap cleanup EXIT
-  trap 'error "Script interrupted"; exit 130' INT
-  trap 'error "Script terminated"; exit 143' TERM
-  trap 'error "Script error on line $LINENO"; exit 1' ERR
-}
-
-################################################################################
-# Platform Detection
-################################################################################
-
-# detect_platform: Detect OS and architecture
-# Sets global variables: OS_TYPE, ARCH, NIX_PLATFORM
-detect_platform() {
-  local os arch
-
-  # Detect OS
-  os="$(uname -s)"
-  case "${os}" in
-    Linux)
-      OS_TYPE="linux"
-      ;;
-    Darwin)
-      OS_TYPE="darwin"
-      ;;
-    *)
-      die "Unsupported operating system: ${os}"
-      ;;
-  esac
-
-  # Detect architecture
-  arch="$(uname -m)"
-  case "${arch}" in
-    x86_64|amd64)
-      ARCH="x86_64"
-      ;;
-    arm64|aarch64)
-      ARCH="aarch64"
-      ;;
-    *)
-      die "Unsupported architecture: ${arch}"
-      ;;
-  esac
-
-  # Construct nix platform identifier
-  NIX_PLATFORM="${ARCH}-${OS_TYPE}"
-
-  verbose "Detected platform: ${NIX_PLATFORM}"
-}
-
-################################################################################
-# Installation Functions
-################################################################################
-
-# check_xcode_cli_tools: Check if Xcode Command Line Tools are installed
-check_xcode_cli_tools() {
-  if xcode-select -p &>/dev/null; then
-    verbose "Xcode Command Line Tools already installed"
-    return 0
-  else
-    return 1
-  fi
-}
-
-# install_xcode_cli_tools: Install Xcode Command Line Tools
-install_xcode_cli_tools() {
-  info "Installing Xcode Command Line Tools"
-  info "You may see a GUI prompt to confirm installation"
-
-  if [[ "${DRY_RUN}" == "true" ]]; then
-    printf "%s[DRY-RUN]%s xcode-select --install\n" "${YELLOW}" "${RESET}" >&2
-    return 0
-  fi
-
-  # Trigger installation dialog
-  xcode-select --install 2>/dev/null || true
-
-  # Wait for installation to complete
-  info "Waiting for Xcode Command Line Tools installation to complete"
-  until xcode-select -p &>/dev/null; do
-    sleep 5
-  done
-
-  success "Xcode Command Line Tools installed"
-}
-
-# check_homebrew: Check if Homebrew is installed
-check_homebrew() {
-  local brew_path
-  if command -v brew &>/dev/null; then
-    brew_path=$(command -v brew) || true
-    verbose "Homebrew already installed at ${brew_path}"
-    return 0
-  else
-    return 1
-  fi
-}
-
-# install_homebrew: Install Homebrew
-install_homebrew() {
-  info "Installing Homebrew"
-  info "This will download and run the Homebrew installation script"
-
-  if [[ "${DRY_RUN}" == "true" ]]; then
-    printf "%s[DRY-RUN]%s bash <(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\n" "${YELLOW}" "${RESET}" >&2
-    return 0
-  fi
-
-  # Download and run Homebrew installer
-  # Use NONINTERACTIVE=1 if auto-yes mode
-  local install_script
-  install_script=$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh) || die "Failed to download Homebrew installer"
-
-  if [[ "${AUTO_YES}" == "true" ]]; then
-    NONINTERACTIVE=1 bash -c "${install_script}"
-  else
-    bash -c "${install_script}"
-  fi
-
-  success "Homebrew installed"
-}
-
-# setup_darwin_prerequisites: Install macOS prerequisites
-setup_darwin_prerequisites() {
-  info "Setting up macOS prerequisites"
-
-  # Check Xcode Command Line Tools
-  if ! check_xcode_cli_tools; then
-    install_xcode_cli_tools
-  else
-    success "Xcode Command Line Tools already installed"
-  fi
-
-  # Check Homebrew (optional)
-  if ! check_homebrew; then
-    if confirm "Install Homebrew? (recommended for additional tools)" "n"; then
-      install_homebrew
-    else
-      info "Skipping Homebrew installation"
-    fi
-  else
-    success "Homebrew already installed"
-  fi
-}
-
-# check_nix: Check if Nix is already installed
-check_nix() {
-  local nix_path
-  if command -v nix &>/dev/null; then
-    nix_path=$(command -v nix) || true
-    verbose "Nix already installed at ${nix_path}"
-    return 0
-  else
-    return 1
-  fi
-}
-
-# install_nix: Install Nix using the nix-installer
-install_nix() {
-  local installer_url="https://github.com/NixOS/nix-installer/releases/download/${NIX_INSTALLER_VERSION}/nix-installer-${NIX_PLATFORM}"
-  local installer_path="/tmp/nix-installer-${NIX_PLATFORM}"
-
-  info "Installing Nix ${NIX_INSTALLER_VERSION} for ${NIX_PLATFORM}"
-
-  if [[ "${DRY_RUN}" == "true" ]]; then
-    printf "${YELLOW}[DRY-RUN]${RESET} curl -L -o %s %s\n" "${installer_path}" "${installer_url}" >&2
-    printf "${YELLOW}[DRY-RUN]${RESET} chmod +x %s\n" "${installer_path}" >&2
-    printf "${YELLOW}[DRY-RUN]${RESET} %s install --no-confirm --extra-conf \"trusted-users = root @admin @wheel\"\n" "${installer_path}" >&2
-    return 0
-  fi
-
-  # Download installer
-  verbose "Downloading Nix installer from ${installer_url}"
-  curl -L -o "${installer_path}" "${installer_url}" || die "Failed to download Nix installer"
-  CLEANUP_FILES+=("${installer_path}")
-
-  # Make executable
-  chmod +x "${installer_path}" || die "Failed to make installer executable"
-
-  # Run installer
-  verbose "Running Nix installer"
-  if [[ "${AUTO_YES}" == "true" ]]; then
-    "${installer_path}" install --no-confirm --extra-conf "trusted-users = root @admin @wheel" || die "Nix installation failed"
-  else
-    "${installer_path}" install --extra-conf "trusted-users = root @admin @wheel" || die "Nix installation failed"
-  fi
-
-  success "Nix installed successfully"
-}
-
-# source_nix_profile: Source the Nix profile to make nix command available
-source_nix_profile() {
-  local nix_profile="/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh"
-
-  if [[ -f "${nix_profile}" ]]; then
-    verbose "Sourcing Nix profile: ${nix_profile}"
-    # shellcheck source=/dev/null
-    . "${nix_profile}"
-  else
-    warn "Nix profile not found at ${nix_profile}"
-    warn "You may need to start a new shell session"
-  fi
-}
-
-# check_direnv: Check if direnv is installed
-check_direnv() {
-  local direnv_path
-  if command -v direnv &>/dev/null; then
-    direnv_path=$(command -v direnv) || true
-    verbose "direnv already installed at ${direnv_path}"
-    return 0
-  else
-    return 1
-  fi
-}
-
-# install_direnv: Install direnv using Nix
-install_direnv() {
-  info "Installing direnv"
-
-  if [[ "${DRY_RUN}" == "true" ]]; then
-    printf "%s[DRY-RUN]%s nix profile install nixpkgs#direnv\n" "${YELLOW}" "${RESET}" >&2
-    return 0
-  fi
-
-  # Ensure nix is available
-  if ! command -v nix &>/dev/null; then
-    source_nix_profile
-  fi
-
-  # Install direnv
-  verbose "Running: nix profile install nixpkgs#direnv"
-  nix profile install nixpkgs#direnv || die "Failed to install direnv"
-
-  success "direnv installed successfully"
-
-  # Provide shell integration instructions
-  info ""
-  info "To enable direnv shell integration, add to your shell configuration:"
-  info ""
-  if [[ "${OS_TYPE}" == "darwin" ]]; then
-    info "  For bash (~/.bash_profile or ~/.bashrc):"
-    info "    eval \"\$(direnv hook bash)\""
-    info ""
-    info "  For zsh (~/.zshrc):"
-    info "    eval \"\$(direnv hook zsh)\""
-  else
-    info "  For bash (~/.bashrc):"
-    info "    eval \"\$(direnv hook bash)\""
-    info ""
-    info "  For zsh (~/.zshrc):"
-    info "    eval \"\$(direnv hook zsh)\""
-  fi
-  info ""
-}
-
-# check_age_key: Check if age key exists
-check_age_key() {
-  local age_key_path="${HOME}/.config/sops/age/keys.txt"
-
-  if [[ -f "${age_key_path}" ]]; then
-    verbose "Age key already exists at ${age_key_path}"
-    return 0
-  else
-    return 1
-  fi
-}
-
-# generate_age_key: Generate age key for SOPS secrets
-generate_age_key() {
-  local age_key_path="${HOME}/.config/sops/age/keys.txt"
-  local age_key_dir
-  age_key_dir="$(dirname "${age_key_path}")"
-
-  info "Generating age key for SOPS secrets"
-
-  if [[ "${DRY_RUN}" == "true" ]]; then
-    printf "${YELLOW}[DRY-RUN]${RESET} mkdir -p %s\n" "${age_key_dir}" >&2
-    printf "${YELLOW}[DRY-RUN]${RESET} nix shell nixpkgs#age -c age-keygen -o %s\n" "${age_key_path}" >&2
-    return 0
-  fi
-
-  # Ensure nix is available
-  if ! command -v nix &>/dev/null; then
-    source_nix_profile
-  fi
-
-  # Create directory
-  mkdir -p "${age_key_dir}" || die "Failed to create age key directory"
-
-  # Generate key
-  verbose "Generating age key at ${age_key_path}"
-  nix shell nixpkgs#age -c age-keygen -o "${age_key_path}" || die "Failed to generate age key"
-
-  # Extract and display public key
-  local public_key
-  public_key=$(grep -E '^# public key: ' "${age_key_path}" | cut -d: -f2 | tr -d ' ')
-
-  success "Age key generated successfully"
-  info ""
-  info "Your age public key (safe to share):"
-  info "  ${public_key}"
-  info ""
-  info "Private key saved to: ${age_key_path}"
-  info ""
-}
-
-################################################################################
-# Main Installation Flow
-################################################################################
-
-# print_banner: Display script banner with version and platform info
-print_banner() {
-  if [[ "${QUIET}" != "true" ]]; then
-    echo ""
-    printf '%b\n' "${BOLD}ironstar bootstrap${RESET}"
-    echo "Version: ${VERSION}"
-    echo "Platform: ${NIX_PLATFORM}"
-    if [[ "${DRY_RUN}" == "true" ]]; then
-      printf '%b\n' "${YELLOW}Mode: DRY RUN${RESET}"
-    fi
-    echo ""
-  fi
-}
-
-# print_success_message: Display final success message with next steps
-print_success_message() {
-  echo ""
-  success "Bootstrap completed successfully"
-  echo ""
-  info "Next steps:"
-  echo ""
-  echo "  1. Start a new shell session or source your shell configuration"
-  echo ""
-  if [[ "${OS_TYPE}" == "darwin" ]]; then
-    echo "     source ~/.bash_profile  # or ~/.zshrc"
-  else
-    echo "     source ~/.bashrc  # or ~/.zshrc"
-  fi
-  echo ""
-  echo "  2. Clone the repository (if not already done):"
-  echo ""
-  echo "     git clone https://github.com/sciexp/ironstar.git"
-  echo "     cd ironstar"
-  echo ""
-  echo "  3. Enter the development environment:"
-  echo ""
-  echo "     nix develop"
-  echo ""
-  echo "     Or if direnv is configured:"
-  echo "     direnv allow"
-  echo ""
-  echo "  4. Install dependencies and start developing:"
-  echo ""
-  echo "     bun install"
-  echo "     just --list"
-  echo ""
-}
-
-# run_bootstrap: Execute the main bootstrap flow
-run_bootstrap() {
-  print_banner
-
-  # Step 1: Platform-specific prerequisites
-  if [[ "${OS_TYPE}" == "darwin" ]]; then
-    setup_darwin_prerequisites
-  else
-    verbose "Skipping Darwin prerequisites on Linux"
-  fi
-
-  # Step 2: Install Nix
-  if check_nix; then
-    success "Nix already installed"
-    local nix_version
-    nix_version=$(nix --version 2>&1 | head -n 1)
-    info "Nix version: ${nix_version}"
-  else
-    install_nix
-    source_nix_profile
-  fi
-
-  # Step 3: Install direnv
-  if [[ "${SKIP_DIRENV}" != "true" ]]; then
-    if check_direnv; then
-      success "direnv already installed"
-    else
-      install_direnv
-    fi
-  else
-    info "Skipping direnv installation (--no-direnv)"
-  fi
-
-  # Step 4: Generate age key
-  if [[ "${SKIP_AGE_KEY}" != "true" ]]; then
-    if check_age_key; then
-      success "Age key already exists"
-    else
-      generate_age_key
-    fi
-  else
-    info "Skipping age key generation (--no-age-key)"
-  fi
-
-  print_success_message
-}
-
-################################################################################
-# Argument Parsing
-################################################################################
-
-# usage: Print help message
 usage() {
-  cat <<EOF
-Usage: ${SCRIPT_NAME} [OPTIONS]
+  cat <<'END'
+usage: bash scripts/bootstrap.sh [options]
 
-Bootstrap script for ironstar development environment.
-Installs Nix, direnv, and generates age keys for SOPS secrets.
+Installs Nix with flakes switched on, and then direnv if you want it. Where Nix
+is installed already, it says whether flakes work and changes nothing.
 
-Options:
-  -h, --help         Show this help message and exit
-  -n, --dry-run      Print commands without executing (implies --verbose)
-  -y, --yes          Skip all confirmation prompts
-  -v, --verbose      Show detailed output
-  -q, --quiet        Minimal output (errors only)
-  --no-direnv        Skip direnv installation
-  --no-age-key       Skip age key generation for secrets
-  --version          Show script version and exit
-
-Examples:
-  ${SCRIPT_NAME}                    # Interactive installation
-  ${SCRIPT_NAME} --yes              # Non-interactive (auto-confirm all prompts)
-  ${SCRIPT_NAME} --dry-run          # Preview what would be installed
-  ${SCRIPT_NAME} --no-age-key       # Skip age key generation
-
-For more information, visit:
-  https://github.com/sciexp/ironstar
-
-EOF
+  --dry-run            download the installer, check it, show the command that
+                       would run, and install nothing
+  --yes                ask nothing at all: install Nix, and of the two choices
+                       below only what is named
+  --trusted-users      let the accounts that may use sudo choose binary caches,
+  --no-trusted-users   or do not; either way it is not asked
+  --with-direnv        install direnv and add its line to the start file of your
+  --no-direnv          shell, or do not; either way it is not asked
+END
 }
 
-# parse_args: Parse command-line arguments
-parse_args() {
-  while [[ $# -gt 0 ]]; do
-    case "$1" in
-      -h|--help)
-        usage
-        exit "${EXIT_SUCCESS}"
-        ;;
-      -n|--dry-run)
-        DRY_RUN=true
-        VERBOSE=true  # Dry-run implies verbose
-        shift
-        ;;
-      -y|--yes)
-        AUTO_YES=true
-        shift
-        ;;
-      -v|--verbose)
-        VERBOSE=true
-        shift
-        ;;
-      -q|--quiet)
-        QUIET=true
-        shift
-        ;;
-      --no-direnv)
-        SKIP_DIRENV=true
-        shift
-        ;;
-      --no-age-key)
-        SKIP_AGE_KEY=true
-        shift
-        ;;
-      --version)
-        echo "ironstar bootstrap v${VERSION}"
-        exit "${EXIT_SUCCESS}"
-        ;;
-      *)
-        error "Unknown option: $1"
-        echo ""
-        usage
-        exit "${EXIT_INVALID_ARGS}"
-        ;;
+die() {
+  printf 'bootstrap: %s\n' "$@" >&2
+  exit 1
+}
+
+# An empty line is a yes, unless $2 says that the answer has to be typed.
+ask() {
+  local answer choices='[Y/n]'
+  [ -z "${2:-}" ] || choices='[y/n]'
+  while true; do
+    printf '%s %s ' "$1" "$choices"
+    if ! read -r answer; then
+      echo
+      [ -z "${2:-}" ] || die "There was no answer. Nothing was installed."
+      return 1
+    fi
+    case "$answer" in
+      '') [ -n "${2:-}" ] || return 0 ;;
+      [Yy] | [Yy][Ee][Ss]) return 0 ;;
+      [Nn] | [Nn][Oo]) return 1 ;;
     esac
   done
-
-  # Validate flag combinations
-  if [[ "${QUIET}" == "true" ]] && [[ "${VERBOSE}" == "true" ]]; then
-    error "Cannot use --quiet and --verbose together"
-    exit "${EXIT_INVALID_ARGS}"
-  fi
 }
 
-################################################################################
-# Main Entry Point
-################################################################################
+# Nix, also when this shell was started before it was installed.
+find_nix() {
+  local dir
+  command -v nix >/dev/null 2>&1 && return
+  for dir in "$nix_dir/var/nix/profiles/default/bin" "${HOME:-/nonexistent}/.nix-profile/bin"; do
+    if [ -x "$dir/nix" ]; then
+      PATH=$dir:$PATH
+      new_terminal=1
+      return
+    fi
+  done
+  return 1
+}
+
+# Reading a flake needs flakes and a store that answers, so it tests both.
+report() {
+  local version
+  version=$(nix --version) || die "$(command -v nix) does not run."
+  mkdir "$work/flake"
+  echo '{ outputs = _: { }; }' >"$work/flake/flake.nix"
+  if ! nix flake metadata "path:$work/flake" >/dev/null 2>"$work/error"; then
+    if ! grep -q experimental "$work/error"; then
+      cat "$work/error" >&2
+      die "$version is installed, and cannot read a flake."
+    fi
+    die "$version is installed, and flakes are switched off. To switch them on for your account:" \
+      "" \
+      "  mkdir -p ~/.config/nix" \
+      "  echo 'extra-experimental-features = nix-command flakes' >> ~/.config/nix/nix.conf"
+  fi
+  echo "$version is installed, and flakes work."
+}
+
+# Sets start_file and line for the shell of this account, if it is one that is
+# known here.
+choose_start_file() {
+  local shell=${SHELL:-} file
+  shell=${shell##*/}
+  # shellcheck disable=SC2016 # the shell that starts expands it
+  line='command -v direnv >/dev/null && eval "$(direnv hook '$shell')"'
+  start_file=''
+  case "$shell" in
+    zsh) start_file=${ZDOTDIR:-$HOME}/.zshrc ;;
+    fish)
+      start_file=${XDG_CONFIG_HOME:-$HOME/.config}/fish/config.fish
+      line='command -v direnv >/dev/null && direnv hook fish | source'
+      ;;
+    bash)
+      start_file=$HOME/.bashrc
+      if [ "$(uname -s)" = Darwin ]; then
+        # A terminal on a Mac starts bash as a login shell, which reads the
+        # first of these files and no other.
+        for file in .bash_profile .bash_login .profile; do
+          start_file=$HOME/$file
+          [ ! -e "$start_file" ] || break
+          start_file=$HOME/.bash_profile
+        done
+      fi
+      ;;
+  esac
+}
+
+# $1 is yes, no, or empty to ask.
+offer_direnv() {
+  local choice=$1 start_file line add
+  PATH=${HOME:-/nonexistent}/.nix-profile/bin:$PATH
+  if command -v direnv >/dev/null 2>&1; then
+    [ "$choice" != yes ] || echo "direnv is installed already; the start file of your shell is left as it is."
+    return
+  fi
+  if [ "$choice" = no ] || [ -z "${HOME:-}" ]; then
+    return
+  fi
+  # With sudo the files in HOME would belong to root.
+  if [ -n "${SUDO_USER:-}" ] && [ "$(id -u)" = 0 ]; then
+    [ "$choice" != yes ] || die "Nix works. Install direnv without sudo: it is for your account alone."
+    return
+  fi
+  choose_start_file
+  if [ -z "$choice" ]; then
+    cat <<END
+
+direnv enters the development shell of a project when you go into its directory,
+after you allowed it there once with: direnv allow
+It would be installed with Nix, for your account alone.
+END
+    [ -z "$start_file" ] || printf 'This line would be added to %s:\n\n  %s\n\n' "$start_file" "$line"
+    ask "Install direnv?" || return 0
+  fi
+  # An older Nix knows only the former name of the command.
+  add=add
+  nix profile add --help >/dev/null 2>&1 || add=install
+  nix profile "$add" "github:NixOS/nixpkgs/$nixpkgs#direnv" || die "Nix works, but direnv could not be installed."
+  if [ -z "$start_file" ]; then
+    echo "direnv is installed. Add it to your shell: https://direnv.net/docs/hook.html"
+  elif [ -L "$start_file" ] || { [ -e "$start_file" ] && [ ! -w "$start_file" ]; }; then
+    printf 'direnv is installed. %s is kept by something else, so add this line there yourself:\n\n  %s\n\n' "$start_file" "$line"
+  elif grep -qs 'direnv hook' "$start_file"; then
+    echo "direnv is installed. $start_file names it already."
+  else
+    mkdir -p "${start_file%/*}"
+    printf '\n%s\n' "$line" >>"$start_file"
+    echo "direnv is installed, and $start_file has its line."
+  fi
+  new_terminal=1
+}
+
+finish() {
+  [ -z "$new_terminal" ] || echo "Open a new terminal in this directory, and go on with the README."
+}
+
+# Sets platform, version and sha256.
+choose_installer() {
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) platform=aarch64-darwin ;;
+    Linux-aarch64) platform=aarch64-linux ;;
+    Linux-x86_64) platform=x86_64-linux ;;
+    *) die "There is no installer for $(uname -s) on $(uname -m), only for Linux on x86_64 and aarch64 and for Macs with Apple silicon." ;;
+  esac
+  read -r version sha256 <<END
+$(printf '%s\n' "$pins" | sed -n "s/^$platform //p")
+END
+}
+
+# Sets installer. The directory is one that only this account can write, so
+# that what is checked is also what runs.
+download() {
+  local url=https://github.com/NixOS/nix-installer/releases/download/$version/nix-installer-$platform sum
+  command -v curl >/dev/null 2>&1 || die "This needs curl. Install it and run this again."
+  echo "Downloading $url"
+  installer=$work/nix-installer
+  curl --proto '=https' --tlsv1.2 -sSfL --retry 3 --retry-delay 5 "$url" -o "$installer" ||
+    die "The download failed. Nothing was installed."
+  if command -v sha256sum >/dev/null 2>&1; then
+    sum=$(sha256sum "$installer")
+  else
+    sum=$(shasum -a 256 "$installer")
+  fi
+  [ "${sum%% *}" = "$sha256" ] ||
+    die "The downloaded file is not the one expected, so it was not run." \
+      "  expected SHA-256 $sha256" \
+      "  downloaded       ${sum%% *}"
+  chmod +x "$installer"
+  echo "Its SHA-256 is the one written in this script."
+}
+
+explain() {
+  cat <<END
+
+The installer of the NixOS project installs Nix $version for all accounts of
+this machine. It needs root for that and calls sudo itself, which may ask for
+your password. As root it
+
+  - creates /nix, $place,
+  - adds accounts that builds run under,
+  - $service,
+  - writes /etc/nix, and adds lines to the files in /etc from which bash, zsh
+    and fish start, so that they find nix.
+END
+  if [ -n "$trusted" ]; then
+    printf '\n/etc/nix/nix.conf will say: %s\n' "$trusted"
+  fi
+  cat <<END
+
+To undo all of it later: /nix/nix-installer uninstall
+
+END
+}
 
 main() {
-  # Initialize
-  setup_colors
-  setup_traps
-  parse_args "$@"
+  local dry='' yes='' trust='' direnv='' left='' word
+  local platform version sha256 installer trusted=''
+  local place='a directory' service='starts the service of Nix, and again at each boot'
+  local command groups
+  new_terminal=''
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dry-run) dry=1 ;;
+      --yes) yes=1 ;;
+      --trusted-users) trust=yes ;;
+      --no-trusted-users) trust=no ;;
+      --with-direnv) direnv=yes ;;
+      --no-direnv) direnv=no ;;
+      -h | --help)
+        usage
+        exit
+        ;;
+      *)
+        usage >&2
+        exit 2
+        ;;
+    esac
+    shift
+  done
 
-  # Detect platform
-  detect_platform
+  work=${TMPDIR:-/tmp}
+  work=$(mktemp -d "${work%/}/nix-bootstrap.XXXXXX")
+  trap 'rm -rf "$work"' EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
 
-  # Run bootstrap
-  run_bootstrap
+  if [ -n "$dry" ]; then
+    echo "Dry run: nothing will be installed."
+  elif find_nix; then
+    report
+    offer_direnv "${direnv:-no}"
+    finish
+    exit
+  elif [ -e "$nix_dir/receipt.json" ]; then
+    die "An earlier installation did not finish, or lost its nix. Remove it and run this again:" \
+      "" \
+      "  $nix_dir/nix-installer uninstall"
+  else
+    left=$(ls -A "$nix_dir" 2>/dev/null || true)
+    [ -z "$left" ] ||
+      die "$nix_dir is not empty, and there is no nix in it that runs. This script leaves it as it is. Look at what it holds, move it away and run this again."
+  fi
 
-  exit "${EXIT_SUCCESS}"
+  choose_installer
+  command=(install)
+  if [ "${platform#*-}" = linux ] && [ ! -d "$systemd_dir" ]; then
+    # Without systemd nothing starts the service, and only root can use Nix.
+    [ -n "$dry" ] || [ "$(id -u)" = 0 ] ||
+      die "systemd does not run here, so Nix could be installed for root alone." \
+        "In a container, run this as root. Under WSL, switch systemd on first: https://learn.microsoft.com/windows/wsl/systemd"
+    command=(install linux --init none)
+    service='starts no service, so that only root can use Nix'
+  fi
+  command+=(--enable-flakes)
+  # The group that may use sudo: admin on a Mac, wheel on Fedora and Arch, sudo
+  # on Debian and Ubuntu. Nix passes over a group that does not exist. A machine
+  # in a cloud often permits sudo to its one account and puts it in no group.
+  groups='@wheel @sudo'
+  if [ "${platform#*-}" = darwin ]; then
+    groups=@admin
+    place='a disk volume of its own, which FileVault does not protect'
+  fi
+  case " $(id -un) $(id -Gn) " in
+    ' root '* | *' admin '* | *' wheel '* | *' sudo '*) ;;
+    *) groups="$groups $(id -un)" ;;
+  esac
+  [ -n "$dry" ] || [ -n "$yes" ] || [ -t 0 ] ||
+    die "There is no terminal to ask in. To install without being asked, use --yes."
+  if [ -z "$trust$dry$yes" ]; then
+    cat <<END
+A project can name binary caches, from which Nix takes what is built already.
+Nix uses them only for accounts that it trusts.
+  Yes: the accounts that may use sudo are trusted ($groups). Any program that
+       one of them runs can then become root through Nix, without a password.
+  No:  only root is. Nix builds here whatever cache.nixos.org does not have,
+       which can take from minutes to hours.
+END
+    ! ask "Trust the accounts that may use sudo?" typed || trust=yes
+    echo
+  fi
+  if [ "$trust" = yes ]; then
+    trusted="trusted-users = root $groups"
+    command+=(--extra-conf "$trusted")
+  fi
+  [ -z "$yes" ] || command+=(--no-confirm)
+
+  download
+  explain
+  if [ -n "$dry" ]; then
+    echo "Without --dry-run, this would run now:"
+    printf '  nix-installer'
+    for word in "${command[@]}"; do
+      case "$word" in *' '*) word="'$word'" ;; esac
+      printf ' %s' "$word"
+    done
+    printf '\n'
+    [ -n "$yes" ] || echo "It would ask before it installs Nix, and about trusted accounts and direnv unless an option says."
+    exit
+  fi
+  [ -n "$yes" ] || echo "It now lists its steps and asks before it takes the first."
+  "$installer" "${command[@]}" || die "The installer failed. Its message is above."
+  # It also ends well when the answer to its question was no.
+  find_nix || die "Nix was not installed."
+  report
+  if [ -n "$yes" ]; then
+    direnv=${direnv:-no}
+  fi
+  offer_direnv "$direnv"
+  finish
 }
 
-# Run main function
 main "$@"

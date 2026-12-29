@@ -8,20 +8,21 @@ It assumes some Rust and SQL.
 
 - x86_64 Linux, or a Mac with Apple silicon.
 - Git.
-- [Nix](https://nixos.org/download/) with flakes. A default installation has them switched off; this line in `~/.config/nix/nix.conf` switches them on:
+- [Nix](https://nixos.org) with flakes. Where there is no Nix, `bash scripts/bootstrap.sh`, run in the clone, installs it with flakes switched on. In a Nix that you have already, this line in `~/.config/nix/nix.conf` switches them on:
 
   ```
-  experimental-features = nix-command flakes
+  extra-experimental-features = nix-command flakes
   ```
 
 Nix builds everything, compilers included, from the versions the repository pins.
-It asks whether to use two binary caches, `nix-community.cachix.org` and `cache.scientistexperience.net`; answer yes, and if the Nix daemon trusts your account, it downloads finished builds from them instead of compiling.
+It asks whether to use two binary caches, `nix-community.cachix.org` and `cache.scientistexperience.net`; answer yes, and if the Nix daemon trusts your account, as it does after a yes to the first question of `scripts/bootstrap.sh`, it downloads finished builds from them instead of compiling.
 Without the caches, a first build on a 4-core Linux machine takes 28 minutes and 23 GB of disk.
 
 ## Build and start it
 
 ```sh
 git clone https://github.com/sciexp/ironstar && cd ironstar
+bash scripts/bootstrap.sh   # only where there is no Nix; then open a new terminal here
 nix develop
 ```
 

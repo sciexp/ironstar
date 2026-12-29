@@ -1,6 +1,6 @@
 # The GitHub workflows
 
-None of the six workflows in this directory builds or tests ironstar.
+None of the five workflows in this directory builds or tests ironstar.
 The tests of the code are the checks of the Nix flake, which [`../../modules/README.md`](../../modules/README.md) lists, and no workflow runs them.
 The files expect another service to do that: [`../mergify.yml`](../mergify.yml) requires the commit statuses `nixbot/nix-eval`, `nixbot/nix-build` and `nixbot/effects`, and [`../../nixbot.toml`](../../nixbot.toml) tells [nixbot](https://github.com/Mic92/nixbot), a build service for Nix flakes, to evaluate `checks.x86_64-linux`.
 Whether such a service reports on this public repository cannot be read from the files.
@@ -17,7 +17,6 @@ To know whether a change passes, run `just nix check` in the development shell, 
 | `pr-merge.yaml` | every comment on an issue or pull request, new or edited; the job runs if the comment is on a pull request and its text contains `/fast-forward` anywhere, in a quotation too | the same action with `merge: true` | the variable `FAST_FORWARD_ACTOR` and the secret `FAST_FORWARD_PAT`, which the workflow puts into the environment as `GITHUB_ACTOR` and `GITHUB_TOKEN` |
 | `labeler.yml` | a push to `main` | runs `crazy-max/ghaction-github-labeler` on [`../labels.yml`](../labels.yml) with `skip-delete: true` | nothing to set |
 | `update-flake-inputs.yaml` | Mondays at 03:00 UTC, by hand, or called from another workflow | makes a token for a GitHub App, checks out with it, and runs `mic92/update-flake-inputs` with the label `flake-update`, sign-off, and auto-merge only if the input `auto_merge` is set | the secrets `FLAKE_UPDATER_APP_ID` and `FLAKE_UPDATER_PRIVATE_KEY` |
-| `cd.yaml` | by hand only | despite its name it deploys nothing: it runs `scripts/bootstrap.sh` on a fresh runner, then `make verify` | nothing to set |
 | `release.yaml` | by hand only; the trigger on pushes to `main` is commented out under the line "DISABLED" | runs semantic-release inside `packages/docs`, as a dry run unless you clear the input `dry-run` | nothing to set |
 
 `pr-merge.yaml` itself does not restrict who may write `/fast-forward`.
@@ -31,7 +30,7 @@ The deployment of the site under `packages/docs` and its release are defined as 
 
 ## A fork
 
-A fork gets the six workflows and none of the settings.
+A fork gets the five workflows and none of the settings.
 
 | To have | Set in the fork |
 |---|---|

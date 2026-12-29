@@ -245,7 +245,7 @@ just secrets bootstrap dev
 - `just secrets setup-github [repo]` - Upload the Cloudflare, Cachix and GitGuardian secrets and `CACHIX_CACHE_NAME`
 
 ### Key management
-- `make setup-user` - Generate new age key for current user
+- `age-keygen -o ~/.config/sops/age/keys.txt` - Generate the first age key of the current user
 - `just secrets add-key` - Add existing age key to local config
 - `just secrets update-keys` - Update all encrypted files with current keys from .sops.yaml
 
@@ -492,7 +492,7 @@ gh secret list | grep SOPS_AGE_KEY
 | `just secrets rotate-key <role>` | Quick rotation workflow |
 | `just secrets finalize-rotation <role>` | Remove old key after rotation |
 | `just secrets add-key` | Install key locally |
-| `make setup-user` | Generate new age key |
+| `age-keygen -o ~/.config/sops/age/keys.txt` | Generate the first age key |
 | `just secrets edit` | Edit vars/shared.yaml |
 | `just secrets show` | View decrypted secrets |
 | `just secrets set <name> <value>` | Set specific secret |
