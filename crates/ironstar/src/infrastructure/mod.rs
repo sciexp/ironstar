@@ -34,7 +34,11 @@ pub use telemetry::Telemetry;
 /// The scripts that make the tables, in the order in which they came. A file only knows how many
 /// of them it has seen. So a new one comes at the end, and none is taken out, moved, or changed in
 /// what it does.
-pub const MIGRATIONS: [&str; 7] = [
+///
+/// The number is also how an older program learns that it cannot work with the file. So whatever is
+/// written in a form that it cannot read, a new kind of event or of workflow too, needs a new
+/// script, even one without a statement.
+pub const MIGRATIONS: [&str; 8] = [
     EVENTS_MIGRATION_SQL,
     // The program never used this table, and the next script replaces it.
     include_str!("unused_sessions.sql"),
@@ -43,6 +47,7 @@ pub const MIGRATIONS: [&str; 7] = [
     KEYS_MIGRATION_SQL,
     COMMAND_IDS_MIGRATION_SQL,
     NO_REPLACE_MIGRATION_SQL,
+    include_str!("ingestion_workflow.sql"),
 ];
 
 #[cfg(test)]
@@ -69,6 +74,7 @@ mod tests {
                 "b4dca573492bba296b58fc8cd7dbccca0825152c15ff05d881464c1bdeddabd2",
                 "170c81d37b84329055f033381b51923e4d7296b692d84becb7ee5d4e42d3eee8",
                 "1fac8763aa2de166ee42c4f90ca5f351bbfa789d6fa35234666bbfb69aefc4b4",
+                "706d2d80a40950131b773b4679f6f6ba2835fe752a3d00fce56cab67438c70b0",
             ]
         );
     }

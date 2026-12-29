@@ -1,0 +1,2 @@
+-- No table changes. The workflow that brings in a dataset, and its events, are new, and a program
+-- that does not know them would repeat that workflow without an end instead of refusing the file.

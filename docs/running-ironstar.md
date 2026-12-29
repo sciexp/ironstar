@@ -290,7 +290,6 @@ Rights are as they were at the time of the backup, so take again what was taken 
 A newer ironstar migrates the database at its first start, and an older ironstar refuses a database that a newer one has migrated.
 A folder of tables from before ironstar kept a list of them gets one at the first start; the tables stay where they are, and an older ironstar does not see tables made after that.
 So whoever goes back to an older ironstar restores the backup, as below; otherwise two tables can get the same name.
-This holds also where the older ironstar does start on the newer database, as one does from before the bundled datasets came in by workflows: it cannot read such a workflow and repeats it every five seconds without an end.
 
 1. `ironstar-backup keep-stopped`, which makes the copy with the old program, leaves the service stopped and keeps the nightly job out. A reboot would still start the service.
 2. Build the new commit into its own out-link, as under [Installing](#installing), and point `/opt/ironstar/current` at it. Leave the old out-link where it is. The code that loads your tables must be built from the same commit.
