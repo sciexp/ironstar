@@ -10,6 +10,12 @@
   "nix": {
     "enabled": true
   },
+  "statusCheckNames": {
+    "artifactError": null,
+    "configValidation": null,
+    "mergeConfidence": null,
+    "minimumReleaseAge": null
+  },
   "cargo": {
     "description": "A crate waits three days after its release, in which a stolen one is usually found. The second setting hands the same age to cargo, which then holds back the crates that only come along too; Renovate itself looks at those in Cargo.toml alone.",
     "minimumReleaseAge": "3 days",
