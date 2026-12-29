@@ -140,19 +140,23 @@ A server has one analysis program, and a run passes it no parameters: a paramete
 
 ## Read the result in Python
 
-The result is the Lance table `run-<id>` in the folder of tables, where `<id>` is the last part of the page's address.
+The result is the Lance table `run-<id>`, where `<id>` is the last part of the page's address.
+The table `__manifest` in the folder of tables says in which subfolder each table lies.
 
 ```python
 import lance
 
-table = lance.dataset("data/tables/run-<id>.lance").to_table()
+folder = "data/tables"
+names = lance.dataset(f"{folder}/__manifest")
+[row] = names.to_table(filter="object_id = 'run-<id>'").to_pylist()
+table = lance.dataset(f"{folder}/{row['location']}").to_table()
 print(table.to_pydict())      # {'day': [1, 2, 3], 'total': [100, 300, 600]}
 print(table.schema.metadata)  # made_from and made_by
 ```
 
 The columns are as the program returned them, with their field metadata.
 The schema metadata holds two keys, both JSON: `made_from` names the dataset and its version, and `made_by` holds the checksum of the program file with the name and version the program gave itself.
-Admitted tables open the same way, as `data/tables/days-1.lance`.
+Admitted tables open the same way; version 1 of `days` has the name `days-1`.
 
 ironstar never changes or deletes the table.
 The checksum covers the one file that was started: for a script that is the script, without the interpreter and the packages it imports.

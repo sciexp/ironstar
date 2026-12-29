@@ -3173,6 +3173,7 @@ dependencies = [
  "lance-namespace-impls",
  "serde_json",
  "tokio",
+ "tracing",
  "uuid",
 ]
 

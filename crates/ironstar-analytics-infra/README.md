@@ -28,8 +28,9 @@ Lance, DataFusion and Arrow types appear in no public signature; what goes in an
 | `Worker`, `Worker::work` | the analysis program as a child process; one invocation of it |
 | `Brought` | what one invocation returned: the schema metadata of its output and its columns |
 | `worker::stream` | serialization of columns to one Arrow IPC stream |
-| `Tables` | the Lance directory namespace of one folder, with a DataFusion runtime that all its queries share |
+| `Tables` | the Lance directory catalog of one folder, with a DataFusion runtime that all its queries share |
 | `Tables::create`, `Tables::keep` | create a table, failing if the name exists; create it, or leave the one that exists |
+| `Tables::place` | the folder in which a table lies, to be told to a person |
 | `Tables::find`, `Found` | look up a table; its current Lance version with its schema metadata and field metadata |
 | `Tables::holds` | compare one version of a table with given columns, value by value |
 | `Tables::only`, `Readable`, `Named` | restrict a query session to named tables at pinned versions; that session; one such table with a predicate on its schema metadata |
@@ -44,8 +45,8 @@ The source and the pages of the program call the analysis program "the worker".
 ### What is immutable, and by which means
 
 `Tables` has no operation that changes a table: there is `create`, `keep`, `find`, `holds` and the queries, and nothing that appends, updates or deletes.
-`create` writes the Lance dataset into a folder `.unfinished-{uuid}` and renames it to `{name}.lance`.
-The rename fails if the name is taken, so of two writers of one name the first stays and the other gets an error from `create`, or silence from `keep`; Lance alone would have made the second writer's rows version 2 of the same table.
+`create` writes the Lance dataset into a folder of its own, `{uuid}_{name}`, and then registers the name in the catalog, which is one commit to the table `__manifest`.
+The commit fails if the name is taken, so of two writers of one name one gets it, and the other gets an error from `create`, or silence from `keep`; its files are removed.
 A name is lowercase ASCII letters, digits, `_` and `-` (`Tables::is_a_name`), which also keeps it inside the folder.
 
 Immutability therefore rests on three things, and only the third is enforced when a table is read.
@@ -59,11 +60,25 @@ A table replaced by hand is refused when its description differs or when it lack
 One with the same description and the same version number and other rows is served without notice: nothing stores a checksum of the rows.
 `Tables::holds` compares rows, and `ironstar` calls it only when a dataset is admitted again.
 
-A process killed during `create` leaves its `.unfinished-…` folder behind.
-The folder is removed when the `Unfinished` value is dropped, which a kill prevents, and nothing removes leftovers at the next start.
-They are not listed as tables.
+A process killed during `create` can leave a folder that no name leads to.
+It is no table: nothing lists it and no query reads it, and creating the table again writes a new folder.
+Nothing removes such a folder, because another process could still be writing it.
 
-`Tables::open` requires that the folder exists and writes nothing into it; the namespace's own manifest is switched off for that reason.
+### The catalog
+
+The folder is a [Lance directory catalog](https://lance.org/format/catalog/dir/) of version 2 without its compatibility mode: the table `__manifest` in it holds one row for each table, with its name and its folder, and the folders themselves are never searched for tables.
+It is created with the first table.
+
+`Tables::open` requires that the folder exists.
+It writes into it in one case: ironstar versions before this catalog kept each table in a folder `{name}.lance` and no list, and `carry_over` registers those that are not on the list, where they lie.
+It registers one name at a time and leaves out what is there, so a start that was cut off is made good by the next one.
+Where a name is on the list already, the listed folder stays, and the log warns if a newer ironstar made it.
+An older ironstar does not read the list: it sees the tables it made itself and none that was made since.
+
+Every new name rewrites `__manifest`, and Lance keeps each earlier version of it.
+At every hundredth version `create` removes all but the last twenty.
+
+A name whose folder was removed by hand is still on the list; `find` answers that there is no table, and `create` may give the name again.
 
 ### What a query may do
 

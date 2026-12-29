@@ -863,7 +863,8 @@ mod tests {
         assert_eq!(computed(2).await.1, Some(vec![vec![json!(1), json!(0)]]));
         assert_eq!(computed(3).await.1, Some(vec![vec![json!(1), json!(7)]]));
         // Removed by hand, it is gone. No other rows take its place.
-        std::fs::remove_dir_all(folder.0.join("tables/days-2.lance")).expect("removed");
+        let place = tables.place("days-2").await.expect("the list");
+        std::fs::remove_dir_all(place.expect("a folder")).expect("removed");
         let failed = State::Ended(Outcome::Failed(Failure::Unreadable));
         assert_eq!(computed(2).await, (failed, None));
     }

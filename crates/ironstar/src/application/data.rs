@@ -69,12 +69,17 @@ pub async fn let_be_used<Row: Stored>(
             (made.map_err(|e| e.to_string())?, read_by)
         }
         // By then this program may be another one than the one that made it.
-        Some(_) => holds(tables, &table, set).await?.ok_or_else(|| {
-            format!(
-                "there is a table {table} with something else in it, and no version of {name} \
-                 uses it: move the folder {table}.lance away and try again"
-            )
-        })?,
+        Some(_) => match holds(tables, &table, set).await? {
+            Some(there) => there,
+            None => {
+                let place = tables.place(&table).await.map_err(|e| e.to_string())?;
+                return Err(format!(
+                    "there is a table {table} with something else in it, and no version of {name} \
+                     uses it: move the folder {} away and try again",
+                    place.unwrap_or_default().display()
+                ));
+            }
+        },
     };
     let table = TableRef {
         name: table,
@@ -230,6 +235,8 @@ pub mod days;
 #[expect(clippy::expect_used, reason = "tests")]
 pub mod tests {
     use super::days::{DAYS, days};
+    use std::time::Duration;
+
     use super::*;
     use ironstar_analytics_infra::{Limits, Values};
     use ironstar_database::Database;
@@ -353,7 +360,12 @@ pub mod tests {
         let other = days("bob").expect("a set");
         let why = let_be_used(&tables, &log, DAYS, &other).await;
         let why = why.expect_err("something else");
-        assert!(why.contains("move the folder days-1.lance away"), "{why}");
+        let place = async |name: &str| {
+            let place = tables.place(name).await.expect("the list");
+            place.expect("a folder")
+        };
+        let way = format!("move the folder {} away", place("days-1").await.display());
+        assert!(why.contains(&way), "{why}");
         assert!(may().await.is_empty());
         for _ in 0..2 {
             let version = let_be_used(&tables, &log, DAYS, &set).await;
@@ -366,10 +378,38 @@ pub mod tests {
         assert_eq!(may().await.len(), 2);
 
         // A table that somebody removed does not come back under its name.
-        std::fs::remove_dir_all(folder.join("days-2.lance")).expect("removed");
+        std::fs::remove_dir_all(place("days-2").await).expect("removed");
         let version = let_be_used(&tables, &log, DAYS, &other).await;
         assert_eq!(version.expect("a new version").version, 3);
-        assert_eq!(tables.names().await.expect("names").len(), 2);
+        assert!(tables.find("days-2").await.expect("the list").is_none());
+        std::fs::remove_dir_all(&folder).expect("clean");
+    }
+
+    /// The program can end at any moment, and then nothing that the log names is missing.
+    #[tokio::test]
+    async fn the_log_comes_after_the_table() {
+        let (folder, tables, log) = empty("order").await;
+        for (round, whom) in ["ada", "bob", "cy", "dan"].into_iter().enumerate() {
+            let (tables_too, log_too) = (tables.clone(), log.clone());
+            let made = tokio::spawn(async move {
+                let set = days(whom).expect("a set");
+                let_be_used(&tables_too, &log_too, DAYS, &set).await
+            });
+            let newest = async {
+                loop {
+                    let usable = usable_data(&log).await.expect("the log");
+                    if usable.len() > round {
+                        break usable.last().expect("one").1.table.name.clone();
+                    }
+                    tokio::task::yield_now().await;
+                }
+            };
+            let newest = tokio::time::timeout(Duration::from_secs(30), newest);
+            let newest = newest.await.expect("in the log");
+            let there = tables.find(&newest).await.expect("the list");
+            assert!(there.is_some(), "{newest}");
+            made.await.expect("it ends").expect("a version");
+        }
         std::fs::remove_dir_all(&folder).expect("clean");
     }
 
@@ -405,9 +445,13 @@ pub mod tests {
             readable.count("select * from days").await
         };
         assert_eq!(count().await.expect("its rows"), 3);
-        let place = |name: &str| folder.join(format!("{name}.lance"));
-        std::fs::remove_dir_all(place("days-2")).expect("removed");
-        std::fs::rename(place("days-1"), place("days-2")).expect("renamed");
+        let place = async |name: &str| {
+            let place = tables.place(name).await.expect("the list");
+            place.expect("a folder")
+        };
+        let (first, second) = (place("days-1").await, place("days-2").await);
+        std::fs::remove_dir_all(&second).expect("removed");
+        std::fs::rename(first, second).expect("renamed");
         let why = count().await.expect_err("another table");
         assert!(why.to_string().contains("days-2 is not the one"), "{why}");
         std::fs::remove_dir_all(&folder).expect("clean");

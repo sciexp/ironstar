@@ -235,7 +235,7 @@ The folder of tables holds the rows of every dataset version and every computed 
 A backup that leaves one out is not a backup.
 
 Never copy the database file itself while ironstar runs, and never open it with `sqlite3` or another program: nothing stops such a program, and both would write as if they were alone.
-Never delete, rename or edit anything under the folder of tables: the database names those tables, and nothing repairs it when one is gone.
+Never delete, rename or edit anything under the folder of tables: the database names those tables, the list `__manifest` in the folder says where they lie, and nothing repairs it when one is gone.
 
 **Every night**, as root; it costs a few minutes without the service:
 
@@ -288,6 +288,8 @@ Rights are as they were at the time of the backup, so take again what was taken 
 ## Updating
 
 A newer ironstar migrates the database at its first start, and an older ironstar refuses a database that a newer one has migrated.
+A folder of tables from before ironstar kept a list of them gets one at the first start; the tables stay where they are, and an older ironstar does not see tables made after that.
+So whoever goes back to an older ironstar restores the backup, as below; otherwise two tables can get the same name.
 
 1. `ironstar-backup keep-stopped`, which makes the copy with the old program, leaves the service stopped and keeps the nightly job out. A reboot would still start the service.
 2. Build the new commit into its own out-link, as under [Installing](#installing), and point `/opt/ironstar/current` at it. Leave the old out-link where it is. The code that loads your tables must be built from the same commit.
@@ -331,7 +333,7 @@ After its message "Load the page again to see what was done", look whether the e
 What grows:
 
 - the database file, with every request that changes something; it never shrinks;
-- the folder of tables, by one folder per dataset version and one per computed table (`run-<id>.lance`); ironstar never removes one;
+- the folder of tables, by one folder per dataset version and one per computed table; ironstar never removes one;
 - the backups, and the builds under `/opt/ironstar` with what they hold in the Nix store.
 
 You may delete old backups, and old out-links followed by `nix-collect-garbage`.

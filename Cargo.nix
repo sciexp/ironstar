@@ -11343,6 +11343,7 @@ let
               "test-util"
             ];
           }
+          "tracing"
           {
             name = "uuid";
             packageId = "uuid";

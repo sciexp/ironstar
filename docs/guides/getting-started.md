@@ -80,7 +80,7 @@ Its rules are written a second time in Lean 4, in `spec/Ironstar/Data.lean`; the
 
 ### The table and the event
 
-`let_be_used` writes the rows into a new [Lance](https://github.com/lance-format/lance) table, `data/tables/chemostat-1.lance`, with the whole description in its metadata.
+`let_be_used` writes the rows into a new [Lance](https://github.com/lance-format/lance) table, `chemostat-1`, in a folder of its own under `data/tables`, with the whole description in its metadata.
 Then it appends the event `MayBeUsed` to the log, with the description, the name of the table and the checksum of the program that read the files.
 Until that event is stored no query can read the table.
 With the server stopped you can look at it; never open the file while ironstar runs.

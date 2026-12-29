@@ -1,11 +1,12 @@
 //! The tables of one folder, and queries that only read them.
 //!
-//! The folder is a Lance directory namespace: each table is a folder `name.lance` in it, and
-//! a query names it `name`. Whoever may ask a query can send any SQL, so a query sees only
-//! these tables, and cannot write anywhere. `Limits` says how far its time and memory are
-//! limited.
+//! The folder is a Lance directory catalog of version 2: the table `__manifest` in it is the
+//! list of its tables, and says for each name in which folder it lies. A folder that is not
+//! on the list is no table. Whoever may ask a query can send any SQL, so a query sees only
+//! tables that it was given, and cannot write anywhere. `Limits` says how far its time and
+//! memory are limited.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
@@ -29,11 +30,15 @@ use futures::TryStreamExt;
 use lance::Dataset;
 use lance::datafusion::LanceTableProvider;
 use lance::dataset::builder::DatasetBuilder;
+use lance::dataset::cleanup::CleanupPolicyBuilder;
 use lance::dataset::{WriteMode, WriteParams};
-use lance_namespace::LanceNamespace;
-use lance_namespace::models::ListTablesRequest;
+use lance_namespace::models::{
+    DeregisterTableRequest, DescribeTableRequest, ListTablesRequest, RegisterTableRequest,
+};
+use lance_namespace::{LanceNamespace, NamespaceError};
 use lance_namespace_impls::DirectoryNamespaceBuilder;
 use tokio::runtime::{Builder, Runtime};
+use tokio::sync::Mutex;
 use tokio::task::JoinSet;
 
 use crate::error::AnalyticsInfraError;
@@ -78,6 +83,15 @@ impl Default for Limits {
         }
     }
 }
+
+/// The list of the tables, in their folder.
+const LIST: &str = "__manifest";
+
+/// Every new table writes the list anew, and Lance leaves the old ones there. After so many
+/// of them all but the last few are removed.
+const OLD_LISTS: u64 = 100;
+/// Somebody can still be reading one of these.
+const KEPT_LISTS: usize = 20;
 
 /// What a table has to say of itself.
 type Meant = dyn Fn(&HashMap<String, String>) -> bool + Send + Sync;
@@ -190,6 +204,9 @@ impl<Row> Take<Row> {
 pub struct Tables {
     path: PathBuf,
     folder: Arc<dyn LanceNamespace>,
+    /// Whoever takes a name off the list holds this, so that he takes off none that somebody
+    /// else has given meanwhile.
+    taking_off: Arc<Mutex<()>>,
     runtime: Arc<RuntimeEnv>,
     limits: Limits,
 }
@@ -203,21 +220,30 @@ impl fmt::Debug for Tables {
     }
 }
 
-/// The folder of a table that is being written. It goes away unless it has got its name.
-struct Unfinished(PathBuf);
+/// The folder of a table that is being written. It goes away unless it is whole.
+struct Unfinished(Option<PathBuf>);
+
+impl Unfinished {
+    fn stays(mut self) {
+        self.0 = None;
+    }
+}
 
 impl Drop for Unfinished {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
+        if let Some(path) = &self.0 {
+            let _ = std::fs::remove_dir_all(path);
+        }
     }
 }
 
 impl Tables {
-    /// Opens a folder that exists, and does not write into it.
+    /// Opens a folder that exists. It writes into it only where an earlier version of ironstar
+    /// has left tables that are not on the list: those get on it, and stay where they are.
     ///
     /// # Errors
     ///
-    /// When there is no such folder.
+    /// When there is no such folder, or its list cannot be read or written.
     pub async fn open(folder: &Path, limits: Limits) -> Result<Self, AnalyticsInfraError> {
         let path = folder
             .canonicalize()
@@ -230,21 +256,24 @@ impl Tables {
             )
             .build_arc()
             .map_err(refused)?;
-        // By default the namespace keeps a list of its own, and writes it into the folder.
+        // Without the second one, a name would be looked for among the folders and not on the list.
         let folder = DirectoryNamespaceBuilder::new(path.display().to_string())
-            .manifest_enabled(false)
+            .manifest_enabled(true)
+            .dir_listing_enabled(false)
             .build()
             .await
             .map_err(|e| AnalyticsInfraError::analytics(e.to_string()))?;
+        carry_over(&path, &folder).await.map_err(refused)?;
         Ok(Self {
             path,
             folder: Arc::new(folder),
+            taking_off: Arc::default(),
             runtime,
             limits,
         })
     }
 
-    /// The names of the tables that are in the folder now.
+    /// The names on the list, also of a table whose folder somebody has removed.
     ///
     /// # Errors
     ///
@@ -259,12 +288,9 @@ impl Tables {
     ///
     /// When it cannot be read.
     pub async fn find(&self, name: &str) -> Result<Option<Found>, AnalyticsInfraError> {
-        if !self.names().await?.iter().any(|there| there == name) {
+        let Some(table) = self.opened(name).await.map_err(said)? else {
             return Ok(None);
-        }
-        let table = Dataset::open(&self.place(name))
-            .await
-            .map_err(|e| AnalyticsInfraError::analytics(e.to_string()))?;
+        };
         let schema = Schema::from(table.schema());
         let columns = schema.fields().iter();
         Ok(Some(Found {
@@ -276,9 +302,39 @@ impl Tables {
         }))
     }
 
-    fn place(&self, name: &str) -> String {
-        let table = self.path.join(format!("{name}.lance"));
-        table.display().to_string()
+    /// The folder of a table, or nothing when the name is not on the list. It is there to be told to
+    /// somebody: who reads a table takes [`Self::find`] or a query.
+    ///
+    /// # Errors
+    ///
+    /// When the list cannot be read.
+    pub async fn place(&self, name: &str) -> Result<Option<PathBuf>, AnalyticsInfraError> {
+        let which = DescribeTableRequest {
+            id: Some(vec![name.to_owned()]),
+            ..Default::default()
+        };
+        match self.folder.describe_table(which).await {
+            Ok(table) => Ok(table.location.and_then(|place| {
+                let folder = place.rsplit('/').next()?;
+                Some(self.path.join(folder))
+            })),
+            Err(e) if is_missing(&e) => Ok(None),
+            Err(e) => Err(said(e)),
+        }
+    }
+
+    /// A table that is on the list and in its folder.
+    async fn opened(&self, name: &str) -> lance::Result<Option<Dataset>> {
+        let folder = Arc::clone(&self.folder);
+        let table = async {
+            let table = DatasetBuilder::from_namespace(folder, vec![name.to_owned()]);
+            table.await?.load().await
+        };
+        match table.await {
+            Ok(table) => Ok(Some(table)),
+            Err(e) if is_missing(&e) => Ok(None),
+            Err(e) => Err(e),
+        }
     }
 
     /// Whether a table can be called this: small letters, digits, `_` and `-`.
@@ -289,6 +345,12 @@ impl Tables {
     }
 
     /// Makes a table with what is to be said about it, and answers with its version.
+    ///
+    /// The files come first and the name second. The name is given in one step, and only to one: of
+    /// two who make the same table at once, the other gets an error. If the program ends between
+    /// the two steps, the files lie there and are no table, and nothing removes them.
+    ///
+    /// A name whose folder somebody has removed is free again.
     ///
     /// # Errors
     ///
@@ -305,11 +367,7 @@ impl Tables {
                 "not a name for a table: {name}"
             )));
         }
-        if self.names().await?.iter().any(|there| there == name) {
-            return Err(AnalyticsInfraError::analytics(format!(
-                "there is a table {name} already"
-            )));
-        }
+        self.take_off_if_gone(name).await?;
         let rows = to_rows(about, columns)?;
         let schema = rows.schema();
         let how = WriteParams {
@@ -317,19 +375,61 @@ impl Tables {
             ..Default::default()
         };
         let rows = RecordBatchIterator::new([Ok(rows)], schema);
-        // Lance lets two make the same table at once, and the second becomes its version 2. A
-        // folder can be renamed to a name with a full folder behind it by nobody.
-        let new = Unfinished(
-            self.path
-                .join(format!(".unfinished-{}", uuid::Uuid::new_v4())),
-        );
-        let table = Dataset::write(rows, &new.0.display().to_string(), Some(how))
+        // As the format has it: something that no other table has, and the name for people.
+        let folder = format!("{}_{name}", uuid::Uuid::new_v4().simple());
+        let place = self.path.join(&folder);
+        let new = Unfinished(Some(place.clone()));
+        let table = Dataset::write(rows, &place.display().to_string(), Some(how))
             .await
-            .map_err(|e| AnalyticsInfraError::analytics(e.to_string()))?;
-        tokio::fs::rename(&new.0, self.place(name))
-            .await
-            .map_err(|e| AnalyticsInfraError::analytics(format!("table {name}: {e}")))?;
+            .map_err(said)?;
+        // From here on the name can be given at any moment, also when nobody waits for it any more.
+        new.stays();
+        if let Err(e) = register(self.folder.as_ref(), name, &folder).await {
+            // Only where the list is certain to name another folder, this one belongs to nobody.
+            match self.place(name).await {
+                Ok(Some(given)) if given == place => {}
+                Ok(Some(_)) => {
+                    let _ = tokio::fs::remove_dir_all(&place).await;
+                    return Err(said(e));
+                }
+                Ok(None) | Err(_) => return Err(said(e)),
+            }
+        }
+        // It only takes space. The next one tries it again.
+        let _ = self.remove_old_lists().await;
         Ok(table.version().version)
+    }
+
+    /// Takes a name off the list whose folder is gone.
+    async fn take_off_if_gone(&self, name: &str) -> Result<(), AnalyticsInfraError> {
+        let _alone = self.taking_off.lock().await;
+        let Some(place) = self.place(name).await? else {
+            return Ok(());
+        };
+        // Lance says of a folder that cannot be read, or has lost a part, that there is no table.
+        // It can be mended, so only a folder that is not there gives its name back.
+        let there = tokio::fs::symlink_metadata(&place).await;
+        if !there.is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
+            return Err(AnalyticsInfraError::analytics(format!(
+                "there is a table {name} already"
+            )));
+        }
+        let which = DeregisterTableRequest {
+            id: Some(vec![name.to_owned()]),
+            ..Default::default()
+        };
+        self.folder.deregister_table(which).await.map_err(said)?;
+        Ok(())
+    }
+
+    async fn remove_old_lists(&self) -> lance::Result<()> {
+        let list = Dataset::open(&self.path.join(LIST).display().to_string()).await?;
+        if !list.version().version.is_multiple_of(OLD_LISTS) {
+            return Ok(());
+        }
+        let policy = CleanupPolicyBuilder::default().retain_n_versions(&list, KEPT_LISTS);
+        list.cleanup_with_policy(policy.await?.build()).await?;
+        Ok(())
     }
 
     /// Makes a table, or leaves the one that is there: the first of a name stays, also when
@@ -365,14 +465,14 @@ impl Tables {
         version: u64,
         columns: Vec<NewColumn>,
     ) -> Result<bool, AnalyticsInfraError> {
+        let Some(table) = self.opened(name).await.map_err(said)? else {
+            return Ok(false);
+        };
         let read = async {
-            let table = Dataset::open(&self.place(name)).await?;
             let table = table.checkout_version(version).await?;
             table.scan().try_into_batch().await
         };
-        let there = read
-            .await
-            .map_err(|e| AnalyticsInfraError::analytics(e.to_string()))?;
+        let there = read.await.map_err(said)?;
         let rows = to_rows(HashMap::new(), columns)?;
         Ok(there.schema().fields() == rows.schema().fields() && there.columns() == rows.columns())
     }
@@ -581,6 +681,83 @@ fn outside(e: impl std::error::Error + Send + Sync + 'static) -> DataFusionError
     DataFusionError::External(Box::new(e))
 }
 
+#[expect(clippy::needless_pass_by_value, reason = "for `map_err`")]
+fn said(e: lance::Error) -> AnalyticsInfraError {
+    AnalyticsInfraError::analytics(e.to_string())
+}
+
+/// Whether it says that a table is not there, on the list or in its folder.
+fn is_missing(e: &lance::Error) -> bool {
+    match e {
+        // One stands within another.
+        lance::Error::Namespace { source, .. } => match source.downcast_ref::<lance::Error>() {
+            Some(within) => is_missing(within),
+            None => matches!(
+                source.downcast_ref::<NamespaceError>(),
+                Some(NamespaceError::TableNotFound { .. })
+            ),
+        },
+        lance::Error::DatasetNotFound { .. } => true,
+        _ => false,
+    }
+}
+
+/// Gives a name to a folder. Of all who want one name, one gets it.
+async fn register(folder: &dyn LanceNamespace, name: &str, place: &str) -> lance::Result<()> {
+    let table = RegisterTableRequest {
+        id: Some(vec![name.to_owned()]),
+        ..RegisterTableRequest::new(place.to_owned())
+    };
+    folder.register_table(table).await.map(|_| ())
+}
+
+/// Puts on the list what an earlier version of ironstar has made, which kept none: each folder
+/// `name.lance` was the table `name`. A name that is on the list already keeps its folder.
+///
+/// `DirectoryNamespace::migrate` does the same, and fails at every start where such a folder has
+/// a name that another one has got meanwhile.
+async fn carry_over(path: &Path, folder: &dyn LanceNamespace) -> Result<(), DataFusionError> {
+    let mut entries = tokio::fs::read_dir(path).await?;
+    let mut earlier = Vec::new();
+    let mut later = HashSet::new();
+    while let Some(entry) = entries.next_entry().await? {
+        let place = entry.file_name();
+        let Some(place) = place.to_str() else {
+            continue;
+        };
+        if let Some(name) = place.strip_suffix(".lance") {
+            if Tables::is_a_name(name) {
+                earlier.push(name.to_owned());
+            }
+        } else if let Some((_, name)) = place.split_once('_') {
+            later.insert(name.to_owned());
+        }
+    }
+    if earlier.is_empty() {
+        return Ok(());
+    }
+    let listed = names(folder).await?;
+    for name in earlier {
+        if listed.contains(&name) {
+            if later.contains(&name) {
+                tracing::warn!(
+                    name,
+                    "Two folders have a table of this name, one of them {name}.lance. An older \
+                     ironstar has made that one after a newer one had been here; the other is read"
+                );
+            }
+            continue;
+        }
+        if let Err(e) = register(folder, &name, &format!("{name}.lance")).await {
+            // Another program can have opened the folder at the same time.
+            if !names(folder).await?.contains(&name) {
+                return Err(outside(e));
+            }
+        }
+    }
+    Ok(())
+}
+
 async fn names(folder: &dyn LanceNamespace) -> Result<Vec<String>, DataFusionError> {
     let all = ListTablesRequest {
         id: Some(Vec::new()),
@@ -691,8 +868,9 @@ mod tests {
         async fn as_it_is(&self) -> Readable {
             let mut all = HashMap::new();
             for name in self.names().await.unwrap() {
-                let version = self.find(&name).await.unwrap().unwrap().version;
-                all.insert(name.clone(), Named::known(name, version));
+                if let Some(there) = self.find(&name).await.unwrap() {
+                    all.insert(name.clone(), Named::known(name, there.version));
+                }
             }
             self.only(all)
         }
@@ -804,8 +982,7 @@ mod tests {
 
         folder.write("days", &[1900]).await;
         assert_eq!(tables.count("select * from days").await.unwrap(), 1);
-        let to = folder.0.join("sets/days.lance").display().to_string();
-        let mut days = Dataset::open(&to).await.unwrap();
+        let mut days = tables.opened("days").await.unwrap().unwrap();
         days.delete("year = 1900").await.unwrap();
         assert_eq!(tables.count("select * from days").await.unwrap(), 0);
     }
@@ -821,8 +998,7 @@ mod tests {
         folder.write("weeks", &[1900]).await;
         let tables = folder.open(Limits::default()).await;
         let first = tables.only(days_in(1));
-        let to = folder.0.join("sets/days.lance").display().to_string();
-        let mut days = Dataset::open(&to).await.unwrap();
+        let mut days = tables.opened("days").await.unwrap().unwrap();
         days.delete("year = 1900").await.unwrap();
 
         assert_eq!(first.count("select * from days").await.unwrap(), 1);
@@ -1052,6 +1228,230 @@ mod tests {
             };
             assert!(values.len() == 3 && values.iter().all(|v| *v == values[0]));
         }
+    }
+
+    impl Folder {
+        /// Tables as the earlier versions of ironstar have left them: each in a folder of its
+        /// name, and no list.
+        async fn earlier(&self, names: &[&str]) {
+            for name in names {
+                self.write(name, &[1900, 1901]).await;
+                let place = self.open(Limits::default()).await.place(name).await;
+                let earlier = self.0.join("sets").join(format!("{name}.lance"));
+                std::fs::rename(place.unwrap().unwrap(), earlier).unwrap();
+            }
+            std::fs::remove_dir_all(self.0.join("sets").join(LIST)).unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn tables_of_an_earlier_version_are_carried_over() {
+        let folder = Folder::new("earlier");
+        folder.earlier(&["days-1", "days-2", "weeks"]).await;
+        // As if the program had ended after the first of them.
+        let list = DirectoryNamespaceBuilder::new(folder.0.join("sets").display().to_string())
+            .dir_listing_enabled(false)
+            .build()
+            .await
+            .unwrap();
+        register(&list, "days-1", "days-1.lance").await.unwrap();
+
+        let mut all = JoinSet::new();
+        for _ in 0..8 {
+            let place = folder.0.join("sets");
+            all.spawn(async move { Tables::open(&place, Limits::default()).await });
+        }
+        while let Some(opened) = all.join_next().await {
+            let mut names = opened.unwrap().unwrap().names().await.unwrap();
+            names.sort();
+            assert_eq!(names, ["days-1", "days-2", "weeks"]);
+        }
+        let tables = folder.open(Limits::default()).await;
+        for name in ["days-1", "days-2", "weeks"] {
+            let all = format!(r#"select * from "{name}""#);
+            assert_eq!(tables.count(&all).await.unwrap(), 2);
+            let place = folder.0.join("sets").join(format!("{name}.lance"));
+            assert_eq!(tables.place(name).await.unwrap(), Some(place));
+        }
+        let before = folder.files();
+        folder.open(Limits::default()).await;
+        assert_eq!(folder.files(), before);
+    }
+
+    /// An earlier version of ironstar does not see the list, and can make a table of a name that is on
+    /// it.
+    #[tokio::test]
+    async fn a_name_on_the_list_keeps_its_folder() {
+        let folder = Folder::new("clash");
+        folder.earlier(&["days"]).await;
+        let other = folder.0.join("days.lance");
+        std::fs::rename(folder.0.join("sets/days.lance"), &other).unwrap();
+        folder.write("days", &[1900]).await;
+        std::fs::rename(&other, folder.0.join("sets/days.lance")).unwrap();
+        let tables = folder.open(Limits::default()).await;
+        assert_eq!(tables.count("select * from days").await.unwrap(), 1);
+    }
+
+    #[tokio::test]
+    async fn an_empty_folder_stays_empty_when_it_is_opened() {
+        let folder = Folder::new("empty");
+        let tables = folder.open(Limits::default()).await;
+        assert!(tables.names().await.unwrap().is_empty());
+        assert!(tables.find("days").await.unwrap().is_none());
+        assert!(tables.place("days").await.unwrap().is_none());
+        assert!(folder.files().is_empty());
+    }
+
+    /// The program ends after the files and before the name.
+    #[tokio::test]
+    async fn files_without_a_name_are_no_table() {
+        let folder = Folder::new("nameless");
+        folder.write("days", &[1900, 1901]).await;
+        std::fs::remove_dir_all(folder.0.join("sets").join(LIST)).unwrap();
+        let left = folder.files();
+
+        let tables = folder.open(Limits::default()).await;
+        assert!(tables.names().await.unwrap().is_empty());
+        folder.write("days", &[1900]).await;
+        assert_eq!(tables.count("select * from days").await.unwrap(), 1);
+        // It could be somebody's who is still writing.
+        assert!(left.iter().all(|file| file.exists()));
+    }
+
+    #[tokio::test]
+    async fn of_many_that_make_a_table_at_once_one_is_told_that_it_is_his() {
+        let folder = Folder::new("one");
+        for round in 0..5 {
+            let name = format!("t{round}");
+            let mut all = JoinSet::new();
+            for value in 0..8_u32 {
+                let (tables, name) = (folder.open(Limits::default()).await, name.clone());
+                all.spawn(async move {
+                    let column = NewColumn {
+                        name: "a".into(),
+                        about: HashMap::new(),
+                        values: Values::Whole(vec![value]),
+                    };
+                    let made = tables.create(&name, HashMap::new(), vec![column]).await;
+                    made.is_ok().then_some(value)
+                });
+            }
+            let made: Vec<_> = all.join_all().await.into_iter().flatten().collect();
+            let tables = folder.open(Limits::default()).await;
+            let rows = tables.rows(&format!("select a from {name}")).await.unwrap();
+            assert_eq!(rows.rows, [[json!(made[0])]]);
+            assert_eq!(made.len(), 1);
+            // The list, and a folder for each name: what the others wrote is gone.
+            let there = std::fs::read_dir(folder.0.join("sets")).unwrap().count();
+            assert_eq!(there, round + 2);
+        }
+    }
+
+    /// Whoever looks at any moment finds a whole table behind every name.
+    #[tokio::test]
+    async fn the_name_comes_after_the_files() {
+        let folder = Arc::new(Folder::new("order"));
+        for round in 0..10 {
+            let name = format!("t{round}");
+            let tables = folder.open(Limits::default()).await;
+            let (made_in, called) = (Arc::clone(&folder), name.clone());
+            let made = tokio::spawn(async move { made_in.write(&called, &[1900, 1901]).await });
+            let named = async {
+                while !tables.names().await.unwrap().contains(&name) {
+                    tokio::task::yield_now().await;
+                }
+            };
+            let named = tokio::time::timeout(Duration::from_secs(30), named);
+            named.await.unwrap();
+            assert!(tables.find(&name).await.unwrap().is_some(), "{name}");
+            made.await.unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn a_name_whose_folder_is_gone_is_free_again() {
+        let folder = Folder::new("gone");
+        folder.write("days", &[1900]).await;
+        let tables = folder.open(Limits::default()).await;
+        let place = tables.place("days").await.unwrap().unwrap();
+        std::fs::remove_dir_all(&place).unwrap();
+        assert!(tables.find("days").await.unwrap().is_none());
+        assert!(!tables.holds("days", 1, Vec::new()).await.unwrap());
+        folder.write("days", &[1900, 1901]).await;
+        assert_eq!(tables.count("select * from days").await.unwrap(), 2);
+        assert_ne!(tables.place("days").await.unwrap(), Some(place));
+    }
+
+    #[tokio::test]
+    async fn a_table_that_cannot_be_read_keeps_its_name() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = Folder::new("unreadable");
+        folder.write("days", &[1900, 1901]).await;
+        let tables = folder.open(Limits::default()).await;
+        let place = tables.place("days").await.unwrap().unwrap();
+        let may = |mode| {
+            std::fs::set_permissions(&place, std::fs::Permissions::from_mode(mode)).unwrap();
+        };
+        let (versions, away) = (place.join("_versions"), folder.0.join("away"));
+
+        may(0o000);
+        assert!(
+            tables
+                .create("days", HashMap::new(), vec![column()])
+                .await
+                .is_err()
+        );
+        may(0o755);
+        std::fs::rename(&versions, &away).unwrap();
+        std::fs::create_dir(&versions).unwrap();
+        assert!(
+            tables
+                .create("days", HashMap::new(), vec![column()])
+                .await
+                .is_err()
+        );
+        std::fs::remove_dir(&versions).unwrap();
+        std::fs::rename(&away, &versions).unwrap();
+
+        assert_eq!(tables.count("select * from days").await.unwrap(), 2);
+        assert_eq!(tables.place("days").await.unwrap(), Some(place));
+    }
+
+    fn column() -> NewColumn {
+        NewColumn {
+            name: "a".into(),
+            about: HashMap::new(),
+            values: Values::Whole(vec![1]),
+        }
+    }
+
+    #[tokio::test]
+    async fn old_lists_do_not_pile_up() {
+        let folder = Folder::new("lists");
+        let lists = || {
+            let lists = folder.0.join("sets").join(LIST).join("_versions");
+            std::fs::read_dir(lists).unwrap().count()
+        };
+        folder.write("days", &[1900]).await;
+        let tables = folder.open(Limits::default()).await;
+        let version = async || {
+            let list = folder.0.join("sets").join(LIST);
+            let list = Dataset::open(&list.display().to_string()).await.unwrap();
+            list.version().version
+        };
+        let mut names = 1;
+        while version().await < OLD_LISTS - 1 {
+            let given = register(tables.folder.as_ref(), &format!("t{names}"), "nowhere").await;
+            given.unwrap();
+            names += 1;
+        }
+        assert!(lists() > KEPT_LISTS * 4);
+        folder.write("weeks", &[1900]).await;
+        assert!(lists() <= KEPT_LISTS + 1, "{}", lists());
+        assert_eq!(tables.names().await.unwrap().len(), names + 1);
+        assert_eq!(tables.count("select * from days").await.unwrap(), 1);
+        folder.write("months", &[1900]).await;
+        assert_eq!(tables.count("select * from months").await.unwrap(), 1);
     }
 
     #[tokio::test]

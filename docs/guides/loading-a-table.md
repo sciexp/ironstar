@@ -25,7 +25,7 @@ days, version 1, may be used
 `IRONSTAR_DATA_DIR` names the folder that holds the tables; the server and every program that admits a table read it.
 The argument names the person to ask about the data.
 The program opens the database file itself, and only one process can, so the server is stopped while a table is admitted.
-ironstar now holds two things under `data/`: the database file `ironstar.db`, whose event log records that version 1 of `days` is published, and the Lance table `tables/days-1.lance` with the rows.
+ironstar now holds two things under `data/`: the database file `ironstar.db`, whose event log records that version 1 of `days` is published, and the Lance table `days-1` with the rows, in a folder of its own under `tables/`.
 
 Start the server with `just rust serve` and open <http://127.0.0.1:3000/data>.
 
@@ -331,7 +331,7 @@ A published version never changes.
 Admitting again decides by content:
 
 - With the same description and the same rows, nothing happens, and the program prints `version 1` again.
-- With anything changed (a corrected file with its new checksum, a reworded meaning, another person to ask), the table becomes `station_days, version 2`, stored as `station_days-2.lance`.
+- With anything changed (a corrected file with its new checksum, a reworded meaning, another person to ask), the table becomes `station_days, version 2`, stored as the table `station_days-2`.
 
 Version 1 stays, with every result that was computed from it.
 SQL and the chart read the newest version under the name `station_days`; `/data` lists every version, and a run is requested on one version and records it.

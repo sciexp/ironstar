@@ -59,7 +59,7 @@ pub struct Config {
     /// with 503, and the page says all the time that the server does not answer.
     pub enable_zenoh: bool,
 
-    /// Folder with the tables, each a folder `name.lance`. Queries read them and nothing
+    /// Folder with the tables and the list of them. Queries read the tables and nothing
     /// else on this machine. Without it, queries are answered with 503.
     pub data_dir: Option<PathBuf>,
 

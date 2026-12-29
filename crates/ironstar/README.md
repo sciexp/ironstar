@@ -160,7 +160,7 @@ For a table of your own:
    The example opens the database itself, and only one process can.
 
 The use case behind the example is `let_be_used` in `src/application/data.rs`.
-It writes the rows as a Lance table named `<dataset>-<version>`, a folder `<dataset>-<version>.lance` under `IRONSTAR_DATA_DIR`, and then appends the event that publishes the version.
+It writes the rows as a Lance table named `<dataset>-<version>`, in a folder of its own under `IRONSTAR_DATA_DIR`, and then appends the event that publishes the version.
 Running it again with the same description and the same rows changes nothing.
 Running it with anything changed, including the person to ask, admits the next version with a table of its own; earlier versions and what was computed from them stay.
 A query reads the newest version under the dataset's name.

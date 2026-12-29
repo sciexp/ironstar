@@ -40,7 +40,7 @@ The foundation, the versioned tables, durable runs of one analysis program and t
 
 | Limit | Number or consequence | More |
 |---|---|---|
-| No export. | The page of a finished run shows at most 100 rows. For more, open the Lance table directly, in Python with `lance.dataset("<IRONSTAR_DATA_DIR>/run-<id>.lance").to_table()`. | [Analysis programs](../guides/analysis-programs.md) |
+| No export. | The page of a finished run shows at most 100 rows. For more, open the Lance table directly, [in Python](../guides/analysis-programs.md#read-the-result-in-python). | [Analysis programs](../guides/analysis-programs.md) |
 | SQL returns a count. | `POST /analytics/api/queries` answers with the number of rows of the result and never the rows. A query ends after 60 seconds. | [Running ironstar](../running-ironstar.md#tables-analysis-programs-and-sql) |
 
 ### Operation
