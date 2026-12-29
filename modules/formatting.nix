@@ -23,7 +23,7 @@
           cd "$(git rev-parse --show-toplevel)"
           gitleaks protect --staged --verbose --redact
           lines=$(mktemp)
-          trap 'rm -f "$lines"' EXIT
+          trap 'rm -f "$lines" "$lines.part"' EXIT
           git diff --cached --no-renames --no-ext-diff --text --unified=0 | sed -n 's/^+//p' | tr -d '\0' >"$lines"
           size=$(wc -c <"$lines")
           for ((at = 1; at <= size; at += 80000)); do
@@ -31,12 +31,10 @@
             # the one that still wrote would fail, and the commit with it.
             head -c "$((at + 89999))" "$lines" | tail -c "+$at" >"$lines.part"
             gitleaks stdin --redact --no-banner --config .gitleaks.toml <"$lines.part" || {
-              rm -f "$lines.part"
               echo "a secret is among the added lines, perhaps in a lock file" >&2
               exit 1
             }
           done
-          rm -f "$lines.part"
         '';
       };
     in
