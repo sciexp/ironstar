@@ -1,4 +1,4 @@
-b4afe35a7e4be66d297fdaa0b0d2329bf6f2a674b2ebe1e53cd5efd6373ae36c  Cargo.nix
+d42b410cd590e1d1e79ece693482a71ef80492b8a3b4fe1f4f5d5df96b17e59c  Cargo.nix
 21fff2220a935f0a9386d997ddb840b4b6663d12a421ac8fc8f31efad24e5430  Cargo.lock
 bcacb0fa9572b308c1cd6c456d604649268684e942ad32377ef648cffbb8836a  Cargo.toml
 af0d3777fcdf288f1d722603c1c478ecbc8d27244c17f78f9ff3184f3c76cdfc  crates/ironstar-analytics-infra/Cargo.toml
@@ -16,7 +16,7 @@ f38bd9214f5b1551abd1fd0665244a2a4834a702619f988509b55167730ddb90  crates/ironsta
 97b96c6c8b040995b8ed08ba29dccda5c683f9c3eec2be7f6334960dbbf83c09  crates/ironstar-todo/Cargo.toml
 185b4e35b0bcdc2f03355c1ca211f273ae692b0bd5307cfdd712ba1e022a93fa  crates/ironstar-workflow/Cargo.toml
 71db20e07e19896623ee7e04b5272f69bb833e59b631551b5f0876e4c8c2632e  crates/ironstar-workspace/Cargo.toml
-43122fa751322e59da864ce6131080b69191b5bb8f16dff32d27971db62e3153  crates/ironstar/Cargo.toml
+c475d4d515ecd2119a6cc7691e865b0c07aa24173dd4d7cc52ff0fae681d43ee  crates/ironstar/Cargo.toml
 place  crates/ironstar/README.md
 place  crates/ironstar/src/lib.rs
 place  crates/ironstar/src/main.rs

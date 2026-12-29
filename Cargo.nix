@@ -11034,6 +11034,7 @@ let
         localCrate = "/crates/ironstar";
         libDoctest = false;
         dependencies = [
+          "aws-lc-rs"
           {
             name = "axum";
             packageId = "axum";
@@ -11155,7 +11156,6 @@ let
           }
         ];
         devDependencies = [
-          "aws-lc-rs"
           {
             name = "base64";
             packageId = "base64 0.23.1";
