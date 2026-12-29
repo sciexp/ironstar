@@ -223,6 +223,12 @@ class Gate(unittest.TestCase):
         self.commit(**{"a.md": OLD.replace("parser", "lexer")})
         self.assert_findings(self.gate(), [("a.md", 1, "Prose.Overused")])
 
+    def test_a_file_with_a_space_in_its_name_is_judged(self):
+        self.commit(**{"a b.md": OLD})
+        found = self.gate()
+        self.assertIn("a b.md:1: Prose.Overused", found.stdout)
+        self.assertEqual(found.returncode, 1, found.stderr)
+
     def test_moved_file_is_judged(self):
         self.commit(**{"a.md": OLD})
         self.git("mv", "a.md", "b.md")

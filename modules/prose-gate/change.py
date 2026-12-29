@@ -87,7 +87,8 @@ def parse_diff(text):
         if line.startswith("diff --git "):
             header, cur = True, None
         elif header and line.startswith("+++ "):
-            target = unquote(line[4:])
+            # git puts a tab after a path that has a space.
+            target = unquote(line[4:].removesuffix("\t"))
             cur = target[2:] if target.startswith("b/") else None
             if cur is not None:
                 added.setdefault(cur, {})
