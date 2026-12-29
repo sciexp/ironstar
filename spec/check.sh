@@ -250,6 +250,11 @@ broken "a key opens for somebody who may not come in" KeysTried $K ' ∧ (standi
 broken "old keys open again when he gets the right back" KeysTried $K ' ∧ !(standing person).lost then' ' then'
 broken "a key forgets that one run uses it" KeysTried $K '.key hash scope alone⟩' '.key hash scope (alone && false)⟩'
 broken "a key does what is not on its list" KeysTried $K '  | .only rights, right => rights.contains right' '  | .only rights, _ => !rights.isEmpty'
+broken "everything has a right that takes its own tick" KeysTried $K 'fun right => (right, Tick.ownOnly) ∉ declared)' 'fun _ => true)'
+broken "a right that is declared twice escapes its own tick" KeysTried $K '((declared.map (·.1)).filter fun right => (right, Tick.ownOnly) ∉ declared)' '((declared.filter (·.2 ≠ .ownOnly)).map (·.1))'
+broken "everything leaves out what is not ticked in the form" KeysTried $K 'fun right => (right, Tick.ownOnly) ∉ declared)' 'fun right => (right, Tick.set) ∈ declared ∧ (right, Tick.ownOnly) ∉ declared)'
+broken "everything has a right that the program does not declare" KeysTried $K '  | .all => .only ((declared' '  | .all => if (declared.map (·.2)).contains .ownOnly = false then .all else .only ((declared'
+broken "a key is judged by what was stored" KeysTried $K 'fun guest => (guest.withWhatItHas declared).may id needs' 'fun guest => (guest.withWhatItHas declared).may id needs || guest.may id needs'
 broken "a key with everything makes keys" KeysTried $K '    | .page proved => proved = some command
     | .key .. => false' '    | .page proved => proved = some command
     | .key _ scope _ => match scope with | .all => true | _ => false'
@@ -265,7 +270,7 @@ broken "a key is made without a proof" KeysTried $K '  | .make .. => .proof' '  
 broken "a key without any right is made" KeysTried $K '| .only [] => true' '| .only [] => false'
 broken "a key is made that is over already" KeysTried $K '(·.millis ≤ now.millis)' '(·.millis < now.millis)'
 broken "ending twice is refused" KeysTried $K '  | .end_, .ended _ => .ok []' '  | .end_, .ended _ => .error .noKey'
-broken "what was under way is written after the end" KeysTried $K '  | key, .ofKey event :: rest => writtenBy hash (key.evolve event) rest' '  | key, .ofKey _ :: rest => writtenBy hash key rest'
+broken "what was under way is written after the end" KeysTried $K '  | key, .ofKey event :: rest => writtenBy declared hash (key.evolve event) rest' '  | key, .ofKey _ :: rest => writtenBy declared hash key rest'
 broken "a key that was put back stays open" KeysTried $K 'all.map (·.evolve .ended)' 'all'
 W=Ironstar/Workspace.lean
 broken "a name of blanks is taken" WorkspaceTried $W 'if text.isEmpty ∨ longest < text.length then none' 'if longest < text.length then none'

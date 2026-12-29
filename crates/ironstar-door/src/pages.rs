@@ -27,13 +27,13 @@ use hypertext::{Raw, Rendered};
 use ironstar_event_store::Actor;
 use ironstar_session::{
     self as session, Account, Asked, ByKey, Entry, Giver, LinkRefusal, Needs, NotTaken, Purpose,
-    Right, RightCommand, RightRefusal, UserId, Way, may,
+    Right, RightCommand, RightRefusal, UserId, Way, may, what_it_has,
 };
 use serde::Deserialize;
 use uuid::Uuid;
 
-use crate::key_pages::{self, KeyRight};
-use crate::keys::{KeyText, StillOpen, sha256};
+use crate::key_pages::{self, KeyRight, declared};
+use crate::keys::{HisKey, KeyText, StillOpen, sha256};
 use crate::people::{Known, People, PeopleError};
 use crate::server::{ServerError, SignInServer};
 
@@ -219,6 +219,26 @@ impl Guest {
             Some((_, Seen::Key(by))) => Some(by),
             _ => None,
         }
+    }
+
+    /// Whether somebody can come now by a key of his that has this right. Nothing, where nobody has a
+    /// key: nobody signs in, or the program gives out none.
+    ///
+    /// # Errors
+    ///
+    /// When the log cannot be read.
+    pub async fn has_key_for(&self, right: &str) -> Result<Option<bool>, PeopleError> {
+        let Some((door, _)) = &self.seen else {
+            return Ok(None);
+        };
+        if door.rights.is_empty() {
+            return Ok(None);
+        }
+        let keys = door.people.keys_of(self.person, Utc::now()).await?;
+        let has = |his: &HisKey| {
+            his.opens && what_it_has(declared(door.rights), &his.is.scope).has(right)
+        };
+        Ok(Some(keys.iter().any(has)))
     }
 
     /// What tells this sign-in, or this key, from every other one, also of the same person. It opens
@@ -467,10 +487,11 @@ async fn by_key(
         Some(text) if !door.rights.is_empty() => door.people.by_key(&text.hash(), now).await?,
         _ => None,
     };
-    let Some((person, by)) = arrived else {
+    let Some((person, mut by)) = arrived else {
         let why = [(WWW_AUTHENTICATE, "Bearer")];
         return Ok((StatusCode::UNAUTHORIZED, why).into_response());
     };
+    by.scope = what_it_has(declared(door.rights), &by.scope);
     let way = Way::Key(by.clone());
     let enough = match keys {
         KeyNeeds::PeopleOnly => false,
@@ -519,6 +540,8 @@ pub enum DoorError {
     NoRight,
     #[error("the key that he asks for is not clear")]
     KeyUnclear,
+    #[error("the key that he asks for would be of two kinds")]
+    KeyOfBothKinds,
 }
 
 impl From<NotTaken> for DoorError {
@@ -561,6 +584,10 @@ impl IntoResponse for DoorError {
             Self::KeyUnclear | Self::People(PeopleError::Key(_)) => (
                 StatusCode::BAD_REQUEST,
                 "A key needs a name, something that it may do, and an end that is still to come. Nothing was made.",
+            ),
+            Self::KeyOfBothKinds => (
+                StatusCode::BAD_REQUEST,
+                "“Everything that you may” leaves out what takes its own tick. For a key that has both, tick each right by itself. Nothing was made.",
             ),
             Self::People(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,

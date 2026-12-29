@@ -27,7 +27,7 @@ const RIGHTS: &[KeyRight] = &[KeyRight {
     name: "read",               // goes into the log and stays there
     says: "Read the notes.",    // beside the checkbox on /keys
     short: "read the notes",    // the same after "to"
-    usual: true,                // ticked in the form for a new key
+    tick: Tick::Set,            // ticked in the form for a new key, and in "everything"
 }];
 
 database
@@ -69,7 +69,7 @@ What the sketch does not show:
 - **Migrations are one list.** `bring_up_to_date` takes the program's whole ordered list and skips as many scripts as the file has already run, so the door's scripts are appended to that list and never passed in a call of their own. The first of `TABLES` begins with `DROP TABLE IF EXISTS sessions`: a program that has a table of that name renames it in a script that stands before `TABLES`, or loses it without an error. Tables named `asked` or `keys_used` make the migration fail instead.
 - **`layout`** is a `Look`: `Box<dyn Fn(&str, Raw<String>) -> Rendered<String> + Send + Sync>`, which is given a page's title and its content and returns the whole HTML document. The door renders its own pages through it. It has nothing to do with the `look` of [`ironstar-live`](../ironstar-live/README.md).
 - **`Name`** is the prefix of the cookie names and of key texts: lower-case letters, digits and hyphens.
-- **`RIGHTS`** are the permissions an API key can carry. An empty slice switches API keys off.
+- **`RIGHTS`** are the permissions an API key can carry. An empty slice switches API keys off. The form also has a box "Everything that you may", which is `Scope::All` and contains rights that the program adds later. A right with `Tick::Set` is ticked in the form for a new key, and one with `Tick::Unset` is not; the box contains both. A right with `Tick::OwnOnly` is not ticked in the form, and the box never contains it: the box names what it leaves out, and a form that asks for both is refused with 400. A request by a key with `Scope::All` arrives with its `Scope` already written out as the rights it has, so `scope.has` in a handler agrees with the guard.
 - **A route for everybody** is an ordinary axum route beside the list. Nothing marks it as intended; see [Nothing guards these](#what-catches-a-mistake-and-what-does-not).
 - **`own_pages_only` is the last layer**, so that it covers every route merged before it, the door's own included.
 - **The door's paths are taken:** `/sign-in`, `/callback`, `/sign-out`, `/sign-out/server`, `/you`, `/people`, `/keys`, `/keys/end`. A program links to `/you`, the person's own page, and signs out with a form that posts to `/sign-out`; a page request without a session is redirected to `/sign-in` by the guard.
@@ -184,6 +184,7 @@ This relies on the database letting one writer wait for the other.
 A key's text is `{name}_key_` and 64 hexadecimal digits; it is shown once and only its SHA-256 is stored, as the id of a stream of kind `Key`.
 Its scope, its end (the form proposes 90 days) and its name cannot be changed.
 The keys of a person who loses `Use` end, and do not work again when the right is given back; the keys of the administrator named in the settings are exempt from that.
+`Guest::has_key_for` tells a program whether a key of this person that lets in now has a certain right, so that a page can say when none has.
 `KeyNeeds::AskedByTheRules` lets every valid key pass the guard and leaves the decision to the handler.
 A key can be marked `alone`, which the form explains as "one agent uses it, one run at a time"; the door passes the mark to the handler in `Guest::key()` and attaches no rule to it.
 The program `ironstar` passes no rights, so it has no API keys: every bearer is answered 401 and `/keys` is absent.
@@ -245,6 +246,7 @@ Not handled:
 
 Nothing guards these:
 
+- a right that should take its own tick and is declared with `Tick::Unset`: every key with `Scope::All` has it from the next start on;
 - a route beside the `List` whose handler does not take `Guest`: it answers everybody, and nothing tells an intended public route from a forgotten one;
 - a program that does not wrap its router in `own_pages_only`, or merges a route after that layer: the door's own forms then have no CSRF check beyond `SameSite=Lax`;
 - a handler that takes the unscoped repository from the program's state and not `Mine<T>`: it reads and writes without ownership, and a key is not checked again;

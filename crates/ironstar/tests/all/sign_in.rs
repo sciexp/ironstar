@@ -18,7 +18,7 @@ use ironstar_core::{EventType, Identifier, IsFinal};
 use ironstar_database::Database;
 use ironstar_door::{
     Door, Entrance, Guest, KeyNeeds, KeyRight, KeyText, List, Local, Name, People, SignInServer,
-    Verb, own_pages_only,
+    Tick, Verb, own_pages_only,
 };
 use ironstar_event_bus::{ZenohEventBus, open_embedded_session};
 use ironstar_event_store::{EVENTS_MIGRATION_SQL, EventRepository, GiveError};
@@ -872,20 +872,26 @@ async fn notes(ironstar: &Ironstar) -> (String, Database, Entrance) {
                 name: "read",
                 says: "read the notes",
                 short: "read",
-                usual: true,
+                tick: Tick::Set,
             },
             KeyRight {
                 name: "write",
                 says: "write notes",
                 short: "write",
-                usual: false,
+                tick: Tick::Unset,
             },
             // As a field of the form is called.
             KeyRight {
                 name: "days",
                 says: "count the days",
                 short: "count",
-                usual: false,
+                tick: Tick::Unset,
+            },
+            KeyRight {
+                name: "diary",
+                says: "read the diary",
+                short: "read the diary",
+                tick: Tick::OwnOnly,
             },
         ],
     }));
@@ -949,11 +955,14 @@ async fn notes(ironstar: &Ironstar) -> (String, Database, Entrance) {
     // For people only.
     let own = async move |guest: Guest| guest.name().expect("a person").to_string();
     let (read, write) = (KeyNeeds::Right("read"), KeyNeeds::Right("write"));
+    let has = async |guest: Guest| format!("{:?}", guest.key().map(|key| &key.scope));
     let list = List::default()
         .page("/own", own)
         .page("/nobody", async || "whoever forgets to ask who it is")
         .page("/go", async move || go.notify_one())
         .read("/", read, see)
+        .read("/has", KeyNeeds::AskedByTheRules, has)
+        .read("/diary", KeyNeeds::Right("diary"), async || "Dear diary")
         .read("/open", read, open)
         .read("/late", read, late)
         .command("add", Verb::Post, "/", write, add);
@@ -1174,6 +1183,29 @@ async fn a_key_does_what_stands_on_its_list_and_is_its_person() {
         page.contains("<ul><li>read the notes</li></ul>"),
         "nothing else: {page}"
     );
+}
+
+/// He ticks "everything" alone, or the diary alone, and nothing else of the form.
+#[tokio::test(flavor = "multi_thread")]
+async fn everything_alone_gives_nothing_that_takes_its_own_tick() {
+    let ironstar = ironstar().await;
+    let (mut browser, _) = at_notes(&ironstar).await;
+    for (ticked, has, diary) in [
+        ("may:*", r#"["read", "write", "days"]"#, 403),
+        ("may:diary", r#"["diary"]"#, 200),
+    ] {
+        let form = [("name", "a run"), (ticked, "yes"), ("days", "")];
+        let text = make_key(&mut browser, &form).await;
+        let agent = Agent::new(&browser.address, &text);
+        let answer = agent.ask(Method::GET, "/has", "").send().await;
+        let says = answer.expect("an answer").text().await.expect("text");
+        assert_eq!(says, format!("Some(Only({has}))"));
+        assert_eq!(
+            agent.gets(Method::GET, "/diary", "").await,
+            diary,
+            "{ticked}"
+        );
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]

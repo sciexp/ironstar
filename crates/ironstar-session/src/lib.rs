@@ -40,8 +40,8 @@ pub use door::{Asked, NotTaken, Purpose, SignedOut, Token, Trusted, own_page, ta
 pub use errors::{SessionError, SessionErrorKind};
 pub use events::SessionEvent;
 pub use keys::{
-    ByKey, Key, KeyCommand, KeyDecider, KeyEvent, KeyHash, KeyRefusal, MayEnter, Needs, Scope, Way,
-    key_decider, may,
+    ByKey, Key, KeyCommand, KeyDecider, KeyEvent, KeyHash, KeyRefusal, MayEnter, Needs, Scope,
+    Tick, Way, key_decider, may, what_it_has,
 };
 pub use people::{
     Entry, Giver, LinkCommand, LinkEvent, LinkRefusal, Right, RightCommand, RightEvent,

@@ -1,5 +1,10 @@
 //! The page where a person makes and ends his keys, and whoever comes by one.
 
+#[cfg(test)]
+#[expect(clippy::expect_used, reason = "tests")]
+mod tests;
+
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -8,7 +13,7 @@ use axum::response::{IntoResponse, Redirect, Response};
 use axum_extra::extract::CookieJar;
 use chrono::{DateTime, TimeDelta, Utc};
 use hypertext::prelude::*;
-use ironstar_session::{KeyHash, Purpose, Scope, UserId, Way};
+use ironstar_session::{KeyHash, Purpose, Scope, Tick, UserId, Way};
 
 use crate::keys::{HisKey, KeyText, NewKey};
 use crate::pages::{Door, DoorError, Guest};
@@ -22,8 +27,27 @@ pub struct KeyRight {
     pub says: &'static str,
     /// The same in a few words, after "to".
     pub short: &'static str,
-    /// Whether a new key has it unless he takes it off.
-    pub usual: bool,
+    /// Whether it is ticked in the form for a new key, and whether "Everything that you may" contains it.
+    pub tick: Tick,
+}
+
+/// The rights as the rule about "everything" takes them.
+pub(crate) fn declared(
+    known: &'static [KeyRight],
+) -> impl Iterator<Item = (&'static str, Tick)> + Clone {
+    known.iter().map(|right| (right.name, right.tick))
+}
+
+/// The rights that only his own tick gives.
+fn own(known: &[KeyRight]) -> impl Iterator<Item = &KeyRight> {
+    known.iter().filter(|right| right.tick == Tick::OwnOnly)
+}
+
+/// What "everything" leaves out, to be said behind it.
+fn left_out(known: &[KeyRight]) -> String {
+    own(known)
+        .map(|right| format!(", but not to {}", right.short))
+        .collect()
 }
 
 /// What a wish for a key begins with, while he is at the sign-in server.
@@ -32,10 +56,13 @@ pub(crate) const KEY: &str = "key ";
 /// Stands before the name of a right in the form, so that no right is taken for another field.
 const MAY: &str = "may:";
 
-/// Whoever ticks everything sees that the others are in it.
-const ALL: &str = "if (el.checked) el.form.querySelectorAll('[name^=\"may:\"]').forEach((one) => { one.checked = true })";
+/// Whoever ticks everything sees which of the others are in it.
+const ALL: &str = "if (el.checked) el.form.querySelectorAll('[name^=\"may:\"]').forEach((one) => { one.checked = !('own' in one.dataset) })";
 /// And whoever takes one off does not want everything.
 const NOT_ALL: &str = "if (!el.checked) el.form.querySelector('[name=\"may:*\"]').checked = false";
+
+/// Whoever ticks what takes its own tick wants this key to have rights one by one.
+const OWN: &str = "if (el.checked) el.form.querySelector('[name=\"may:*\"]').checked = false";
 
 /// How long a new key lasts unless he says otherwise, in days.
 const DAYS: i64 = 90;
@@ -50,14 +77,18 @@ fn short(key: &KeyHash) -> &str {
 }
 
 /// What a key may do, a line for each.
-fn rights(known: &[KeyRight], scope: &Scope) -> Vec<&'static str> {
+fn rights(known: &[KeyRight], scope: &Scope) -> Vec<Cow<'static, str>> {
     let Scope::Only(names) = scope else {
-        return vec!["Everything that you may, also what is added later."];
+        let all = format!(
+            "Everything that you may, also what is added later{}.",
+            left_out(known)
+        );
+        return vec![all.into()];
     };
     let his = known.iter().filter(|r| names.iter().any(|n| n == r.name));
-    let says: Vec<_> = his.map(|right| right.says).collect();
+    let says: Vec<_> = his.map(|right| right.says.into()).collect();
     if says.is_empty() {
-        return vec!["Nothing any more."];
+        return vec!["Nothing any more.".into()];
     }
     says
 }
@@ -70,8 +101,8 @@ pub(crate) async fn page(
     let keys = door.people.keys_of(guest.person, now).await?;
     let known = door.rights;
     let many = keys.len();
-    let unusual = known.iter().filter(|right| !right.usual);
-    let also: String = unusual
+    let unset = known.iter().filter(|right| right.tick == Tick::Unset);
+    let also: String = unset
         .map(|right| format!(", also to {}", right.short))
         .collect();
     let content = maud! {
@@ -99,14 +130,15 @@ pub(crate) async fn page(
                     legend { "What it may do" }
                     @for right in known {
                         label {
-                            input type="checkbox" name=(format!("{MAY}{}", right.name)) value="yes" checked[right.usual] "data-on:change"=(NOT_ALL);
+                            input type="checkbox" name=(format!("{MAY}{}", right.name)) value="yes" checked[right.tick == Tick::Set]
+                                data-own[right.tick == Tick::OwnOnly] "data-on:change"=(if right.tick == Tick::OwnOnly { OWN } else { NOT_ALL });
                             " " (right.says)
-                            @if !right.usual { " " strong { "Only if you tick it." } }
+                            @if right.tick != Tick::Set { " " strong { "Only if you tick it." } }
                         }
                     }
                     label {
                         input type="checkbox" name="may:*" value="yes" "data-on:change"=(ALL);
-                        " Everything that you may: all of the above" (also) ", and what is added later. It makes no keys and gives no rights. Whoever is root on the machine where this key lies can use it too."
+                        " Everything that you may: all of the above" (also) (left_out(known)) ", and what is added later without a tick of its own. It makes no keys and gives no rights. Whoever is root on the machine where this key lies can use it too."
                     }
                 }
                 label {
@@ -142,6 +174,13 @@ fn one(known: &[KeyRight], his: &HisKey) -> impl Renderable {
             }
         }
     }
+}
+
+/// He wants everything, and beside it something that is never in it. What "everything" is kept as has no
+/// place for that, and to leave his tick out without a word would be worse than to make nothing.
+fn wants_both(known: &[KeyRight], form: &BTreeMap<String, String>) -> bool {
+    form.contains_key("may:*")
+        && own(known).any(|right| form.contains_key(&format!("{MAY}{}", right.name)))
 }
 
 /// What he has filled in. A right that the program does not have is not taken over.
@@ -180,6 +219,9 @@ pub(crate) async fn make(
     jar: CookieJar,
     Form(form): Form<BTreeMap<String, String>>,
 ) -> Result<Response, DoorError> {
+    if wants_both(door.rights, &form) {
+        return Err(DoorError::KeyOfBothKinds);
+    }
     let new = new_key(&door, &form, Utc::now()).ok_or(DoorError::KeyUnclear)?;
     let wish = serde_json::to_string(&new).map_err(|_| DoorError::KeyUnclear)?;
     let purpose = Purpose::Prove(guest.person, format!("{KEY}{wish}"));

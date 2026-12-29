@@ -13,7 +13,7 @@ The foundation, the versioned tables, durable runs of one analysis program and t
 - **Live pages.** An open page updates as the log grows, without a reload: an entry added to the to-do list in one window appears in the other, and the list of runs follows each from waiting to finished. Charts of a table are web components.
 - **The event-sourced foundation.** Event store, deciders, idempotent commands, a consistent backup of the database while the server runs, and durability of acknowledged commands under power loss. See [Architecture](../concepts/architecture.md) and [Durability under power loss](durability.md).
 - **Sign-in.** OpenID Connect with sessions and rights, or `--local` for one person on the machine itself. See [Running ironstar](../running-ironstar.md).
-- **The specification.** The business rules in Lean 4, with 161 theorems and the cases the Rust has to reproduce. See [The specification](../../spec/README.md).
+- **The specification.** The business rules in Lean 4, with 166 theorems and the cases the Rust has to reproduce. See [The specification](../../spec/README.md).
 
 ## Known limits
 

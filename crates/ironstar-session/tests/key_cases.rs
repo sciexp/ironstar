@@ -6,7 +6,7 @@
 use chrono::{DateTime, Utc};
 use ironstar_session::{
     Account, ByKey, Key, KeyCommand, KeyEvent, KeyHash, KeyRefusal, LinkEvent, MayEnter, Needs,
-    Right, RightEvent, Scope, UserId, Way, key_decider, may,
+    Right, RightEvent, Scope, Tick, UserId, Way, key_decider, may, what_it_has,
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -181,6 +181,17 @@ fn answer(kind: &str, facts: &[String]) -> String {
                 right => Needs::Right(right),
             };
             yes(may(ada(), &way, "c", needs)).to_owned()
+        }
+        ("has", [stored, declared @ ..]) => {
+            let declared = declared.iter().map(|one| match one.split_once('=') {
+                Some((right, "set")) => (right, Tick::Set),
+                Some((right, "unset")) => (right, Tick::Unset),
+                Some((right, "own")) => (right, Tick::OwnOnly),
+                _ => panic!("{one}"),
+            });
+            let has = what_it_has(declared, &scope(stored));
+            let each = ["read", "ask", "hear", "old"].map(|right| yes(has.has(right)));
+            format!("{}|{}", say_scope(&has), each.join("|"))
         }
         _ => panic!("{kind} {facts:?}"),
     }

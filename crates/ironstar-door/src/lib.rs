@@ -34,7 +34,7 @@ pub use people::{Known, People, PeopleError};
 pub use server::{ServerError, SignInServer};
 pub use settings::SignIn;
 
-pub use ironstar_session::{Account, Giver, Right, RightCommand, Scope, UserId, Way};
+pub use ironstar_session::{Account, Giver, Right, RightCommand, Scope, Tick, UserId, Way};
 
 /// The tables of the door, for signing in and for keys, in this order. The log has its own.
 pub const TABLES: [&str; 2] = [

@@ -13,7 +13,8 @@ use crate::values::UserId;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum Scope {
-    /// Every right of the program, also one that it gets later.
+    /// Every right of the program, also one that it gets later. What takes its own tick is not in it:
+    /// see [`what_it_has`].
     All,
     /// Only the rights with these names. A name that the program no longer knows has no effect.
     Only(Vec<String>),
@@ -26,6 +27,36 @@ impl Scope {
             Self::All => true,
             Self::Only(rights) => rights.iter().any(|his| his == right),
         }
+    }
+}
+
+/// How a right of the program gets into a key, on the page where a person makes one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tick {
+    /// It is ticked in the form for a new key, so the key has it unless he takes the tick off.
+    Set,
+    /// It is not ticked there. He ticks it, or "everything", which contains it.
+    Unset,
+    /// It is not ticked there, and only his own tick on it gives it. "Everything" does not contain
+    /// it, for no key, also not when the right is added later.
+    OwnOnly,
+}
+
+/// What a key has of the rights that the program declares now. By this it is judged, so that nobody
+/// takes "everything" for more than it is: it has no right that takes its own tick, and none that is
+/// not declared. A right that is declared twice, once with its own tick, takes it.
+#[must_use]
+pub fn what_it_has<'a>(
+    declared: impl Iterator<Item = (&'a str, Tick)> + Clone,
+    scope: &Scope,
+) -> Scope {
+    match scope {
+        Scope::All => {
+            let own = |right| declared.clone().any(|one| one == (right, Tick::OwnOnly));
+            let has = declared.clone().filter(|(right, _)| !own(right));
+            Scope::Only(has.map(|(right, _)| right.to_owned()).collect())
+        }
+        Scope::Only(_) => scope.clone(),
     }
 }
 

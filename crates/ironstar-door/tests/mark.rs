@@ -14,7 +14,7 @@ use hypertext::prelude::*;
 use ironstar_database::Database;
 use ironstar_door::{
     Account, Door, Entrance, Guest, KeyNeeds, KeyRight, List, Name, NewKey, People, Scope,
-    SignInServer, TABLES, Way,
+    SignInServer, TABLES, Tick, Way,
 };
 use ironstar_event_store::EVENTS_MIGRATION_SQL;
 use ironstar_session::Trusted;
@@ -26,7 +26,7 @@ const READ: KeyRight = KeyRight {
     name: "read",
     says: "It reads.",
     short: "read",
-    usual: true,
+    tick: Tick::Set,
 };
 
 async fn mark(app: &Router, header: &str, value: String) -> String {

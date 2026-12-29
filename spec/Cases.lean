@@ -317,6 +317,14 @@ def print : IO Unit := do
     ("end ada", .endKey ada), ("end bob", .endKey bob), ("make", (made "painter" .all false none).needs ada),
     ("end", (KeyCommand.end_ : KeyCommand String).needs ada), ("end his", (KeyCommand.end_ : KeyCommand String).needs bob)]
   for (w, way) in ways do for (n, need) in needs do out "may" [w, n] (yes (Guest.may ⟨ada, way⟩ c need))
+  -- What a key has: every list of up to two declared rights, also one right twice, and one of three. `old` is never declared.
+  let ticks : List (String × Tick) := [("set", .set), ("unset", .unset), ("own", .ownOnly)]
+  let pairs := ["read", "ask", "hear"].flatMap fun r => ticks.map fun (word, tick) => (r ++ "=" ++ word, r, tick)
+  let three := [("read=set", "read", .set), ("ask=unset", "ask", .unset), ("hear=own", "hear", .ownOnly)]
+  for declared in [0, 1, 2].flatMap (lists pairs) ++ [three] do
+    for s in [.all, .only ["read", "ask"], .only ["hear"], .only ["old"], .only []] do
+      let has := s.whatItHas (declared.map (·.2))
+      out "has" (scope s :: declared.map (·.1)) ("|".intercalate (scope has :: ["read", "ask", "hear", "old"].map (yes <| has.has ·)))
 end KeyCases
 
 namespace WorkspaceCases

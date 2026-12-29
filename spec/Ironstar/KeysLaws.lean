@@ -14,8 +14,8 @@ theorem Key.ended_stays (person : UserId) (events : List (KeyEvent ρ)) :
   | cons e es ih => rw [List.foldl_cons]; cases e <;> exact ih
 
 /-- **After its end nothing is written by a key,** also not what was under way. -/
-theorem nothing_after_end [DecidableEq ρ] (hash : String) (person : UserId) (moments : List (KeyMoment ρ)) :
-    writtenBy hash (.ended person) moments = [] := by
+theorem nothing_after_end [DecidableEq ρ] (declared : List (ρ × Tick)) (hash : String) (person : UserId) (moments : List (KeyMoment ρ)) :
+    writtenBy declared hash (.ended person) moments = [] := by
   induction moments with
   | nil => rfl
   | cons m ms ih =>
@@ -41,25 +41,26 @@ theorem Key.same_person (person other : UserId) (name hash : String) (scope : Sc
     | ended => simp only [evolve] at h; rw [ended_stays] at h; cases h
 
 /-- **What comes after the end is not written,** in the whole course of a key: only what stood before it. -/
-theorem written_until_the_end [DecidableEq ρ] (hash : String) (person : UserId) (name : String) (scope : Scope ρ)
-    (alone : Bool) (ends : Option Time) (before after : List (KeyMoment ρ)) :
-    writtenBy hash (.made person name scope alone ends) (before ++ .ofKey .ended :: after) =
-      writtenBy hash (.made person name scope alone ends) before := by
+theorem written_until_the_end [DecidableEq ρ] (declared : List (ρ × Tick)) (hash : String) (person : UserId) (name : String)
+    (scope : Scope ρ) (alone : Bool) (ends : Option Time) (before after : List (KeyMoment ρ)) :
+    writtenBy declared hash (.made person name scope alone ends) (before ++ .ofKey .ended :: after) =
+      writtenBy declared hash (.made person name scope alone ends) before := by
   induction before with
-  | nil => exact nothing_after_end hash person after
+  | nil => exact nothing_after_end declared hash person after
   | cons m ms ih =>
     cases m with
     | ofKey e =>
       cases e with
       | made => exact ih
       | ended =>
-        exact (nothing_after_end hash person (ms ++ .ofKey .ended :: after)).trans (nothing_after_end hash person ms).symm
+        exact (nothing_after_end declared hash person (ms ++ .ofKey .ended :: after)).trans
+          (nothing_after_end declared hash person ms).symm
     | command id needs now standing => simp only [List.cons_append, writtenBy, ih]
 
 /-- **When its time is over nothing is written by a key.** -/
-theorem Key.over [DecidableEq ρ] (person : UserId) (name hash : String) (scope : Scope ρ) (alone : Bool) (ends now : Time)
+theorem Key.over [DecidableEq ρ] (declared : List (ρ × Tick)) (person : UserId) (name hash : String) (scope : Scope ρ) (alone : Bool) (ends now : Time)
     (late : ends.millis ≤ now.millis) (id : CommandId) (needs : Needs ρ) (standing : UserId → MayEnter) :
-    (Key.made person name scope alone (some ends)).takes hash id needs now standing = false := by
+    (Key.made person name scope alone (some ends)).takes declared hash id needs now standing = false := by
   simp [Key.takes, Key.guest, Nat.not_lt.mpr late]
 
 /-- **Whoever may not use the program himself, or has lost that since, opens nothing by a key of his.** -/
@@ -88,6 +89,41 @@ theorem Guest.ends_his_own [DecidableEq ρ] (person owner : UserId) (proved : Op
 theorem Guest.on_the_list [DecidableEq ρ] (person : UserId) (hash : String) (rights : List ρ) (alone : Bool) (id : CommandId) (right : ρ) :
     (Guest.mk person (.key hash (.only rights) alone)).may id (.right right) = true ↔ right ∈ rights := by
   simp [Guest.may, Scope.has]
+
+/-- **"Everything" never has a right that takes its own tick,** whatever else is declared, also the same right
+once more with another tick. -/
+theorem Scope.all_never_own [DecidableEq ρ] (declared : List (ρ × Tick)) (right : ρ) (own : (right, Tick.ownOnly) ∈ declared) :
+    (Scope.all.whatItHas declared).has right = false := by
+  simp [Scope.whatItHas, Scope.has, own]
+
+/-- **"Everything" has every other right that the program declares,** ticked in the form or not. -/
+theorem Scope.all_every_other [DecidableEq ρ] (declared : List (ρ × Tick)) (right : ρ) (tick : Tick)
+    (known : (right, tick) ∈ declared) (other : (right, Tick.ownOnly) ∉ declared) :
+    (Scope.all.whatItHas declared).has right = true := by
+  simp only [Scope.whatItHas, Scope.has, List.contains_iff_mem, List.mem_filter, List.mem_map, decide_eq_true_eq]
+  exact ⟨⟨_, known, rfl⟩, other⟩
+
+/-- **"Everything" has nothing that the program does not declare.** -/
+theorem Scope.all_only_declared [DecidableEq ρ] (declared : List (ρ × Tick)) (right : ρ)
+    (h : (Scope.all.whatItHas declared).has right = true) : ∃ tick, (right, tick) ∈ declared := by
+  simp only [Scope.whatItHas, Scope.has, List.contains_iff_mem, List.mem_filter, List.mem_map] at h
+  obtain ⟨⟨⟨_, tick⟩, known, rfl⟩, _⟩ := h
+  exact ⟨tick, known⟩
+
+/-- **A key with a list of rights has that list,** whatever the program declares. -/
+theorem Scope.only_stays [DecidableEq ρ] (declared : List (ρ × Tick)) (rights : List ρ) :
+    (Scope.only rights).whatItHas declared = .only rights := rfl
+
+/-- **By a key with "everything" nothing is written that needs a right with its own tick.** -/
+theorem Key.all_never_own [DecidableEq ρ] (declared : List (ρ × Tick)) (key : Key ρ) (person : UserId) (name hash : String) (alone : Bool)
+    (ends : Option Time) (made : key = .made person name .all alone ends) (id : CommandId) (right : ρ)
+    (own : (right, Tick.ownOnly) ∈ declared) (now : Time) (standing : UserId → MayEnter) :
+    key.takes declared hash id (.right right) now standing = false := by
+  subst made
+  simp only [Key.takes, Key.guest]
+  split
+  · exact Scope.all_never_own declared right own
+  · rfl
 
 /-- **A key can always be ended,** once it was made. -/
 theorem Key.can_be_ended (person : UserId) (name : String) (scope : Scope ρ) (alone : Bool) (ends : Option Time) :

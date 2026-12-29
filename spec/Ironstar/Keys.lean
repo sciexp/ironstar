@@ -12,10 +12,21 @@ namespace Ironstar
 
 /-- What a key may do of all that its person may. -/
 inductive Scope (ρ : Type) where
-  /-- Everything, also what is added to the program later. -/
+  /-- Everything, also what is added to the program later. What takes its own tick is not in it:
+  see `Scope.whatItHas`. -/
   | all
   /-- Only this. What is added later is closed to it. -/
   | only (rights : List ρ)
+  deriving DecidableEq, Repr
+
+/-- How a right of the program gets into a key, on the page where a person makes one. -/
+inductive Tick where
+  /-- It is ticked in the form for a new key, so the key has it unless he takes the tick off. -/
+  | set
+  /-- It is not ticked there. He ticks it, or "everything", which contains it. -/
+  | unset
+  /-- It is not ticked there, and only his own tick on it gives it. -/
+  | ownOnly
   deriving DecidableEq, Repr
 
 inductive KeyCommand (ρ : Type) where
@@ -132,6 +143,20 @@ def Scope.has [DecidableEq ρ] : Scope ρ → ρ → Bool
   | .all, _ => true
   | .only rights, right => rights.contains right
 
+/-- What a key has of the rights that the program declares now; by this it is judged, not by what
+was stored. "Everything" is each declared right but those that take their own tick, also for a key that is
+older than the right. What the program does not declare is not in it. A right that is declared twice, once
+with its own tick, takes it. A list of rights stays as it is. -/
+def Scope.whatItHas [DecidableEq ρ] (declared : List (ρ × Tick)) : Scope ρ → Scope ρ
+  | .all => .only ((declared.map (·.1)).filter fun right => (right, Tick.ownOnly) ∉ declared)
+  | .only rights => .only rights
+
+/-- The same guest with what his key has now. -/
+def Guest.withWhatItHas [DecidableEq ρ] (declared : List (ρ × Tick)) (guest : Guest ρ) : Guest ρ :=
+  match guest.way with
+  | .page _ => guest
+  | .key hash scope alone => { guest with way := .key hash (scope.whatItHas declared) alone }
+
 /-- Whether a guest may give this command. -/
 def Guest.may [DecidableEq ρ] (guest : Guest ρ) (command : CommandId) : Needs ρ → Bool
   | .right right => match guest.way with
@@ -167,17 +192,17 @@ inductive KeyMoment (ρ : Type) where
   /-- A command that came by this key is written now, if it may be. -/
   | command (id : CommandId) (needs : Needs ρ) (now : Time) (standing : UserId → MayEnter)
 
-/-- Whether a command by this key is written. -/
-def Key.takes [DecidableEq ρ] (key : Key ρ) (hash : String) (id : CommandId) (needs : Needs ρ) (now : Time)
-    (standing : UserId → MayEnter) : Bool :=
-  (key.guest hash now standing).any (·.may id needs)
+/-- Whether a command by this key is written, by a program that declares these rights. -/
+def Key.takes [DecidableEq ρ] (declared : List (ρ × Tick)) (key : Key ρ) (hash : String) (id : CommandId) (needs : Needs ρ)
+    (now : Time) (standing : UserId → MayEnter) : Bool :=
+  (key.guest hash now standing).any fun guest => (guest.withWhatItHas declared).may id needs
 
 /-- What is written by a key from now on. -/
-def writtenBy [DecidableEq ρ] (hash : String) : Key ρ → List (KeyMoment ρ) → List CommandId
+def writtenBy [DecidableEq ρ] (declared : List (ρ × Tick)) (hash : String) : Key ρ → List (KeyMoment ρ) → List CommandId
   | _, [] => []
-  | key, .ofKey event :: rest => writtenBy hash (key.evolve event) rest
+  | key, .ofKey event :: rest => writtenBy declared hash (key.evolve event) rest
   | key, .command id needs now standing :: rest =>
-    (if key.takes hash id needs now standing then [id] else []) ++ writtenBy hash key rest
+    (if key.takes declared hash id needs now standing then [id] else []) ++ writtenBy declared hash key rest
 
 /-- An open page or stream of events gets nothing by itself: it asks at least this often whether
 it still may. So after its key has ended it learns nothing for longer than that. -/

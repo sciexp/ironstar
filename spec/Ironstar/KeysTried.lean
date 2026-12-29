@@ -6,9 +6,11 @@ import Ironstar.Keys
 namespace Ironstar.TriedKeys
 open Ironstar
 
-/-- The rights of an invented program. -/
-inductive May where | read | ask | answer
+/-- The rights of an invented program. `old` was one once: keys still name it, and it is not declared any more. -/
+inductive May where | read | ask | answer | old
   deriving DecidableEq, Repr
+/-- What it declares now. -/
+def declared : List (May × Tick) := [(.read, .set), (.ask, .unset), (.answer, .ownOnly)]
 
 def ada : UserId := ⟨"ada"⟩
 def ben : UserId := ⟨"ben"⟩
@@ -46,9 +48,21 @@ def make (name : String) (scope : Scope May) (ends : Option Time) : KeyCommand M
 #guard open_.guest "h" ⟨1⟩ all_ = some ⟨ada, .key "h" .all true⟩
 #guard painters.guest "h" ⟨1⟩ all_ = some ⟨ada, .key "h" (.only [.read, .ask]) false⟩
 
-def by_ (key : Key May) (needs : Needs May) : Bool := key.takes "h" go needs ⟨1⟩ all_
+-- What a key has of read, ask, answer and old: "everything" is not what takes its own tick, and not what is not declared.
+def has (scope : Scope May) : List Bool := [May.read, .ask, .answer, .old].map (scope.whatItHas declared).has
+#guard has .all = [true, true, false, false]
+#guard has (.only [.answer]) = [false, false, true, false]
+#guard has (.only [.read, .old]) = [true, false, false, true]
+-- Also where no right takes its own tick.
+#guard ((Scope.all : Scope May).whatItHas [(.read, .set)]).has .old = false
+-- A right that is declared twice, once with its own tick, takes it.
+#guard [[(May.read, Tick.set), (.read, .ownOnly)], [(.read, .ownOnly), (.read, .set)]].map (fun l => (Scope.all.whatItHas l).has .read) = [false, false]
+
+def by_ (key : Key May) (needs : Needs May) : Bool := key.takes declared "h" go needs ⟨1⟩ all_
 #guard [Needs.right .read, .right .ask, .right .answer, .page, .proof].map (by_ painters) = [true, true, false, false, false]
-#guard [Needs.right .read, .right .ask, .right .answer, .page, .proof].map (by_ open_) = [true, true, true, false, false]
+#guard [Needs.right .read, .right .ask, .right .answer, .page, .proof].map (by_ open_) = [true, true, false, false, false]
+-- Whatever a key has, what belongs to the page is closed to it.
+#guard [Needs.page, .proof].map ((Guest.mk ada (.key "h" (.all : Scope May) true)).may go) = [false, false]
 -- A key ends none, also not itself.
 #guard [Needs.endKey ada, .endKey ben].map (by_ open_) = [false, false]
 
@@ -61,7 +75,7 @@ def onPage (proved : Option CommandId) (needs : Needs May) : Bool := (Guest.mk a
 
 -- One command is written before the end and one after it, though both were asked for before.
 def underWay : List (KeyMoment May) := [.command (.given ada "1") (.right .ask) ⟨1⟩ all_, .ofKey .ended, .command (.given ada "2") (.right .ask) ⟨1⟩ all_]
-#guard writtenBy "h" painters underWay = [.given ada "1"]
+#guard writtenBy declared "h" painters underWay = [.given ada "1"]
 #guard (endAll [painters, open_, .none]).all fun key => (key.guest "h" ⟨1⟩ all_).isNone
 #guard Guest.asksEvery = 30000
 
