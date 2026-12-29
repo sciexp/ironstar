@@ -104,7 +104,7 @@ in
           local response token payload
           response="$(
             curl -fsS -X POST "$NIXBOT_ID_TOKEN_REQUEST_URL" \
-              -H "Authorization: Bearer $NIXBOT_ID_TOKEN_REQUEST_TOKEN" \
+              -H @<(printf 'Authorization: Bearer %s\n' "$NIXBOT_ID_TOKEN_REQUEST_TOKEN") \
               -H 'Content-Type: application/json' \
               --data "{\"audience\":\"$audience\"}"
           )" || fail "id-token request to $NIXBOT_ID_TOKEN_REQUEST_URL failed"

@@ -50,27 +50,28 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo "📤 Uploading GitHub secrets (except SOPS_AGE_KEY)..."
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-# Upload secrets from vars/shared.yaml
+# Upload secrets from vars/shared.yaml. gh reads each from its input, because every account on the
+# machine can read the arguments of a running program.
 sops exec-env vars/shared.yaml "
   set -euo pipefail
 
   if [ -n \"\${CACHIX_AUTH_TOKEN:-}\" ] && [ \"\$CACHIX_AUTH_TOKEN\" != \"REPLACE_ME\" ]; then
-    gh secret set CACHIX_AUTH_TOKEN --repo='$REPO' --body=\"\$CACHIX_AUTH_TOKEN\"
+    printf '%s' \"\$CACHIX_AUTH_TOKEN\" | gh secret set CACHIX_AUTH_TOKEN --repo='$REPO'
     echo '   ✅ CACHIX_AUTH_TOKEN'
   fi
 
   if [ -n \"\${GITGUARDIAN_API_KEY:-}\" ] && [ \"\$GITGUARDIAN_API_KEY\" != \"REPLACE_ME\" ]; then
-    gh secret set GITGUARDIAN_API_KEY --repo='$REPO' --body=\"\$GITGUARDIAN_API_KEY\"
+    printf '%s' \"\$GITGUARDIAN_API_KEY\" | gh secret set GITGUARDIAN_API_KEY --repo='$REPO'
     echo '   ✅ GITGUARDIAN_API_KEY'
   fi
 
   if [ -n \"\${CLOUDFLARE_API_TOKEN:-}\" ] && [ \"\$CLOUDFLARE_API_TOKEN\" != \"REPLACE_ME\" ]; then
-    gh secret set CLOUDFLARE_API_TOKEN --repo='$REPO' --body=\"\$CLOUDFLARE_API_TOKEN\"
+    printf '%s' \"\$CLOUDFLARE_API_TOKEN\" | gh secret set CLOUDFLARE_API_TOKEN --repo='$REPO'
     echo '   ✅ CLOUDFLARE_API_TOKEN'
   fi
 
   if [ -n \"\${CLOUDFLARE_ACCOUNT_ID:-}\" ] && [ \"\$CLOUDFLARE_ACCOUNT_ID\" != \"REPLACE_ME\" ]; then
-    gh secret set CLOUDFLARE_ACCOUNT_ID --repo='$REPO' --body=\"\$CLOUDFLARE_ACCOUNT_ID\"
+    printf '%s' \"\$CLOUDFLARE_ACCOUNT_ID\" | gh secret set CLOUDFLARE_ACCOUNT_ID --repo='$REPO'
     echo '   ✅ CLOUDFLARE_ACCOUNT_ID'
   fi
 
