@@ -2,7 +2,7 @@
 
 None of the five workflows in this directory builds or tests ironstar.
 The tests of the code are the checks of the Nix flake, which [`../../modules/README.md`](../../modules/README.md) lists, and no workflow runs them.
-The files expect another service to do that: [`../mergify.yml`](../mergify.yml) requires the commit statuses `nixbot/nix-eval`, `nixbot/nix-build` and `nixbot/effects`, and [`../../nixbot.toml`](../../nixbot.toml) tells [nixbot](https://github.com/Mic92/nixbot), a build service for Nix flakes, to evaluate `checks.x86_64-linux`.
+The files expect another service to do that: [`../mergify.yml`](../mergify.yml) requires the commit statuses `nixbot/nix-eval` and `nixbot/nix-build`, and [`../../nixbot.toml`](../../nixbot.toml) tells [nixbot](https://github.com/Mic92/nixbot), a build service for Nix flakes, to evaluate `checks.x86_64-linux`.
 Whether such a service reports on this public repository cannot be read from the files.
 ironstar is developed in a private monorepo; [`../renovate.json`](../renovate.json) says that its dependencies are updated there and switches Renovate off.
 
@@ -26,6 +26,7 @@ To know whether a change passes, run `just nix check` in the development shell, 
 
 Releases on a push, as the table says, and Renovate (`"enabled": false` in `../renovate.json`).
 Nothing here deploys: no workflow does, and the flake defines no effect, which is a script that nixbot runs after a push.
+The check `effects-off` keeps it that way.
 
 ## A fork
 

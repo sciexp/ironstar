@@ -56,6 +56,7 @@ What follows from the two together:
 | `sqlite` | `database/sqlite.nix` | `ironstar copy` reads a database file that `sqlite3` wrote, in both journal modes, and `sqlite3` reads the copy |
 | `decisions` | `checks/decisions.nix` | the packages named in [`../docs/decisions.md`](../docs/decisions.md) are those in the manifests, those that are not standard have their credit in [`../docs/reference/dependencies.md`](../docs/reference/dependencies.md), and cargo-machete finds no unused dependency |
 | `gitleaks` | `checks/gitleaks.nix` | gitleaks finds no secret in the tree |
+| `effects-off` | `checks/effects-off.nix` | the flake gives a build server no effect to run, on a push, on a tag, on an event or by the clock |
 | `treefmt` | `formatting.nix` (added by the module of treefmt-nix) | every file that `formatting.nix` names a formatter for is formatted; `../e2e/` is not among them |
 | `structure-package-set-invariant` | `checks/package-set-invariant.nix` | every package of the flake, except those in its `excluded` list, has a check of the same name |
 | `justfile-lint-recipes`, `justfile-lint-references` | [`checks/justfile-lint/`](checks/justfile-lint/) | each `just` recipe is a call and not a program, and every `just` or `make` command written as code in the scanned texts exists |

@@ -224,6 +224,7 @@ See [Secrets management guide](/guides/secrets-management) for workflows and set
 
 The checks are Nix builds, and nixbot, a build server, is set up to run them.
 They are all that it runs: ironstar has no effects, which are scripts that nixbot runs after a push, so nothing is deployed or released by itself.
+The check `effects-off` keeps it that way.
 
 GitHub Actions has the workflow `release.yaml`, which starts by hand, and others for pull requests, lock files, flake inputs, labels and the bootstrap script.
 
