@@ -175,7 +175,7 @@ just secrets edit
 
 # 3. If needed in CI, upload to GitHub
 sops exec-env vars/shared.yaml \
-  'gh secret set NEW_SECRET_NAME --body="$NEW_SECRET_NAME"'
+  'printf %s "$NEW_SECRET_NAME" | gh secret set NEW_SECRET_NAME'
 
 # Or add it to scripts/sops-setup-github.sh
 ```
@@ -391,7 +391,7 @@ sops shared.yaml
 
 # Upload to multiple repos
 for repo in org/repo1 org/repo2; do
-  sops exec-env shared.yaml "gh secret set CACHIX_AUTH_TOKEN --repo=$repo --body=\$CACHIX_AUTH_TOKEN"
+  sops exec-env shared.yaml "printf %s \"\$CACHIX_AUTH_TOKEN\" | gh secret set CACHIX_AUTH_TOKEN --repo=$repo"
 done
 ```
 
