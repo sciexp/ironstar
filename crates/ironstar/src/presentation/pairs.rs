@@ -187,6 +187,7 @@ async fn drawn(may: &Readable, what: &MayBeUsed) -> Result<Raw<String>, String> 
         beside: Some("alone"),
         names: None,
         step: 25.0,
+        shaded: None,
     };
     let config = ChartConfig {
         chart_type: ChartType::Line,

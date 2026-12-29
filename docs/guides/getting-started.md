@@ -1,6 +1,6 @@
 # Getting started
 
-This guide starts ironstar from a clone and follows one of the two datasets that come with it, counts of algae and of the rotifers that eat them, from the published files to a figure on a page.
+This guide starts ironstar from a clone and follows one of the three datasets that come with it, counts of algae and of the rotifers that eat them, from the published files to a figure on a page.
 At the end you change both ends yourself: a line more in the figures, and a unit less in the description.
 It assumes some Rust and SQL.
 
@@ -41,7 +41,7 @@ Then it runs `cargo run --package ironstar -- --local`: the server listens on <h
 
 Open <http://127.0.0.1:3000/dashboard>.
 It shows ten experiments: over time, rotifers against algae, and in a table, with the SQL below each.
-A link leads to the other dataset, eight green algae in pairs, at `/dashboard/pairs`; the steps below are the same for it.
+Links lead to the two other datasets, eight green algae in pairs at `/dashboard/pairs` and bacteria with their predator at `/dashboard/disturbed`; the steps below are the same for them.
 
 ## The dataset, through the code
 
@@ -96,6 +96,7 @@ sqlite3 data/ironstar.db "select aggregate_type, aggregate_id, event_type from e
 ```
 Data|chemostat|MayBeUsed
 Data|algae_pairs|MayBeUsed
+Data|disturbances|MayBeUsed
 ```
 
 `ironstar --local` does all of this at each start.

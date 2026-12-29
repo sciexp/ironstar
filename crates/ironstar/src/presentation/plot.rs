@@ -103,6 +103,14 @@ pub struct Bundles<'a> {
     pub names: Option<[&'a str; 2]>,
     /// How far the numbers on the horizontal axis lie apart.
     pub step: f64,
+    pub shaded: Option<&'a Shaded>,
+}
+
+/// Days on which something was done to what is drawn, and the words for who does not see the figure.
+pub struct Shaded {
+    pub from: f64,
+    pub to: f64,
+    pub words: String,
 }
 
 /// The powers of ten that enclose the values of a column above zero.
@@ -332,6 +340,24 @@ impl ChartTransformer for Bundles<'_> {
         kinds.dedup();
         let foot = 10_f64.powi(self.decades.0);
         let has_none = |(_, value): &Pair| value.as_f64().is_none_or(|value| value <= 0.0);
+        let mut without: Vec<(f64, &str)> = Vec::new();
+        for (kind, _, rows) in &strands {
+            let rows = QueryResult::new(result.columns.clone(), rows.clone());
+            let points = pairs(&rows, config, ChartType::Line)?.swap_remove(0);
+            for (x, _) in points.into_iter().filter(has_none) {
+                if !without.contains(&(x, *kind)) {
+                    without.push((x, *kind));
+                }
+            }
+        }
+        // Where several kinds have none on one day, their strokes stand beside each other.
+        let aside = |x: f64, kind: &str| {
+            let mut there = without.iter().filter(|(day, _)| *day == x);
+            let many = there.clone().map(|_| 1.0).sum::<f64>();
+            let before = there.by_ref().take_while(|(_, other)| *other != kind);
+            let before = before.map(|_| 1.0).sum::<f64>();
+            3.0 * (before - (many - 1.0) / 2.0)
+        };
         let series = strands.iter().map(|(kind, each, rows)| {
             let place = kinds.iter().position(|known| known == kind);
             let (color, stroke) = stroke(place.filter(|_| kinds.len() > 1));
@@ -339,7 +365,7 @@ impl ChartTransformer for Bundles<'_> {
             let points = pairs(&rows, config, ChartType::Line)?.swap_remove(0);
             let missing = points.iter().filter(|point| has_none(point));
             let missing: Vec<_> = missing
-                .map(|(x, _)| json!({ "coord": [x, foot] }))
+                .map(|(x, _)| json!({ "coord": [x, foot], "symbolOffset": [aside(*x, kind), -4] }))
                 .collect();
             let mut series = json!({
                 "name": format!("{kind}, {} {each}", self.each), "type": "line",
@@ -351,7 +377,6 @@ impl ChartTransformer for Bundles<'_> {
             if !missing.is_empty() {
                 let marks = json!({
                     "data": missing, "symbol": "rect", "symbolSize": [2, 8],
-                    "symbolOffset": [0, -4],
                     "silent": true, "label": { "show": false }
                 });
                 say(&mut series, "", "markPoint", marks);
@@ -399,12 +424,29 @@ impl ChartTransformer for Bundles<'_> {
             say(&mut x_axis, "", "name", Value::Null);
             json!({ "left": 28, "right": 10, "top": 6, "bottom": 22 })
         };
+        let mut words = in_words(&what, self.layout, config, result);
+        if let (Some(shaded), Some(first)) = (self.shaded, series.first_mut()) {
+            let Shaded {
+                from,
+                to,
+                words: why,
+            } = shaded;
+            // Half a day on either side, so that a single day has a width.
+            let area = json!({
+                "silent": true, "itemStyle": { "color": POINTS, "opacity": 0.2 },
+                "data": [[{ "xAxis": from - 0.5 }, { "xAxis": to + 0.5 }]]
+            });
+            say(first, "", "markArea", area);
+            if let Some(Value::String(said)) = words.pointer_mut("/label/description") {
+                said.push_str(&format!(" Shaded from {from} to {to}: {why}."));
+            }
+        }
         Ok(json!({
             "grid": grid,
             "xAxis": x_axis,
             "yAxis": self.upright_axes(),
             "series": series,
-            "aria": in_words(&what, self.layout, config, result),
+            "aria": words,
             "tooltip": { "trigger": "axis" },
             "animation": false
         }))
@@ -623,6 +665,11 @@ mod tests {
             beside: Some("b"),
             names: Some(["Day", "Grams"]),
             step: 1.0,
+            shaded: Some(&Shaded {
+                from: 1.0,
+                to: 2.0,
+                words: "fed".to_owned(),
+            }),
         };
         let config = config(ChartType::Line, "day", &["a"]);
         let option = bundles.transform(&answer, &config).expect("bundles");
@@ -652,7 +699,7 @@ mod tests {
         // A mark at the foot of the axis, on the day without a value.
         assert_eq!(
             series[0]["markPoint"]["data"],
-            json!([{ "coord": [2.0, 10.0] }])
+            json!([{ "coord": [2.0, 10.0], "symbolOffset": [0.0, -4] }])
         );
         // A zero has no place on the axis either, and is not a missing value.
         assert_eq!(
@@ -661,7 +708,7 @@ mod tests {
         );
         assert_eq!(
             series[1]["markPoint"]["data"],
-            json!([{ "coord": [2.0, 10.0] }])
+            json!([{ "coord": [2.0, 10.0], "symbolOffset": [0.0, -4] }])
         );
         assert_eq!(series[2]["markPoint"], Value::Null);
         assert_eq!(series[0]["color"], series[1]["color"]);
@@ -677,8 +724,35 @@ mod tests {
         assert_eq!(option["xAxis"]["name"], "Day");
         assert_eq!(
             option["aria"]["label"]["description"],
-            "Ada and Bob, 3 lines and 2 pale ones (b) of a by day, 5 rows. day (days) from 0 to 2. a (g) from 0 to 100001."
+            "Ada and Bob, 3 lines and 2 pale ones (b) of a by day, 5 rows. day (days) from 0 to 2. a (g) from 0 to 100001. Shaded from 1 to 2: fed."
         );
+        let area = &series[0]["markArea"]["data"];
+        assert_eq!(area, &json!([[{ "xAxis": 0.5 }, { "xAxis": 2.5 }]]));
+    }
+
+    #[test]
+    fn strokes_of_two_kinds_on_one_day_do_not_cover_each_other() {
+        let layout = layout();
+        let rows = [("Ada", 1), ("Ada", 2), ("Bob", 1)]
+            .map(|(who, bottle)| vec![json!(who), json!(bottle), json!(1.0), Value::Null]);
+        let columns = ["who", "bottle", "day", "a"].map(str::to_owned);
+        let answer = QueryResult::new(columns.into(), rows.into());
+        let bundles = Bundles {
+            layout: &layout,
+            ends: &Ends::new(),
+            decades: (1, 6),
+            kind: "who",
+            each: "bottle",
+            beside: None,
+            names: None,
+            step: 1.0,
+            shaded: None,
+        };
+        let config = config(ChartType::Line, "day", &["a"]);
+        let option = bundles.transform(&answer, &config).expect("bundles");
+        let aside = [0, 1, 2]
+            .map(|line| option["series"][line]["markPoint"]["data"][0]["symbolOffset"][0].clone());
+        assert_eq!(aside, [json!(-1.5), json!(-1.5), json!(1.5)]);
     }
 
     #[test]

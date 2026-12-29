@@ -56,6 +56,7 @@ A file without a folder is in `crates/ironstar/src/presentation/`.
 | `/data` | every admitted version of every dataset: origin, license, contact, columns | `data.rs` | a reload |
 | `/dashboard` | figures and tables of the first dataset that comes with ironstar, each from an SQL query that the page shows | `dashboard.rs`, `plot.rs` | none; the figures stand in the page |
 | `/dashboard/pairs` | the second dataset: a small figure for each pair of eight algae, all from one SQL query | `pairs.rs`, `plot.rs` | none; the figures stand in the page |
+| `/dashboard/disturbed` | the third dataset: bacteria and their predator, a figure for each of three treatments, and the correction with which the file was accepted | `disturbed.rs`, `plot.rs` | none; the figures stand in the page |
 | `/charts/{data}` | a bar chart of the newest admitted version of one dataset | `chart.rs`, `chart_templates.rs` | one request for the values when the page loads |
 | `/runs` | a form that starts a run, and every run with its state | `runs.rs` | a feed |
 | `/runs/{run}` | the table that a run computed | `runs.rs` | a reload |
@@ -719,8 +720,8 @@ A table is as wide as its content and not as wide as the column, so the eye does
 
 ### Charts
 
-There are four kinds: the bar chart of `/charts/{data}`, the lines and points of `/dashboard`, and the bundles of lines of `/dashboard/pairs`.
-What these two pages share, such as the links between them and the way a range of numbers is written, is in `figures.rs`.
+There are four kinds: the bar chart of `/charts/{data}`, the lines and points of `/dashboard`, and the bundles of lines of `/dashboard/pairs` and `/dashboard/disturbed`.
+What these pages share, such as the links between them and the way a range of numbers is written, is in `figures.rs`.
 
 `Lines`, `Points` and `Bundles` in `plot.rs` draw the answer of an SQL query over a numeric horizontal axis, and these are their rules.
 
@@ -729,9 +730,10 @@ What these two pages share, such as the links between them and the way a range o
 - **Missing values.** A line breaks at a missing value, and also where the step is more than three times the usual one. Every measured value has a small dot, so what the line only joins can be told from what was counted.
 - **Color.** A line has the color of its place, and the name of its axis says the same without color. Points are gray.
 - **Several lines on one grid.** `Bundles` draws one line for each bottle. The lines of one species share color and stroke, solid for the first and dashed for the second, and the caption has a piece of that line before each name.
-- **Zero and no count.** A logarithmic axis has no place for either. Both break the line and leave a short stroke at the foot; the page says which it is, and so does the figure at the pointer.
-- **A line to compare with.** `Bundles` can draw one more column as a pale line without points, one for each species, in its color and stroke. On `/dashboard/pairs` it is the median of the species alone.
-- **Numbers in the text.** The sentence below the figures takes its numbers from a query, which stands below it, and a test compares them with values computed apart from the program.
+- **Zero and no count.** A logarithmic axis has no place for either. Both break the line and leave a short stroke at the foot, and two species without a count on one day have their strokes beside each other; the page says which it is, and so does the figure at the pointer.
+- **A line to compare with.** `Bundles` can draw one more column as a pale line without points, one for each species, in its color and stroke. On `/dashboard/pairs` it is the median of the species alone, on `/dashboard/disturbed`, in the figure of the press, that of the undisturbed flasks.
+- **Shaded days.** `Bundles` can shade the days on which something was done. The heading of the figure says what it was, and so does the text alternative.
+- **Numbers in the text.** The sentence or the small table below the figures takes its numbers from a query, which stands below it, and a test compares them with values computed apart from the program.
 - **The query.** Below each figure stands the SQL it was drawn from; where one query answers for many figures, it stands once below them.
 - **No signals.** The option stands in the attribute `option` of the element, because the version of a dataset never changes. So any number of figures can stand on one page.
 
@@ -749,7 +751,7 @@ Where it cannot, `/data` offers no link to a chart, and the chart page says why 
 - **Names of series.** One series needs no legend, because the axis names it. Several are better named at their bars than in a legend.
 
 Drawing needs script, so the chart is a custom element, `ds-echarts`, in `crates/ironstar/web/components/ds-echarts.ts`.
-It is a [Lit](https://lit.dev) element around ECharts, the only web component, and only the chart page and the two pages of the dashboard load its script, `bundle.js`.
+It is a [Lit](https://lit.dev) element around ECharts, the only web component, and only the chart page and the three pages of the dashboard load its script, `bundle.js`.
 
 - It renders into the light DOM, so the page's typeface reaches it, and it passes that typeface to ECharts.
 - The server writes it with `data-ignore-morph`.

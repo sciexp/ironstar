@@ -176,7 +176,13 @@ async fn a_killed_server_takes_its_runs_up_again() {
     let run = format!("run-{compute}");
     assert_eq!(
         tables,
-        ["algae_pairs-1", "chemostat-1", "days-1", run.as_str()]
+        [
+            "algae_pairs-1",
+            "chemostat-1",
+            "days-1",
+            "disturbances-1",
+            run.as_str()
+        ]
     );
 }
 

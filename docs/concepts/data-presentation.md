@@ -6,7 +6,7 @@ Position along a common scale is judged most exactly; length, slope, area, light
 So the design of a figure, a table or a whole page begins with the one comparison the reader has to make, and gives it the best channel that is free.
 
 The dashboard at `/dashboard` is the worked example.
-It shows one of the two bundled datasets, algae and the rotifers that eat them in ten chemostats ([Datasets](../reference/datasets.md)), and most rules below name the function that keeps them.
+It shows one of the three bundled datasets, algae and the rotifers that eat them in ten chemostats ([Datasets](../reference/datasets.md)), and most rules below name the function that keeps them.
 The files are [`dashboard.rs`](../../crates/ironstar/src/presentation/dashboard.rs) and [`plot.rs`](../../crates/ironstar/src/presentation/plot.rs) in `crates/ironstar/src/presentation/`.
 
 ## Figures
@@ -22,6 +22,9 @@ On `/dashboard/pairs` the eight algae differ by more than a thousandfold, and on
 A logarithmic scale has no zero, so a zero breaks the line and leaves a short stroke at the foot of the figure, as a missing count does; at the pointer the figure says "0" or "no count".
 The figures form a triangle, a row and a column for each species, so a reader follows one species through all its partners; its bottles alone stand at the corner where its row meets its column.
 The comparison the page is about, with company or alone, does not need a second look elsewhere: each pair also has one pale line for each species, the median of its bottles alone, computed in the query that the page shows.
+
+**What was done stands where its effect is seen.**
+On `/dashboard/disturbed` the days of the stronger dilution are shaded in the figure, and its heading says how strong it was, both read from the table.
 
 **Two units are two scales.**
 Algae are counted in 10⁶ cells/ml and rotifers in animals/ml.
@@ -42,7 +45,7 @@ A line that runs straight across a gap states measurements that nobody made.
 
 **An axis has a name and a unit, from one place.**
 `named` takes both from the dataset's description, the same one that ingestion validated, so a figure cannot show a column whose unit is unknown under a unit that somebody typed into the plot.
-The large figure of `/dashboard/pairs` names its axes in words, "Cells per ml"; there a test compares the words with the units of the description.
+The large figure of `/dashboard/pairs` and those of `/dashboard/disturbed` name their axes in words, "Cells per ml"; there a test compares the words with the units of the description.
 
 **Color is never the only cue.**
 The two line colors differ also for readers who confuse red and green, and keep a contrast of 3 to 1 on a light and on a dark page; the name of each upright axis says the same without color.

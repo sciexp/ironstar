@@ -469,7 +469,7 @@ pub mod tests {
     }
 
     /// A folder without tables, and a log without data.
-    async fn empty(name: &str) -> (std::path::PathBuf, Tables, DataLog) {
+    pub async fn empty(name: &str) -> (std::path::PathBuf, Tables, DataLog) {
         let name = format!("ironstar-{name}-{}", std::process::id());
         let folder = std::env::temp_dir().join(name);
         std::fs::create_dir_all(&folder).expect("a folder");

@@ -153,4 +153,25 @@ test.describe("Navigation", () => {
 		await expect(page).toHaveURL(/\/dashboard$/);
 		expect(errors).toEqual([]);
 	});
+
+	test("the disturbances draw every figure at /dashboard/disturbed", async ({
+		page,
+	}) => {
+		const errors: string[] = [];
+		page.on("pageerror", (error) => errors.push(error.message));
+		await page.goto("/dashboard");
+		await page.getByRole("link", { name: "under disturbance" }).click();
+		await expect(page).toHaveURL(/\/dashboard\/disturbed$/);
+		await expect(page.locator("figure")).toHaveCount(3);
+		await expect(
+			page.locator('figure [aria-label*="cells (cells/ml) from"]'),
+		).toHaveCount(3);
+		await expect(page.locator("figure svg")).toHaveCount(3);
+		await expect(
+			page.getByRole("heading", { name: "What was corrected" }),
+		).toBeVisible();
+		await page.getByRole("link", { name: "eight green algae" }).click();
+		await expect(page).toHaveURL(/\/dashboard\/pairs$/);
+		expect(errors).toEqual([]);
+	});
 });

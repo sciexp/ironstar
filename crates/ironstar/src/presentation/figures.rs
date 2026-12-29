@@ -16,17 +16,23 @@ use crate::application::data::{DataLog, readable, usable_data};
 use crate::infrastructure::assets::AssetManifest;
 
 /// The pages, each with the words of a link to it.
-const PAGES: [(&str, &str); 2] = [
+const PAGES: [(&str, &str); 3] = [
     ("/dashboard", "predator and prey in ten chemostats"),
     ("/dashboard/pairs", "eight green algae, alone and in pairs"),
+    (
+        "/dashboard/disturbed",
+        "bacteria and their predator under disturbance",
+    ),
 ];
 
-/// Leads from one of the pages to the other.
+/// Leads from one of the pages to the others.
 pub(super) fn others(here: &str) -> impl Renderable {
+    let others: Vec<_> = PAGES.iter().filter(|(path, _)| *path != here).collect();
     maud! {
         p {
-            "The other dataset that comes with ironstar: "
-            @for (path, words) in PAGES.iter().filter(|(path, _)| *path != here) {
+            "The other datasets that come with ironstar: "
+            @for (place, (path, words)) in others.iter().enumerate() {
+                @if place > 0 { " and " }
                 a href=(path) { (words) }
             }
             "."

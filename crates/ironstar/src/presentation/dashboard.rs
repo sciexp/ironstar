@@ -1,5 +1,5 @@
-//! `GET /dashboard`: figures and a table of the first dataset that comes with ironstar. The page
-//! of the second is in `pairs.rs`.
+//! `GET /dashboard`: figures and a table of the first dataset that comes with ironstar. The pages
+//! of the two others are in `pairs.rs` and `disturbed.rs`.
 //!
 //! Each is the answer of an SQL query on the dataset's table, asked when the page is opened. The
 //! figures stand whole in the page, because the version of a dataset never changes.
@@ -21,9 +21,9 @@ use super::chart_transformer::{ChartConfig, ChartTransformer, ChartType, QueryRe
 use super::data::{columns, origin};
 use super::figures::{chart, newest, nothing, others, query, whole};
 use super::layout::page;
-use super::pairs;
 use super::plot::{Lines, Points, common_ends};
 use super::runs::table;
+use super::{disturbed, pairs};
 use crate::application::chemostat::{CHEMOSTAT, experiments};
 use crate::infrastructure::assets::AssetManifest;
 use crate::state::AppState;
@@ -43,6 +43,7 @@ pub fn list() -> List<AppState> {
     List::default()
         .page("/", dashboard)
         .page("/pairs", pairs::pairs)
+        .page("/disturbed", disturbed::disturbed)
 }
 
 async fn dashboard(

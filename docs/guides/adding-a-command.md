@@ -154,10 +154,10 @@ sqlite3 data/ironstar.db "select id, aggregate_type, event_type, payload from ev
 ```
 
 ```
-3|Todo|Created|{"type":"Created","id":"1bb03618-52d2-4d1b-8e87-35141b3d686e","text":"Calibrate the thermometer","created_at":"2026-12-28T18:03:59.667580Z"}
+4|Todo|Created|{"type":"Created","id":"1bb03618-52d2-4d1b-8e87-35141b3d686e","text":"Calibrate the thermometer","created_at":"2026-12-28T18:03:59.667580Z"}
 ```
 
-The first number is the event's place in the whole log; with `--local`, places 1 and 2 went to the bundled datasets.
+The first number is the event's place in the whole log; with `--local`, places 1 to 3 went to the bundled datasets.
 The payload is the serde form of `TodoEvent`, so that enum is the stored format: a field added later has to be optional, because old events lack it.
 Nothing is ever removed from the log, and a deleted entry is a `Deleted` event after which the view leaves the entry out.
 

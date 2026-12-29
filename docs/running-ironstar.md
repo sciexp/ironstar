@@ -380,7 +380,7 @@ All are environment variables, read at start.
 | Variable | Default | Meaning |
 |---|---|---|
 | `IRONSTAR_DATABASE` | `./data/ironstar.db` | The database file. File and folder are created if missing, so a wrong path gives a healthy, empty ironstar. |
-| `IRONSTAR_DATA_DIR` | none; with `--local`, the folder `tables` beside the database | The folder of tables. It must exist, except with `--local`, which makes it and brings in the datasets of the pages `/dashboard` and `/dashboard/pairs`. Without the folder ironstar starts, lists the datasets it knows, and every chart, query and run fails. |
+| `IRONSTAR_DATA_DIR` | none; with `--local`, the folder `tables` beside the database | The folder of tables. It must exist, except with `--local`, which makes it and brings in the datasets of the pages `/dashboard`, `/dashboard/pairs` and `/dashboard/disturbed`. Without the folder ironstar starts, lists the datasets it knows, and every chart, query and run fails. |
 | `IRONSTAR_HOST` | `127.0.0.1` | IPv4 address to listen on. Leave it. |
 | `IRONSTAR_PORT` | `3000` | |
 | `IRONSTAR_WORKER` | none | The analysis program, as a full path to an existing file. Without it a run can only count rows. |

@@ -27,6 +27,7 @@ use futures::{StreamExt, stream};
 use ironstar::application::algae_pairs::{self, ALGAE_PAIRS};
 use ironstar::application::chemostat::{self, CHEMOSTAT};
 use ironstar::application::data::DataLog;
+use ironstar::application::disturbances::{self, DISTURBANCES};
 use ironstar::application::runs::Runs;
 use ironstar::commands::{Command, Doing};
 use ironstar::config::Config;
@@ -136,6 +137,7 @@ async fn tables_here(config: &Config, database: &Database) -> Option<Tables> {
     for (data, brought_in) in [
         (CHEMOSTAT, chemostat::bring_in(&tables, &log).await),
         (ALGAE_PAIRS, algae_pairs::bring_in(&tables, &log).await),
+        (DISTURBANCES, disturbances::bring_in(&tables, &log).await),
     ] {
         match brought_in {
             Ok(name) => tracing::info!(data, version = name.version, "May be used"),

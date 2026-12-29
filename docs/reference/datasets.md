@@ -1,7 +1,7 @@
 # Datasets
 
 The example application shows published time series of interacting species: a predator and its prey, or two competitors.
-Two datasets are bundled today, and three are to follow.
+Three datasets are bundled today, and the two of hare and lynx you fetch yourself.
 They are chosen for what they demand of ingestion as much as for what they show, and all pass through the same `accept` ([Loading a table](../guides/loading-a-table.md)).
 The terms quoted below were read on the publishers' pages on 28 December 2026; they are quotations, and no legal advice.
 
@@ -9,7 +9,7 @@ The terms quoted below were read on the publishers' pages on 28 December 2026; t
 |---|---|---|---|---|
 | Algae and rotifers in ten chemostats [[1]](#references) | bundled, ingested at the first start with `--local` | "CC BY 4.0" | 10 files, 1,953 rows, 76,874 bytes | densities in three units, a concentration and a ratio; missing values with two different reasons |
 | Green algae alone and in 28 pairs [[2]](#references) | bundled, ingested at the first start with `--local` | "Creative Commons Zero v1.0 Universal" | 2 files, 2,616 rows, 17,613 bytes | zeros written as 1; missing values; unit in another file; repeated column names |
-| Bacteria and their predator under disturbance [[3]](#references) | as a test of a refusal | "Creative Commons Zero v1.0 Universal" | 1 file, 660 rows, 31,696 bytes | duplicate keys; decimal commas |
+| Bacteria and their predator under disturbance [[3]](#references) | bundled, ingested at the first start with `--local` | "Creative Commons Zero v1.0 Universal" | 1 file, 660 rows, 31,696 bytes | duplicate keys, and a correction that is stated; decimal commas |
 | Hare and lynx, 1845–1935 [[4,5]](#references) | never; you fetch it | none stated | 91 rows, 1,606 bytes | provenance over four steps; no header |
 | Hare and lynx, 1900–1920 [[6]](#references) | never; you fetch it | none stated | 21 rows, 470 bytes | a second published version that disagrees with the first |
 
@@ -64,14 +64,37 @@ What the files leave open, and what ingestion does about it:
 - **The unit is not in the table.** It stands in the authors' scripts and workbooks.
 - **Some bottles were contaminated.** The authors say so of *Tetraedron* alone, and no file says from which day. The table keeps the counts.
 
-## Those to follow
+## Bacteria and their predator
 
-**Bacteria and their predator** [[3]](#references) is the true case of a refusal.
-With treatment, trophic level, day and replicate as the key, 18 keys occur twice: in the pulse treatment two bottles carry the label `r2` on days 0 to 8.
-The published file is in the repository already, as `crates/ironstar/tests/all/disturbance_treatments.csv`, and [`labeled_twice.rs`](../../crates/ironstar/tests/all/labeled_twice.rs) requires that `accept` refuses it and names the 18 keys.
-To ingest it, the import has to relabel one bottle, where the correction can be seen; the published file stays unchanged.
+Bacteria grew with a single-celled animal that eats them, undisturbed and under two kinds of disturbance, for 31 or 38 days, in three flasks each [[3]](#references).
+The file is in [`crates/ironstar/datasets/disturbances/`](../../crates/ironstar/datasets/disturbances/README.md), unchanged; [`disturbances.rs`](../../crates/ironstar/src/application/disturbances.rs) holds the description, the checksum, the correction and the parser, and the page `/dashboard/disturbed` draws the counts.
 
-It has no page yet, and nothing in ironstar compares two datasets.
+It is the true case of a refusal.
+With treatment, trophic level, day and replicate as the key, 18 keys occur twice: in the pulse treatment two flasks carry the label `r2` on days 0 to 8.
+[`labeled_twice.rs`](../../crates/ironstar/tests/all/labeled_twice.rs) requires that `accept` refuses the file as it was published and names the 18 keys.
+The reader that ironstar uses states a correction, that the second of them is `r3`, and with it the file is accepted.
+The correction stands in the code with its reason, in the meaning of the column `replicate`, which goes into the log and the table, and on the page.
+
+They become one table, `disturbances`, with the key `treatment`, `level`, `replicate` and `day`:
+
+| Column | Unit | What the description says of it, shortened |
+|---|---|---|
+| `treatment` | none, stated | `control`, `press` or `pulse` |
+| `level` | none, stated | `prey`, the bacterium, or `predator` |
+| `replicate` | none, stated | 1, 2 or 3 of the three flasks; one label is corrected |
+| `sample` | none, stated | the name of the sample in the file |
+| `day` | days | the day of the experiment |
+| `dilution` | none, stated | how many times the culture was diluted on this day; missing for the community that a flask began with |
+| `cells` | cells/ml | density; missing where the file has `NA` |
+
+What the file leaves open, and what ingestion does about it:
+
+- **Some numbers occur twice.** The README beside the file lists them. The archive and the paper do not mention it, and the reason is not known here. The table keeps them.
+- **The paper and the file disagree by a day** on each side about how long the stronger dilution lasted. The table has the days of the file.
+- **Control and press share their counts** on days 0 to 22, because the flasks were divided only then.
+- **`NA` stands in 9 places** without a reason, and becomes a missing value.
+
+Nothing in ironstar compares two datasets.
 
 ## Hare and lynx, which you fetch yourself
 
