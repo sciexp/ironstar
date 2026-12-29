@@ -11,6 +11,10 @@ Renovate itself looks only at the age of the crates in `Cargo.toml`; the crates 
 An older cargo takes those at any age, and no version of cargo looks at the age of a crate from git.
 
 So the one check that the files here give a pull request is `check-fast-forward`, the job of the workflow "PR Check Fast-forward".
+Where nixbot builds this repository, it holds a pull request from outside until somebody approves it.
+**Never press Approve there: the approval holds for all later commits of the pull request, not only for the one you read.**
+A maintainer reads the commit and takes it into the monorepo, where the checks run on what was read; from there it is published here with its author's name.
+
 To know whether a change passes, run `just nix check` in the development shell, or build the single check you touched as the modules page shows.
 
 ## What runs
