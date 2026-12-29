@@ -83,11 +83,11 @@ fn start_with(folder: &Folder, settings: &[(&str, &str)]) -> Server {
         .ironstar(&["--local"])
         .env("IRONSTAR_PORT", port.to_string())
         .envs(settings.iter().copied())
-        .stdout(Stdio::null())
+        .stdout(std::fs::File::create(folder.0.join("said")).expect("a file"))
         .stderr(Stdio::null())
         .spawn()
         .expect("the program");
-    let server = Server(server, port);
+    let mut server = Server(server, port);
     for _ in 0..600 {
         if TcpStream::connect(("127.0.0.1", port)).is_ok()
             && socket().is_some_and(|new| Some(new) != left)
@@ -96,7 +96,8 @@ fn start_with(folder: &Folder, settings: &[(&str, &str)]) -> Server {
         }
         std::thread::sleep(Duration::from_millis(100));
     }
-    unreachable!("it does not listen");
+    let said = std::fs::read_to_string(folder.0.join("said"));
+    unreachable!("it does not listen: {:?} {said:?}", server.0.try_wait());
 }
 
 async fn add(server: &Server, text: &str) {
