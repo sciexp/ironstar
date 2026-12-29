@@ -1,4 +1,4 @@
-These are typefaces of New Computer Modern, by Antonis Tsolomitis, under the GUST
+These are typefaces of New Computer Modern 8.1.1, by Antonis Tsolomitis, under the GUST
 Font License in LICENSE-NewComputerModern-GUST.txt.
 The originals are at https://ctan.org/pkg/newcomputermodern
 
