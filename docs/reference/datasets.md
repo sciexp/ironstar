@@ -2,14 +2,15 @@
 
 The example application shows published time series of interacting species: a predator and its prey, or two competitors.
 Three datasets are bundled today, and the two of hare and lynx you fetch yourself.
+The server brings the bundled ones in while it already answers: always with `--local`, and beside sign-in with the setting `IRONSTAR_BUNDLED_DATASETS` ([how](../concepts/log-and-catalog.md#the-datasets-that-come-with-ironstar)).
 They are chosen for what they demand of ingestion as much as for what they show, and all pass through the same `accept` ([Loading a table](../guides/loading-a-table.md)).
 The terms quoted below were read on the publishers' pages on 28 December 2026; they are quotations, and no legal advice.
 
 | Dataset | In the repository | Terms of the data | Size | What it exercises at ingestion |
 |---|---|---|---|---|
-| Algae and rotifers in ten chemostats [[1]](#references) | bundled, ingested at the first start with `--local` | "CC BY 4.0" | 10 files, 1,953 rows, 76,874 bytes | densities in three units, a concentration and a ratio; missing values with two different reasons |
-| Green algae alone and in 28 pairs [[2]](#references) | bundled, ingested at the first start with `--local` | "Creative Commons Zero v1.0 Universal" | 2 files, 2,616 rows, 17,613 bytes | zeros written as 1; missing values; unit in another file; repeated column names |
-| Bacteria and their predator under disturbance [[3]](#references) | bundled, ingested at the first start with `--local` | "Creative Commons Zero v1.0 Universal" | 1 file, 660 rows, 31,696 bytes | duplicate keys, and a correction that is stated; decimal commas |
+| Algae and rotifers in ten chemostats [[1]](#references) | bundled, ingested after the first start | "CC BY 4.0" | 10 files, 1,953 rows, 76,874 bytes | densities in three units, a concentration and a ratio; missing values with two different reasons |
+| Green algae alone and in 28 pairs [[2]](#references) | bundled, ingested after the first start | "Creative Commons Zero v1.0 Universal" | 2 files, 2,616 rows, 17,613 bytes | zeros written as 1; missing values; unit in another file; repeated column names |
+| Bacteria and their predator under disturbance [[3]](#references) | bundled, ingested after the first start | "Creative Commons Zero v1.0 Universal" | 1 file, 660 rows, 31,696 bytes | duplicate keys, and a correction that is stated; decimal commas |
 | Hare and lynx, 1845–1935 [[4,5]](#references) | never; you fetch it | none stated | 91 rows, 1,606 bytes | provenance over four steps; no header |
 | Hare and lynx, 1900–1920 [[6]](#references) | never; you fetch it | none stated | 21 rows, 470 bytes | a second published version that disagrees with the first |
 

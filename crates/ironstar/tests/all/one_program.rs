@@ -139,6 +139,7 @@ fn a_setting_that_cannot_be_used_is_named_in_the_log() {
         .env("IRONSTAR_PORT", "many")
         .env("IRONSTAR_HOST", "here")
         .env("IRONSTAR_SHUTDOWN_TIMEOUT_SECS", "soon")
+        .env("IRONSTAR_BUNDLED_DATASETS", "maybe")
         .env("RUST_LOG", "ironstar=warn")
         .env("NO_COLOR", "1")
         .output()
@@ -149,6 +150,7 @@ fn a_setting_that_cannot_be_used_is_named_in_the_log() {
         "Invalid IRONSTAR_PORT",
         "Invalid IRONSTAR_HOST",
         "Invalid IRONSTAR_SHUTDOWN_TIMEOUT_SECS",
+        "Invalid IRONSTAR_BUNDLED_DATASETS",
     ] {
         assert!(said.contains(setting), "{setting}: {said}");
     }

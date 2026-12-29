@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 test.describe("Health endpoints", () => {
 	test("GET /health returns JSON with status", async ({ request }) => {
@@ -112,6 +112,12 @@ test.describe("Todo page", () => {
 	});
 });
 
+/** The server brings in its datasets while it answers, and an open page loads itself anew when its
+ * dataset is there. Until then a click could be lost. */
+async function figures(page: Page, many: number) {
+	await expect(page.locator("figure")).toHaveCount(many, { timeout: 30_000 });
+}
+
 test.describe("Navigation", () => {
 	test("charts page loads at /charts/days", async ({ page }) => {
 		const response = await page.goto("/charts/days");
@@ -124,8 +130,7 @@ test.describe("Navigation", () => {
 		await page.goto("/");
 		await page.getByRole("link", { name: "Dashboard" }).click();
 		await expect(page).toHaveURL(/\/dashboard$/);
-		const figures = page.locator("figure");
-		await expect(figures).toHaveCount(21);
+		await figures(page, 21);
 		// ECharts gives the drawing the words for who does not see it.
 		await expect(
 			page.locator('figure [aria-label*="rotifers (animals/ml) from"]'),
@@ -141,9 +146,10 @@ test.describe("Navigation", () => {
 		const errors: string[] = [];
 		page.on("pageerror", (error) => errors.push(error.message));
 		await page.goto("/dashboard");
+		await figures(page, 21);
 		await page.getByRole("link", { name: "eight green algae" }).click();
 		await expect(page).toHaveURL(/\/dashboard\/pairs$/);
-		await expect(page.locator("figure")).toHaveCount(37);
+		await figures(page, 37);
 		await expect(
 			page.locator('figure [aria-label*="cells (cells/ml) from"]'),
 		).toHaveCount(37);
@@ -160,9 +166,10 @@ test.describe("Navigation", () => {
 		const errors: string[] = [];
 		page.on("pageerror", (error) => errors.push(error.message));
 		await page.goto("/dashboard");
+		await figures(page, 21);
 		await page.getByRole("link", { name: "under disturbance" }).click();
 		await expect(page).toHaveURL(/\/dashboard\/disturbed$/);
-		await expect(page.locator("figure")).toHaveCount(3);
+		await figures(page, 3);
 		await expect(
 			page.locator('figure [aria-label*="cells (cells/ml) from"]'),
 		).toHaveCount(3);

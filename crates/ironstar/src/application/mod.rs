@@ -70,9 +70,11 @@ pub mod data;
 pub mod disturbances;
 pub mod error;
 pub mod give;
+pub mod ingestion;
 pub mod query_session;
 pub mod runs;
 pub mod todo;
+pub mod workflows;
 pub mod workspace;
 
 use checksum::checksum_of;

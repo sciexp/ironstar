@@ -21,8 +21,9 @@ pub async fn start_in(writing: &Writing<'_>, name: &str, work: &impl Serialize)
     -> Result<(), DatabaseError>
 
 impl Workflows {
-    pub async fn carry_on<S, F, G, H>(database: Database, step: S, given_up: G)
-        -> Result<Self, DatabaseError>
+    pub async fn carry_on<S, F, G, H>(
+        database: Database, at_once: usize, step: S, given_up: G,
+    ) -> Result<Self, DatabaseError>
     where S: Fn(Place) -> F + Send + Sync + 'static,
           F: Future<Output = Result<Option<Value>, String>> + Send + 'static,
           G: Fn(Value) -> H + Send + Sync + 'static,
@@ -35,6 +36,7 @@ impl Workflows {
 |---|---|
 | `Workflows::carry_on` | start the duroxide runtime and resume every unfinished workflow |
 | `start_in` | enqueue the start of a workflow instance inside the caller's open write transaction |
+| the `at_once` argument | how many steps are done at the same time, across all workflows; duroxide's `worker_concurrency` |
 | the `step` argument | the one activity: the code with side effects |
 | the `given_up` argument | the handler for a workflow that duroxide has ended as failed; it receives that workflow's `work` |
 | `Place` | the input of a step: `work` is the workflow's input and never changes, `memory` is what the previous step returned |
@@ -46,13 +48,13 @@ There is no limit on the number of such repetitions and no backoff.
 A step that is broken off by a kill is another matter and is limited; see [the limit on killed steps](#the-limit-on-killed-steps).
 
 duroxide's other features cannot be used through this interface, on purpose: there is one orchestration, registered as `"steps"`, and one activity, registered as `"step"`.
-A program with several kinds of work tells them apart in `work`.
+A program with several kinds of work tells them apart in `work`, as `application/workflows.rs` in `ironstar` does with runs and requests for datasets.
 
 What the interface does not have:
 
 - A question whether a workflow has ended. Record the end yourself in the last step, as `ironstar` does with the event `Ended`; the table `executions` holds duroxide's own status, and no function of this crate reads it for you.
-- A setting for concurrency. duroxide runs with its default options, which in 0.2.1 execute two steps at a time across all workflows (`worker_concurrency: 2`). In `ironstar` at most two attempts of runs are therefore under way at once and a third run waits; in which order waiting steps are taken was not established.
-- A timeout for a step. A step that never returns holds one of the two places for as long as the process lives.
+- Places for one kind of work. All workflows share the `at_once` places, so long steps of one kind can keep the other waiting. `ironstar` takes five: at most three requests for bundled datasets are open at a time, so two places are always left for runs. Five runs can take all of them, and a dataset then waits. In which order waiting steps are taken was not established.
+- A timeout for a step. A step that never returns holds one of the places for as long as the process lives.
 - Removal of finished workflows. Their rows stay in `instances`, `executions` and `history`; only a workflow that was given up and taken care of is deleted.
 
 A program that uses this crate builds with the nightly toolchain pinned in `rust-toolchain.toml` and needs `#![recursion_limit = "256"]` at its crate root, as every crate here that reaches the database has; [`../README.md`](../README.md#building-your-own-program-on-these-crates) has the rest.
@@ -134,7 +136,7 @@ Besides the killed step there are three more, all read in the code and in duroxi
 - `carry` ends with an error when the `Place` it was started with, or the result a step saved, no longer parses.
 - duroxide gives up a turn whose history it cannot read.
 
-In `ironstar`, `given_up` is `Runs::broken_off`, which ends the run in the log: as canceled where a cancel was asked for, and otherwise as failed with "it could not be carried on; ask for it again".
+In `ironstar`, `given_up` ends a request for a dataset as broken off, and for a run it is `Runs::broken_off`, which ends the run in the log: as canceled where a cancel was asked for, and otherwise as failed with "it could not be carried on; ask for it again".
 A command of its that the rules refuse, because something else was written since the run was read, comes back as an `Err`, so it is asked again five seconds later and reads the run anew.
 [`ironstar-run`](../ironstar-run/README.md) has the rule.
 

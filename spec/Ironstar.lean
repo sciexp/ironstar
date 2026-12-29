@@ -10,6 +10,9 @@ import Ironstar.KnownTried
 import Ironstar.DataLaws
 import Ironstar.Papers
 import Ironstar.DataTried
+import Ironstar.Ingestion
+import Ironstar.IngestionLaws
+import Ironstar.IngestionTried
 import Ironstar.Laws
 import Ironstar.Feed
 import Ironstar.Run

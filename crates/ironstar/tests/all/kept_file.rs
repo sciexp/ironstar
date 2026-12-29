@@ -40,6 +40,7 @@ fn understood(aggregate: &str, payload: &str) -> serde_json::Result<Value> {
         "Account" => read::<LinkEvent>(payload),
         "Data" => read::<MayBeUsed>(payload),
         "Rights" => read::<RightEvent>(payload),
+        "Ingestion" => read::<ironstar_run::IngestionEvent>(payload),
         "Run" => read::<runs::Event>(payload),
         "Session" => read::<SessionEvent>(payload),
         "Todo" => read::<TodoEvent>(payload),

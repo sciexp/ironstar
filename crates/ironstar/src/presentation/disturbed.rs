@@ -11,17 +11,14 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use hypertext::Raw;
 use hypertext::prelude::*;
-use ironstar_analytics_infra::{Readable, Tables};
-use ironstar_database::Database;
-use ironstar_run::MayBeUsed;
 
 use super::chart_transformer::{ChartConfig, ChartTransformer, ChartType, QueryResult};
 use super::data::{columns, origin};
-use super::figures::{chart, names, newest, nothing, others, query, range, whole};
-use super::layout::page;
+use super::figures::{There, board, brought_in, chart, names, others, query, range};
 use super::plot::{Bundles, Shaded, common_ends, decades, grouped};
 use super::runs::table;
 use crate::application::disturbances::DISTURBANCES;
+use crate::application::ingestion::Ingestions;
 use crate::infrastructure::assets::AssetManifest;
 
 const TITLE: &str = "Bacteria and their predator under disturbance";
@@ -56,15 +53,10 @@ where cells is null
 order by treatment, level, replicate, day";
 
 pub(super) async fn disturbed(
-    State(tables): State<Option<Tables>>,
-    State(database): State<Database>,
+    State(ingestions): State<Ingestions>,
     State(assets): State<AssetManifest>,
 ) -> Result<Response, StatusCode> {
-    let newest = newest(tables, database, DISTURBANCES).await?;
-    let Some((may, what)) = newest else {
-        return Ok(page(&assets, TITLE, nothing(TITLE)));
-    };
-    whole(&assets, TITLE, drawn(&may, &what).await)
+    board(&assets, &ingestions, [DISTURBANCES, TITLE, TITLE], drawn).await
 }
 
 /// The rows of one treatment.
@@ -148,7 +140,8 @@ fn numbers(levels: &QueryResult) -> Option<Raw<String>> {
     Some(Raw::dangerously_create(words.render().into_inner()))
 }
 
-async fn drawn(may: &Readable, what: &MayBeUsed) -> Result<Raw<String>, String> {
+async fn drawn(there: There) -> Result<Raw<String>, String> {
+    let There { may, what, at, .. } = &there;
     let layout = &what.description.layout;
     let answer = may.rows(COUNTS).await.map_err(|e| e.to_string())?;
     let answer = QueryResult::new(answer.columns, answer.rows);
@@ -187,7 +180,6 @@ async fn drawn(may: &Readable, what: &MayBeUsed) -> Result<Raw<String>, String> 
     let numbers = numbers.ok_or("a treatment has no counts on the days that are compared")?;
     let missing = may.rows(MISSING).await.map_err(|e| e.to_string())?;
     let content = maud! {
-        h1 { (TITLE) }
         p {
             "The bacterium " i { "Escherichia coli" } " grew in flasks together with " i { "Tetrahymena pyriformis" } ", a single-celled animal that eats it. "
             "Every day a tenth of each culture was moved into fresh medium. "
@@ -265,6 +257,7 @@ async fn drawn(may: &Readable, what: &MayBeUsed) -> Result<Raw<String>, String> 
         }
         section class="stack" {
             h2 { "Where the data come from" }
+            (brought_in(*at))
             (origin(what))
         }
         (others("/dashboard/disturbed"))
@@ -277,24 +270,24 @@ async fn drawn(may: &Readable, what: &MayBeUsed) -> Result<Raw<String>, String> 
 mod tests {
     use super::*;
     use crate::application::data::tests::empty;
-    use crate::application::data::{readable, usable_data};
-    use crate::application::disturbances::bring_in;
+    use crate::application::disturbances::SOURCE;
+    use crate::application::ingestion::tests::{brought, looking};
+    use crate::presentation::figures::newest;
     use ironstar_run::InUnit;
 
     #[tokio::test]
     async fn the_corrected_dataset_is_brought_in_once_and_drawn() {
         let (folder, tables, log) = empty("disturbed").await;
         for _ in ["the first start", "the next one"] {
-            let name = bring_in(&tables, &log).await.expect("the dataset");
-            assert_eq!(name.version, 1);
+            assert_eq!(brought(&tables, &log, &SOURCE).await, 1);
         }
-        let usable = usable_data(&log).await.expect("the log");
-        let (_, what) = usable.first().expect("one version");
-        let may = readable(&tables, &log).await.expect("what may be read");
-        let missing = may.rows(MISSING).await.expect("rows");
+        let there = newest(&looking(&tables, &log), DISTURBANCES).await;
+        let there = there.expect("the log").expect("the dataset");
+        let what = there.what.clone();
+        let missing = there.may.rows(MISSING).await.expect("rows");
         assert_eq!(missing.rows.len(), 9);
 
-        let page = drawn(&may, what).await.expect("a page").render();
+        let page = drawn(there).await.expect("a page").render();
         let page = page.as_inner();
         assert_eq!(page.matches("<ds-echarts ").count(), 3);
         let one_scale = "&quot;max&quot;:1000000000.0,&quot;min&quot;:100.0";

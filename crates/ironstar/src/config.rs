@@ -14,6 +14,7 @@
 //! | `IRONSTAR_DATABASE` | `./data/ironstar.db` | File with the log and the sign-ins |
 //! | `IRONSTAR_ENABLE_ZENOH` | true | Enable Zenoh event bus |
 //! | `IRONSTAR_DATA_DIR` | (none) | Folder with the tables; without it there are no queries and no charts, and runs fail. With `--local` it is `tables` beside the database |
+//! | `IRONSTAR_BUNDLED_DATASETS` | false | With sign-in, bring in the datasets that come with ironstar. With `--local` this is always done |
 //! | `IRONSTAR_WORKER` | (none) | The program that computes, with its full path; without it only rows can be counted |
 //! | `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` | 30 | Graceful shutdown timeout |
 //! | `IRONSTAR_NOTICE` | (none) | A sentence on top of every page, such as that this is a trial copy |
@@ -64,6 +65,9 @@ pub struct Config {
     /// else on this machine. Without it, queries are answered with 503.
     pub data_dir: Option<PathBuf>,
 
+    /// Whether to bring in the datasets that come with the program also when people sign in.
+    pub bundled_datasets: bool,
+
     /// The program that computes. It gets a table on its standard input and writes one to its
     /// standard output, both as an Arrow stream.
     pub worker: Option<PathBuf>,
@@ -108,6 +112,7 @@ impl Config {
             .unwrap_or(true);
 
         let data_dir = env::var_os("IRONSTAR_DATA_DIR").map(PathBuf::from);
+        let bundled_datasets = bundled_from(env::var("IRONSTAR_BUNDLED_DATASETS").ok().as_deref());
         let worker = env::var_os("IRONSTAR_WORKER").map(PathBuf::from);
         // The worker gets an empty environment, without `PATH`, so its full path is needed.
         let worker = worker.filter(|program| {
@@ -140,6 +145,7 @@ impl Config {
             database,
             enable_zenoh,
             data_dir,
+            bundled_datasets,
             worker,
             notice,
             shutdown_timeout: Duration::from_secs(shutdown_timeout_secs),
@@ -161,6 +167,7 @@ impl Default for Config {
             database: PathBuf::from("./data/ironstar.db"),
             enable_zenoh: true,
             data_dir: None,
+            bundled_datasets: false,
             worker: None,
             notice: None,
             shutdown_timeout: Duration::from_secs(30),
@@ -177,6 +184,21 @@ fn host_from(value: Option<&str>) -> Ipv4Addr {
         tracing::warn!(value = %value, "Invalid IRONSTAR_HOST value, using default");
         Ipv4Addr::LOCALHOST
     })
+}
+
+/// Only when it is asked for.
+fn bundled_from(value: Option<&str>) -> bool {
+    let Some(value) = value else {
+        return false;
+    };
+    match value.to_lowercase().as_str() {
+        "true" | "1" | "yes" => true,
+        "false" | "0" | "no" => false,
+        _ => {
+            tracing::warn!(value = %value, "Invalid IRONSTAR_BUNDLED_DATASETS value, using default");
+            false
+        }
+    }
 }
 
 #[cfg(test)]
@@ -199,6 +221,16 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(config.socket_addr().to_string(), "127.0.0.1:8080");
+    }
+
+    #[test]
+    fn datasets_come_in_beside_sign_in_only_when_asked_for() {
+        for yes in ["true", "1", "yes", "Yes"] {
+            assert!(bundled_from(Some(yes)), "{yes}");
+        }
+        for no in [None, Some("false"), Some("0"), Some("no"), Some("maybe")] {
+            assert!(!bundled_from(no), "{no:?}");
+        }
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! How data come in, and which may be used, from the log.
+//! How the table of a dataset is made and let be used, and which data may be used, from the log.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -39,12 +39,75 @@ const READ_BY: &str = "read_by";
 ///
 /// When the rows have no values for a column or others than its description says, there is a table
 /// that no version uses with something else in it, or one of the two cannot be written.
-pub async fn let_be_used<Row: Stored>(
+pub async fn let_be_used(
     tables: &Tables,
     log: &DataLog,
     name: &str,
-    set: &DataSet<Row>,
+    set: &dyn Accepted,
 ) -> Result<DataRef, String> {
+    let read_by = this_program().await?;
+    let (next, allow) = match table_for(tables, log, name, set, &read_by).await? {
+        TableFor::Newest(version) => return Ok(version),
+        TableFor::Next(version, allow) => (version, allow),
+        TableFor::InTheWay(table) => {
+            let place = tables.place(&table).await.map_err(|e| e.to_string())?;
+            return Err(format!(
+                "there is a table {table} with something else in it, and no version of {name} \
+                 uses it: move the folder {} away and try again",
+                place.unwrap_or_default().display()
+            ));
+        }
+    };
+    log.give(&allow_decider(), name, &allow)
+        .await
+        .map_err(|e| format!("the table of {name} is there, but not in the log: {e}"))?;
+    Ok(next)
+}
+
+/// Rows that were accepted, whatever their type.
+pub trait Accepted: Send + Sync {
+    fn description(&self) -> &Description;
+    /// # Errors
+    ///
+    /// When the rows have no values for a column, or others than its description says.
+    fn columns(&self) -> Result<Vec<NewColumn>, String>;
+    fn allow(&self, data: DataSetId, table: TableRef, read_by: String) -> Allow;
+}
+
+impl<Row: Stored + Send + Sync> Accepted for DataSet<Row> {
+    fn description(&self) -> &Description {
+        self.description()
+    }
+
+    fn columns(&self) -> Result<Vec<NewColumn>, String> {
+        columns(self)
+    }
+
+    fn allow(&self, data: DataSetId, table: TableRef, read_by: String) -> Allow {
+        Allow::new(data, self, table, read_by)
+    }
+}
+
+/// The table with the rows of a dataset.
+pub(super) enum TableFor {
+    /// That of the newest version, which has this description and these rows.
+    Newest(DataRef),
+    /// One for a new version, and what lets it be used.
+    Next(DataRef, Allow),
+    /// The table that the new version needs is there with something else in it, and no version
+    /// uses it.
+    InTheWay(String),
+}
+
+/// Finds the table for these rows, or makes it. The log does not change. `read_by` is the program that
+/// has read them.
+pub(super) async fn table_for(
+    tables: &Tables,
+    log: &DataLog,
+    name: &str,
+    set: &dyn Accepted,
+    read_by: &str,
+) -> Result<TableFor, String> {
     let events = log.fetch_events_by_aggregate("Data", name).await;
     let events = events.map_err(|e| e.to_string())?;
     let many = u64::try_from(events.len()).map_err(|e| e.to_string())?;
@@ -56,48 +119,40 @@ pub async fn let_be_used<Row: Stored>(
         && newest.description == *set.description()
         && holds(tables, &newest.table.name, set).await?.is_some()
     {
-        return Ok(named(many));
+        return Ok(TableFor::Newest(named(many)));
     }
     let next = named(many + 1);
     let table = next.table_name();
     let found = tables.find(&table).await.map_err(|e| e.to_string())?;
-    let (version, read_by) = match found {
-        None => {
-            let read_by = this_program().await?;
-            let about = about(set, &read_by)?;
-            let made = tables.create(&table, about, columns(set)?).await;
-            (made.map_err(|e| e.to_string())?, read_by)
-        }
+    let place = tables.place(&table).await.map_err(|e| e.to_string())?;
+    let (version, read_by) = if found.is_some() {
         // By then this program may be another one than the one that made it.
-        Some(_) => match holds(tables, &table, set).await? {
+        match holds(tables, &table, set).await? {
             Some(there) => there,
-            None => {
-                let place = tables.place(&table).await.map_err(|e| e.to_string())?;
-                return Err(format!(
-                    "there is a table {table} with something else in it, and no version of {name} \
-                     uses it: move the folder {} away and try again",
-                    place.unwrap_or_default().display()
-                ));
-            }
-        },
+            None => return Ok(TableFor::InTheWay(table)),
+        }
+    } else if place.is_some_and(|folder| folder.exists()) {
+        // Of a folder that has lost a part, Lance says that there is no table.
+        return Ok(TableFor::InTheWay(table));
+    } else {
+        let about = about(set, read_by)?;
+        let made = tables.create(&table, about, set.columns()?).await;
+        (made.map_err(|e| e.to_string())?, read_by.to_owned())
     };
     let table = TableRef {
         name: table,
         version,
     };
-    let allow = Allow::new(next.data.clone(), set, table, read_by);
-    log.give(&allow_decider(), name, &allow)
-        .await
-        .map_err(|e| format!("the table of {name} is there, but not in the log: {e}"))?;
-    Ok(next)
+    let allow = set.allow(next.data.clone(), table, read_by);
+    Ok(TableFor::Next(next, allow))
 }
 
 /// The version of a table and the program that read its rows, if it is there and has the
 /// description and the rows of this set.
-async fn holds<Row: Stored>(
+pub(super) async fn holds(
     tables: &Tables,
     table: &str,
-    set: &DataSet<Row>,
+    set: &dyn Accepted,
 ) -> Result<Option<(u64, String)>, String> {
     let Some(there) = tables.find(table).await.map_err(|e| e.to_string())? else {
         return Ok(None);
@@ -109,7 +164,7 @@ async fn holds<Row: Stored>(
         return Ok(None);
     }
     // What it says of itself does not show that it holds the rows that were accepted.
-    let same = tables.holds(table, there.version, columns(set)?).await;
+    let same = tables.holds(table, there.version, set.columns()?).await;
     let same = same.map_err(|e| e.to_string())?;
     Ok(same.then(|| (there.version, read_by.clone())))
 }
@@ -123,7 +178,11 @@ fn describes(about: &HashMap<String, String>, description: &Description) -> bool
 }
 
 /// The checksum of the program that runs now. Its file does not change while it runs.
-async fn this_program() -> Result<String, String> {
+///
+/// # Errors
+///
+/// When its file cannot be read.
+pub async fn this_program() -> Result<String, String> {
     static CHECKSUM: OnceCell<String> = OnceCell::const_new();
     let read = CHECKSUM.get_or_try_init(async || checksum_of(std::env::current_exe()?).await);
     let checksum = read
@@ -133,7 +192,7 @@ async fn this_program() -> Result<String, String> {
 }
 
 /// What the table of a data set says of itself.
-fn about<Row>(set: &DataSet<Row>, read_by: &str) -> Result<HashMap<String, String>, String> {
+fn about(set: &dyn Accepted, read_by: &str) -> Result<HashMap<String, String>, String> {
     let said = serde_json::to_string(set.description()).map_err(|e| e.to_string())?;
     Ok(HashMap::from([
         (DESCRIPTION.to_owned(), said),

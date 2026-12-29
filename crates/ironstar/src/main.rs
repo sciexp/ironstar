@@ -16,7 +16,10 @@
 //! 8. Open the folder with the tables (optional, graceful fallback)
 //! 9. Construct AppState
 //! 10. Compose router
-//! 11. Start server with graceful shutdown
+//! 11. Listen
+//! 12. Ask for the datasets that come with the program, if they are wanted, and carry on the
+//!     workflows of the last program
+//! 13. Serve, with graceful shutdown
 
 // Whether a request can move between threads is asked through all layers of the database.
 #![recursion_limit = "256"]
@@ -24,11 +27,10 @@
 use axum::extract::FromRef;
 use axum::http::header;
 use futures::{StreamExt, stream};
-use ironstar::application::algae_pairs::{self, ALGAE_PAIRS};
-use ironstar::application::chemostat::{self, CHEMOSTAT};
-use ironstar::application::data::DataLog;
-use ironstar::application::disturbances::{self, DISTURBANCES};
+use ironstar::application::data::this_program;
+use ironstar::application::ingestion::Ingestions;
 use ironstar::application::runs::Runs;
+use ironstar::application::workflows;
 use ironstar::commands::{Command, Doing};
 use ironstar::config::Config;
 use ironstar::infrastructure::{AssetManifest, MIGRATIONS, Telemetry};
@@ -124,29 +126,14 @@ async fn open_tables(folder: Option<&Path>) -> Option<Tables> {
         .ok()
 }
 
-/// With `--local` there is always a folder with tables, beside the database if none is named, and
-/// in it the datasets that come with the program. One that fails does not keep the other out.
-async fn tables_here(config: &Config, database: &Database) -> Option<Tables> {
+/// With `--local` there is always a folder with tables, beside the database if none is named.
+async fn tables_here(config: &Config) -> Option<Tables> {
     let beside = || config.database.with_file_name("tables");
     let folder = config.data_dir.clone().unwrap_or_else(beside);
     if let Err(e) = std::fs::create_dir_all(&folder) {
         tracing::warn!(error = %e, path = %folder.display(), "Could not make the folder for tables");
     }
-    let tables = open_tables(Some(&folder)).await?;
-    let log = DataLog::new(database.clone());
-    for (data, brought_in) in [
-        (CHEMOSTAT, chemostat::bring_in(&tables, &log).await),
-        (ALGAE_PAIRS, algae_pairs::bring_in(&tables, &log).await),
-        (DISTURBANCES, disturbances::bring_in(&tables, &log).await),
-    ] {
-        match brought_in {
-            Ok(name) => tracing::info!(data, version = name.version, "May be used"),
-            Err(e) => {
-                tracing::warn!(data, error = %e, "Continuing without a dataset that comes with ironstar")
-            }
-        }
-    }
-    Some(tables)
+    open_tables(Some(&folder)).await
 }
 
 /// Copies the database, while a server may be running. The copy is one moment of it.
@@ -300,7 +287,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
 
     // 8. Open the folder with the tables (optional)
     let tables = if local {
-        tables_here(config, &database).await
+        tables_here(config).await
     } else {
         open_tables(config.data_dir.as_deref()).await
     };
@@ -327,6 +314,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
 
     // 10. Compose router
     let runs = Runs::from_ref(&app_state);
+    let mut ingestions = Ingestions::from_ref(&app_state);
     let query_sessions = AnalyticsAppState::from_ref(&app_state).query_session_repo;
     let app = app_router(app_state, &entrance).layer(axum::middleware::from_fn_with_state(
         own_name,
@@ -349,8 +337,17 @@ async fn run(config: &Config) -> Result<(), StartupError> {
         Err(e) => tracing::warn!(error = %e, "Could not end a query that was cut off"),
     }
 
-    // Runs that were asked for before go on from here.
-    let runs = runs.carry_on().await?;
+    // The pages say that the datasets are being brought in, so these are asked for before the first
+    // page is answered.
+    ingestions.program = this_program()
+        .await
+        .inspect_err(|error| tracing::error!(error, "No dataset can be brought in"))
+        .ok();
+    if local || config.bundled_datasets {
+        ingestions.ask().await;
+    }
+    // Whatever was asked for before goes on from here.
+    let workflows = workflows::carry_on(runs, ingestions).await?;
 
     if let Err(e) = commands::remove_left_copies(&config.database) {
         tracing::error!(error = %e, "Copies that nobody took are still there");
@@ -372,7 +369,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
     if let Some(commands) = commands {
         commands.abort();
     }
-    runs.stop().await;
+    workflows.stop().await;
     served.map_err(StartupError::Bind)?;
 
     tracing::info!("Shutdown complete");

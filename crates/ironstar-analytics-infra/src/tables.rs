@@ -323,6 +323,31 @@ impl Tables {
         }
     }
 
+    /// Takes the folder of a table out of its place by one rename, so that its name is free again, and
+    /// says where it is then. Nothing is changed when there is no such folder.
+    ///
+    /// The list still has the name, as when somebody has removed the folder.
+    ///
+    /// # Errors
+    ///
+    /// When the list cannot be read or the folder cannot be renamed.
+    pub async fn put_aside(&self, name: &str) -> Result<Option<PathBuf>, AnalyticsInfraError> {
+        let Some(place) = self.place(name).await? else {
+            return Ok(None);
+        };
+        // Not at the front, or a folder of an earlier version of ironstar would get on the list anew.
+        let aside = format!("{}.aside", uuid::Uuid::new_v4().simple());
+        let aside = place.with_added_extension(aside);
+        match tokio::fs::rename(&place, &aside).await {
+            Ok(()) => Ok(Some(aside)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(AnalyticsInfraError::analytics(format!(
+                "{}: {e}",
+                place.display()
+            ))),
+        }
+    }
+
     /// A table that is on the list and in its folder.
     async fn opened(&self, name: &str) -> lance::Result<Option<Dataset>> {
         let folder = Arc::clone(&self.folder);

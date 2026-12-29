@@ -8,6 +8,7 @@ mod at_once;
 mod commands;
 mod days;
 mod feeds;
+mod ingested;
 mod kept_file;
 mod labeled_twice;
 mod layout_integration;

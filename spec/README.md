@@ -8,8 +8,8 @@ How much the word "specification" means here depends on the rule, and there are 
 [`../crates/README.md`](../crates/README.md#how-the-rust-is-held-to-the-specification) defines the three words of evidence used below: *Proved*, *Tested* (a check that was seen to fail on a planted fault) and *Open*.
 
 - Theorems about the Lean definitions are Proved, by Lean's kernel. They say nothing about the Rust.
-- That an example would notice a wrong definition is Tested for 156 hand-written faults in the definitions: each, planted alone, makes an example fail. This is mutation testing of the specification with a fixed list of mutants.
-- That the Rust answers as the definitions do is compared on enumerated and chosen inputs, for the rules of five crates and for the event store's recognition of a repeated command. No script plants a fault in the Rust, so by the definition above this comparison is Open; faults were planted by hand in the event store only.
+- That an example would notice a wrong definition is Tested for 167 hand-written faults in the definitions: each, planted alone, makes an example fail. This is mutation testing of the specification with a fixed list of mutants.
+- That the Rust answers as the definitions do is compared on enumerated and chosen inputs, for the rules of six crates and for the event store's recognition of a repeated command. No script plants a fault in the Rust, so by the definition above this comparison is Open; faults were planted by hand in the event store only.
 - A large part of the specification has no Rust counterpart: the log with an expected version, the model of a live page, the verdict on a fitted model. Theorems about those are results about a design.
 
 [What each list in `Realization.lean` claims](#what-each-list-in-realizationlean-claims) says where the specification itself records which case holds for a declaration, and how far that record can be trusted.
@@ -256,6 +256,7 @@ All paths in the first three columns are under `Ironstar/`; the case files are u
 | workspaces, dashboards, saved queries, preferences | `Workspace.lean` | `WorkspaceLaws.lean` | `WorkspaceTried.lean` | `ironstar-workspace/tests/workspace-cases.jsonl`, `workspace`; `name-cases.jsonl`, `name` | `workspace-1` to `workspace-5` |
 | catalog choice and the SQL query session | `Analytics.lean` | `AnalyticsLaws.lean` | `AnalyticsTried.lean` | `ironstar-analytics/tests/analytics-cases.jsonl`, `analytics` | `analytics-1` to `analytics-4` |
 | datasets: provenance, `accept`, published versions | `Data.lean` | `DataLaws.lean` | `DataTried.lean` | `ironstar-run/tests/data-cases.jsonl`, no argument | |
+| requests to bring in datasets | `Ingestion.lean` | `IngestionLaws.lean` | `IngestionTried.lean` | `ironstar/tests/ingestion-cases.jsonl`, `ingestion` | |
 | runs and their workflow | `Run.lean`, `Workflow.lean`, `Path.lean` | `Laws.lean` | `Tried.lean`, `Flows.lean` | `ironstar-run/tests/run-cases.jsonl`, `run` | `run-1` to `run-5` |
 | the log with expected version and command id; live pages | `Log.lean`, `Feed.lean` | `Laws.lean` | `Tried.lean` | `ironstar-event-store/tests/sent-cases.jsonl`, `sent`, for the recognition of a repeated command id; the rest is planned | |
 | reading cells of a file, ontology codes, converting a table between layouts | `Known.lean`, `Layouts.lean` | `KnownLaws.lean` | `KnownTried.lean` | none: planned | |
@@ -272,7 +273,7 @@ The crates page has the table of all checks with their evidence.
 This is what its rows mean inside this directory.
 
 **Proved.**
-`lake build` checks 144 declarations that begin with `theorem`, helper lemmas included.
+`lake build` checks 161 declarations that begin with `theorem`, helper lemmas included.
 They hold for the Lean definitions and for every input.
 Two of them are about a command that comes again under its id: it is answered with exactly the events that were stored the first time (`Area.sent_again_is_answered`), and for a run nothing starts again (`File.sent_again_starts_nothing`).
 This page does not list them; the table above names the file of each area, and each theorem there has a doc comment that states it in a sentence.
@@ -288,15 +289,15 @@ The module comment of `Workflow.lean` says of its own content that it "holds in 
 The five layering theorems of `CrateGraph.lean` are stated twice, over `Crate.uses`, the planned graph, and, with the ending `_today`, over `Crate.today`, the list that `check.sh source` compares with the manifests: `no_circle` (no cycle), `foundations_use_foundations` (a foundation uses foundations only), `adapters_use_foundations` (an adapter uses foundations and, of the adapters, only `ironstar-database`), `domains_use_no_adapter` (a domain uses foundations and other domains only) and `shared_knows_no_program` (`ironstar-door` and `ironstar-live` use no domain except `ironstar-session`).
 
 **Tested, about the specification.**
-`check.sh faults` plants 165 faults, one at a time, each in a fresh copy.
-156 must make a named module of examples fail.
+`check.sh faults` plants 176 faults, one at a time, each in a fresh copy.
+167 must make a named module of examples fail.
 One adds a declaration to `Names.lean` and must make `Realization.lean` fail with "in no list".
 Eight add an edge to a graph of the crates, three to `Crate.uses` and five to `Crate.today`, and each must make one named layering theorem in `CrateGraph.lean` fail and no other. For the planned graph, no fault is aimed at `no_circle` or `domains_use_no_adapter`.
 A last change, which swaps the two sides of an `∨` in `Log.lean` and alters nothing, must not be noticed; it guards against a script that reports every change as noticed.
 A rule without a `broken` line is not known to be covered by an example.
 
 **Compared with the Rust, and Open.**
-Ten case files in six crates, 21,679 lines.
+Eleven case files in seven crates, 22,903 lines.
 For sequences of commands and of events the cases are exhaustive up to a small depth over a small alphabet, as for the to-do list.
 The dataset cases, the names of `name-cases.jsonl` and much of `door-cases.jsonl` are chosen values and combinations of chosen facts.
 None is random, and no generator explores beyond what `Cases.lean` lists.
@@ -309,7 +310,7 @@ The theorems of `Laws.lean` about the log and the page describe a store that `ir
 The exception is `Log.before`, the recognition of a command that comes again under its id: the event store does that, and its theorems are about a definition that is compared with the Rust.
 
 **Not covered by anything here.**
-The adapters and the program: transactions, HTTP, HTML, the workflow provider, the tables.
+The adapters and the program: HTTP, HTML, the workflow provider, the tables, and transactions apart from those that `ingestion-cases.jsonl` is played on.
 Whether the definitions say what is intended is a question for review.
 
 ## `check.sh`, part by part

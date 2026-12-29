@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 
 use crate::days::{DAYS, days};
 
-struct Folder(PathBuf);
+pub struct Folder(pub PathBuf);
 
 impl Drop for Folder {
     fn drop(&mut self) {
@@ -24,11 +24,16 @@ impl Drop for Folder {
 }
 
 impl Folder {
-    /// With the table of three days, and a worker.
-    async fn new() -> Self {
+    pub fn empty() -> Self {
         let name = format!("ironstar-killed-{}", uuid::Uuid::new_v4());
         let folder = Self(std::env::temp_dir().join(name));
         std::fs::create_dir_all(folder.0.join("tables")).expect("a folder");
+        folder
+    }
+
+    /// With the table of three days, and a worker.
+    async fn new() -> Self {
+        let folder = Self::empty();
         let database = folder.database().await;
         database
             .bring_up_to_date(&MIGRATIONS)
@@ -42,12 +47,12 @@ impl Folder {
         folder
     }
 
-    async fn tables(&self) -> Tables {
+    pub async fn tables(&self) -> Tables {
         let tables = Tables::open(&self.0.join("tables"), Limits::default()).await;
         tables.expect("tables")
     }
 
-    async fn database(&self) -> Database {
+    pub async fn database(&self) -> Database {
         let database = Database::open(&self.0.join("log.db")).await;
         database.expect("a database")
     }
@@ -68,11 +73,15 @@ impl Folder {
         std::fs::set_permissions(worker, run).expect("a program");
     }
 
-    fn start(&self) -> Server {
+    pub fn start(&self) -> Server {
+        self.start_with(|program| program.arg("--local"))
+    }
+
+    pub fn start_with(&self, how: impl FnOnce(&mut Command) -> &mut Command) -> Server {
         let port = TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr());
         let port = port.expect("a free port").port();
-        let server = Command::new(env!("CARGO_BIN_EXE_ironstar"))
-            .arg("--local")
+        let mut program = Command::new(env!("CARGO_BIN_EXE_ironstar"));
+        let server = how(&mut program)
             .env("IRONSTAR_DATABASE", self.0.join("log.db"))
             .env("IRONSTAR_DATA_DIR", self.0.join("tables"))
             .env("IRONSTAR_WORKER", self.0.join("worker"))
@@ -92,7 +101,7 @@ impl Folder {
     }
 }
 
-struct Server(Child, u16);
+pub struct Server(Child, u16);
 
 impl Drop for Server {
     fn drop(&mut self) {
@@ -111,19 +120,23 @@ impl Server {
         name.expect("its name").to_owned()
     }
 
-    async fn page(&self, path: &str) -> String {
+    pub async fn page(&self, path: &str) -> String {
         let page = reqwest::get(format!("http://127.0.0.1:{}{path}", self.1)).await;
         page.expect("a page").text().await.expect("its text")
     }
 
     async fn until(&self, words: &str) {
+        self.shows("/runs", words).await;
+    }
+
+    pub async fn shows(&self, path: &str, words: &str) {
         for _ in 0..600 {
-            if self.page("/runs").await.contains(words) {
+            if self.page(path).await.contains(words) {
                 return;
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
-        unreachable!("no {words:?} in {}", self.page("/runs").await);
+        unreachable!("no {words:?} in {}", self.page(path).await);
     }
 }
 
@@ -159,6 +172,9 @@ async fn a_killed_server_takes_its_runs_up_again() {
         table.contains(r#"<td class="number">2</td><td class="number">200</td>"#),
         "{table}"
     );
+    for path in crate::ingested::PAGES {
+        server.shows(path, "Brought in: ").await;
+    }
     drop(server);
 
     let database = folder.database().await;

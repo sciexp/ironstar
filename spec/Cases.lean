@@ -7,8 +7,8 @@ open Ironstar TriedData Lean
 the same and must answer the same. Without an argument: descriptions of data, and data sets with the
 answer of `Shape.accept`. With one: `todo`, `session`, `workspace` and `analytics` are lists of
 commands and of events with what comes of them, `run` also what the workflow does then, `door` and
-`key` sign-in, rights and keys, `name` the short texts, and `sent` commands that come again under
-their ids. An argument that is none of these prints
+`key` sign-in, rights and keys, `name` the short texts, `sent` commands that come again under
+their ids, and `ingestion` requests to bring in datasets, with the versions that come of them. An argument that is none of these prints
 the data sets. -/
 
 namespace Sha256
@@ -590,6 +590,49 @@ def print : IO Unit := do
 
 end RunCases
 
+namespace IngestionCases
+open TriedIngestion
+
+def words : Does → String
+  | .request id data owner program => s!"request {id} {data.replace " " "_"} {owner} {program}"
+  | .start id => s!"start {id}" | .cancel id => s!"cancel {id}" | .fail id => s!"fail {id}"
+  | .finish id v => s!"finish {id} {v}" | .bring id owner v => s!"bring {id} {owner} {v}" | .allow owner v => s!"allow {owner} {v}"
+def refusal : IngestionRefusal → String
+  | .another id => s!"another {id.value}" | .otherVersion => "otherVersion" | .run why => RunCases.refusal why
+def state : Ingestion → String
+  | .absent => "absent" | .waiting _ stop => s!"waiting {stop}" | .running _ stop => s!"running {stop}"
+  | .ended (.finished v) => s!"finished {v.version}" | .ended (.failed _) => "failed" | .ended .canceled => "canceled"
+
+/-- What is said to each, and what the log says in the end. The set of `allowed` stands for the real
+one, whose checksum the Rust computes. -/
+def played (all : List Does) : String := Id.run do
+  let mut books := Books.empty
+  let mut answers : List String := []
+  for what in all do
+    let next := does books what
+    answers := answers ++ [match command what with
+      | some (id, command) => match Ingestion.decide books command (books.request id) with
+        | .error why => refusal why
+        | .ok _ => if next = books then "nothing" else "saved"
+      | none => if next = books then "nothing" else "saved"]
+    books := next
+  return (Json.mkObj [("does", toJson (all.map words)), ("answers", toJson answers),
+    ("states", toJson (["r1", "r2"].map fun id => state (books.request ⟨id⟩))),
+    ("versions", toJson (books.versions.map fun v => s!"{v.name.version} {v.entry.description.owner}")),
+    ("settled", toJson (["P1", "P2"].map fun p => ((books.settled daysId p).map (·.version)).getD 0))]).compress
+
+def print : IO Unit := do
+  let first : Does := .request "r1" "days" "ada" "P1"
+  let second : Does := .request "r2" "days" "bob" "P2"
+  let all : List Does := [first, second, .request "r2" "other days" "ada" "P2", .start "r1", .start "r2", .cancel "r1",
+    .fail "r1", .finish "r1" 1, .finish "r1" 2, .bring "r1" "ada" 1, .bring "r1" "ada" 2, .bring "r1" "bob" 1,
+    .bring "r2" "bob" 1, .bring "r2" "bob" 2, .allow "ada" 1, .allow "bob" 1, .allow "bob" 2]
+  for n in [1, 2] do for s in lists all n do IO.println (played s)
+  -- From where most of them can be done.
+  for before in [[first, .start "r1"], [first, .start "r1", .bring "r1" "ada" 1, second, .start "r2"], [.allow "ada" 1, first, .start "r1"]] do
+    for n in [1, 2] do for s in lists all n do IO.println (played (before ++ s))
+end IngestionCases
+
 namespace SentCases
 
 /-- A command as it comes in: who sends it, under which id, with which checksum of the request,
@@ -639,6 +682,7 @@ end SentCases
 
 def main (args : List String) : IO UInt32 := do
   if args = ["sent"] then SentCases.print; return 0
+  if args = ["ingestion"] then IngestionCases.print; return 0
   if args = ["run"] then RunCases.print; return 0
   if args = ["todo"] then TodoCases.print; return 0
   if args = ["key"] then KeyCases.print; return 0

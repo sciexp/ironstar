@@ -17,7 +17,7 @@ The files to open as the model are `src/presentation/todo.rs` and `todo_template
 | `src/main.rs` | the composition root: settings, start-up and shut-down order, the choice between sign-in and local mode, the subcommands `copy` and `end-sessions` |
 | `config` | `Config`, the settings other than sign-in |
 | `state` | `AppState`, one `EventRepository` per aggregate type, and `FromRef` implementations that give each group of handlers only its part |
-| `application` | use cases: the command handler `give`, the queries that fold events through a `View`, the admission of datasets (`data`), the runs and their workflow step (`runs`), the SQL query session |
+| `application` | use cases: the command handler `give`, the queries that fold events through a `View`, the admission of datasets (`data`), the requests for the datasets that come with the program and their workflow step (`ingestion`), the runs and theirs (`runs`), the runtime that carries both (`workflows`), the SQL query session |
 | `presentation` | the route table, handlers, HTML templates, the live feeds, the health endpoints, the mapping from errors to HTTP status |
 | `infrastructure` | embedded static files, OpenTelemetry, and `MIGRATIONS`, the ordered list of SQL scripts of all crates |
 | `commands` | what a subcommand asks of a running server over the local socket; today only `Copy` |
@@ -33,7 +33,7 @@ The module `application` is in this crate, and not in a crate of its own, for on
 Whoever builds another program on these crates copies and adapts these two; [`../README.md`](../README.md) says which crates to take.
 
 Two type aliases fix what a run is in this application: `Question` (count rows, or hand the rows to the worker) and `Answer`, the input and the result with which `ironstar-run`'s generic `Run` and `Plan` are instantiated.
-`FirstPlan` in `application/runs.rs` is the one implementation of `Plan`.
+`FirstPlan` in `application/runs.rs` is its `Plan`; `application/ingestion.rs` has another one, for the requests for datasets.
 
 ## How a request is answered
 
@@ -80,11 +80,12 @@ The key stands for what the form sends: when it sends the same as the last time 
 So a page never sends two different requests under one key, and a text that was changed after a lost answer is a new command.
 The other controls ask for what a repetition leaves as it is, and send no key.
 
-Three paths do not go through `application::give`, and a change has to know them.
+Four paths do not go through `application::give`, and a change has to know them.
 
 - Runs. `Runs::request` uses `EventRepository::write_once` so that the start of the workflow is committed with the event, and enqueues none for a request that came before under its key; the workflow's steps give their commands through `Runs::give`.
 - SQL queries. A handler must call `application::query_session::start_query`, which gives the command and then spawns the task that runs the query, unless the request came before under its key. With `give` alone, the query would be in the log and never run.
-- Datasets. No handler calls `let_be_used`: a separate program does, and with `--local` the start of the server, for the three datasets that come with ironstar.
+- Datasets. No handler calls `let_be_used`: a separate program does.
+- The datasets that come with ironstar. The start of the server asks for them (`Ingestions::ask`), and the workflow gives the other commands; `Ingestions::save` decides and appends them, since two of the rules look at more than one stream.
 
 ## Adding to it
 
@@ -140,7 +141,7 @@ To see a page as a signed-in person without a provider, the tests in `tests/all/
 A table enters through Rust code; there is no upload page and no import command.
 Two files are the template: [`tests/all/days.rs`](tests/all/days.rs) describes a table of three rows, and [`examples/first_table.rs`](examples/first_table.rs) admits it.
 [Loading a table](../../docs/guides/loading-a-table.md) is the guide with a table of its own ([`examples/weather.rs`](examples/weather.rs)).
-A larger one is [`src/application/chemostat.rs`](src/application/chemostat.rs), the dataset of the page `/dashboard`: ten files in one table, with missing values and a key of two columns, which `ironstar --local` admits when it starts.
+A larger one is [`src/application/chemostat.rs`](src/application/chemostat.rs), the dataset of the page `/dashboard`: ten files in one table, with missing values and a key of two columns, which `ironstar --local` brings in.
 [`src/application/algae_pairs.rs`](src/application/algae_pairs.rs), the dataset of the page `/dashboard/pairs`, is the example for a file whose columns repeat their names, so that species and bottle follow from the place of a column.
 [`src/application/disturbances.rs`](src/application/disturbances.rs), the dataset of the page `/dashboard/disturbed`, is the example for a published file that is accepted with a correction: as published it is refused, because one label stands for two flasks, and the reader states how it reads the label.
 For a table of your own:
@@ -170,6 +171,24 @@ A query reads the newest version under the dataset's name.
 The types `Shape`, `Layout`, `Kind` and `SourceFile` and the rules of `accept` are on the page of [`ironstar-run`](../ironstar-run/README.md).
 `accept` checks that a unit and a meaning are stated; nothing checks that they are true.
 
+## The datasets that come with the program
+
+`BUNDLED` in `src/application/ingestion.rs` lists them, each as a `Source`: a name, a description and a function that reads the files.
+A further one needs a file like `chemostat.rs` with such a `SOURCE`, and its line in `BUNDLED`; the number of workflow steps that run at once grows with the list.
+
+A step of the workflow does one of three things: it saves `Started`, it makes one attempt, or it finds the end and stops.
+The attempt reads the files, finds or makes the table (`table_for`), and then opens one write transaction.
+In that it reads again whether its request is still open, and appends `MayBeUsed` and `Ended` or neither.
+So the table is the only thing that can be there without the rest, and the next attempt compares its rows.
+If they differ, `put_aside` renames its folder, in a write transaction too: only while the request is open, no version names the table and it still has other rows.
+
+`append` in the same file writes the events of a request with an `INSERT` of its own.
+`EventRepository` opens a transaction for one stream, and this one has two; `ironstar.events` therefore does not count the events of requests.
+
+Which attempt it is stands in memory only (`Underway`), so after a restart a page says no number until the step begins.
+A feed below `/dashboard/arriving/` keeps the line above the figures current, and loads the page anew when there is another version.
+A page whose dataset is there and has nothing going on opens no feed.
+
 ## Start-up order, and what depends on it
 
 `main` starts telemetry if a collector is named, installs the log subscriber, reads the settings and calls `run`.
@@ -180,12 +199,13 @@ The module comment of `main.rs` numbers eleven steps and leaves out what happens
 2. If a subcommand was given, run it and exit.
 3. `open_database`: create the folder, `Database::open`, `Database::bring_up_to_date(&MIGRATIONS)`. A second process fails here, before it touches anything else.
 4. Load the asset manifest, open the Zenoh session, open the tables. Each of the three may fail or be absent, and the program goes on with an empty manifest, without a bus, without tables.
-   With `--local`, `tables_here` first makes the folder for tables, beside the database if none is named, and brings the three bundled datasets in; if one fails, the program goes on without it.
+   With `--local`, `tables_here` first makes the folder for tables, beside the database if none is named.
 5. Build `AppState`, then `entrance`: sign-in if the settings say so, otherwise local mode. `who_comes_in` has decided between them before the database was opened: it fails with neither the settings nor `--local`, with both, and with `--local` on an address that is not loopback.
 6. Build the router. `List::router` panics here if two commands have the same name.
 7. Bind the listening socket.
 8. `end_interrupted_query`: record as ended the SQL query that the last process left running. **After the bind**, because a second start that loses the port must not end a query that the first process is still running. The bind is a second guard besides the database lock; it guards only two processes on the same port.
-9. `Runs::carry_on`: start the workflow runtime, which releases every lock of the last process and resumes every unfinished run. A run whose workflow the engine gave up is ended by `Runs::broken_off`, which is called every five seconds.
+9. With `--local` or `IRONSTAR_BUNDLED_DATASETS`, `Ingestions::ask`: end the open requests of other programs, and ask for each bundled dataset that is not settled. **Before the next step**, so that no workflow of an older program begins an attempt. The server listens by now and answers as soon as it reaches step 11.
+   Then `workflows::carry_on`: start the workflow runtime, which releases every lock of the last process and resumes every unfinished run and request. One whose workflow the engine gave up is ended by `Runs::broken_off` or `Ingestions::end`, called every five seconds.
 10. `remove_left_copies`, then listen on the socket for subcommands. If the socket cannot be made, only `ironstar copy` is affected.
 11. Serve.
 
@@ -207,6 +227,8 @@ The comment of `at_once.rs` says its test fails twenty-fold when a command is de
 | One process per database file; `copy` with and without a server; a refused existing target; leftover copies removed, a person's own copies kept | `the_commands_work_beside_a_server_and_without_one` in `one_program.rs`, against the built binary |
 | A killed server resumes its runs: three events per run, one computed table | `a_killed_server_takes_its_runs_up_again` in `runs.rs`, against the built binary with a worker |
 | A run whose attempt the server never survives ends as failed, with three events | `a_run_that_the_server_never_survives_ends_as_failed` in `runs.rs`, against the built binary |
+| A killed server brings each bundled dataset in once: three events per request, one version, one table; the next start asks for nothing. Beside sign-in they come in only with the setting. A run that an older program left in its queue ends | the three tests in `ingested.rs`, against the built binary; the last on `kept_run.sql`, a recording |
+| A request answers as the specification does, on a real log; a stop after each step; another program before or after; a table in the way; a faulty file and a folder that cannot be written | the tests in `application/ingestion.rs` |
 | Concurrent identical commands are decided one after the other | `the_same_wish_twenty_times_is_written_once` in `at_once.rs` |
 | A request that arrives again under its idempotency key is stored once and answered as the first time, also twenty at once and after a restart; another request under the key is answered 412; a refused one leaves its key free | the eight tests in `sent_again.rs`; `a_request_that_comes_again_asks_for_one_run_and_starts_one_workflow` in `application/runs.rs`; `a_query_that_is_sent_again_under_its_key_is_started_once` in `presentation/analytics.rs` |
 | A database written by an earlier version opens, receives the newer scripts and its events can still be read | `a_file_with_four_scripts_gets_the_fifth_and_keeps_its_content` in `kept_file.rs` |
@@ -229,7 +251,7 @@ Never replace the old lines: that the program still reads them is the point of t
 
 Nothing guards these:
 
-- most of the settings. `a_setting_that_cannot_be_used_is_named_in_the_log` in `one_program.rs` holds the warnings; no test starts the binary behind a proxy, with sign-in settings from the environment, or with a data folder that is missing.
+- most of the settings. `a_setting_that_cannot_be_used_is_named_in_the_log` in `one_program.rs` holds the warnings; no test starts the binary behind a proxy or with a data folder that is missing.
 - the order of steps 7 to 9 of the start-up. Moving `end_interrupted_query` before the bind compiles and passes.
 - that a handler uses `Mine<T>`. A handler that takes a repository from `AppState` directly reads and writes without ownership.
 - that a handler that starts a query calls `start_query` and not `give`.

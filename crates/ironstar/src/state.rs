@@ -25,6 +25,7 @@
 //! ```
 
 use crate::application::data::DataLog;
+use crate::application::ingestion::{BUNDLED, Ingestions, Underway};
 use crate::application::query_session::RunningQuery;
 use crate::application::runs::Runs;
 use crate::infrastructure::AssetManifest;
@@ -69,6 +70,9 @@ pub struct AppState {
 
     /// The program that computes.
     pub worker: Option<Worker>,
+
+    /// Which attempts to bring in a dataset are being made.
+    pub underway: Underway,
 
     /// The query that is being worked on.
     pub running_query: RunningQuery,
@@ -123,6 +127,7 @@ impl AppState {
             event_bus: None,
             tables: None,
             worker: None,
+            underway: Underway::default(),
             running_query: RunningQuery::default(),
             todo_repo,
             catalog_repo,
@@ -202,6 +207,20 @@ impl FromRef<AppState> for Runs {
             data: DataLog::new(app_state.database.clone()),
             tables: app_state.tables.clone(),
             worker: app_state.worker.clone(),
+            event_bus: app_state.event_bus.clone(),
+        }
+    }
+}
+
+/// For the pages, which only look. Whoever carries the workflows adds which program runs.
+impl FromRef<AppState> for Ingestions {
+    fn from_ref(app_state: &AppState) -> Self {
+        Self {
+            data: DataLog::new(app_state.database.clone()),
+            tables: app_state.tables.clone(),
+            sources: &BUNDLED,
+            program: None,
+            underway: app_state.underway.clone(),
             event_bus: app_state.event_bus.clone(),
         }
     }

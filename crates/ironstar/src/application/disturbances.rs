@@ -6,13 +6,14 @@
 //! refused, because one label stands for two flasks. [`CORRECTION`] says what is read otherwise, and with it the file is
 //! accepted. The file itself stays as it was published.
 
-use ironstar_analytics_infra::{Stored, Tables, Take};
+use ironstar_analytics_infra::{Stored, Take};
 use ironstar_run::{
-    DataRef, DataSet, Day, Download, Kind, Layout, License, Refused, Shape, SourceFile, Unreadable,
-    accept,
+    DataSet, Day, Description, Download, Kind, Layout, License, Refused, Shape, SourceFile,
+    Unreadable, accept,
 };
 
-use super::data::{DataLog, column, let_be_used};
+use super::data::column;
+use super::ingestion::{Source, accepted};
 
 /// The name of the dataset, and of its table in SQL.
 pub const DISTURBANCES: &str = "disturbances";
@@ -203,7 +204,7 @@ impl Stored for Counted {
     }
 }
 
-fn read_with(correction: Option<&'static Correction>) -> Result<DataSet<Counted>, Refused<String>> {
+fn described() -> Description {
     let source = SourceFile {
         origin:
             "disturbance_treatments.csv of Karakoç, Singer, Johst, Harms and Chatzinotas, Data \
@@ -221,12 +222,17 @@ fn read_with(correction: Option<&'static Correction>) -> Result<DataSet<Counted>
             day: 28,
         }),
     };
-    accept(
-        &Disturbances { correction },
-        "whoever maintains ironstar".to_owned(),
-        vec![source],
-        &[Download::new(FILE.to_owned())],
-    )
+    Description {
+        owner: "whoever maintains ironstar".to_owned(),
+        files: vec![source],
+        layout: Disturbances { correction: None }.layout(),
+    }
+}
+
+fn read_with(correction: Option<&'static Correction>) -> Result<DataSet<Counted>, Refused<String>> {
+    let Description { owner, files, .. } = described();
+    let arrived = [Download::new(FILE.to_owned())];
+    accept(&Disturbances { correction }, owner, files, &arrived)
 }
 
 /// The file read as it was published, which is refused.
@@ -238,15 +244,11 @@ pub fn as_published() -> Result<DataSet<Counted>, Refused<String>> {
     read_with(None)
 }
 
-/// Makes the dataset usable, unless its newest version already is what this program brings.
-///
-/// # Errors
-///
-/// As [`let_be_used`].
-pub async fn bring_in(tables: &Tables, log: &DataLog) -> Result<DataRef, String> {
-    let set = read_with(Some(&CORRECTION)).map_err(|refused| refused.to_string())?;
-    let_be_used(tables, log, DISTURBANCES, &set).await
-}
+pub const SOURCE: Source = Source {
+    name: DISTURBANCES,
+    description: described,
+    read: || accepted(read_with(Some(&CORRECTION))),
+};
 
 #[cfg(test)]
 #[expect(clippy::expect_used, reason = "tests")]

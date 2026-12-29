@@ -49,8 +49,8 @@ P
 [ -n "$(manifests)" ] || { echo "no crates were compared"; exit 1; }
 cases=../crates/ironstar-run/tests/data-cases.jsonl
 diff "$cases" <(.lake/build/bin/cases) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases > $cases"; exit 1; }
-for pair in run:run todo:todo session:session session:door session:key workspace:workspace workspace:name analytics:analytics event-store:sent; do
-  area=${pair#*:} file=../crates/ironstar-${pair%:*}/tests/${pair#*:}-cases.jsonl
+for pair in run:run todo:todo session:session session:door session:key workspace:workspace workspace:name analytics:analytics event-store:sent :ingestion; do
+  crate=${pair%:*} area=${pair#*:} file=../crates/ironstar${crate:+-$crate}/tests/$area-cases.jsonl
   diff "$file" <(.lake/build/bin/cases $area) >/dev/null || { echo "the cases are not what the Lean prints: .lake/build/bin/cases $area > $file"; exit 1; }
   echo "$(wc -l < "$file") $area cases are as the Lean prints them"
 done
@@ -180,6 +180,23 @@ broken "a table is taken for another input" Tried $W 'kept.lookup (run, input)' 
 broken "a person can end a run" Flows $P 'if id.actor = command.giver then' 'if id.actor = command.giver ∨ id.actor = .person then'
 broken "the workflow can ask to stop" Flows Ironstar/Run.lean '| .request _ | .askCancel => .person' '| .request _ => .person
   | .askCancel => .program'
+I=Ironstar/Ingestion.lean
+broken "a second request for a dataset is taken while the first goes on" IngestionTried $I '    | some other => .error (.another other.1)' '    | some _ => .ok [.requested input]'
+broken "a request for one dataset keeps out those for all others" IngestionTried $I 'books.goingOn.find? (·.2 = input.data)' 'books.goingOn.find? (·.2 = input.data ∨ true)'
+broken "a request finishes with a version that may not be used" IngestionTried $I ' ∧ (version, input.description) ∈ books.usable then' ' then'
+broken "a request finishes with a version that is described otherwise" IngestionTried $I '(version, input.description) ∈ books.usable' 'version ∈ books.usable.map (·.1)'
+broken "a request finishes with a version of another dataset" IngestionTried $I 'if version.data = input.data ∧ ' 'if '
+broken "the version stays though its request could not finish" IngestionTried $I '    | _ => books' '    | _ => after'
+broken "a request finishes though another version has come" IngestionTried $I '  | .error _ => books
+  | .ok after =>' '  | .error _ => { books with happened := books.happened ++ [(id, .ended (.finished command.table.name))] }
+  | .ok after =>'
+broken "a request that has ended adds a version" IngestionTried $I '    | .ok (event :: _) => { after with happened := books.happened ++ [(id, event)] }' '    | .ok events => { after with happened := books.happened ++ events.map (id, ·) }
+    | .error (.run .hasEnded) => after'
+broken "a program that comes back does not ask again" IngestionTried $I 'books.request id = .ended (.finished newest.1)' '(books.request id).goesOn = false'
+broken "a program relies on what another one has read" IngestionTried $I ' && input.readBy = program' ' && program = program'
+broken "a file with a fault is read again and again" IngestionTried $I '  | .notKept => true
+  | .refused _ | .otherProgram' '  | .notKept | .refused _ => true
+  | .otherProgram'
 T=Ironstar/Todo.lean
 A=Ironstar/Area.lean
 broken "a deleted entry comes back" TodoTried $T '  | .complete, _ => .error .cannotComplete' '  | .complete, _ => .ok [.completed]'

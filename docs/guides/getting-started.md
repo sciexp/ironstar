@@ -40,6 +40,7 @@ just rust serve
 Then it runs `cargo run --package ironstar -- --local`: the server listens on <http://127.0.0.1:3000>, asks nobody to sign in, and keeps its state in the folder `data`: the log in `data/ironstar.db`, the tables in `data/tables`.
 
 Open <http://127.0.0.1:3000/dashboard>.
+At the first start the server answers before its datasets are in; the page then says that its dataset is being brought in, and shows the figures as soon as it is there.
 It shows ten experiments: over time, rotifers against algae, and in a table, with the SQL below each.
 Links lead to the two other datasets, eight green algae in pairs at `/dashboard/pairs` and bacteria with their predator at `/dashboard/disturbed`; the steps below are the same for them.
 
@@ -50,7 +51,7 @@ Links lead to the two other datasets, eight green algae in pairs at `/dashboard/
 | The published files, with their authors and license | `crates/ironstar/datasets/chemostat/` |
 | What the columns mean, and how the files are read | `crates/ironstar/src/application/chemostat.rs` |
 | The check that accepts or refuses a dataset | `accept` in `crates/ironstar-run/src/data_set.rs` |
-| The table and the event | `let_be_used` in `crates/ironstar/src/application/data.rs` |
+| The table and the event | `Ingestions` in `crates/ironstar/src/application/ingestion.rs`, with `table_for` in `data.rs` beside it |
 | Lines and points from the answer of a query | `crates/ironstar/src/presentation/plot.rs` |
 | The page | `crates/ironstar/src/presentation/dashboard.rs` |
 
@@ -83,8 +84,8 @@ Its rules are written a second time in Lean 4, in `spec/Ironstar/Data.lean`; the
 
 ### The table and the event
 
-`let_be_used` writes the rows into a new [Lance](https://github.com/lance-format/lance) table, `chemostat-1`, in a folder of its own under `data/tables`, with the whole description in its metadata.
-Then it appends the event `MayBeUsed` to the log, with the description, the name of the table and the checksum of the program that read the files.
+A durable workflow, in `crates/ironstar/src/application/ingestion.rs`, writes the rows into a new [Lance](https://github.com/lance-format/lance) table, `chemostat-1`, in a folder of its own under `data/tables`, with the whole description in its metadata.
+Then it appends the event `MayBeUsed` to the log, with the description, the name of the table and the checksum of the program that read the files, and in the same transaction the end of the request that asked for the dataset.
 Until that event is stored no query can read the table.
 With the server stopped you can look at it; never open the file while ironstar runs.
 The development shell has no `sqlite3`; `nix shell nixpkgs#sqlite` brings one.
@@ -99,9 +100,10 @@ Data|algae_pairs|MayBeUsed
 Data|disturbances|MayBeUsed
 ```
 
-`ironstar --local` does all of this at each start.
-From the second start on it finds the same description and the same rows and writes nothing.
+The three come in beside each other, so their order can differ.
 
+`ironstar --local` asks for the datasets at its first start, and again when the program has changed: it then compares the rows with those of the table, and makes a new version only if they differ.
+A start of the same program asks for nothing.
 ### From a query to a figure
 
 The page asks the table in SQL, through [DataFusion](https://datafusion.apache.org).
@@ -148,14 +150,9 @@ Load the page again: each figure over time has a third line, "eggs (eggs/ml)", w
 
 **2. Take a unit away.**
 In `chemostat.rs`, replace `"10⁶ cells/ml"` by `""`.
-The log of the server now has this line:
-
-```
-WARN ironstar: Continuing without a dataset that comes with ironstar data="chemostat" error=not known: unit of algae
-```
-
-The page still shows the figures, because version 1 was accepted with its unit and stays.
-Stop the server, move the folder `data` away and start again: now there is no accepted version, and the page says that its dataset is not there.
+The page now says above the figures that the dataset could not be brought in, "not known: unit of algae", and when.
+The figures are still there, because version 1 was accepted with its unit and stays.
+Stop the server, move the folder `data` away and start again: now there is no accepted version, and the page has that line and no figures.
 Put the unit back when you are done.
 
 `just rust check` runs formatting, lints and all tests before a commit.

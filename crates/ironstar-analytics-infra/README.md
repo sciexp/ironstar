@@ -44,9 +44,10 @@ The source and the pages of the program call the analysis program "the worker".
 
 ### What is immutable, and by which means
 
-`Tables` has no operation that changes a table: there is `create`, `keep`, `find`, `holds` and the queries, and nothing that appends, updates or deletes.
+`Tables` has no operation that changes a table: there is `create`, `keep`, `find`, `holds`, `put_aside` and the queries, and nothing that appends, updates or deletes.
 `create` writes the Lance dataset into a folder of its own, `{uuid}_{name}`, and then registers the name in the catalog, which is one commit to the table `__manifest`.
 The commit fails if the name is taken, so of two writers of one name one gets it, and the other gets an error from `create`, or silence from `keep`; its files are removed.
+`put_aside` renames the folder of a table to `<folder>.<uuid>.aside`, one rename; the name stays on the list without a folder, and `create` takes such a name again. Whether a table may be moved is for the caller to know.
 A name is lowercase ASCII letters, digits, `_` and `-` (`Tables::is_a_name`), which also keeps it inside the folder.
 
 Immutability therefore rests on three things, and only the third is enforced when a table is read.

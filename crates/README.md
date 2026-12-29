@@ -89,7 +89,7 @@ The layer of a crate is the one that `Crate.layer` in [`../spec/Ironstar/CrateGr
 | [`ironstar-analytics-infra`](ironstar-analytics-infra/README.md) | adapter | [Lance](https://github.com/lancedb/lance) tables in one folder, read-only SQL over them with [DataFusion](https://datafusion.apache.org), and the child process that runs an analysis program |
 | [`ironstar-door`](ironstar-door/README.md) | shared | authentication and authorization for an axum program: OpenID Connect sign-in, sessions, rights, API keys, a guarded route table, a cross-site request check |
 | [`ironstar-live`](ironstar-live/README.md) | shared | the server-sent event stream of an open page, and the [Datastar](https://data-star.dev) patch events sent on it |
-| [`ironstar`](ironstar/README.md) | program | routes, HTML, the wiring of all of the above, the admission of datasets, the runs and their workflow, the command line |
+| [`ironstar`](ironstar/README.md) | program | routes, HTML, the wiring of all of the above, the admission of datasets, the runs, the workflows of both, the command line |
 
 Three placements are not what the layer names suggest.
 `ironstar-run` is a foundation in the specification and holds domain rules; it is generic over the input and the result of a run, and the concrete analysis types are in `ironstar`.
@@ -120,6 +120,7 @@ This table is for looking up: pass over it now, and come back when an identifier
 | `feed`, `follow`, `look`, `known` (`ironstar-live`) | the SSE stream with and without a re-check of the principal; the function that reads the log; the last global position the page has seen |
 | `accept`, `DataSet`, `Description`, `Shape` (`ironstar-run`) | smart constructor of a dataset; the validated dataset; its provenance metadata; the trait by which an application describes one kind of table |
 | `Allow`, `MayBeUsed`, `usable`, `let_be_used` | command and event that publish a dataset version; the query for the published versions; the use case that writes the table and then the event |
+| `Ingest`, `Books`, `Ingestions` | the request to bring in a bundled dataset, which is the input of a `Run`; the read model of all requests and versions on which its commands are decided; the use case with the workflow step |
 | `Plan`, `Plan::next`, `Carried`, `Step` | workflow definition; the next step as a pure function of the run's state; the state the workflow engine carries between steps; one step |
 | `Workflows::carry_on`, `start_in` (`ironstar-workflow`) | start the workflow runtime, resume every unfinished workflow and report each one the engine gave up; enqueue a workflow start inside the caller's transaction |
 | `Tables`, `Worker` (`ironstar-analytics-infra`) | the Lance namespace with its DataFusion session; the analysis program as a child process |
@@ -168,6 +169,7 @@ Time and new identifiers reach `decide` inside the command: the HTTP handler cal
 Departures from the usual form:
 
 - Several `evolve` functions are total by ignoring what does not fit. `Run::evolve` ends in `(run, _) => run`, and the session and workspace deciders end in `_ => state.clone()`. A new event variant therefore compiles without a decision on what it does to the state. `evolve` in `ironstar-todo` matches every variant.
+- `Books::decide` decides a command of one request on all requests and all versions. `Ingestions` therefore reads them inside the write transaction that saves the answer, and does not use `EventRepository::give`.
 - `run_decider(usable)` closes over a fact from other streams, the list of published dataset versions. `Runs::request` reads that list before the write transaction begins. This is harmless today only because a published version is never withdrawn.
 - The aggregate type under which events are stored is taken from the command (`DeciderType`), not from the event.
 
@@ -264,6 +266,11 @@ It departs from the usual form in that it subscribes to nothing; it reads the st
 Steps are executed at least once, and repeating one is safe for two reasons.
 `Plan::next` is a pure function of the stream and of the attempts the workflow remembers, so a step whose event is already stored is not chosen again; and `Run::decide` answers a repeated `Start` or the same `Finish` with no events.
 
+The datasets that come with ironstar are brought in by workflows of the same kind, on the same runtime.
+`Ingestions` saves a request and the start of its workflow in one transaction; the request is a `Run` with another input, and the same `Plan::next` says what a step does.
+It differs in one point: the attempt itself saves the end of the request, together with the event that the version may be used, so that neither is there without the other.
+[`ironstar`](ironstar/README.md#the-datasets-that-come-with-the-program) has the details.
+
 Limits:
 
 - Kills, failing steps and attempts of the analysis are counted separately: after the tenth kill during one step the engine gives the workflow up and the run is ended as failed, an orderly stop is not counted, and a step that returns an error has no limit; [`ironstar-workflow`](ironstar-workflow/README.md) says how duroxide counts, retries and how many steps it runs at once.
@@ -285,6 +292,7 @@ The event `MayBeUsed` derives `Deserialize` and has public fields, so the log co
 The rows of a dataset version are a Lance table of their own, such as `days-1`, and the fact that the version may be used is an event.
 `let_be_used` in `ironstar` writes the table first and the event second.
 If the process dies between the two, a table exists that no query reads, because queries are given only the tables the log names; repeating the admission finds the table, compares its rows and goes on.
+A workflow of `Ingestions` does the same; a table with other rows, which another program has left, it moves aside, and `let_be_used` stops with an error.
 The same order holds for a table that a run computes: table, then `Ended`.
 What is not covered is the other direction: a Lance folder that is deleted or replaced under an event that names it.
 A query refuses a table that is missing, that lacks the Lance version the event names, or whose stored description differs from the event's.
@@ -446,13 +454,13 @@ Evidence is reported in three words.
 |---|---|---|---|
 | Properties of the rules for every possible input, for example that the first end of a run stands, and that a run has ended once a bounded number of its workflow's steps has been completed | theorems in the `*Laws.lean` files under `../spec/Ironstar/`; not every area has a file of its own: the theorems of the to-do list are in `AreaLaws.lean`, and papers and the comparison of two models have none | Proved | the Lean definitions, not the Rust. The model of the workflow has no kill and no step that fails. A run whose workflow the engine gives up after ten kills is ended by a rule of its own, `Run.brokenOff`, with the theorem `Run.broken_off_ends`; in the Rust a step that returns an error is still repeated without limit, so such a run need not end. |
 | A wrong definition in the specification is noticed | `../spec/check.sh faults` applies hand-written faults to the specification, one at a time, and each must make the examples or a theorem fail | Tested | the Lean definitions, their examples, the lists of names and the crate graph |
-| The rules in Rust answer as the specification does | the specification prints cases, the files `tests/*-cases.jsonl` hold them, and a Rust test in each of `ironstar-todo`, `ironstar-session`, `ironstar-workspace`, `ironstar-analytics`, `ironstar-run` and `ironstar-event-store` replays them | Open: no fault is planted in the Rust, except by hand in `decide_once`, where the comparison noticed five | `decide`, `evolve`, the views, `accept`, `usable`, `Plan::next`, `Run::broken_off` and `decide_once`, on the cases in the files |
+| The rules in Rust answer as the specification does | the specification prints cases, the files `tests/*-cases.jsonl` hold them, and a Rust test in each of `ironstar-todo`, `ironstar-session`, `ironstar-workspace`, `ironstar-analytics`, `ironstar-run`, `ironstar-event-store` and `ironstar` replays them | Open: no fault is planted in the Rust, except by hand in `decide_once`, where the comparison noticed five | `decide`, `evolve`, the views, `accept`, `usable`, `Plan::next`, `Run::broken_off`, `decide_once` and `Books::decide`, on the cases in the files |
 | The case files are what the specification prints | `../spec/check.sh source` compares each file with the output of the Lean program `cases` | Open | the committed files |
 | Every declaration of the specification has a named Rust counterpart, or is listed as planned or as specification only | `../spec/Ironstar/Realization.lean` does not compile otherwise; `check.sh source` then looks for a public item of each name in the crate's source | Open for the search | names only: the search is a `grep` and compares no signature |
 | Which crate may depend on which | theorems in `../spec/Ironstar/CrateGraph.lean` about the list `Crate.today`, which `../spec/check.sh source` compares with the manifests; see below | Proved for the list; Open for the comparison | the `[dependencies]` tables of the manifests |
 | A command that was answered with success is in the log after loss of power | a test in a virtual machine, described in [Durability](../docs/reference/durability.md) | Tested, for creating to-do entries, on the code it names | `ironstar-database` and `ironstar-event-store` |
 | Of many commands at once for one free seat, exactly one writes (`of_many_at_once_one_gets_the_seat`); twenty identical requests over HTTP store one event (`the_same_wish_twenty_times_is_written_once`); a workflow whose request was rolled back never starts (`a_workflow_begins_only_with_what_asked_for_it`) | these Rust tests, in `ironstar-event-store`, `ironstar` and `ironstar-workflow` | Open | the adapters |
-| Events stored by an earlier version are still read as they were written | `kept_file.rs` in `ironstar` and `kept_log.rs` in `ironstar-door` load a recorded database | Open | the event kinds `Account`, `Data`, `Rights`, `Run`, `Session`, `Todo` |
+| Events stored by an earlier version are still read as they were written | `kept_file.rs` in `ironstar` and `kept_log.rs` in `ironstar-door` load a recorded database | Open | the event kinds `Account`, `Data`, `Rights`, `Run`, `Session`, `Todo`; no recording has an event `Ingestion` yet |
 
 The cases are not random: they are every short sequence of commands and of events over a small alphabet, and for datasets, names and sign-in a list of chosen values.
 The Rust is compared with the specification on those and on nothing else.
@@ -476,7 +484,7 @@ By reading, today's graph differs from the planned one only in the three points 
 - Nothing is proved about the Rust. The theorems are about the Lean definitions, and the Rust is tied to them by tests on the enumerated cases.
 - A large part of the specification describes what the Rust does not do yet. The list `planned` in `Realization.lean` includes the append with an expected version and a command id (`Log.append`), the page model (`Page`), the `Area` that says who may give which command, and everything under `ironstar_analysis`. Theorems about those are results about a design. The list itself says less than its name: an entry means that no public Rust item of that name exists, and the program already does some of what is listed, such as clearing the completed entries.
 - The list `realized` in `Realization.lean` records only that a Rust item of that name exists. The run and its `Plan` stand in that list although their cases are compared; of them only `Run.brokenOff` stands in `inForce`.
-- The adapters and `ironstar` are outside the comparison: transactions, HTTP handlers, HTML, the workflow provider and the tables have only their own Rust tests.
+- The adapters and `ironstar` are outside the comparison, apart from the requests for datasets, whose cases are played on a database: HTTP handlers, HTML, the workflow provider and the tables have only their own Rust tests.
 - The flake packages Charon and Aeneas, two tools that translate Rust into a Lean model about which theorems could be proved (`../modules/aeneas-toolchain/`). No check in this repository runs them on these crates.
 - Whether the specification says what is intended is a question for review.
 

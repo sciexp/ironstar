@@ -6,6 +6,9 @@ use serde::{Deserialize, Serialize};
 
 /// Which data a computation uses. One on simulated series uses none.
 pub trait UsesData {
+    /// The kind of the streams in the log that a run with this input has.
+    const KIND: &'static str = "Run";
+
     fn uses(&self) -> Vec<DataRef>;
 }
 
@@ -244,15 +247,15 @@ impl<I, T, F> Identifier for RunEvent<I, T, F> {
     }
 }
 
-impl<I, T, F> DeciderType for RunCommand<I, T, F> {
+impl<I: UsesData, T, F> DeciderType for RunCommand<I, T, F> {
     fn decider_type(&self) -> String {
-        "Run".to_owned()
+        I::KIND.to_owned()
     }
 }
 
-impl<I, T, F> DeciderType for RunEvent<I, T, F> {
+impl<I: UsesData, T, F> DeciderType for RunEvent<I, T, F> {
     fn decider_type(&self) -> String {
-        "Run".to_owned()
+        I::KIND.to_owned()
     }
 }
 

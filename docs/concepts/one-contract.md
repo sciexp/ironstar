@@ -103,7 +103,7 @@ algae: Float64    unit = "10⁶ cells/ml"    meaning = "density of the prey, a s
 ```
 
 Lance refuses only what does not fit the column types, and knows no key.
-Every other rule rests on `accept` before anything is written, and on `let_be_used`, the one function that writes the table and then the event.
+Every other rule rests on `accept` before anything is written, and on `table_for`, the one function that writes the table of a dataset, before the event is appended.
 
 | What must hold | Check today |
 |---|---|

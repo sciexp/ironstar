@@ -8,13 +8,12 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
-use ironstar_database::DatabaseError;
 use ironstar_event_store::{Actor, EventRepository, EventStoreError, GiveError, Sent};
 use ironstar_run::{
     Analysis, Attempted, Carried, DataRef, Outcome, Plan, Run, RunCommand, RunEvent, RunId,
     RunRefusal, Step, filled_in, run_decider,
 };
-use ironstar_workflow::{Place, Workflows, start_in};
+use ironstar_workflow::start_in;
 use serde::{Deserialize, Serialize};
 
 use super::checksum_of;
@@ -276,37 +275,6 @@ impl Runs {
         Ok(run)
     }
 
-    /// Carries on every run that has not ended, of whomever, and those that are asked for from
-    /// now on.
-    ///
-    /// # Errors
-    ///
-    /// When the log cannot be written.
-    pub async fn carry_on(self) -> Result<Workflows, DatabaseError> {
-        let database = self.log.database().clone();
-        let others = self.clone();
-        let step = move |place: Place| {
-            let runs = self.clone();
-            async move {
-                let (runs, run) = runs.whose(place.work)?;
-                let memory = match place.memory {
-                    None => Memory::fresh(),
-                    Some(memory) => serde_json::from_value(memory).map_err(said_so)?,
-                };
-                let after = runs.step(&run, &memory).await.map_err(said_so)?;
-                after.map(serde_json::to_value).transpose().map_err(said_so)
-            }
-        };
-        let given_up = move |work| {
-            let runs = others.clone();
-            async move {
-                let (runs, run) = runs.whose(work)?;
-                runs.broken_off(&run).await.map_err(said_so)
-            }
-        };
-        Workflows::carry_on(database, step, given_up).await
-    }
-
     /// Asks a run to stop. It does so before its next attempt.
     ///
     /// # Errors
@@ -374,10 +342,9 @@ impl Runs {
     }
 
     /// The run that a workflow was asked for, and the runs of who asked for it.
-    fn whose(self, work: serde_json::Value) -> Result<(Self, RunId), String> {
-        let asked: Asked = serde_json::from_value(work).map_err(said_so)?;
+    pub(super) fn whose(self, asked: Asked) -> (Self, RunId) {
         let person = asked.person.map(Actor::person).unwrap_or_default();
-        Ok((self.of(person), asked.run))
+        (self.of(person), asked.run)
     }
 
     /// Ends a run whose workflow goes on no more. One that waited is begun first.
@@ -556,13 +523,9 @@ impl Runs {
 
 /// What the workflow of a run is given.
 #[derive(Serialize, Deserialize)]
-struct Asked {
+pub(super) struct Asked {
     run: RunId,
     person: Option<Arc<str>>,
-}
-
-fn said_so(e: impl std::fmt::Display) -> String {
-    e.to_string()
 }
 
 fn refused(e: GiveError<RunRefusal>) -> RunsError {

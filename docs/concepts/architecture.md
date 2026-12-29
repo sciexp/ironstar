@@ -156,9 +156,9 @@ The theorems, the examples and the planted faults stay inside the left box: they
 The specification is the authority, and a rule changes there first.
 
 Three checks give the specification its weight.
-Lean proves theorems about the definitions, 144 of them, such as that the first end of a run stands.
-A script plants 165 faults in the specification, one at a time, and each has to be noticed.
-The definitions print test cases, 21,679 lines in ten files, which the Rust tests replay and have to answer alike.
+Lean proves theorems about the definitions, 161 of them, such as that the first end of a run stands.
+A script plants 176 faults in the specification, one at a time, and each has to be noticed.
+The definitions print test cases, 22,903 lines in eleven files, which the Rust tests replay and have to answer alike.
 
 The theorems are about the Lean definitions, and the Rust is tied to them by the cases: differential testing, not a proof about the Rust.
 The transactions, the HTTP handlers and the workflow provider are outside the comparison and have Rust tests of their own.

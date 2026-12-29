@@ -14,6 +14,7 @@ import Ironstar.Door
 import Ironstar.Keys
 import Ironstar.Workspace
 import Ironstar.Analytics
+import Ironstar.Ingestion
 
 /-!
 # Which Rust stands for which name
@@ -34,7 +35,13 @@ namespace Ironstar
 here only in the change that brings that comparison. Until then the older specification
 describes the Rust. -/
 def inForce : List (Lean.Name × String) :=
-  [ (``Run.brokenOff, "ironstar_run::Run::broken_off"), (``Day, "ironstar_run::Day"), (``License, "ironstar_run::License"),
+  [ (``Ingest, "ironstar_run::Ingest"), (``Ingestion, "ironstar_run::Ingestion"), (``IngestionEvent, "ironstar_run::IngestionEvent"),
+    (``IngestionCommand, "ironstar_run::IngestionCommand"), (``IngestionRefusal, "ironstar_run::IngestionRefusal"),
+    (``Books, "ironstar_run::Books"), (``Books.request, "ironstar_run::Books::request"), (``Ingestion.decide, "ironstar_run::Books::decide"),
+    (``Books.goingOn, "ironstar_run::Books::decide"), (``Books.settled, "ironstar_run::Books::settled"),
+    (``Books.give, "ironstar::application::ingestion::Ingestions"), (``Books.bring, "ironstar::application::ingestion::Ingestions"),
+    (``Books.allowed, "ironstar_run::allow_decider"), (``Books.allow, "ironstar_run::allow_decider"),
+    (``Run.brokenOff, "ironstar_run::Run::broken_off"), (``Day, "ironstar_run::Day"), (``License, "ironstar_run::License"),
     (``SourceFile, "ironstar_run::SourceFile"), (``Kind, "ironstar_run::Kind"),
     (``InUnit, "ironstar_run::InUnit"), (``Column, "ironstar_run::Column"),
     (``Layout, "ironstar_run::Layout"), (``Description, "ironstar_run::Description"),
@@ -158,7 +165,8 @@ def inForce : List (Lean.Name × String) :=
 
 /-- Names that today's Rust has already. That says nothing about what they do. -/
 def realized : List (Lean.Name × String) :=
-  [ (``UsesData, "ironstar_run::UsesData"), (``Analysis, "ironstar_run::Analysis"), (``Plan, "ironstar_run::Plan"),
+  [ (``NotIngested, "ironstar_run::NotIngested"), (``NotIngested.again, "ironstar_run::NotIngested::again"), (``Books.usable, "ironstar_run::usable"),
+    (``UsesData, "ironstar_run::UsesData"), (``Analysis, "ironstar_run::Analysis"), (``Plan, "ironstar_run::Plan"),
     (``Carried, "ironstar_run::Carried"), (``Step, "ironstar_run::Step"), (``Carried.fresh, "ironstar_run::Carried::fresh"),
     (``Carried.after, "ironstar_run::Carried::after"), (``Plan.next, "ironstar_run::Plan::next"), (``Plan.concluded, "ironstar_run::Plan::concluded"),
     (``Run.goesOn, "ironstar_run::Run::goes_on"), (``RunId, "ironstar_run::RunId"), (``Outcome, "ironstar_run::Outcome"),
@@ -304,7 +312,8 @@ private def flow : String := "plays what the functions say, for people and for t
 private def law : String := "stated only for the laws"
 
 def specOnly : List (Lean.Name × String) :=
-  [ (``Deed, flow), (``Course, flow), (``Done, flow), (``Area.play, flow),
+  [ (``Brought, "a version with the request that added it; the Rust has the event `MayBeUsed` and does not keep the request"), (``Books.empty, "no request and no version; in Rust `Books::default`"),
+    (``Deed, flow), (``Course, flow), (``Done, flow), (``Area.play, flow),
     (``isBlank, "Rust's own `char::is_whitespace`"), (``trimBlanks, "Rust's own `str::trim`"),
     (``Act, flow), (``Act.actor, flow), (``Flow, flow), (``Moment, flow), (``Played, flow), (``Moment.play, flow), (``Flow.play, flow),
     (``KeyMoment, "what happens to one key, as a value"), (``writtenBy, "what the order in the log comes to; the Rust reads the key again in the step that writes"), (``endAll, "the program does it with one event for each key, by the command that ends sessions"),
@@ -331,7 +340,7 @@ def authored : CoreM (List Name) := do
     let some i := env.getModuleIdxFor? n | continue
     let m := env.header.moduleNames[i.toNat]!
     unless [`Ironstar.Names, `Ironstar.Decider, `Ironstar.Log, `Ironstar.Laws,
-        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Known, `Ironstar.Data, `Ironstar.Layouts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.Area, `Ironstar.Todo, `Ironstar.Session, `Ironstar.People, `Ironstar.Door, `Ironstar.Keys, `Ironstar.Workspace, `Ironstar.Analytics, `Ironstar.CrateGraph].contains m do continue
+        `Ironstar.Run, `Ironstar.Workflow, `Ironstar.Feed, `Ironstar.Path, `Ironstar.Verdict, `Ironstar.Compare, `Ironstar.Known, `Ironstar.Data, `Ironstar.Layouts, `Ironstar.Papers, `Ironstar.Flow, `Ironstar.Area, `Ironstar.Todo, `Ironstar.Session, `Ironstar.People, `Ironstar.Door, `Ironstar.Keys, `Ironstar.Workspace, `Ironstar.Analytics, `Ironstar.Ingestion, `Ironstar.CrateGraph].contains m do continue
     if n.isInternalDetail || isAuxRecursor env n || isNoConfusion env n || Meta.isInstanceCore env n then continue
     if (`Ironstar.Tried).isPrefixOf n || (`Ironstar.TriedRun).isPrefixOf n then continue
     -- what Lean or `deriving` made

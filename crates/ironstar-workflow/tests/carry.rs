@@ -101,6 +101,7 @@ async fn a_workflow_begins_only_with_what_asked_for_it() {
     let to = Arc::clone(&done);
     let workflows = Workflows::carry_on(
         database.clone(),
+        2,
         move |place| step(Arc::clone(&to), place, Duration::ZERO),
         note_given_up(&done),
     );
@@ -130,6 +131,7 @@ async fn the_next_program_goes_on_with_the_step_that_was_broken_off() {
         let to = Arc::clone(&done);
         let workflows = Workflows::carry_on(
             database,
+            2,
             move |place| {
                 let second = place.memory == Some(json!(1));
                 let long = if second { 60 } else { 0 };
@@ -144,6 +146,7 @@ async fn the_next_program_goes_on_with_the_step_that_was_broken_off() {
     let to = Arc::clone(&done);
     let workflows = Workflows::carry_on(
         file.open().await,
+        2,
         move |place| step(Arc::clone(&to), place, Duration::ZERO),
         note_given_up(&done),
     );
@@ -169,6 +172,7 @@ async fn a_step_that_cannot_be_done_is_done_again() {
     let done = Done::default();
     let workflows = Workflows::carry_on(
         database.clone(),
+        2,
         move |place: Place| {
             let first = count.fetch_add(1, SeqCst) == 0;
             async move {
@@ -206,6 +210,7 @@ async fn a_stop_does_not_count_against_a_step() {
         let to = Arc::clone(&done);
         let workflows = Workflows::carry_on(
             file.open().await,
+            2,
             move |place| step(Arc::clone(&to), place, Duration::from_secs(60)),
             note_given_up(&done),
         );
@@ -218,6 +223,7 @@ async fn a_stop_does_not_count_against_a_step() {
     let to = Arc::clone(&done);
     let workflows = Workflows::carry_on(
         file.open().await,
+        2,
         move |place| step(Arc::clone(&to), place, Duration::ZERO),
         note_given_up(&done),
     );
@@ -241,7 +247,7 @@ async fn stays_in_the_first_step() {
         std::future::pending::<Result<Option<Value>, String>>()
     };
     let too_early = |_| -> Ready<Result<(), String>> { std::process::exit(1) };
-    let _workflows = Workflows::carry_on(database, step, too_early)
+    let _workflows = Workflows::carry_on(database, 2, step, too_early)
         .await
         .unwrap();
     std::future::pending::<()>().await;
@@ -278,6 +284,7 @@ async fn a_workflow_that_is_killed_again_and_again_is_given_up() {
     let to = Arc::clone(&done);
     let workflows = Workflows::carry_on(
         file.open().await,
+        2,
         move |place| step(Arc::clone(&to), place, Duration::from_secs(60)),
         note_given_up(&done),
     );
@@ -296,6 +303,7 @@ async fn a_workflow_that_is_killed_again_and_again_is_given_up() {
         let tell = Arc::clone(&told);
         let workflows = Workflows::carry_on(
             file.open().await,
+            2,
             move |place| step(Arc::clone(&to), place, Duration::ZERO),
             move |work| {
                 let mut told = tell.lock().unwrap();
@@ -324,6 +332,7 @@ async fn a_database_that_is_busy_for_long_ends_no_workflow() {
     let to = Arc::clone(&done);
     let workflows = Workflows::carry_on(
         database.clone(),
+        2,
         move |place| step(Arc::clone(&to), place, Duration::from_millis(300)),
         note_given_up(&done),
     );

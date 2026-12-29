@@ -290,6 +290,7 @@ Rights are as they were at the time of the backup, so take again what was taken 
 A newer ironstar migrates the database at its first start, and an older ironstar refuses a database that a newer one has migrated.
 A folder of tables from before ironstar kept a list of them gets one at the first start; the tables stay where they are, and an older ironstar does not see tables made after that.
 So whoever goes back to an older ironstar restores the backup, as below; otherwise two tables can get the same name.
+This holds also where the older ironstar does start on the newer database, as one does from before the bundled datasets came in by workflows: it cannot read such a workflow and repeats it every five seconds without an end.
 
 1. `ironstar-backup keep-stopped`, which makes the copy with the old program, leaves the service stopped and keeps the nightly job out. A reboot would still start the service.
 2. Build the new commit into its own out-link, as under [Installing](#installing), and point `/opt/ironstar/current` at it. Leave the old out-link where it is. The code that loads your tables must be built from the same commit.
@@ -333,7 +334,7 @@ After its message "Load the page again to see what was done", look whether the e
 What grows:
 
 - the database file, with every request that changes something; it never shrinks;
-- the folder of tables, by one folder per dataset version and one per computed table; ironstar never removes one;
+- the folder of tables, by one folder per dataset version and one per computed table, and by what a killed server has left half made; ironstar never removes one;
 - the backups, and the builds under `/opt/ironstar` with what they hold in the Nix store.
 
 You may delete old backups, and old out-links followed by `nix-collect-garbage`.
@@ -348,6 +349,8 @@ What the people who use ironstar will ask you about.
 **Tables.**
 A table is loaded by a Rust program of its own, run as the service's user while the service is stopped, with the same settings and built from the same commit.
 Loaded again with anything changed, it becomes a new version; earlier versions stay.
+The three datasets that come with ironstar need no such program: `IRONSTAR_BUNDLED_DATASETS` has the server bring them in.
+Their pages say while that goes on, and why it has failed; the next start tries it again.
 
 **An analysis program.**
 `IRONSTAR_WORKER` names one executable, and the runs page then offers to hand a table to it.
@@ -360,7 +363,7 @@ Loaded again with anything changed, it becomes a new version; earlier versions s
 | Input | at most 10,000 rows; a larger table fails with "the data cannot be read" |
 | Output | at most 256 MiB |
 | Time | 15 minutes per attempt, three attempts |
-| At once | two attempts at a time; a third run waits |
+| At once | five attempts at a time, less one for each bundled dataset that is being brought in; another run waits. The machine needs the memory for all of them |
 | The file | must not be replaced while runs compute; an attempt whose file changed fails |
 
 An attempt that a stop interrupts is made again from the beginning, so the program must have no side effect that must not happen twice.
@@ -380,7 +383,8 @@ All are environment variables, read at start.
 | Variable | Default | Meaning |
 |---|---|---|
 | `IRONSTAR_DATABASE` | `./data/ironstar.db` | The database file. File and folder are created if missing, so a wrong path gives a healthy, empty ironstar. |
-| `IRONSTAR_DATA_DIR` | none; with `--local`, the folder `tables` beside the database | The folder of tables. It must exist, except with `--local`, which makes it and brings in the datasets of the pages `/dashboard`, `/dashboard/pairs` and `/dashboard/disturbed`. Without the folder ironstar starts, lists the datasets it knows, and every chart, query and run fails. |
+| `IRONSTAR_DATA_DIR` | none; with `--local`, the folder `tables` beside the database | The folder of tables. It must exist, except with `--local`, which makes it. Without the folder ironstar starts, lists the datasets it knows, and every chart, query and run fails. |
+| `IRONSTAR_BUNDLED_DATASETS` | off; with `--local` always on | `true`, `1` or `yes` bring in the three datasets of the pages `/dashboard`, `/dashboard/pairs` and `/dashboard/disturbed`, while the server already answers. Needs the folder of tables. What was brought in stays when the setting is taken away. |
 | `IRONSTAR_HOST` | `127.0.0.1` | IPv4 address to listen on. Leave it. |
 | `IRONSTAR_PORT` | `3000` | |
 | `IRONSTAR_WORKER` | none | The analysis program, as a full path to an existing file. Without it a run can only count rows. |
@@ -397,7 +401,7 @@ All are environment variables, read at start.
 
 These stop the start with an error: neither the settings for signing in nor `--local`, or both; a port in use; a database that another ironstar has open, that is damaged or that a newer ironstar has migrated, or whose folder cannot be made; only some of the four sign-in settings from `IRONSTAR_ADDRESS` to `IRONSTAR_SIGN_IN_SECRET_FILE`, or the administrator without them; an `IRONSTAR_ADDRESS` that is not `https` or has a path, or an `IRONSTAR_SIGN_IN_SERVER` that is not `https` (both may be `http` on `localhost` or `127.0.0.1`); a secret file that cannot be read; a machine without certificates of authorities; an address other than loopback without sign-in; OpenTelemetry settings that cannot be used; and the old variable `IRONSTAR_DATABASE_URL`.
 
-What else is wrong is replaced: a port, host or timeout that does not parse by its default, and an `IRONSTAR_WORKER` that is not the full path of a file by none.
+What else is wrong is replaced: a port, host, timeout or `IRONSTAR_BUNDLED_DATASETS` that does not parse by its default, and an `IRONSTAR_WORKER` that is not the full path of a file by none.
 Each of these is named in the log as a warning, and that is the only sign; a `RUST_LOG` that cannot be used is replaced without one.
 
 With `--local` ironstar starts without sign-in, for one person on the same machine: every request is the same user. With neither this word nor the settings it does not start, so a settings file that is not read stops it.

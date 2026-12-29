@@ -10,7 +10,7 @@ The Lance tables have the ordering described below and were not tested under pow
 
 | Store | Holds | On a commit |
 |---|---|---|
-| The database file and its write-ahead log, `<file>-wal` | the event log, sessions, rights, and the state of every unfinished run | The answer to a command is sent after the commit, and the commit waits for the disk. |
+| The database file and its write-ahead log, `<file>-wal` | the event log, sessions, rights, and the state of every unfinished workflow | The answer to a command is sent after the commit, and the commit waits for the disk. |
 | The folder of Lance tables | the rows of every dataset version and of every computed table | A table is written first; the event that names it is committed second. |
 
 The database is [Turso](https://github.com/tursodatabase/turso), in SQLite's file format, at its default durability settings.
@@ -59,6 +59,7 @@ Nothing under the folder of tables may therefore be changed or deleted by hand, 
 A kill of the server is a smaller failure than a power cut, and tests of its own cover it.
 Unfinished runs are resumed at the next start: the interrupted attempt is made again, and the run ends with exactly one computed table.
 A run whose attempt the server does not survive ten times ends as failed.
+The bundled datasets are brought in by workflows too: after kills at different points each dataset has one version, one table and one end of its request ([`ingested.rs`](../../crates/ironstar/tests/all/ingested.rs)).
 [One run through a kill of the server](../../crates/README.md#one-run-through-a-kill-of-the-server) follows one such run step by step and names the tests.
 
 ## Backups

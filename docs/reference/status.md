@@ -7,12 +7,13 @@ The foundation, the versioned tables, durable runs of one analysis program and t
 
 - **Tables with provenance.** A dataset is admitted with its origin, the SHA-256 of each source file, its license, the day it was downloaded, a person to ask, and the unit and meaning of every column. Each admitted version is an immutable Lance table. See [Loading a table](../guides/loading-a-table.md).
 - **Three pages of figures.** The page `/dashboard` shows the first of the three datasets that come with ironstar, counts of algae and rotifers in ten chemostats, as lines, points and a table, each from an SQL query on its Lance table. The page `/dashboard/pairs` shows the second, eight green algae alone and in 28 pairs, a small figure for each. The page `/dashboard/disturbed` shows the third, bacteria and their predator under two disturbances, from a published file that is accepted with a correction, which the page states.
+- **Durable ingestion of the bundled datasets.** The server answers before its datasets are in and brings each in by a durable workflow. A server that is killed meanwhile goes on at its next start, and each dataset has one version in the end. The pages say what goes on and what has failed. This is so for the datasets that come with ironstar and not for a table of your own. See [Log and catalog](../concepts/log-and-catalog.md#the-datasets-that-come-with-ironstar).
 - **Durable runs.** A run passes a table to an analysis program and stores the table it returns, with the dataset version and the checksum of the program. A run resumes after the server is stopped or killed, retries a failed attempt, and can be canceled. See [Analysis programs](../guides/analysis-programs.md).
 - **Dispatch across languages.** The analysis program is any executable that reads and writes an Arrow IPC stream. It was run in Python with pyarrow.
 - **Live pages.** An open page updates as the log grows, without a reload: an entry added to the to-do list in one window appears in the other, and the list of runs follows each from waiting to finished. Charts of a table are web components.
 - **The event-sourced foundation.** Event store, deciders, idempotent commands, a consistent backup of the database while the server runs, and durability of acknowledged commands under power loss. See [Architecture](../concepts/architecture.md) and [Durability under power loss](durability.md).
 - **Sign-in.** OpenID Connect with sessions and rights, or `--local` for one person on the machine itself. See [Running ironstar](../running-ironstar.md).
-- **The specification.** The business rules in Lean 4, with 144 theorems and the cases the Rust has to reproduce. See [The specification](../../spec/README.md).
+- **The specification.** The business rules in Lean 4, with 161 theorems and the cases the Rust has to reproduce. See [The specification](../../spec/README.md).
 
 ## Known limits
 
@@ -22,6 +23,7 @@ The foundation, the versioned tables, durable runs of one analysis program and t
 |---|---|---|
 | A table of your own enters through Rust code. | There is no upload page and no import command. Each table needs a program of a few dozen lines, run while the server is stopped. | [Loading a table](../guides/loading-a-table.md) |
 | Three storage types. | An unsigned 32-bit whole number that is never missing, a 64-bit float, and text. Negative and larger whole numbers go in as floats, dates and times as text. | [`ironstar-run`](../../crates/ironstar-run/README.md) |
+| Only bundled datasets come in by a workflow. | A request cannot be made or canceled on a page, and a failed one is asked for again by the next start. | [Log and catalog](../concepts/log-and-catalog.md#the-datasets-that-come-with-ironstar) |
 | Each source file is read into memory whole. | The memory of the machine bounds the size of a file. | [`ironstar-run`](../../crates/ironstar-run/README.md) |
 
 ### Analysis programs
@@ -32,7 +34,7 @@ The foundation, the versioned tables, durable runs of one analysis program and t
 | Input | At most 10,000 rows; a larger table fails the run with "the data cannot be read". | [Running ironstar](../running-ironstar.md#tables-analysis-programs-and-sql) |
 | Output | At most 256 MiB. | same |
 | Time | 15 minutes per attempt, three attempts. | same |
-| Concurrency | Two attempts at a time; a third run waits. | same |
+| Concurrency | Five steps at a time, of runs and of the ingestion of bundled datasets together; a sixth waits. So up to five analysis programs share the memory of the machine. | same |
 | At-least-once execution. | An interrupted or failed attempt starts again from the beginning, so the program must have no side effect that may not happen twice. | same |
 | No sandbox. | The program runs as the server's operating-system user, with an empty environment, and can read what that user can, the database included. | same |
 

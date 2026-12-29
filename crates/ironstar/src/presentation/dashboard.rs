@@ -11,20 +11,19 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use hypertext::Raw;
 use hypertext::prelude::*;
-use ironstar_analytics_infra::{Readable, Tables};
-use ironstar_database::Database;
 use ironstar_door::List;
-use ironstar_run::{InUnit, Layout, MayBeUsed};
+use ironstar_run::{InUnit, Layout};
 
 use super::chart::with_unit;
 use super::chart_transformer::{ChartConfig, ChartTransformer, ChartType, QueryResult};
 use super::data::{columns, origin};
-use super::figures::{chart, newest, nothing, others, query, whole};
-use super::layout::page;
+use super::figures::{There, board, brought_in, chart, feed, others, query};
 use super::plot::{Lines, Points, common_ends};
+use super::rights::READ;
 use super::runs::table;
 use super::{disturbed, pairs};
 use crate::application::chemostat::{CHEMOSTAT, experiments};
+use crate::application::ingestion::Ingestions;
 use crate::infrastructure::assets::AssetManifest;
 use crate::state::AppState;
 
@@ -44,18 +43,19 @@ pub fn list() -> List<AppState> {
         .page("/", dashboard)
         .page("/pairs", pairs::pairs)
         .page("/disturbed", disturbed::disturbed)
+        .read("/arriving/{data}/{version}", READ, feed)
 }
 
 async fn dashboard(
-    State(tables): State<Option<Tables>>,
-    State(database): State<Database>,
+    State(ingestions): State<Ingestions>,
     State(assets): State<AssetManifest>,
 ) -> Result<Response, StatusCode> {
-    let newest = newest(tables, database, CHEMOSTAT).await?;
-    let Some((may, what)) = newest else {
-        return Ok(page(&assets, "Dashboard", nothing("Dashboard")));
-    };
-    whole(&assets, "Dashboard", drawn(&may, &what).await)
+    let words = [
+        CHEMOSTAT,
+        "Dashboard",
+        "Predator and prey in ten chemostats",
+    ];
+    board(&assets, &ingestions, words, drawn).await
 }
 
 struct Figure {
@@ -85,7 +85,8 @@ fn supplied(experiment: &str, answer: &QueryResult, layout: &Layout) -> String {
     }
 }
 
-async fn drawn(may: &Readable, what: &MayBeUsed) -> Result<Raw<String>, String> {
+async fn drawn(there: There) -> Result<Raw<String>, String> {
+    let There { may, what, at, .. } = &there;
     let layout = &what.description.layout;
     let mut asked = Vec::new();
     for experiment in experiments() {
@@ -144,7 +145,6 @@ async fn drawn(may: &Readable, what: &MayBeUsed) -> Result<Raw<String>, String> 
         }
     }
     let content = maud! {
-        h1 { "Predator and prey in ten chemostats" }
         p { "Rotifers eat algae. Both were counted about once a day, for 85 to 374 days." }
         (others("/dashboard"))
         section class="stack" {
@@ -173,6 +173,7 @@ async fn drawn(may: &Readable, what: &MayBeUsed) -> Result<Raw<String>, String> 
         }
         section class="stack" {
             h2 { "Where the data come from" }
+            (brought_in(*at))
             (origin(what))
         }
     };
@@ -199,9 +200,12 @@ fn figure(Figure { title, sql, option }: &Figure, height: &str) -> impl Renderab
 #[expect(clippy::expect_used, reason = "tests")]
 mod tests {
     use super::*;
-    use crate::application::chemostat::bring_in;
-    use crate::application::data::{DataLog, readable, usable_data};
-    use ironstar_analytics_infra::Limits;
+    use crate::application::chemostat::SOURCE;
+    use crate::application::data::DataLog;
+    use crate::application::ingestion::tests::{brought, looking};
+    use crate::presentation::figures::newest;
+    use ironstar_analytics_infra::{Limits, Tables};
+    use ironstar_database::Database;
 
     #[tokio::test]
     async fn the_dataset_that_comes_with_ironstar_is_brought_in_once_and_drawn() {
@@ -214,13 +218,12 @@ mod tests {
         database.bring_up_to_date(&events).await.expect("its table");
         let log = DataLog::new(database);
         for _ in ["the first start", "the next one"] {
-            let name = bring_in(&tables, &log).await.expect("the dataset");
-            assert_eq!(name.version, 1);
+            assert_eq!(brought(&tables, &log, &SOURCE).await, 1);
         }
-        let usable = usable_data(&log).await.expect("the log");
-        assert_eq!(usable.len(), 1);
-        let (_, what) = usable.first().expect("one version");
-        let may = readable(&tables, &log).await.expect("what may be read");
+        let there = newest(&looking(&tables, &log), CHEMOSTAT).await;
+        let there = there.expect("the log").expect("the dataset");
+        assert_eq!(there.version, 1);
+        let may = &there.may;
         let all = may.rows("select * from chemostat").await.expect("rows");
         assert_eq!(all.rows.len(), 1953);
         // The file has `0.00,1.50,NaN,NaN,NaN,NaN,80.00`.
@@ -231,7 +234,7 @@ mod tests {
             [[serde_json::json!(1.5), serde_json::Value::Null]]
         );
 
-        let page = drawn(&may, what).await.expect("a page").render();
+        let page = drawn(there).await.expect("a page").render();
         let page = page.as_inner();
         assert_eq!(page.matches("<ds-echarts ").count(), 21);
         assert_eq!(
@@ -241,6 +244,7 @@ mod tests {
         );
         assert!(page.contains("rotifers (animals/ml)"), "{page}");
         assert!(page.contains("CC BY 4.0"), "{page}");
+        assert!(page.contains("Brought in: 20"), "{page}");
         let _ = std::fs::remove_dir_all(&folder);
     }
 }

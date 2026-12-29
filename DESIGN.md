@@ -54,9 +54,9 @@ A file without a folder is in `crates/ironstar/src/presentation/`.
 | `/` | links to `/todos`, `/data` and `/runs`, and with sign-in to `/you` | `start.rs` | nothing; it does not change |
 | `/todos` | a to-do list, the example of a list that changes while it is open | `todo_templates.rs`, handlers in `todo.rs` | a feed |
 | `/data` | every admitted version of every dataset: origin, license, contact, columns | `data.rs` | a reload |
-| `/dashboard` | figures and tables of the first dataset that comes with ironstar, each from an SQL query that the page shows | `dashboard.rs`, `plot.rs` | none; the figures stand in the page |
-| `/dashboard/pairs` | the second dataset: a small figure for each pair of eight algae, all from one SQL query | `pairs.rs`, `plot.rs` | none; the figures stand in the page |
-| `/dashboard/disturbed` | the third dataset: bacteria and their predator, a figure for each of three treatments, and the correction with which the file was accepted | `disturbed.rs`, `plot.rs` | none; the figures stand in the page |
+| `/dashboard` | figures and tables of the first dataset that comes with ironstar, each from an SQL query that the page shows | `dashboard.rs`, `plot.rs` | a feed, while its dataset is being brought in or could not be; the figures stand in the page |
+| `/dashboard/pairs` | the second dataset: a small figure for each pair of eight algae, all from one SQL query | `pairs.rs`, `plot.rs` | a feed, while its dataset is being brought in or could not be; the figures stand in the page |
+| `/dashboard/disturbed` | the third dataset: bacteria and their predator, a figure for each of three treatments, and the correction with which the file was accepted | `disturbed.rs`, `plot.rs` | a feed, while its dataset is being brought in or could not be; the figures stand in the page |
 | `/charts/{data}` | a bar chart of the newest admitted version of one dataset | `chart.rs`, `chart_templates.rs` | one request for the values when the page loads |
 | `/runs` | a form that starts a run, and every run with its state | `runs.rs` | a feed |
 | `/runs/{run}` | the table that a run computed | `runs.rs` | a reload |
@@ -197,7 +197,7 @@ Each is sent as a `datastar-patch-elements` event, which `patch` in `ironstar-li
 The server then needs no knowledge of what the browser currently shows.
 
 `patch_at` also sets the `id` of the SSE event to the log position, and Datastar sends the last such `id` back as `Last-Event-ID` when it retries.
-The two feeds do not read it, because a page that comes back needs the whole list.
+The feeds do not read it, because a page that comes back needs the whole list or line.
 
 Four rules follow for an element that a feed patches.
 
@@ -415,7 +415,7 @@ A stream has one owner, and a command on a stream of somebody else is decided as
 ### When the fragment is a table
 
 A feed can patch any element that has an `id`.
-Both feeds patch a `ul`, and no feed patches a `table`, so the following was not tried here.
+The feeds of the two lists patch a `ul`, and no feed patches a `table`, so the following was not tried here.
 Put the `id` on the `table`, write its head by the rules of [Tables](#tables), and expect the whole table to travel at every change.
 For rows of a dataset or of a computed table, the log says only which tables exist; the rows are in a Lance table, which `computed_page` in `runs.rs` reads through `Runs::computed`.
 
@@ -446,7 +446,7 @@ A hue is a role, and there are three.
 
 - Blue marks what can be pressed or followed: links, buttons, the tick of a checkbox.
 - Green marks where the reader is: the focus outline, and the rule beside a selected bar of the chart.
-- Red marks a failure: a failed run, a chart that cannot be drawn, the notice. Amber is defined for a warning, and no rule uses it yet.
+- Red marks a failure: a failed run, a dataset that could not be brought in, a chart that cannot be drawn, the notice. Amber is defined for a warning, and no rule uses it yet.
 
 An ordinary state, such as waiting, running or done, gets no hue.
 
@@ -611,7 +611,7 @@ There are no exclamation marks and no apologies.
 - **Controls.** A button is a verb for what it does: "Add", "Start", "Stop", "Delete", "Sign out". No button says "OK" or "Submit". A link is the name of its target: "Data", "All runs", "Chart of days". The link to a computed table, "Look at it", is the exception.
 - **States.** A state is a word or a clause, in lower case, beside the thing: "waits for its start", "runs", "stopped".
 - **Titles.** A handler passes a title that says what the page is, and `base_layout` appends " · ironstar". The `h1` says the same.
-- **Dates and numbers.** A date is `YYYY-MM-DD`; a time, which no page shows yet, would add `HH:MM UTC`. A number is shown as it is stored, without rounding and without grouping of digits. A unit stands once, in the head of the column, never in each cell. A count has its noun: "3 rows", "1 item left".
+- **Dates and numbers.** A date is `YYYY-MM-DD`; a time adds `HH:MM UTC`, as in "Brought in: 2026-12-29 16:46 UTC." A number is shown as it is stored, without rounding and without grouping of digits. A unit stands once, in the head of the column, never in each cell. A count has its noun: "3 rows", "1 item left".
 - **Identifiers.** A checksum, an identifier or the name of a setting is in `code`.
 
 ### Refusals and failures
@@ -639,6 +639,9 @@ While the feed is away, its sentence stands in the place of any other, and what 
 An empty page says what is missing and what brings it.
 `/data` without data reads "No data may be used yet. The description of ironstar says how to bring in a first table."
 `/runs` without data reads "No data may be used yet, so no run can start." and links to `/data`.
+The three pages of figures have a line above the figures while their dataset is being brought in, "The dataset chemostat is being brought in, attempt 2 of 3, since 2026-12-29 16:45 UTC.", and when that has failed, with the reason and the time.
+`arriving` in `figures.rs` renders it, for the page and for the feed; without figures the page has the line and the links to the other two.
+When the dataset is there, the feed has the page load anew, since the figures are drawn by the server.
 
 "Not known" and "none" are different statements, and the domain types keep them apart.
 A license is `Option<License>`, where `License::NoneStated` means that the source states no terms and `None` means that nobody looked; the page says "none stated" or "not looked at".

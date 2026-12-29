@@ -254,5 +254,5 @@ The Python program on this page is the one that ran under ironstar; check a prog
 ## Where to go next
 
 - [Loading a table](loading-a-table.md): admit the table your program is meant for.
-- [Running ironstar](../running-ironstar.md#tables-analysis-programs-and-sql): the setting and the limits on an installed server, where two attempts compute at a time.
+- [Running ironstar](../running-ironstar.md#tables-analysis-programs-and-sql): the setting and the limits on an installed server, where at most five attempts compute at a time.
 - [`crates/README.md`](../../crates/README.md#one-run-through-a-kill-of-the-server): one run followed through a kill of the server, event by event.

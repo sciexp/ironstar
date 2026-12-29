@@ -48,6 +48,27 @@ The catalog's list says which tables there are, and the log says which of them m
 If the process stops between steps 2 and 3, a table lies in the folder that no event names, and no query can read it; publishing the same dataset again finds it, compares its rows and continues with step 3.
 Each version is a table of its own, so version 1 and every result computed from it stay as they were when version 2 is published.
 
+## The datasets that come with ironstar
+
+With `--local`, and with the setting `IRONSTAR_BUNDLED_DATASETS`, nobody runs a program for the three bundled datasets: the server brings them in by itself while it already answers.
+It saves a request for each dataset, and the start of a workflow in the same transaction.
+The workflow reads the files, makes the table as above, and saves the event `MayBeUsed` and the end of the request in one transaction.
+So a kill of the server at any point leaves a request that the next start carries on, and never a version without its end or an end without its version.
+
+The rules are in [`spec/Ironstar/Ingestion.lean`](../../spec/Ironstar/Ingestion.lean), and [`IngestionLaws.lean`](../../spec/Ironstar/IngestionLaws.lean) proves three laws of them for every order of commands:
+
+1. A request that has finished names a version that may be used, of its dataset and with the description it asked for (`finished_is_right`).
+2. A request adds at most one version, and has then finished with that one (`adds_at_most_one`, `added_is_the_end`).
+3. A request that has failed has added none (`failed_added_none`).
+
+The laws are about these definitions.
+[`ingestion.rs`](../../crates/ironstar/src/application/ingestion.rs) is compared with them on 1,224 printed cases, each on a database of its own.
+
+- **One at a time.** A dataset has at most one request without an end, and each step reads inside its write transaction whether its request still has none. Whatever comes after the end saves nothing.
+- **Which program.** A request names the program that asked, by the SHA-256 of its file. A server ends the open requests of other programs before it asks for its own, since another program may read the same files in another way. It does not ask when the newest version is the one with which a request of the same program finished and its table is there.
+- **A table in the way.** A server that was killed can leave a table that no event names. If its rows are those that were read, it is used. If not, its folder gets another name that ends with `.aside`, and the table is made anew.
+- **Attempts.** A file that `accept` refuses is not read again. A table that could not be written is tried three times in all, with three seconds between. A request whose step the server does not survive ten times ends as broken off. The next start asks again in all three cases.
+
 ## When a user queries
 
 A query is SQL, run by [DataFusion](https://datafusion.apache.org), and it sees only what the log releases.
@@ -78,4 +99,5 @@ So the front page's "a version with a billion rows" is a statement about what th
 ## What is never removed
 
 Triggers refuse every statement that would change, remove or replace a row of `events`, and ironstar removes no table.
+A folder that was moved aside, or whose table was not yet on the list when the server was killed, stays too, and nothing reads it.
 Both stores only grow; [Running ironstar](../running-ironstar.md) says what to do when the disk fills.

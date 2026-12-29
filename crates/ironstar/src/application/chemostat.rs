@@ -3,13 +3,14 @@
 //!
 //! It is brought in as any other dataset is, so it is also the example for one of your own.
 
-use ironstar_analytics_infra::{Stored, Tables, Take};
+use ironstar_analytics_infra::{Stored, Take};
 use ironstar_run::{
-    DataRef, DataSet, Day, Download, Kind, Layout, License, Refused, Shape, SourceFile, Unreadable,
-    accept,
+    DataSet, Day, Description, Download, Kind, Layout, License, Refused, Shape, SourceFile,
+    Unreadable, accept,
 };
 
-use super::data::{DataLog, column, let_be_used};
+use super::data::column;
+use super::ingestion::{Source, accepted};
 
 /// The name of the dataset, and of its table in SQL.
 pub const CHEMOSTAT: &str = "chemostat";
@@ -188,7 +189,7 @@ impl Stored for Sample {
     }
 }
 
-fn chemostats() -> Result<DataSet<Sample>, Refused<String>> {
+fn described() -> Description {
     let source = |(experiment, _, checksum): &(&str, &str, &str)| SourceFile {
         origin: format!(
             "{experiment}.csv of Blasius, Fussmann, Gaedke and Weithoff, Time series of \
@@ -203,22 +204,21 @@ fn chemostats() -> Result<DataSet<Sample>, Refused<String>> {
             day: 28,
         }),
     };
-    let arrived = FILES.map(|(_, text, _)| Download::new(text.to_owned()));
-    let whom = "whoever maintains ironstar".to_owned();
-    accept(
-        &Chemostats,
-        whom,
-        FILES.iter().map(source).collect(),
-        &arrived,
-    )
+    Description {
+        owner: "whoever maintains ironstar".to_owned(),
+        files: FILES.iter().map(source).collect(),
+        layout: Chemostats.layout(),
+    }
 }
 
-/// Makes the dataset usable, unless its newest version already is what this program brings.
-///
-/// # Errors
-///
-/// As [`let_be_used`].
-pub async fn bring_in(tables: &Tables, log: &DataLog) -> Result<DataRef, String> {
-    let set = chemostats().map_err(|refused| refused.to_string())?;
-    let_be_used(tables, log, CHEMOSTAT, &set).await
+fn chemostats() -> Result<DataSet<Sample>, Refused<String>> {
+    let Description { owner, files, .. } = described();
+    let arrived = FILES.map(|(_, text, _)| Download::new(text.to_owned()));
+    accept(&Chemostats, owner, files, &arrived)
 }
+
+pub const SOURCE: Source = Source {
+    name: CHEMOSTAT,
+    description: described,
+    read: || accepted(chemostats()),
+};

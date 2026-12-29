@@ -11,17 +11,14 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use hypertext::Raw;
 use hypertext::prelude::*;
-use ironstar_analytics_infra::{Readable, Tables};
-use ironstar_database::Database;
-use ironstar_run::MayBeUsed;
 
 use super::chart_transformer::{ChartConfig, ChartTransformer, ChartType, QueryResult};
 use super::data::{columns, origin};
-use super::figures::{chart, names, newest, nothing, others, query, range, whole};
-use super::layout::page;
+use super::figures::{There, board, brought_in, chart, names, others, query, range};
 use super::plot::{Bundles, common_ends, decades};
 use super::runs::table;
 use crate::application::algae_pairs::{ALGAE_PAIRS, species};
+use crate::application::ingestion::Ingestions;
 use crate::infrastructure::assets::AssetManifest;
 
 const TITLE: &str = "Eight green algae, alone and in pairs";
@@ -59,15 +56,10 @@ group by bottle, species
 order by bottle, species";
 
 pub(super) async fn pairs(
-    State(tables): State<Option<Tables>>,
-    State(database): State<Database>,
+    State(ingestions): State<Ingestions>,
     State(assets): State<AssetManifest>,
 ) -> Result<Response, StatusCode> {
-    let newest = newest(tables, database, ALGAE_PAIRS).await?;
-    let Some((may, what)) = newest else {
-        return Ok(page(&assets, TITLE, nothing(TITLE)));
-    };
-    whole(&assets, TITLE, drawn(&may, &what).await)
+    board(&assets, &ingestions, [ALGAE_PAIRS, TITLE, TITLE], drawn).await
 }
 
 /// One figure of the triangle: `second` is its row and `first` its column. On the diagonal they
@@ -174,7 +166,8 @@ fn seen(levels: &QueryResult) -> Option<Raw<String>> {
     Some(Raw::dangerously_create(words.render().into_inner()))
 }
 
-async fn drawn(may: &Readable, what: &MayBeUsed) -> Result<Raw<String>, String> {
+async fn drawn(there: There) -> Result<Raw<String>, String> {
+    let There { may, what, at, .. } = &there;
     let layout = &what.description.layout;
     let answer = may.rows(COUNTS).await.map_err(|e| e.to_string())?;
     let answer = QueryResult::new(answer.columns, answer.rows);
@@ -230,7 +223,6 @@ async fn drawn(may: &Readable, what: &MayBeUsed) -> Result<Raw<String>, String> 
     let levels = QueryResult::new(levels.columns, levels.rows);
     let seen = seen(&levels).ok_or("a species has no density alone or beside the others")?;
     let content = maud! {
-        h1 { (TITLE) }
         p {
             "Each species grew alone in three bottles, and with each of the seven others in three more: 108 bottles, over 46 days. "
             "Every two days a tenth of the medium was replaced. "
@@ -318,6 +310,7 @@ async fn drawn(may: &Readable, what: &MayBeUsed) -> Result<Raw<String>, String> 
         }
         section class="stack" {
             h2 { "Where the data come from" }
+            (brought_in(*at))
             (origin(what))
         }
         (others("/dashboard/pairs"))
@@ -331,8 +324,11 @@ mod tests {
     use super::super::plot::stroke;
     use super::*;
     use crate::application::data::{DataLog, readable, usable_data};
+    use crate::application::ingestion::tests::{brought, looking};
     use crate::application::{algae_pairs, chemostat};
-    use ironstar_analytics_infra::Limits;
+    use crate::presentation::figures::newest;
+    use ironstar_analytics_infra::{Limits, Tables};
+    use ironstar_database::Database;
     use ironstar_run::InUnit;
     use serde_json::{Value, json};
 
@@ -345,15 +341,15 @@ mod tests {
         let database = Database::in_memory().await.expect("a database");
         let events = [ironstar_event_store::EVENTS_MIGRATION_SQL];
         database.bring_up_to_date(&events).await.expect("its table");
-        let log = DataLog::new(database.clone());
+        let log = DataLog::new(database);
         // A folder and a log that an earlier program left with the first dataset only.
-        let first = chemostat::bring_in(&tables, &log).await;
-        first.expect("the first dataset");
-        let without = newest(Some(tables.clone()), database.clone(), ALGAE_PAIRS).await;
+        brought(&tables, &log, &chemostat::SOURCE).await;
+        let ingestions = looking(&tables, &log);
+        let without = newest(&ingestions, ALGAE_PAIRS).await;
         assert!(without.expect("the log").is_none());
         for _ in ["the first start", "the next one"] {
-            let name = algae_pairs::bring_in(&tables, &log).await;
-            assert_eq!(name.expect("the dataset").version, 1);
+            let version = brought(&tables, &log, &algae_pairs::SOURCE).await;
+            assert_eq!(version, 1);
         }
         assert_eq!(usable_data(&log).await.expect("the log").len(), 2);
 
@@ -394,9 +390,10 @@ mod tests {
             slow.rows
         );
 
-        let there = newest(Some(tables), database, ALGAE_PAIRS).await;
-        let (may, what) = there.expect("the log").expect("the dataset");
-        let page = drawn(&may, &what).await.expect("a page").render();
+        let there = newest(&ingestions, ALGAE_PAIRS).await;
+        let there = there.expect("the log").expect("the dataset");
+        let what = there.what.clone();
+        let page = drawn(there).await.expect("a page").render();
         let page = page.as_inner();
         // 28 pairs, 8 species alone, and one pair once more.
         assert_eq!(page.matches("<ds-echarts ").count(), 37);

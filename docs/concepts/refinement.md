@@ -77,7 +77,7 @@ How strong the evidence is belongs to the regulator, not to the contract: a proo
 
 - [`crates/ironstar/tests/all/kept_file.rs`](../../crates/ironstar/tests/all/kept_file.rs): earlier events read through today's types.
 - [`crates/ironstar-event-store/tests/sent_cases.rs`](../../crates/ironstar-event-store/tests/sent_cases.rs): the SQL rule compared with the model.
-- [`crates/ironstar/src/application/data.rs`](../../crates/ironstar/src/application/data.rs): `let_be_used`, which ingests a dataset version and compares an existing table with it.
+- [`crates/ironstar/src/application/data.rs`](../../crates/ironstar/src/application/data.rs): `table_for`, which makes the table of a dataset version or compares an existing one with it.
 - [`spec/Ironstar/Layouts.lean`](../../spec/Ironstar/Layouts.lean) and [`spec/Ironstar/Known.lean`](../../spec/Ironstar/Known.lean): conversion between layouts and reasons for missing values, in the model.
 
 ## References

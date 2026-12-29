@@ -1,6 +1,7 @@
 # ironstar-run
 
 The rules for two things that an analysis result must be traceable to: the dataset it was computed from, and the run that computed it.
+A third set of rules is for the requests by which a program brings in the datasets that come with it.
 A dataset can only be constructed by a function that refuses files without stated provenance, and a run can only be requested on a dataset version that the event log names as published.
 Everything here is a pure function: no I/O, no clock, no `async`.
 The crate depends on `ironstar-core`, `serde`, `sha2` and `thiserror`.
@@ -233,7 +234,7 @@ These items are yours:
 | `conclude(input, table)` | the result recorded in `Ended`; it cannot fail |
 
 `next` and `concluded` are provided, and an implementation should not override them, since they are what is compared with the specification.
-`FirstPlan` in `crates/ironstar/src/application/runs.rs` is the one implementation outside the tests.
+`FirstPlan` in `crates/ironstar/src/application/runs.rs` and the plan of `ingestion.rs` beside it are the implementations outside the tests.
 
 `Plan::next(carried, run)` returns:
 
@@ -276,6 +277,23 @@ For that case the crate has a second pure function beside `Plan::next`.
 It never returns `Work`.
 The executor gives the command, reads the run again and asks again until the answer is `Done`, which takes two steps at most; `Runs::broken_off` in `ironstar` does this with the failure `Failure::BrokenOff`.
 
+## Requests to bring in a dataset
+
+| Identifier | Established term |
+|---|---|
+| `Ingest` | the input: the dataset, the description it has to have, and the SHA-256 of the program that asks |
+| `Ingestion`, `IngestionCommand`, `IngestionEvent` | `Run`, `RunCommand` and `RunEvent` with this input, a `DataRef` as result and `NotIngested` as failure; stored under the aggregate type `Ingestion` |
+| `NotIngested` | why it failed: `Refused`, `NotKept`, `OtherProgram`, `BrokenOff`; `again()` holds for `NotKept` only |
+| `Books` | read model of all requests and all published versions |
+| `Books::decide` | the rules of a run, and two more |
+| `Books::settled` | whether a program that starts has nothing to ask for |
+
+`Books::decide` adds two refusals to those of `Run::decide`.
+`Another` keeps a dataset to one request without an end, and `OtherVersion` refuses an end that names a version of another dataset, with another description, or that may not be used.
+Both read more than the stream of the request, so the caller reads the `Books` inside the write transaction that saves the answer.
+
+`crates/ironstar/src/application/ingestion.rs` is the caller, and has the `Plan`.
+
 ## What the checks cover
 
 The crate has two tests, both named `answers_as_the_lean`.
@@ -285,6 +303,8 @@ Each reads a file of cases that the Lean specification printed and requires the 
 |---|---|---|
 | `tests/run-cases.jsonl` | 6581 | `Run::decide` and `Run::evolve` on sequences of commands and of events; `Plan::next`, `concluded` and `Carried::after` on sequences of attempt results and cancels, with a `Plan` of two retries; `Run::broken_off`, in 341 of the lines, on a run in every state that up to four events lead to |
 | `tests/data-cases.jsonl` | 1026 | `accept` on descriptions and texts, `Description::lacks` on layouts, `allow_decider` and `usable` on sequences of admissions |
+
+The cases of the requests are in `ironstar`, `tests/ingestion-cases.jsonl`, because they are played on a database.
 
 The evidence is Open in the sense of [`../README.md`](../README.md#how-the-rust-is-held-to-the-specification): the cases are enumerated, not random, and no fault is planted in the Rust to see a test fail.
 The specification itself has planted faults for these rules, for example "a column without a unit is taken", "a later end replaces the first" and "a run that was given up stays open because it only waited", which show that its own examples notice them.
@@ -299,7 +319,9 @@ Proved, about the Lean definitions and not about this crate:
   Its model has no kill and no failing step.
 - `Run.broken_off_ends`: a run that exists and whose workflow was given up is ended after two steps of `Run.brokenOff` at most, as canceled where a cancel was asked for and otherwise with the failure; an end it already has stands.
 
-Together the two theorems cover a run whose steps complete and a run whose workflow the engine gives up.
+- `finished_is_right`, `adds_at_most_one`, `added_is_the_end`, `failed_added_none` and `one_at_a_time`: a request that has finished names a published version of what it asked for, it adds at most one, one that failed adds none, and a dataset has one request at a time.
+
+`Plan.every_run_ends` and `Run.broken_off_ends` together cover a run whose steps complete and a run whose workflow the engine gives up.
 Neither covers a step that returns an error every time: in the Rust it is repeated every five seconds without limit, so such a run need not end.
 That the engine gives a workflow up after ten kills, and that the application is then told, is tested in `ironstar-workflow` and `ironstar` and is no part of the model.
 
@@ -307,7 +329,7 @@ Nothing guards these:
 
 - an implementation of `Plan::check` that accepts everything;
 - an overridden `next`;
-- the stored form of `RunEvent` and `MayBeUsed`. Both are stored as JSON, there is no upcasting, and only `kept_file.rs` in `ironstar` reads a recorded database with events of the kinds `Run` and `Data`. A renamed field of `Description` changes every stored `MayBeUsed`.
+- the stored form of `RunEvent` and `MayBeUsed`. Both are stored as JSON, there is no upcasting, and only `kept_file.rs` in `ironstar` reads a recorded database with events of the kinds `Run` and `Data`; there is no recording of `Ingestion`. A renamed field of `Description` changes every stored `MayBeUsed`.
 
 ## Changing something here
 

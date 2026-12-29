@@ -20,8 +20,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use duroxide::providers::{Provider, ProviderAdmin};
-use duroxide::runtime::Runtime;
 use duroxide::runtime::registry::ActivityRegistry;
+use duroxide::runtime::{Runtime, RuntimeOptions};
 use duroxide::{ActivityContext, OrchestrationContext, OrchestrationRegistry};
 use ironstar_database::{Database, DatabaseError, Writing};
 use serde::{Deserialize, Serialize};
@@ -74,6 +74,9 @@ pub struct Workflows {
 impl Workflows {
     /// Takes up every workflow that has not ended, and each that is started from now on.
     ///
+    /// `at_once` is how many steps are done at the same time, of all workflows together. A step that
+    /// takes long keeps its place until it ends, and those beyond the number wait.
+    ///
     /// `step` does one step and answers what to remember, or nothing when it was the last. An
     /// error says that the step could not be done; it is done again, without limit.
     ///
@@ -88,6 +91,7 @@ impl Workflows {
     /// When the database cannot be written.
     pub async fn carry_on<S, F, G, H>(
         database: Database,
+        at_once: usize,
         step: S,
         given_up: G,
     ) -> Result<Self, DatabaseError>
@@ -115,7 +119,11 @@ impl Workflows {
             .build();
         let store = Arc::new(store);
         let provider: Arc<dyn Provider> = Arc::<WorkflowStore>::clone(&store);
-        let runtime = Runtime::start_with_store(provider, steps, workflows).await;
+        let options = RuntimeOptions {
+            worker_concurrency: at_once,
+            ..RuntimeOptions::default()
+        };
+        let runtime = Runtime::start_with_options(provider, steps, workflows, options).await;
         let looks = tokio::spawn({
             let store = Arc::clone(&store);
             async move {
