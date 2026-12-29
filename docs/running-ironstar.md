@@ -385,6 +385,7 @@ All are environment variables, read at start.
 | `IRONSTAR_PORT` | `3000` | |
 | `IRONSTAR_WORKER` | none | The analysis program, as a full path to an existing file. Without it a run can only count rows. |
 | `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` | `30` | How long requests may finish after a stop. |
+| `IRONSTAR_NOTICE` | none | A sentence that stands on top of every page, the one for signing in included, such as "This is a trial copy." |
 | `IRONSTAR_ENABLE_ZENOH` | on | `false`, `0` or `no` turn the updates of open pages off: each of them then says all the time that the server does not answer, and `/health` says `degraded`. Leave it. |
 | `IRONSTAR_ADDRESS` | none | Where browsers reach ironstar: `https`, no path. |
 | `IRONSTAR_SIGN_IN_SERVER` | none | The provider's issuer. |

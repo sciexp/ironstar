@@ -68,6 +68,10 @@ fn free_port() -> u16 {
 }
 
 fn start(folder: &Folder) -> Server {
+    start_with(folder, &[])
+}
+
+fn start_with(folder: &Folder, settings: &[(&str, &str)]) -> Server {
     // A killed program leaves its socket, so the new one counts and not that there is one.
     let socket = || {
         let there = std::fs::metadata(folder.0.join("log.db.socket")).ok()?;
@@ -78,6 +82,7 @@ fn start(folder: &Folder) -> Server {
     let server = folder
         .ironstar(&["--local"])
         .env("IRONSTAR_PORT", port.to_string())
+        .envs(settings.iter().copied())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
@@ -102,6 +107,18 @@ async fn add(server: &Server, text: &str) {
         .await
         .expect("an answer");
     assert!(answer.status().is_success(), "{answer:?}");
+}
+
+#[tokio::test]
+async fn every_page_says_on_top_what_the_setting_says() {
+    let folder = Folder::new();
+    let server = start_with(&folder, &[("IRONSTAR_NOTICE", "Only a <trial>.")]);
+    for page in ["/", "/todos", "/runs"] {
+        let asked = reqwest::get(format!("http://127.0.0.1:{}{page}", server.1)).await;
+        let text = asked.expect("an answer").text().await.expect("a page");
+        let at = text.find("Only a &lt;trial&gt;.").expect(page);
+        assert!(at < text.find("<nav").expect("a way back"), "{page}");
+    }
 }
 
 async fn events(folder: &Folder, copy: &str) -> i64 {

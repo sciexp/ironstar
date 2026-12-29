@@ -16,6 +16,7 @@
 //! | `IRONSTAR_DATA_DIR` | (none) | Folder with the tables; without it there are no queries and no charts, and runs fail. With `--local` it is `tables` beside the database |
 //! | `IRONSTAR_WORKER` | (none) | The program that computes, with its full path; without it only rows can be counted |
 //! | `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` | 30 | Graceful shutdown timeout |
+//! | `IRONSTAR_NOTICE` | (none) | A sentence on top of every page, such as that this is a trial copy |
 //!
 //! Signing in. All of these are needed, or none; then nobody signs in, and ironstar listens on
 //! its own machine only.
@@ -67,6 +68,9 @@ pub struct Config {
     /// standard output, both as an Arrow stream.
     pub worker: Option<PathBuf>,
 
+    /// A sentence on top of every page.
+    pub notice: Option<String>,
+
     /// Graceful shutdown timeout.
     ///
     /// When shutdown is signaled, the server waits this long for in-flight
@@ -114,6 +118,9 @@ impl Config {
             there
         });
 
+        let notice = env::var("IRONSTAR_NOTICE").ok();
+        let notice = notice.filter(|text| !text.trim().is_empty());
+
         let shutdown_timeout_secs: u64 = env::var("IRONSTAR_SHUTDOWN_TIMEOUT_SECS")
             .ok()
             .and_then(|s| {
@@ -134,6 +141,7 @@ impl Config {
             enable_zenoh,
             data_dir,
             worker,
+            notice,
             shutdown_timeout: Duration::from_secs(shutdown_timeout_secs),
         }
     }
@@ -154,6 +162,7 @@ impl Default for Config {
             enable_zenoh: true,
             data_dir: None,
             worker: None,
+            notice: None,
             shutdown_timeout: Duration::from_secs(30),
         }
     }

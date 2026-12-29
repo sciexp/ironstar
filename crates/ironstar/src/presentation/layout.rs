@@ -6,12 +6,21 @@
 //! - Body with optional hot reload div (debug builds only)
 //! - Content slot for page-specific markup
 
+use std::sync::OnceLock;
+
 use axum::http::header::CACHE_CONTROL;
 use axum::response::{Html, IntoResponse, Response};
 use hypertext::prelude::*;
 use ironstar_door::Look;
 
 use crate::infrastructure::assets::AssetManifest;
+
+static ON_TOP: OnceLock<String> = OnceLock::new();
+
+/// From now on every page says this on top. Only the first call counts.
+pub fn say_on_every_page(text: String) {
+    let _ = ON_TOP.set(text);
+}
 
 /// Renders the base HTML layout with Datastar initialization.
 ///
@@ -76,6 +85,7 @@ pub fn base_layout(
                 @if cfg!(debug_assertions) {
                     div "data-init"="@get('/reload', {retryMaxCount: 1000, retryInterval:20, retryMaxWait:200})" {}
                 }
+                @if let Some(text) = ON_TOP.get() { p class="on-top" { (text) } }
                 nav class="cluster" { a href="/" { "ironstar" } }
                 (notice())
                 (content)

@@ -70,6 +70,14 @@ ul.stack {
   z-index: 1;
 }
 
+.on-top {
+  background-color: var(--color-surface-alt);
+  border-block-end: var(--border-size-3) solid var(--color-caution);
+  margin: 0;
+  max-inline-size: none;
+  padding: var(--space-near) var(--space-apart);
+}
+
 /* The part of a chart that the reader has chosen. */
 .selection-feedback {
   background-color: var(--color-surface-alt);

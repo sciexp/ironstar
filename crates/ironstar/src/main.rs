@@ -34,7 +34,7 @@ use ironstar::config::Config;
 use ironstar::infrastructure::{AssetManifest, MIGRATIONS, Telemetry};
 use ironstar::presentation::analytics::AnalyticsAppState;
 use ironstar::presentation::app_router;
-use ironstar::presentation::layout::look;
+use ironstar::presentation::layout::{look, say_on_every_page};
 use ironstar::state::AppState;
 use ironstar_analytics_infra::{Limits, Tables, Worker};
 use ironstar_database::{Database, DatabaseError, commands};
@@ -262,6 +262,10 @@ async fn run(config: &Config) -> Result<(), StartupError> {
 
     // 4. and 5. Open the database
     let database = open_database(config).await?;
+
+    if let Some(text) = &config.notice {
+        say_on_every_page(text.clone());
+    }
 
     // 6. Load asset manifest (graceful fallback)
     let assets = AssetManifest::load();
