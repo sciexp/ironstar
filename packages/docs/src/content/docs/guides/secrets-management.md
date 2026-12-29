@@ -521,13 +521,16 @@ gh secret list | grep SOPS_AGE_KEY
 | `CLOUDFLARE_ACCOUNT_ID` | vars/shared.yaml → GitHub Secret | Cloudflare account; nothing uses it at present |
 | `CI_AGE_KEY` | vars/shared.yaml | Backup of SOPS_AGE_KEY |
 | `FAST_FORWARD_PAT` | GitHub Secret | `pr-merge.yaml` |
-| `FLAKE_UPDATER_APP_ID`, `FLAKE_UPDATER_PRIVATE_KEY` | vars/shared.yaml, GitHub Secret | `update-flake-inputs.yaml` |
+| `FLAKE_UPDATER_APP_ID`, `FLAKE_UPDATER_PRIVATE_KEY` | vars/shared.yaml; GitHub Secret where the workflow runs | `update-flake-inputs.yaml` |
 | `CACHIX_AUTH_TOKEN` | vars/shared.yaml → GitHub Secret | Not used at present |
 | `CACHIX_CACHE_NAME` | vars/shared.yaml → GitHub Variable | Not used at present |
 | `GITGUARDIAN_API_KEY` | vars/shared.yaml → GitHub Secret | Not used at present |
 
 `just secrets setup-github` uploads the rows with an arrow (→).
 The other GitHub secrets are set with `gh secret set <name>`, and `SOPS_AGE_KEY` with `just secrets upload-github-key`.
+
+In `sciexp/ironstar` itself only `SOPS_AGE_KEY` is set, and GitHub Actions is switched off there.
+`CACHIX_AUTH_TOKEN` and the two of the flake updater were deleted there on purpose, and `just secrets setup-github` would upload the first again.
 
 ### For recovery
 

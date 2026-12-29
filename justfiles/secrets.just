@@ -59,6 +59,9 @@ finalize-rotation role="dev":
 requirements:
     @./scripts/sops-check-requirements.sh
 
+# At sciexp/ironstar CACHIX_AUTH_TOKEN, FLAKE_UPDATER_APP_ID and
+# FLAKE_UPDATER_PRIVATE_KEY were deleted at GitHub on purpose. Running this
+# there uploads the first again.
 [doc('Upload the secrets and variables to GitHub, without the age key')]
 setup-github repo="":
     @./scripts/sops-setup-github.sh {{ repo }}
