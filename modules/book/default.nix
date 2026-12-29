@@ -115,10 +115,12 @@ in
               found=$(find "$1" -type l)
               [ -z "$found" ] || { echo "symbolic link: $found" >&2; return 1; }
             }
-            # No page loads anything from another server.
+            # No page loads anything from another server. mdBook's script asks
+            # play.rust-lang.org on a page with code that a reader could run there.
             alone() {
               ! grep -rE '<(script|link|img|source|iframe)[^>]*(src|srcset|href)="(https?:)?//' --include='*.html' "$1" \
-                && ! grep -rE '(url\(|@import) *"?(https?:)?//' --include='*.css' "$1"
+                && ! grep -rE '(url\(|@import) *"?(https?:)?//' --include='*.css' "$1" \
+                && ! grep -rE 'class="[^"]*\bplayground\b' --include='*.html' "$1"
             }
             refuses() {
               if "$@" > said 2>&1; then
@@ -147,8 +149,11 @@ in
             refuses links $PWD/faulty $PWD/faulty/decisions.html
             ln -s index.html faulty/planted.html
             refuses whole faulty
-            echo '<script src="https://planted.example/x.js"></script>' >> faulty/decisions.html
-            refuses alone faulty
+            for fault in '<script src="https://planted.example/x.js"></script>' '<pre class="playground">planted</pre>'; do
+              cp --no-preserve=mode $book/decisions.html faulty/decisions.html
+              echo "$fault" >> faulty/decisions.html
+              refuses alone faulty
+            done
             echo '[x](../crates/planted.rs)' >> tree/docs/decisions.md
             refuses links $PWD/tree tree/docs/decisions.md
             touch tree/docs/concepts/planted.md
