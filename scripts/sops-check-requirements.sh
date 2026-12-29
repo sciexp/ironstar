@@ -61,13 +61,13 @@ else
     SECRET_KEYS=$(echo "$SOPS_SECRETS" | grep -E '^[A-Z_]+:' | cut -d: -f1 || true)
 
     for key in $SECRET_KEYS; do
-      VALUE=$(echo "$SOPS_SECRETS" | grep "^$key:" | cut -d: -f2- | xargs)
+      LINE=$(grep -m1 "^$key:" <<<"$SOPS_SECRETS")
+      VALUE=${LINE#*:}
+      VALUE=${VALUE//[[:space:]\"\']/}
       if [ "$VALUE" = "REPLACE_ME" ] || [ -z "$VALUE" ]; then
-        echo "   ❌ $key (NOT SET - edit with: just secrets edit)"
+        echo "   ❌ $key (not set - edit with: just secrets edit)"
       else
-        # Show first/last few chars for verification
-        DISPLAY="${VALUE:0:4}...${VALUE: -4}"
-        echo "   ✓ $key ($DISPLAY)"
+        echo "   ✓ $key (set)"
       fi
     done
 
