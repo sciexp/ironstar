@@ -6,6 +6,8 @@ The check `crate2nix-regen` compares those sums. It fails when a manifest, the l
 
 The program does not change `Cargo.lock` and stops when it does not fit the manifests; let Cargo bring it up to date first.
 
+Cargo's configuration can name programs that Cargo starts, and crate2nix's settings can name Nix code. The program takes both from the flake it was built from and passes over those in the directory it is started in, so the program of a commit you trust can run on the files of a branch you do not trust yet. `nix run .#crate2nix-regen` in that branch is another matter: it runs what the branch's own flake gives.
+
 A project switches it on by importing `flakeModules.crate2nix-regen` and setting `crate2nix-regen.root`.
 It takes crate2nix from the flake's input of that name. `perSystem.crate2nix-regen` names another one, the cargo to use, and the treefmt that formats the new file; where the project imports treefmt-nix, its treefmt is used.
 `crate2nix-regen.command` is what the failing check tells people to run.

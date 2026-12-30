@@ -91,6 +91,26 @@ let
         ) used
       ) cfg.besides
     );
+
+  # The first of these files that lies in the root, as the flake sees it.
+  firstOf = files: lib.findFirst builtins.pathExists null (map (file: cfg.root + "/${file}") files);
+  # The names under which crate2nix looks for its settings.
+  settingsNames = [
+    "crate2nix-generate.json"
+    "crate2nix.json"
+  ];
+  settings =
+    let
+      file = firstOf settingsNames;
+      sources = (lib.importJSON file).sources or { };
+      withCode = lib.attrNames (lib.filterAttrs (_: source: source.type or null == "Nix") sources);
+    in
+    if file == null then
+      null
+    else
+      assert lib.assertMsg (withCode == [ ])
+        "crate2nix-regen: ${baseNameOf file} names Nix code (${toString withCode}), which would be taken from the directory that the app is started in";
+      file;
 in
 {
   options.crate2nix-regen = {
@@ -131,9 +151,13 @@ in
     };
     cargoConfig = mkOption {
       type = types.nullOr types.path;
-      default = null;
+      default = firstOf [
+        ".cargo/config"
+        ".cargo/config.toml"
+      ];
+      defaultText = lib.literalMD "the project's own `.cargo/config` or `.cargo/config.toml`, if it has one";
       example = lib.literalExpression "./cargo/local.toml";
-      description = "A Cargo configuration to run with. The app installs it as `.cargo/config.toml` in its copy of the root, so relative paths in it begin at the root.";
+      description = "A Cargo configuration to run with. The app installs it as `.cargo/config.toml` in its copy of the root, so relative paths in it begin at the root. It takes the file from the flake it was built from, and none from the directory it is started in.";
     };
     place = mkOption {
       type = types.nullOr types.str;
@@ -201,7 +225,19 @@ in
                     echo "run this in the directory of Cargo.lock" >&2
                     exit 1
                   fi
-                  copy=$(mktemp -d)
+                  # Each would be written wherever the link leads.
+                  for file in Cargo.nix cargo-nix.sum crate-hashes.json registry-hashes.json; do
+                    if [ -L "$file" ]; then
+                      echo "$file is a link; nothing was written" >&2
+                      exit 1
+                    fi
+                  done
+                  # Cargo looks for a .cargo, which can name programs to run, in every folder above the
+                  # copy too. Another account could put one into a shared folder for temporary files, and
+                  # into cargo's own folder it can write nothing.
+                  home=''${CARGO_HOME:-$HOME/.cargo}
+                  mkdir -p "$home"
+                  copy=$(mktemp -d "$(realpath "$home")/crate2nix-regen.XXXXXX")
                   trap 'rm -rf "$copy"' EXIT
                   # crate2nix writes down every directory up to the root of the
                   # repository, so it runs on a copy that is a root itself.
@@ -218,6 +254,9 @@ in
                   }
                   mkdir -p "$at"
                   git ls-files -z | there | tar -c --null -T - | tar -x -C "$at"
+                  # The files may come from somebody else, so the settings that can name code to run come
+                  # from the flake that this app was built from.
+                  (cd "$at" && rm -rf .cargo ${lib.escapeShellArgs settingsNames})
                 ''
                 + lib.concatStrings (
                   lib.mapAttrsToList (path: other: ''
@@ -228,6 +267,9 @@ in
                 + lib.optionalString (cfg.cargoConfig != null) ''
                   mkdir -p "$at/.cargo"
                   cp --no-preserve=mode ${cfg.cargoConfig} "$at/.cargo/config.toml"
+                ''
+                + lib.optionalString (settings != null) ''
+                  cp --no-preserve=mode ${settings} "$at"/${baseNameOf settings}
                 ''
                 + ''
                   (cd "$at" && crate2nix generate)
