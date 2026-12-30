@@ -11212,7 +11212,6 @@ let
             features = [ "derive" ];
           }
           "serde_json"
-          "tracing"
           {
             name = "uuid";
             packageId = "uuid";
@@ -11997,7 +11996,6 @@ let
             features = [ "derive" ];
           }
           "thiserror"
-          "tracing"
           {
             name = "uuid";
             packageId = "uuid";
@@ -12293,7 +12291,6 @@ let
             packageId = "serde";
             features = [ "derive" ];
           }
-          "tracing"
           {
             name = "uuid";
             packageId = "uuid";
@@ -12475,7 +12472,6 @@ let
             features = [ "derive" ];
           }
           "serde_json"
-          "tracing"
           {
             name = "uuid";
             packageId = "uuid";

@@ -99,20 +99,6 @@ impl DashboardCommand {
             | Self::MoveChartToTab { dashboard_id, .. } => *dashboard_id,
         }
     }
-
-    /// Get the command type name for logging and metrics.
-    #[must_use]
-    pub fn command_type(&self) -> &'static str {
-        match self {
-            Self::CreateDashboard { .. } => "CreateDashboard",
-            Self::RenameDashboard { .. } => "RenameDashboard",
-            Self::AddChart { .. } => "AddChart",
-            Self::RemoveChart { .. } => "RemoveChart",
-            Self::AddTab { .. } => "AddTab",
-            Self::RemoveTab { .. } => "RemoveTab",
-            Self::MoveChartToTab { .. } => "MoveChartToTab",
-        }
-    }
 }
 
 impl Identifier for DashboardCommand {

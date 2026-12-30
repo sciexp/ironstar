@@ -74,17 +74,6 @@ impl WorkspacePreferencesCommand {
             | Self::UpdateLayoutDefaults { workspace_id, .. } => *workspace_id,
         }
     }
-
-    /// Get the command type name for logging and metrics.
-    #[must_use]
-    pub fn command_type(&self) -> &'static str {
-        match self {
-            Self::InitializeWorkspacePreferences { .. } => "InitializeWorkspacePreferences",
-            Self::SetDefaultCatalog { .. } => "SetDefaultCatalog",
-            Self::ClearDefaultCatalog { .. } => "ClearDefaultCatalog",
-            Self::UpdateLayoutDefaults { .. } => "UpdateLayoutDefaults",
-        }
-    }
 }
 
 impl Identifier for WorkspacePreferencesCommand {

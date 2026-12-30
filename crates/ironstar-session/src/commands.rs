@@ -100,16 +100,6 @@ impl SessionCommand {
             | Self::Invalidate { session_id, .. } => *session_id,
         }
     }
-
-    /// Get the command type name for logging and metrics.
-    #[must_use]
-    pub fn command_type(&self) -> &'static str {
-        match self {
-            Self::Create { .. } => "Create",
-            Self::Refresh { .. } => "Refresh",
-            Self::Invalidate { .. } => "Invalidate",
-        }
-    }
 }
 
 impl Identifier for SessionCommand {
@@ -203,45 +193,6 @@ mod tests {
         for cmd in commands {
             assert_eq!(cmd.aggregate_id(), sid);
         }
-    }
-
-    #[test]
-    fn command_type_returns_correct_names() {
-        let sid = SessionId::new();
-        let uid = UserId::new();
-        let ts = sample_time();
-        let exp = sample_expires();
-
-        assert_eq!(
-            SessionCommand::Create {
-                session_id: sid,
-                user_id: uid,
-                account: Account::new("https://auth.example.org", "7f3a"),
-                created_at: ts,
-                expires_at: exp,
-            }
-            .command_type(),
-            "Create"
-        );
-
-        assert_eq!(
-            SessionCommand::Refresh {
-                session_id: sid,
-                refreshed_at: ts,
-                new_expires_at: exp,
-            }
-            .command_type(),
-            "Refresh"
-        );
-
-        assert_eq!(
-            SessionCommand::Invalidate {
-                session_id: sid,
-                invalidated_at: ts,
-            }
-            .command_type(),
-            "Invalidate"
-        );
     }
 
     #[test]

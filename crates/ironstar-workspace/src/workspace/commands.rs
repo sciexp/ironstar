@@ -95,16 +95,6 @@ impl WorkspaceCommand {
             | Self::SetVisibility { workspace_id, .. } => *workspace_id,
         }
     }
-
-    /// Get the command type name for logging and metrics.
-    #[must_use]
-    pub fn command_type(&self) -> &'static str {
-        match self {
-            Self::Create { .. } => "Create",
-            Self::Rename { .. } => "Rename",
-            Self::SetVisibility { .. } => "SetVisibility",
-        }
-    }
 }
 
 impl Identifier for WorkspaceCommand {

@@ -117,19 +117,6 @@ impl TodoCommand {
             | Self::Clear { id, .. } => *id,
         }
     }
-
-    /// Get the command type name for logging and metrics.
-    #[must_use]
-    pub fn command_type(&self) -> &'static str {
-        match self {
-            Self::Create { .. } => "Create",
-            Self::UpdateText { .. } => "UpdateText",
-            Self::Complete { .. } => "Complete",
-            Self::Uncomplete { .. } => "Uncomplete",
-            Self::Delete { .. } => "Delete",
-            Self::Clear { .. } => "Clear",
-        }
-    }
 }
 
 impl Identifier for TodoCommand {

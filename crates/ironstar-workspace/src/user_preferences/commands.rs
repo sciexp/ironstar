@@ -69,17 +69,6 @@ impl UserPreferencesCommand {
             | Self::UpdateUiState { user_id, .. } => *user_id,
         }
     }
-
-    /// Get the command type name for logging and metrics.
-    #[must_use]
-    pub fn command_type(&self) -> &'static str {
-        match self {
-            Self::InitializePreferences { .. } => "InitializePreferences",
-            Self::SetTheme { .. } => "SetTheme",
-            Self::SetLocale { .. } => "SetLocale",
-            Self::UpdateUiState { .. } => "UpdateUiState",
-        }
-    }
 }
 
 impl Identifier for UserPreferencesCommand {

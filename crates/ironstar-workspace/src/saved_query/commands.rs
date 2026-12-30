@@ -78,18 +78,6 @@ impl SavedQueryCommand {
             | Self::UpdateDatasetRef { query_id, .. } => *query_id,
         }
     }
-
-    /// Get the command type name for logging and metrics.
-    #[must_use]
-    pub fn command_type(&self) -> &'static str {
-        match self {
-            Self::SaveQuery { .. } => "SaveQuery",
-            Self::DeleteQuery { .. } => "DeleteQuery",
-            Self::RenameQuery { .. } => "RenameQuery",
-            Self::UpdateQuerySql { .. } => "UpdateQuerySql",
-            Self::UpdateDatasetRef { .. } => "UpdateDatasetRef",
-        }
-    }
 }
 
 impl Identifier for SavedQueryCommand {

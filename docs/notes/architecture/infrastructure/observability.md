@@ -116,76 +116,11 @@ When fetching events for a command:
 event_store.fetch_events aggregate_type="Todo" aggregate_id="todo-abc123" event_count=3
 ```
 
-## Domain decider instrumentation
+## Deciders
 
-All domain deciders (fmodel-rust Decider pattern) instrument their `decide` and `evolve` functions.
-
-### Span naming pattern
-
-Decider spans follow the pattern `decider.{aggregate}.{function}`:
-
-- `decider.todo.decide` — validate command and emit events
-- `decider.todo.evolve` — apply event to state
-- `decider.session.decide` — session command validation
-- `decider.session.evolve` — session state evolution
-- `decider.catalog.decide` — catalog command validation
-- `decider.catalog.evolve` — catalog state evolution
-- `decider.query_session.decide` — query session command validation
-- `decider.query_session.evolve` — query session state evolution
-
-### Log levels
-
-Decider instrumentation uses different log levels for decide and evolve:
-
-- `decide` spans are recorded at **info** level because they represent business decisions
-- `evolve` spans are recorded at **trace** level because they fire for every event during replay
-
-This distinction prevents log volume explosion during event replay operations that may process thousands of events.
-
-### Recorded span fields
-
-Decider spans record:
-
-- `command_type` — the command variant being processed (on decide spans)
-- `aggregate_type` — the aggregate type (e.g., "Todo")
-- `event_count` — number of events produced by decide (recorded after decision)
-
-Example from `crates/ironstar-todo/src/decider.rs:87-94`:
-
-```rust
-#[instrument(
-    name = "decider.todo.decide",
-    skip_all,
-    fields(
-        command_type = command.command_type(),
-        aggregate_type = "Todo",
-    )
-)]
-fn decide(command: &TodoCommand, state: &Option<TodoState>) -> Result<Vec<TodoEvent>, TodoError> {
-    // Decision logic
-    let result = match (command, state) {
-        // ... pattern matching
-    };
-    if let Ok(ref events) = result {
-        tracing::debug!(event_count = events.len(), "decision complete");
-    }
-    result
-}
-```
-
-The evolve function at `crates/ironstar-todo/src/decider.rs:186-191` uses `level = "trace"`:
-
-```rust
-#[instrument(
-    name = "decider.todo.evolve",
-    level = "trace",
-    skip_all,
-    fields(aggregate_type = "Todo")
-)]
-fn evolve(state: &Option<TodoState>, event: &TodoEvent) -> Option<TodoState> {
-    // State evolution logic
-}
-```
+`decide` and `evolve` write nothing to the log and open no span, so that the same command on the same state always gives the same answer.
+What the log shows of a command comes from around them: the span of the handler, and the span `event_store.give` with `aggregate_type` and `event_count`.
+A refusal is written where it is turned into an answer, in `crates/ironstar/src/presentation/error.rs`, with the `error_id` that the answer carries as `errorId`: at debug level, and at error level for a 5xx.
 
 ## Telemetry
 
@@ -199,11 +134,10 @@ Use the following log levels to maintain signal-to-noise ratio:
 - **warn** — degraded operation that may recover, retryable failures, unexpected but handled conditions
 - **info** — request lifecycle events, business events (command accepted, event persisted), service startup/shutdown
 - **debug** — detailed flow through application layers, intermediate state, function entry/exit for non-hot-path code
-- **trace** — per-event detail during replay, evolve function calls, verbose diagnostics for performance-sensitive code
+- **trace** — per-event detail during replay, verbose diagnostics for performance-sensitive code
 
 Handler instrumentation uses info level by default.
 Event store operations use info for fetch/append and debug for detailed event counts.
-Decider decide uses info, evolve uses trace.
 
 ## Development workflow
 
@@ -222,9 +156,6 @@ RUST_LOG=info cargo run
 # Show debug for specific crate
 RUST_LOG=ironstar_event_store=debug cargo run
 
-# Show trace for decider evolve, info for everything else
-RUST_LOG=info,decider=trace cargo run
-
 # Show only spans matching a pattern
 RUST_LOG=handler.todo=debug cargo run
 ```
@@ -233,7 +164,6 @@ The hierarchical span naming convention enables precise filtering:
 - `handler.*` — all handler spans
 - `handler.todo.*` — all todo domain handlers
 - `event_store.*` — all event store operations
-- `decider.*.decide` — all decide functions (business decisions)
 
 ### Debugging request flow
 
@@ -242,6 +172,6 @@ To trace a request end-to-end:
 1. Set `RUST_LOG=debug` to see all layers
 2. Identify the request ID from the `http.request` span in logs
 3. Filter logs by request_id to see the complete request lifecycle
-4. Follow the span hierarchy: `http.request` → `handler.domain.operation` → `event_store.append` → `decider.aggregate.decide`
+4. Follow the span hierarchy: `http.request` → `handler.domain.operation` → `event_store.give`
 
 All events within a request context automatically carry the request_id field from the parent span.

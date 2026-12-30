@@ -3138,7 +3138,6 @@ dependencies = [
  "ironstar-core",
  "serde",
  "serde_json",
- "tracing",
  "uuid",
 ]
 
@@ -3275,7 +3274,6 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
- "tracing",
  "uuid",
 ]
 
@@ -3323,7 +3321,6 @@ dependencies = [
  "ironstar-core",
  "serde",
  "serde_json",
- "tracing",
  "uuid",
 ]
 
@@ -3352,7 +3349,6 @@ dependencies = [
  "ironstar-shared-kernel",
  "serde",
  "serde_json",
- "tracing",
  "uuid",
 ]
 

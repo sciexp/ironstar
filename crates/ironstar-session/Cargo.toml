@@ -14,7 +14,6 @@ ironstar-core = { workspace = true }
 ironstar-shared-kernel = { workspace = true }
 chrono = { workspace = true }
 thiserror = { workspace = true }
-tracing = { workspace = true }
 serde = { workspace = true }
 uuid = { workspace = true }
 

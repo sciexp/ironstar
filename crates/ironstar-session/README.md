@@ -7,7 +7,7 @@ The rules are apart from the shell for the reason given in [`../README.md`](../R
 That matters more here than elsewhere, because these are the rules whose faults let somebody in: whether an ID token is accepted, whether an answer from the provider belongs to this browser, whether a key still opens.
 For an ID token the door has no second copy of such a decision: `server.rs` checks the signature and hands the claims to `Token::check`.
 Two judgments are in the door and so outside the comparison with the specification: an ID token with an empty `sub` is refused there, and so is a logout token past its `exp`, which `SignedOut` does not carry.
-The session's `decide` and `evolve` emit `tracing` spans and one debug event, and do nothing else beside computing.
+The session's `decide` and `evolve` only compute: they write nothing to the log.
 
 The crate is named for one of its four aggregates.
 
