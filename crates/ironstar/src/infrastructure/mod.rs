@@ -37,7 +37,8 @@ pub use telemetry::Telemetry;
 ///
 /// The number is also how an older program learns that it cannot work with the file. So whatever is
 /// written in a form that it cannot read, a new kind of event or of workflow too, needs a new
-/// script, even one without a statement.
+/// script, even one without a statement. A new version of duroxide needs one too, since it writes
+/// the workflows in a form of its own.
 pub const MIGRATIONS: [&str; 8] = [
     EVENTS_MIGRATION_SQL,
     // The program never used this table, and the next script replaces it.
