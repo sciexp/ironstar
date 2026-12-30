@@ -68,9 +68,32 @@ in
       targets = ''
         targets() { if [ -e "$1" ]; then grep -E '^[A-Za-z0-9_.-]+(:|::)([^:=]|$)' "$1" | sed 's/:.*//' | grep -v '^\.'; fi; }
       '';
+      # Beside fixture/tree. As files they would be Nix that a loader imports.
+      planted = {
+        "modules/apps/caller.nix" = ''
+          runtimeInputs = [
+            pkgs.coreutils
+            pkgs.just
+          ];
+        '';
+        "pkgs/by-name/clean/package.nix" = ''
+          # just is not listed here
+          runtimeInputs = [
+            coreutils
+            justfile-tools
+          ];
+        '';
+        "pkgs/by-name/excepted/package.nix" = ''
+          runtimeInputs = [
+            just
+            coreutils
+          ];
+        '';
+        "pkgs/by-name/stale/package.nix" = ''
+          runtimeInputs = [ coreutils ];
+        '';
+      };
       # Each judge first has to find what is planted in its fixture.
-      # The files under fixture/_tree are read as text; the underscore keeps the
-      # Nix ones among them from being imported.
       check =
         name: script:
         pkgs.runCommand name { nativeBuildInputs = [ pkgs.just ]; } ''
@@ -101,9 +124,15 @@ in
       '';
       checks.justfile-lint-references = check "justfile-lint-references" ''
         fixture=${./references/fixture}
+        cp -r --no-preserve=mode $fixture/tree tree
+        ${lib.concatStrings (
+          lib.mapAttrsToList (path: text: ''
+            install -Dm644 ${pkgs.writeText (baseNameOf path) text} tree/${path}
+          '') planted
+        )}
         targets $fixture/Makefile > planted-targets.txt
         just --justfile $fixture/justfile --dump --dump-format json > fixture.json
-        ${python} ${./references/judge.py} --dump fixture.json --root $fixture/_tree --scan . \
+        ${python} ${./references/judge.py} --dump fixture.json --root tree --scan . \
           --allowances $fixture/allowances.json --exceptions $fixture/exceptions.json \
           --make-targets planted-targets.txt > planted.txt
         judged planted.txt $fixture/expected.txt "a planted fault is not found as expected"
