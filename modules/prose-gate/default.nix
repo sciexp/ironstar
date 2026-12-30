@@ -11,7 +11,17 @@ let
   cfg = config.prose-gate;
 in
 {
+  imports = [
+    ./gate.nix
+    ./uncomment.nix
+  ];
+
   options.prose-gate = {
+    hooks = mkOption {
+      type = types.bool;
+      default = true;
+      description = "Whether the gate judges each commit, which needs the flake module of git-hooks.nix. Without the hooks the project has the program alone.";
+    };
     projectHas = mkOption {
       type = types.nullOr types.str;
       default = null;
@@ -21,19 +31,20 @@ in
   };
 
   config.perSystem =
-    { options, pkgs, ... }:
+    { options, self', ... }:
     let
-      prose-gate = pkgs.callPackage ./_package.nix { inherit (cfg) projectHas; };
+      inherit (self'.packages) prose-gate;
     in
     # Within mkMerge, since a module may not ask for the options before it is one.
     lib.mkMerge [
+      { checks.prose-gate = prose-gate.tests.self-test; }
       (
-        if !(options ? pre-commit) then
+        if !cfg.hooks then
+          { }
+        else if !(options ? pre-commit) then
           throw "prose-gate sets commit hooks and needs the flake module of git-hooks.nix: name it as an input and add its `flakeModule` to `imports`"
         else
           {
-            packages = { inherit prose-gate; };
-            checks.prose-gate = prose-gate.tests.self-test;
             # No filter for files here: the gate names what it does not judge.
             pre-commit.settings.hooks.prose-gate = {
               enable = true;

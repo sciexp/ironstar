@@ -18,6 +18,7 @@
 #   - playwright-browsers-nixpkgs: shared e2e dependency, exercised
 #       via ironstar-docs-e2e, ironstar-e2e
 #   - aeneas-toolchain-*: from modules/aeneas-toolchain, which brings their checks
+#   - prose-gate-uncomment: exercised via prose-gate
 #
 # Failure mode: the diff shows package names present in `actual` but
 # absent from `expected` (i.e., packages that lack a corresponding check).
@@ -40,6 +41,7 @@
         "aeneas-toolchain-aeneas"
         "aeneas-toolchain-charon"
         "aeneas-toolchain-lean"
+        "prose-gate-uncomment"
       ];
       packages = self.packages.${system};
       checks = self.checks.${system};
