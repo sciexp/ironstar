@@ -5,6 +5,7 @@
 # It needs the flake input `rust-overlay`.
 {
   config,
+  flake-parts-lib,
   inputs,
   lib,
   ...
@@ -18,6 +19,27 @@ let
   leanToolchain = lib.trim (builtins.readFile (cfg.root + "/${cfg.leanToolchain}"));
 in
 {
+  imports = [
+    ./aeneas.nix
+    ./charon.nix
+    ./lean.nix
+  ];
+
+  options.perSystem = flake-parts-lib.mkPerSystemOption {
+    options.aeneas-toolchain = {
+      assets = mkOption {
+        type = types.lazyAttrsOf (types.lazyAttrsOf types.package);
+        internal = true;
+        description = "What pin.json names, by its entry there and the system it is for.";
+      };
+      rustToolchain = mkOption {
+        type = types.package;
+        internal = true;
+        description = "What charon-driver is linked against and what charon calls.";
+      };
+    };
+  };
+
   options.aeneas-toolchain = {
     root = mkOption {
       type = types.path;
@@ -78,7 +100,6 @@ in
         ) platforms;
       bundles = assets pin.aeneas;
 
-      # What charon-driver is linked against and what charon calls.
       rustToolchain =
         (
           (inputs.rust-overlay
@@ -124,19 +145,11 @@ in
         '';
     in
     {
-      packages = lib.optionalAttrs (bundles ? ${system}) {
-        aeneas-toolchain-aeneas = pkgs.callPackage ./_packages/aeneas.nix {
-          src = bundles.${system};
-          inherit (pin.aeneas) version;
-        };
-        aeneas-toolchain-charon = pkgs.callPackage ./_packages/charon.nix {
-          src = bundles.${system};
-          inherit (pin.aeneas) version;
-          inherit rustToolchain;
-        };
-        aeneas-toolchain-lean = pkgs.callPackage ./_packages/lean4-bin.nix {
-          src = (assets pin.lean).${system};
-          inherit (pin.lean) version;
+      aeneas-toolchain = {
+        inherit rustToolchain;
+        assets = {
+          aeneas = bundles;
+          lean = assets pin.lean;
         };
       };
 
