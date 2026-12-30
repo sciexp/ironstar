@@ -228,7 +228,7 @@ Compare your checkout with it:
 git rev-parse HEAD:./crates/ironstar-database/src HEAD:./crates/ironstar-event-store/src HEAD:./Cargo.lock
 ```
 
-The three hashes of the tested code begin with `9a84fbd648fb`, `f2d590493337` and `952a4ef28f65`.
+The three hashes of the tested code begin with `16f4af72a5e2`, `f2d590493337` and `952a4ef28f65`.
 If one of yours differs, the database layer, the event store or a dependency has changed since, and the result above does not cover your code until the test is run again.
 It needs an x86_64 Linux machine with KVM, and it is no check of the flake, so nothing runs it by itself:
 
