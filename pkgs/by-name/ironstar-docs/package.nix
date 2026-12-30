@@ -1,6 +1,7 @@
 {
   inputs,
   lib,
+  nixfmt,
   nodejs-slim,
   stdenv,
   jq,
@@ -53,6 +54,10 @@ stdenv.mkDerivation (finalAttrs: {
   dontAutoPatchelf = true;
 
   bunDeps = bun2nix.fetchBunDeps {
+    bunNix = ../../../bun.nix;
+  };
+  prePatch = import ../../../modules/web/_bun-nix-fits.nix {
+    inherit lib bun2nix nixfmt;
     bunNix = ../../../bun.nix;
   };
 
@@ -109,7 +114,7 @@ stdenv.mkDerivation (finalAttrs: {
       nodejs-slim
     ];
 
-    bunDeps = finalAttrs.bunDeps;
+    inherit (finalAttrs) bunDeps prePatch;
     dontUseBunBuild = true;
     dontUseBunInstall = true;
     dontRunLifecycleScripts = true;
@@ -149,7 +154,7 @@ stdenv.mkDerivation (finalAttrs: {
 
     dontAutoPatchelf = true;
 
-    bunDeps = finalAttrs.bunDeps;
+    inherit (finalAttrs) bunDeps prePatch;
     dontUseBunBuild = true;
     dontUseBunInstall = true;
     dontRunLifecycleScripts = true;

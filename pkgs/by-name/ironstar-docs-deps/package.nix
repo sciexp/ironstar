@@ -1,6 +1,7 @@
 {
   inputs,
   lib,
+  nixfmt,
   stdenv,
   ...
 }:
@@ -24,6 +25,10 @@ stdenv.mkDerivation {
   nativeBuildInputs = [ bun2nix.hook ];
 
   bunDeps = bun2nix.fetchBunDeps {
+    bunNix = ../../../bun.nix;
+  };
+  prePatch = import ../../../modules/web/_bun-nix-fits.nix {
+    inherit lib bun2nix nixfmt;
     bunNix = ../../../bun.nix;
   };
 

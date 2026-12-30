@@ -137,7 +137,7 @@ The regeneration of `Cargo.nix` runs crate2nix on a copy of the files that Git t
 `../crate-hashes.json` holds the hashes of the nine Turso crates; crate2nix reads and updates it, and the regeneration takes it back together with `Cargo.nix`.
 `Cargo.nix` carries the hash itself, so after a new Turso commit the build uses the new one; whether the stale file then matters was not tried.
 `crate2nix-regen` does not notice a moved flake input `crate2nix`, because `flake.lock` is not among the checksums.
-No check compares a `bun.nix` with its `bun.lock`; what a stale one does was not tried.
+A `bun.nix` that does not fit its `bun.lock` stops every build that installs those packages, before it starts bun ([`web/_bun-nix-fits.nix`](web/_bun-nix-fits.nix)).
 
 ## Running one check
 
