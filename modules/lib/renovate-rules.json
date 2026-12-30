@@ -116,6 +116,11 @@
       "separateMajorMinor": false
     },
     {
+      "description": "Version 15 of the adapter needs the deployment for a tool that replaces wrangler. scripts/update.sh holds it as well.",
+      "matchPackageNames": ["@astrojs/cloudflare"],
+      "allowedVersions": "<15"
+    },
+    {
       "description": "Each bun.nix is written from its bun.lock in the same commit.",
       "matchManagers": ["bun"],
       "postUpgradeTasks": {
