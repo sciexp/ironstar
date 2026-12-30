@@ -56,7 +56,7 @@ stdenv.mkDerivation (finalAttrs: {
   bunDeps = bun2nix.fetchBunDeps {
     bunNix = ../../../bun.nix;
   };
-  prePatch = import ../../../modules/web/_bun-nix-fits.nix {
+  prePatch = inputs.self.lib.bunNixFits {
     inherit lib bun2nix nixfmt;
     bunNix = ../../../bun.nix;
   };

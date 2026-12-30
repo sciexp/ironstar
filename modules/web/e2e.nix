@@ -35,7 +35,7 @@
         bunDeps = bun2nix.fetchBunDeps {
           bunNix = ../../bun.nix;
         };
-        prePatch = import ./_bun-nix-fits.nix {
+        prePatch = inputs.self.lib.bunNixFits {
           inherit bun2nix;
           inherit (pkgs) lib nixfmt;
           bunNix = ../../bun.nix;

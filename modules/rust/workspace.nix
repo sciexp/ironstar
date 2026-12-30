@@ -59,7 +59,7 @@
               pkgs.nodejs-slim
             ];
             bunDeps = bun2nix.fetchBunDeps { bunNix = web + "/bun.nix"; };
-            prePatch = import ../web/_bun-nix-fits.nix {
+            prePatch = inputs.self.lib.bunNixFits {
               inherit lib bun2nix;
               inherit (pkgs) nixfmt;
               bunNix = web + "/bun.nix";
