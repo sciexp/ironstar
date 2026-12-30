@@ -46,7 +46,7 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 use uuid::Uuid;
 
-/// Top-level application error unifying all error categories with UUID tracking.
+/// Top-level application error unifying all error categories. It has the ID that the answer and the log share.
 ///
 /// This is the error type returned from HTTP handlers. It captures errors from
 /// all lower layers and converts them to appropriate HTTP responses.
@@ -93,15 +93,6 @@ impl AppError {
             id: Uuid::new_v4(),
             kind,
         }
-    }
-
-    /// Create an application error with a preserved error ID from a lower layer.
-    ///
-    /// Use this when converting from lower-layer errors to preserve UUID tracking
-    /// for distributed tracing correlation.
-    #[must_use]
-    pub fn with_id(id: Uuid, kind: AppErrorKind) -> Self {
-        Self { id, kind }
     }
 
     /// Get the unique error ID for tracing correlation.
@@ -229,57 +220,46 @@ impl From<AggregateError> for AppError {
 
 impl From<InfrastructureError> for AppError {
     fn from(e: InfrastructureError) -> Self {
-        // Preserve error_id from infrastructure layer
-        let id = e.error_id();
-        Self::with_id(id, AppErrorKind::Infrastructure(e))
+        Self::new(AppErrorKind::Infrastructure(e))
     }
 }
 
 impl From<CommandPipelineError> for AppError {
     fn from(e: CommandPipelineError) -> Self {
-        // Preserve error_id from the source layer for distributed tracing
-        let error_id = e.error_id();
-
         match e {
             CommandPipelineError::Todo(todo_err) => {
-                // Map TodoError to HTTP-semantic AppErrorKind, preserving error_id
+                // Map TodoError to HTTP-semantic AppErrorKind
                 let kind = todo_err.kind().clone();
                 match kind {
                     // Validation-like errors → ValidationError
-                    TodoErrorKind::EmptyText => Self::with_id(
-                        error_id,
-                        AppErrorKind::Validation(ValidationError::new(
-                            ValidationErrorKind::EmptyField {
-                                field: "text".to_string(),
-                            },
-                        )),
-                    ),
-                    TodoErrorKind::TextTooLong { max, actual } => Self::with_id(
-                        error_id,
-                        AppErrorKind::Validation(ValidationError::new(
+                    TodoErrorKind::EmptyText => Self::new(AppErrorKind::Validation(
+                        ValidationError::new(ValidationErrorKind::EmptyField {
+                            field: "text".to_string(),
+                        }),
+                    )),
+                    TodoErrorKind::TextTooLong { max, actual } => {
+                        Self::new(AppErrorKind::Validation(ValidationError::new(
                             ValidationErrorKind::TooLong {
                                 field: "text".to_string(),
                                 max_length: max,
                                 actual_length: actual,
                             },
-                        )),
-                    ),
+                        )))
+                    }
                     // NotFound → DomainError::NotFound
-                    TodoErrorKind::NotFound => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(DomainErrorKind::NotFound {
+                    TodoErrorKind::NotFound => Self::new(AppErrorKind::Domain(DomainError::new(
+                        DomainErrorKind::NotFound {
                             aggregate_type: "Todo".to_string(),
                             aggregate_id: "unknown".to_string(),
-                        })),
-                    ),
+                        },
+                    ))),
                     // State conflict errors → DomainError with appropriate kind
-                    TodoErrorKind::AlreadyExists => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(DomainErrorKind::AlreadyExists {
+                    TodoErrorKind::AlreadyExists => Self::new(AppErrorKind::Domain(
+                        DomainError::new(DomainErrorKind::AlreadyExists {
                             aggregate_type: "Todo".to_string(),
                             aggregate_id: "unknown".to_string(),
-                        })),
-                    ),
+                        }),
+                    )),
                     // State transition errors → DomainError::InvalidTransition
                     TodoErrorKind::CannotComplete
                     | TodoErrorKind::CannotUncomplete
@@ -287,205 +267,175 @@ impl From<CommandPipelineError> for AppError {
                     | TodoErrorKind::AlreadyCompleted
                     | TodoErrorKind::NotCompleted
                     | TodoErrorKind::Deleted
-                    | TodoErrorKind::InvalidTransition { .. } => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(
-                            DomainErrorKind::InvalidTransition {
-                                from: "current".to_string(),
-                                to: format!("{kind:?}"),
-                            },
-                        )),
-                    ),
+                    | TodoErrorKind::InvalidTransition { .. } => Self::new(AppErrorKind::Domain(
+                        DomainError::new(DomainErrorKind::InvalidTransition {
+                            from: "current".to_string(),
+                            to: format!("{kind:?}"),
+                        }),
+                    )),
                 }
             }
             CommandPipelineError::QuerySession(qs_err) => {
                 // Map QuerySessionError to HTTP-semantic AppErrorKind
                 let kind = qs_err.kind().clone();
                 match kind {
-                    QuerySessionErrorKind::QueryAlreadyInProgress => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(
+                    QuerySessionErrorKind::QueryAlreadyInProgress => {
+                        Self::new(AppErrorKind::Domain(DomainError::new(
                             DomainErrorKind::InvalidTransition {
                                 from: "active query".to_string(),
                                 to: "start query".to_string(),
                             },
-                        )),
-                    ),
-                    QuerySessionErrorKind::NoQueryInProgress => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(DomainErrorKind::NotFound {
+                        )))
+                    }
+                    QuerySessionErrorKind::NoQueryInProgress => Self::new(AppErrorKind::Domain(
+                        DomainError::new(DomainErrorKind::NotFound {
                             aggregate_type: "QuerySession".to_string(),
                             aggregate_id: "no active query".to_string(),
-                        })),
-                    ),
+                        }),
+                    )),
                     QuerySessionErrorKind::QueryIdMismatch { .. }
                     | QuerySessionErrorKind::TerminalState { .. }
-                    | QuerySessionErrorKind::InvalidTransition { .. } => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(
+                    | QuerySessionErrorKind::InvalidTransition { .. } => {
+                        Self::new(AppErrorKind::Domain(DomainError::new(
                             DomainErrorKind::InvalidTransition {
                                 from: format!("{kind:?}"),
                                 to: "requested".to_string(),
                             },
-                        )),
-                    ),
+                        )))
+                    }
                 }
             }
             CommandPipelineError::Catalog(cat_err) => {
                 // Map CatalogError to HTTP-semantic AppErrorKind
                 let kind = cat_err.kind().clone();
                 match kind {
-                    CatalogErrorKind::EmptyRef => Self::with_id(
-                        error_id,
-                        AppErrorKind::Validation(ValidationError::new(
-                            ValidationErrorKind::EmptyField {
-                                field: "catalog_ref".to_string(),
-                            },
-                        )),
-                    ),
-                    CatalogErrorKind::RefTooLong { max, actual } => Self::with_id(
-                        error_id,
-                        AppErrorKind::Validation(ValidationError::new(
+                    CatalogErrorKind::EmptyRef => Self::new(AppErrorKind::Validation(
+                        ValidationError::new(ValidationErrorKind::EmptyField {
+                            field: "catalog_ref".to_string(),
+                        }),
+                    )),
+                    CatalogErrorKind::RefTooLong { max, actual } => {
+                        Self::new(AppErrorKind::Validation(ValidationError::new(
                             ValidationErrorKind::TooLong {
                                 field: "catalog_ref".to_string(),
                                 max_length: max,
                                 actual_length: actual,
                             },
-                        )),
-                    ),
-                    CatalogErrorKind::NoCatalogSelected => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(
-                            DomainErrorKind::InvalidTransition {
-                                from: format!("{kind:?}"),
-                                to: "requested".to_string(),
-                            },
-                        )),
-                    ),
+                        )))
+                    }
+                    CatalogErrorKind::NoCatalogSelected => Self::new(AppErrorKind::Domain(
+                        DomainError::new(DomainErrorKind::InvalidTransition {
+                            from: format!("{kind:?}"),
+                            to: "requested".to_string(),
+                        }),
+                    )),
                 }
             }
             CommandPipelineError::Workspace(ws_err) => {
                 let kind = ws_err.kind().clone();
                 match kind {
-                    WorkspaceErrorKind::AlreadyExists => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(DomainErrorKind::AlreadyExists {
+                    WorkspaceErrorKind::AlreadyExists => Self::new(AppErrorKind::Domain(
+                        DomainError::new(DomainErrorKind::AlreadyExists {
                             aggregate_type: "Workspace".to_string(),
                             aggregate_id: "unknown".to_string(),
-                        })),
-                    ),
-                    WorkspaceErrorKind::NotFound => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(DomainErrorKind::NotFound {
+                        }),
+                    )),
+                    WorkspaceErrorKind::NotFound => Self::new(AppErrorKind::Domain(
+                        DomainError::new(DomainErrorKind::NotFound {
                             aggregate_type: "Workspace".to_string(),
                             aggregate_id: "unknown".to_string(),
-                        })),
-                    ),
-                    WorkspaceErrorKind::InvalidName(reason) => Self::with_id(
-                        error_id,
-                        AppErrorKind::Validation(ValidationError::new(
-                            ValidationErrorKind::InvalidFormat {
-                                field: "name".to_string(),
-                                expected: reason,
-                            },
-                        )),
-                    ),
+                        }),
+                    )),
+                    WorkspaceErrorKind::InvalidName(reason) => Self::new(AppErrorKind::Validation(
+                        ValidationError::new(ValidationErrorKind::InvalidFormat {
+                            field: "name".to_string(),
+                            expected: reason,
+                        }),
+                    )),
                 }
             }
             CommandPipelineError::WorkspacePreferences(wp_err) => {
                 let kind = wp_err.kind().clone();
                 match kind {
-                    WorkspacePreferencesErrorKind::NotInitialized => Self::with_id(
-                        error_id,
+                    WorkspacePreferencesErrorKind::NotInitialized => Self::new(
                         AppErrorKind::Domain(DomainError::new(DomainErrorKind::NotFound {
                             aggregate_type: "WorkspacePreferences".to_string(),
                             aggregate_id: "unknown".to_string(),
                         })),
                     ),
-                    WorkspacePreferencesErrorKind::EmptyCatalogUri => Self::with_id(
-                        error_id,
-                        AppErrorKind::Validation(ValidationError::new(
+                    WorkspacePreferencesErrorKind::EmptyCatalogUri => {
+                        Self::new(AppErrorKind::Validation(ValidationError::new(
                             ValidationErrorKind::EmptyField {
                                 field: "catalog_uri".to_string(),
                             },
-                        )),
-                    ),
+                        )))
+                    }
                     WorkspacePreferencesErrorKind::CatalogUriTooLong { max, actual } => {
-                        Self::with_id(
-                            error_id,
-                            AppErrorKind::Validation(ValidationError::new(
-                                ValidationErrorKind::TooLong {
-                                    field: "catalog_uri".to_string(),
-                                    max_length: max,
-                                    actual_length: actual,
-                                },
-                            )),
-                        )
+                        Self::new(AppErrorKind::Validation(ValidationError::new(
+                            ValidationErrorKind::TooLong {
+                                field: "catalog_uri".to_string(),
+                                max_length: max,
+                                actual_length: actual,
+                            },
+                        )))
                     }
                 }
             }
             CommandPipelineError::Dashboard(dash_err) => {
                 let kind = dash_err.kind().clone();
                 match kind {
-                    DashboardErrorKind::AlreadyExists => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(DomainErrorKind::AlreadyExists {
+                    DashboardErrorKind::AlreadyExists => Self::new(AppErrorKind::Domain(
+                        DomainError::new(DomainErrorKind::AlreadyExists {
                             aggregate_type: "Dashboard".to_string(),
                             aggregate_id: "unknown".to_string(),
-                        })),
-                    ),
-                    DashboardErrorKind::NotFound => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(DomainErrorKind::NotFound {
+                        }),
+                    )),
+                    DashboardErrorKind::NotFound => Self::new(AppErrorKind::Domain(
+                        DomainError::new(DomainErrorKind::NotFound {
                             aggregate_type: "Dashboard".to_string(),
                             aggregate_id: "unknown".to_string(),
-                        })),
-                    ),
+                        }),
+                    )),
                     DashboardErrorKind::TabNotFound | DashboardErrorKind::ChartNotFound => {
-                        Self::with_id(
-                            error_id,
-                            AppErrorKind::Domain(DomainError::new(DomainErrorKind::NotFound {
+                        Self::new(AppErrorKind::Domain(DomainError::new(
+                            DomainErrorKind::NotFound {
                                 aggregate_type: "Dashboard".to_string(),
                                 aggregate_id: format!("{kind:?}"),
-                            })),
-                        )
+                            },
+                        )))
                     }
                 }
             }
             CommandPipelineError::SavedQuery(sq_err) => {
                 let kind = sq_err.kind().clone();
                 match kind {
-                    SavedQueryErrorKind::AlreadyExists => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(DomainErrorKind::AlreadyExists {
+                    SavedQueryErrorKind::AlreadyExists => Self::new(AppErrorKind::Domain(
+                        DomainError::new(DomainErrorKind::AlreadyExists {
                             aggregate_type: "SavedQuery".to_string(),
                             aggregate_id: "unknown".to_string(),
-                        })),
-                    ),
-                    SavedQueryErrorKind::NotFound => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(DomainErrorKind::NotFound {
+                        }),
+                    )),
+                    SavedQueryErrorKind::NotFound => Self::new(AppErrorKind::Domain(
+                        DomainError::new(DomainErrorKind::NotFound {
                             aggregate_type: "SavedQuery".to_string(),
                             aggregate_id: "unknown".to_string(),
-                        })),
-                    ),
+                        }),
+                    )),
                 }
             }
             CommandPipelineError::UserPreferences(up_err) => {
                 let kind = up_err.kind().clone();
                 match kind {
-                    UserPreferencesErrorKind::NotInitialized => Self::with_id(
-                        error_id,
-                        AppErrorKind::Domain(DomainError::new(DomainErrorKind::NotFound {
+                    UserPreferencesErrorKind::NotInitialized => Self::new(AppErrorKind::Domain(
+                        DomainError::new(DomainErrorKind::NotFound {
                             aggregate_type: "UserPreferences".to_string(),
                             aggregate_id: "unknown".to_string(),
-                        })),
-                    ),
+                        }),
+                    )),
                 }
             }
             CommandPipelineError::Infrastructure(infra) => {
-                // Preserve error_id from infrastructure layer
-                Self::with_id(error_id, AppErrorKind::Infrastructure(infra))
+                Self::new(AppErrorKind::Infrastructure(infra))
             }
         }
     }
@@ -493,94 +443,82 @@ impl From<CommandPipelineError> for AppError {
 
 impl From<CatalogError> for AppError {
     fn from(e: CatalogError) -> Self {
-        let error_id = e.error_id();
         let kind = e.kind().clone();
         match kind {
-            CatalogErrorKind::EmptyRef => Self::with_id(
-                error_id,
-                AppErrorKind::Validation(ValidationError::new(ValidationErrorKind::EmptyField {
+            CatalogErrorKind::EmptyRef => Self::new(AppErrorKind::Validation(
+                ValidationError::new(ValidationErrorKind::EmptyField {
                     field: "catalog_ref".to_string(),
-                })),
-            ),
-            CatalogErrorKind::RefTooLong { max, actual } => Self::with_id(
-                error_id,
-                AppErrorKind::Validation(ValidationError::new(ValidationErrorKind::TooLong {
+                }),
+            )),
+            CatalogErrorKind::RefTooLong { max, actual } => Self::new(AppErrorKind::Validation(
+                ValidationError::new(ValidationErrorKind::TooLong {
                     field: "catalog_ref".to_string(),
                     max_length: max,
                     actual_length: actual,
-                })),
-            ),
-            CatalogErrorKind::NoCatalogSelected => Self::with_id(
-                error_id,
-                AppErrorKind::Domain(DomainError::new(DomainErrorKind::InvalidTransition {
+                }),
+            )),
+            CatalogErrorKind::NoCatalogSelected => Self::new(AppErrorKind::Domain(
+                DomainError::new(DomainErrorKind::InvalidTransition {
                     from: format!("{kind:?}"),
                     to: "requested".to_string(),
-                })),
-            ),
+                }),
+            )),
         }
     }
 }
 
 impl From<AnalyticsValidationError> for AppError {
     fn from(e: AnalyticsValidationError) -> Self {
-        let error_id = e.error_id();
         let kind = e.kind().clone();
         match kind {
-            AnalyticsValidationErrorKind::EmptySql => Self::with_id(
-                error_id,
-                AppErrorKind::Validation(ValidationError::new(ValidationErrorKind::EmptyField {
+            AnalyticsValidationErrorKind::EmptySql => Self::new(AppErrorKind::Validation(
+                ValidationError::new(ValidationErrorKind::EmptyField {
                     field: "sql".to_string(),
-                })),
-            ),
-            AnalyticsValidationErrorKind::SqlTooLong { max, actual } => Self::with_id(
-                error_id,
+                }),
+            )),
+            AnalyticsValidationErrorKind::SqlTooLong { max, actual } => Self::new(
                 AppErrorKind::Validation(ValidationError::new(ValidationErrorKind::TooLong {
                     field: "sql".to_string(),
                     max_length: max,
                     actual_length: actual,
                 })),
             ),
-            AnalyticsValidationErrorKind::EmptyDatasetRef => Self::with_id(
-                error_id,
-                AppErrorKind::Validation(ValidationError::new(ValidationErrorKind::EmptyField {
+            AnalyticsValidationErrorKind::EmptyDatasetRef => Self::new(AppErrorKind::Validation(
+                ValidationError::new(ValidationErrorKind::EmptyField {
                     field: "dataset_ref".to_string(),
-                })),
-            ),
-            AnalyticsValidationErrorKind::DatasetRefTooLong { max, actual } => Self::with_id(
-                error_id,
+                }),
+            )),
+            AnalyticsValidationErrorKind::DatasetRefTooLong { max, actual } => Self::new(
                 AppErrorKind::Validation(ValidationError::new(ValidationErrorKind::TooLong {
                     field: "dataset_ref".to_string(),
                     max_length: max,
                     actual_length: actual,
                 })),
             ),
-            AnalyticsValidationErrorKind::InvalidDatasetRefFormat { reason } => Self::with_id(
-                error_id,
-                AppErrorKind::Validation(ValidationError::new(
+            AnalyticsValidationErrorKind::InvalidDatasetRefFormat { reason } => {
+                Self::new(AppErrorKind::Validation(ValidationError::new(
                     ValidationErrorKind::InvalidFormat {
                         field: "dataset_ref".to_string(),
                         expected: reason.to_string(),
                     },
-                )),
-            ),
-            AnalyticsValidationErrorKind::InvalidChartConfig { reason } => Self::with_id(
-                error_id,
-                AppErrorKind::Validation(ValidationError::new(
+                )))
+            }
+            AnalyticsValidationErrorKind::InvalidChartConfig { reason } => {
+                Self::new(AppErrorKind::Validation(ValidationError::new(
                     ValidationErrorKind::InvalidFormat {
                         field: "chart_config".to_string(),
                         expected: reason.to_string(),
                     },
-                )),
-            ),
-            AnalyticsValidationErrorKind::SchemaIncompatible { message } => Self::with_id(
-                error_id,
-                AppErrorKind::Validation(ValidationError::new(
+                )))
+            }
+            AnalyticsValidationErrorKind::SchemaIncompatible { message } => {
+                Self::new(AppErrorKind::Validation(ValidationError::new(
                     ValidationErrorKind::InvalidFormat {
                         field: "schema".to_string(),
                         expected: message,
                     },
-                )),
-            ),
+                )))
+            }
         }
     }
 }
@@ -588,8 +526,14 @@ impl From<AnalyticsValidationError> for AppError {
 // Axum IntoResponse integration
 
 impl IntoResponse for AppError {
+    /// Whoever reports the `errorId` of his answer can be helped only if the log has it too.
     fn into_response(self) -> Response {
         let status = self.http_status();
+        if status.is_server_error() {
+            tracing::error!(error_id = %self.id, %status, error = %self, "Could not answer");
+        } else {
+            tracing::debug!(error_id = %self.id, %status, error = %self, "Refused");
+        }
         let body = Json(self.to_response());
         (status, body).into_response()
     }
@@ -638,45 +582,42 @@ mod tests {
         assert!(json.contains("Todo 123 not found"));
     }
 
-    #[test]
-    fn command_pipeline_error_preserves_error_id() {
-        use ironstar_todo::{TodoError, TodoErrorKind};
+    #[tokio::test]
+    async fn the_id_in_the_answer_is_in_the_log() {
+        use std::sync::{Arc, Mutex};
 
-        // Create a TodoError with a known UUID
-        let todo_err = TodoError::new(TodoErrorKind::NotFound);
-        let original_id = todo_err.error_id();
+        #[derive(Clone, Default)]
+        struct Log(Arc<Mutex<Vec<u8>>>);
+        impl std::io::Write for Log {
+            fn write(&mut self, said: &[u8]) -> std::io::Result<usize> {
+                let mut log = self.0.lock().map_err(|_| std::io::ErrorKind::Other)?;
+                log.extend_from_slice(said);
+                Ok(said.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
 
-        // Convert to CommandPipelineError
-        let pipeline_err = CommandPipelineError::Todo(todo_err);
-
-        // Verify error_id is preserved
-        assert_eq!(pipeline_err.error_id(), original_id);
-
-        // Convert to AppError
-        let app_err: AppError = pipeline_err.into();
-
-        // Verify error_id is still preserved through the full pipeline
-        assert_eq!(app_err.error_id(), original_id);
-    }
-
-    #[test]
-    fn infrastructure_error_preserves_error_id() {
-        use crate::infrastructure::error::InfrastructureError;
-
-        // Create an InfrastructureError with a known UUID
-        let infra_err = InfrastructureError::not_found("Event", "123");
-        let original_id = infra_err.error_id();
-
-        // Convert to CommandPipelineError
-        let pipeline_err = CommandPipelineError::Infrastructure(infra_err);
-
-        // Verify error_id is preserved
-        assert_eq!(pipeline_err.error_id(), original_id);
-
-        // Convert to AppError
-        let app_err: AppError = pipeline_err.into();
-
-        // Verify error_id is still preserved through the full pipeline
-        assert_eq!(app_err.error_id(), original_id);
+        for (error, level) in [
+            (AppError::not_found("Todo", "123"), "DEBUG"),
+            (InfrastructureError::database("disk full").into(), "ERROR"),
+        ] {
+            let log = Log::default();
+            let to = log.clone();
+            let subscriber = tracing_subscriber::fmt()
+                .with_max_level(tracing::Level::DEBUG)
+                .with_ansi(false)
+                .with_writer(move || to.clone())
+                .finish();
+            let answer = tracing::subscriber::with_default(subscriber, || error.into_response());
+            let body = axum::body::to_bytes(answer.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            let answer: ErrorResponse = serde_json::from_slice(&body).unwrap();
+            let said = String::from_utf8(log.0.lock().unwrap().clone()).unwrap();
+            assert!(said.contains(&answer.error_id.to_string()), "{said}");
+            assert!(said.contains(level), "{said}");
+        }
     }
 }

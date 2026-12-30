@@ -126,22 +126,18 @@ use ironstar_workspace::{
     DashboardError, SavedQueryError, UserPreferencesError, WorkspaceError,
     WorkspacePreferencesError,
 };
-use uuid::Uuid;
 
 /// Why a command did not write to the log: its area refused it, or the log could not be read or
 /// written.
-///
-/// Every variant keeps the `error_id` of what it holds, so one failure can be followed
-/// through the messages.
 #[derive(Debug)]
 pub enum CommandPipelineError {
-    /// Todo aggregate domain error (preserves UUID from TodoError).
+    /// Todo aggregate domain error.
     Todo(TodoError),
-    /// QuerySession aggregate domain error (preserves UUID from QuerySessionError).
+    /// QuerySession aggregate domain error.
     QuerySession(QuerySessionError),
-    /// Catalog aggregate domain error (preserves UUID from CatalogError).
+    /// Catalog aggregate domain error.
     Catalog(CatalogError),
-    /// Workspace aggregate domain error (preserves UUID from WorkspaceError).
+    /// Workspace aggregate domain error.
     Workspace(WorkspaceError),
     /// WorkspacePreferences aggregate domain error.
     WorkspacePreferences(WorkspacePreferencesError),
@@ -153,26 +149,6 @@ pub enum CommandPipelineError {
     UserPreferences(UserPreferencesError),
     /// Infrastructure failure (from the log).
     Infrastructure(InfrastructureError),
-}
-
-impl CommandPipelineError {
-    /// Get the unique error ID for tracing correlation.
-    ///
-    /// It is the ID of the domain or infrastructure error that this one holds, not a new one.
-    #[must_use]
-    pub fn error_id(&self) -> Uuid {
-        match self {
-            Self::Todo(e) => e.error_id(),
-            Self::QuerySession(e) => e.error_id(),
-            Self::Catalog(e) => e.error_id(),
-            Self::Workspace(e) => e.error_id(),
-            Self::WorkspacePreferences(e) => e.error_id(),
-            Self::Dashboard(e) => e.error_id(),
-            Self::SavedQuery(e) => e.error_id(),
-            Self::UserPreferences(e) => e.error_id(),
-            Self::Infrastructure(e) => e.error_id(),
-        }
-    }
 }
 
 impl fmt::Display for CommandPipelineError {
