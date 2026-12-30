@@ -1,5 +1,139 @@
 {
-	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"description": "ironstar is developed in another repository, and its dependencies are updated there.",
-	"enabled": false
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "What Renovate raises in this repository. Of all updates only the crates in their one pull request merge by themselves, once the checks have passed.",
+  "extends": ["config:recommended"],
+  "labels": ["dependencies"],
+  "rangeStrategy": "bump",
+  "rebaseWhen": "conflicted",
+  "automerge": false,
+  "automergeStrategy": "rebase",
+  "nix": {
+    "enabled": true
+  },
+  "github-actions": {
+    "description": "A person raises the actions: Renovate's App has no right to change a workflow, and GitHub refuses a push that does.",
+    "enabled": false
+  },
+  "vulnerabilityAlerts": {
+    "description": "Renovate's App has no right to read GitHub's alerts, so asking for them would only warn at every run.",
+    "enabled": false
+  },
+  "statusCheckNames": {
+    "artifactError": null,
+    "configValidation": null,
+    "mergeConfidence": null,
+    "minimumReleaseAge": null
+  },
+  "cargo": {
+    "description": "A crate waits three days after its release, in which a stolen one is usually found. The second setting hands the same age to cargo, which then holds back the crates that only come along too; Renovate itself looks at those in Cargo.toml alone.",
+    "minimumReleaseAge": "3 days",
+    "minimumReleaseAgePackageManagerSync": true
+  },
+  "bun": {
+    "description": "An npm package waits as long. config:recommended sets no age for one, and Renovate hands none to bun; the bunfig.toml beside each bun.lock does, for the packages that only come along too.",
+    "minimumReleaseAge": "3 days"
+  },
+  "packageRules": [
+    {
+      "description": "Inputs that the monorepo raises in all its projects at once, so that they stay at one revision. A check there holds this list.",
+      "matchManagers": ["nix"],
+      "matchDepNames": [
+        "bun2nix",
+        "crate2nix",
+        "flake-parts",
+        "git-hooks",
+        "import-tree",
+        "nixpkgs",
+        "pkgs-by-name-for-flake-parts",
+        "playwright-web-flake",
+        "process-compose-flake",
+        "rust-overlay",
+        "systems",
+        "treefmt-nix"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "The Rust toolchain is the one that the tools for the proofs were built for (modules/aeneas-toolchain), and is raised with them.",
+      "matchManagers": ["rust-toolchain"],
+      "enabled": false
+    },
+    {
+      "description": "One pull request for all crates. Cargo.nix, its checksums and the hashes of crates from git are written from Cargo.lock in the same commit; two pull requests would always conflict in the checksums. Only Cargo.lock moves where the version in Cargo.toml allows it.",
+      "matchManagers": ["cargo"],
+      "groupName": "crates",
+      "automerge": true,
+      "rangeStrategy": "update-lockfile",
+      "postUpgradeTasks": {
+        "commands": ["nix run .#crate2nix-regen"],
+        "fileFilters": ["Cargo.nix", "cargo-nix.sum", "crate-hashes.json"],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "description": "A version that may break its users would hold up all the others in the one pull request. It gets a pull request of its own, once somebody asks for it on the dashboard.",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["major"],
+      "groupName": null,
+      "automerge": false,
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Below 1.0 the second number is the one that may break.",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["minor"],
+      "matchCurrentVersion": "<1.0.0",
+      "groupName": null,
+      "automerge": false,
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "A person raises these, for the reasons in docs/decisions.md and Cargo.toml: turso stands at one commit of its main branch and brings its own version of branches, a new duroxide can bring other tables, and datastar belongs to the release that datastar.json pins.",
+      "matchManagers": ["cargo"],
+      "matchDepNames": ["turso", "branches", "duroxide", "datastar"],
+      "groupName": null,
+      "automerge": false,
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "One pull request for the packages of the documentation site and of the releases, which share bun.lock. bun.nix is written from it in the same commit. A person merges it: these packages run when the site is deployed and a release is made, with the tokens for both.",
+      "matchFileNames": ["bun.lock"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "documentation packages",
+      "automerge": false
+    },
+    {
+      "description": "One pull request for the packages of the web pages, which have a bun.lock of their own.",
+      "matchFileNames": ["crates/ironstar/web/bun.lock"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "web packages",
+      "automerge": false
+    },
+    {
+      "description": "astro, its integrations and starlight fit one another only in one pull request, a new major version included.",
+      "matchPackageNames": ["astro", "@astrojs/**"],
+      "groupName": "astro",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Version 15 of the adapter needs the deployment for a tool that replaces wrangler. scripts/update.sh holds it as well.",
+      "matchPackageNames": ["@astrojs/cloudflare"],
+      "allowedVersions": "<15"
+    },
+    {
+      "description": "Each bun.nix is written from its bun.lock in the same commit.",
+      "matchManagers": ["bun"],
+      "postUpgradeTasks": {
+        "commands": ["nix run .#regenerate-bun-nix"],
+        "fileFilters": ["bun.nix", "crates/ironstar/web/bun.nix"],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "description": "Playwright's packages have the version of the flake's browsers: just bun playwright-pin.",
+      "matchManagers": ["bun"],
+      "matchPackageNames": ["playwright", "@playwright/test"],
+      "enabled": false
+    }
+  ]
 }
