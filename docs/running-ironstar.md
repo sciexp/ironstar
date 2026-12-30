@@ -401,6 +401,7 @@ All are environment variables, read at start.
 | `IRONSTAR_SIGN_IN_ADMIN` | none | The `sub` of the first administrator. |
 | `RUST_LOG` | `ironstar=debug,tower_http=debug` | Filter of the log. The default is a developer's. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | none | An OpenTelemetry collector on the same machine; the connection is not encrypted. What is sent holds no identifier of a person, no text anybody typed and no SQL. |
+| `OTEL_SERVICE_NAME` | `ironstar` | The name under which ironstar reports to that collector. Give each its own when several report to the same one. |
 
 These stop the start with an error: neither the settings for signing in nor `--local`, or both; a port in use; a database that another ironstar has open, that is damaged or that a newer ironstar has migrated, or whose folder cannot be made; only some of the four sign-in settings from `IRONSTAR_ADDRESS` to `IRONSTAR_SIGN_IN_SECRET_FILE`, or the administrator without them; an `IRONSTAR_ADDRESS` that is not `https` or has a path, or an `IRONSTAR_SIGN_IN_SERVER` that is not `https` (both may be `http` on `localhost` or `127.0.0.1`); a secret file that cannot be read; a machine without certificates of authorities; an address other than loopback without sign-in; OpenTelemetry settings that cannot be used; and the old variable `IRONSTAR_DATABASE_URL`.
 
