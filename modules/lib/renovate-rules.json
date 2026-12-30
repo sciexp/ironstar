@@ -29,6 +29,10 @@
     "minimumReleaseAge": "3 days",
     "minimumReleaseAgePackageManagerSync": true
   },
+  "bun": {
+    "description": "An npm package waits as long. config:recommended sets no age for one, and Renovate hands none to bun; the bunfig.toml beside each bun.lock does, for the packages that only come along too.",
+    "minimumReleaseAge": "3 days"
+  },
   "packageRules": [
     {
       "description": "Inputs that the monorepo raises in all its projects at once, so that they stay at one revision. A check there holds this list.",
