@@ -281,6 +281,8 @@ in
                   treefmt Cargo.nix
                 ''
                 + ''
+                  # Else the machine's language decides the order of the crates.
+                  export LC_ALL=C
                   sha256sum Cargo.nix Cargo.lock Cargo.toml ${lib.escapeShellArg cfg.crates}/*/Cargo.toml > cargo-nix.sum
                 ''
                 + ''
