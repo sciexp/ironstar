@@ -3109,14 +3109,13 @@ dependencies = [
  "ironstar-run",
  "ironstar-session",
  "ironstar-session-store",
+ "ironstar-telemetry",
  "ironstar-todo",
  "ironstar-workflow",
  "ironstar-workspace",
  "jsonwebtoken",
  "mime_guess",
  "opentelemetry",
- "opentelemetry-otlp",
- "opentelemetry_sdk",
  "reqwest 0.13.5",
  "rust-embed",
  "serde",
@@ -3127,7 +3126,6 @@ dependencies = [
  "tower",
  "tower-http 0.7.1",
  "tracing",
- "tracing-opentelemetry",
  "tracing-subscriber",
  "uuid",
 ]
@@ -3305,6 +3303,19 @@ dependencies = [
  "serde",
  "serde_json",
  "uuid",
+]
+
+[[package]]
+name = "ironstar-telemetry"
+version = "0.0.0"
+dependencies = [
+ "axum",
+ "opentelemetry",
+ "opentelemetry-otlp",
+ "opentelemetry_sdk",
+ "tracing",
+ "tracing-opentelemetry",
+ "tracing-subscriber",
 ]
 
 [[package]]

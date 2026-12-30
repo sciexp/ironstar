@@ -54,7 +54,7 @@ The two structs have the parts that `spec/Ironstar/Decider.lean` gives them; `in
 
 ## Changing it
 
-Eleven of the fifteen other crates name this one in their manifest, all but `ironstar-database`, `ironstar-workflow`, `ironstar-shared-kernel` and `ironstar-live`, so a change here is a change nearly everywhere.
+Eleven of the sixteen other crates name this one in their manifest, all but `ironstar-database`, `ironstar-workflow`, `ironstar-shared-kernel`, `ironstar-live` and `ironstar-telemetry`, so a change here is a change nearly everywhere.
 
 Raising `FORM` on an event type is done in the domain crate, not here, and its effect is in the event store: the program then refuses every stored event of that type with the old number until a conversion exists.
 Nothing checks that `event_type()` equals the serde tag of the variant.

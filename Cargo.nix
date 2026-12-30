@@ -133,6 +133,7 @@ let
       "ironstar-session" = "ironstar-session";
       "ironstar-session-store" = "ironstar-session-store";
       "ironstar-shared-kernel" = "ironstar-shared-kernel";
+      "ironstar-telemetry" = "ironstar-telemetry";
       "ironstar-todo" = "ironstar-todo";
       "ironstar-workflow" = "ironstar-workflow";
       "ironstar-workspace" = "ironstar-workspace";
@@ -11050,6 +11051,7 @@ let
           "ironstar-run"
           "ironstar-session"
           "ironstar-session-store"
+          "ironstar-telemetry"
           "ironstar-todo"
           "ironstar-workflow"
           "ironstar-workspace"
@@ -11057,26 +11059,6 @@ let
           {
             name = "opentelemetry";
             packageId = "opentelemetry";
-            usesDefaultFeatures = false;
-            features = [
-              "trace"
-              "metrics"
-            ];
-          }
-          {
-            name = "opentelemetry-otlp";
-            packageId = "opentelemetry-otlp";
-            usesDefaultFeatures = false;
-            features = [
-              "trace"
-              "metrics"
-              "http-proto"
-              "reqwest-blocking-client"
-            ];
-          }
-          {
-            name = "opentelemetry_sdk";
-            packageId = "opentelemetry_sdk";
             usesDefaultFeatures = false;
             features = [
               "trace"
@@ -11118,11 +11100,6 @@ let
             ];
           }
           "tracing"
-          {
-            name = "tracing-opentelemetry";
-            packageId = "tracing-opentelemetry";
-            usesDefaultFeatures = false;
-          }
           {
             name = "tracing-subscriber";
             packageId = "tracing-subscriber";
@@ -12189,6 +12166,96 @@ let
         ];
         devDependencies = [
           "serde_json"
+        ];
+
+      };
+      "ironstar-telemetry" = rec {
+        crateName = "ironstar-telemetry";
+        version = "0.0.0";
+        edition = "2024";
+        readme = "README.md";
+        cargoLints = {
+          clippy = {
+            as_conversions = "warn";
+            cloned_instead_of_copied = "warn";
+            dbg_macro = "warn";
+            expect_used = "warn";
+            indexing_slicing = "warn";
+            large_futures = "warn";
+            panic = "warn";
+            panic_in_result_fn = "warn";
+            print_stderr = "warn";
+            print_stdout = "warn";
+            todo = "warn";
+            unimplemented = "warn";
+            unwrap_in_result = "warn";
+            unwrap_used = "warn";
+            use_self = "warn";
+          };
+          rust = {
+            rust_2018_idioms = {
+              level = "warn";
+              priority = -1;
+            };
+            unsafe_code = "forbid";
+            unused_qualifications = "warn";
+          };
+        };
+        hasLib = true;
+        examples = [ ];
+        benches = [ ];
+        sourceRoots = [ "src/lib.rs" ];
+        localCrate = "/crates/ironstar-telemetry";
+        libDoctest = false;
+        dependencies = [
+          {
+            name = "axum";
+            packageId = "axum";
+            features = [
+              "default"
+              "macros"
+            ];
+          }
+          {
+            name = "opentelemetry";
+            packageId = "opentelemetry";
+            usesDefaultFeatures = false;
+            features = [
+              "trace"
+              "metrics"
+            ];
+          }
+          {
+            name = "opentelemetry-otlp";
+            packageId = "opentelemetry-otlp";
+            usesDefaultFeatures = false;
+            features = [
+              "trace"
+              "metrics"
+              "http-proto"
+              "reqwest-blocking-client"
+            ];
+          }
+          {
+            name = "opentelemetry_sdk";
+            packageId = "opentelemetry_sdk";
+            usesDefaultFeatures = false;
+            features = [
+              "trace"
+              "metrics"
+            ];
+          }
+          "tracing"
+          {
+            name = "tracing-opentelemetry";
+            packageId = "tracing-opentelemetry";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "tracing-subscriber";
+            packageId = "tracing-subscriber";
+            features = [ "env-filter" ];
+          }
         ];
 
       };

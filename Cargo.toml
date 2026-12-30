@@ -14,6 +14,7 @@ members = [
   "crates/ironstar-session",
   "crates/ironstar-session-store",
   "crates/ironstar-shared-kernel",
+  "crates/ironstar-telemetry",
   "crates/ironstar-todo",
   "crates/ironstar-workflow",
   "crates/ironstar-workspace",
@@ -141,6 +142,7 @@ ironstar-event-store = { path = "crates/ironstar-event-store" }
 ironstar-door = { path = "crates/ironstar-door" }
 ironstar-live = { path = "crates/ironstar-live" }
 ironstar-session-store = { path = "crates/ironstar-session-store" }
+ironstar-telemetry = { path = "crates/ironstar-telemetry" }
 ironstar-workflow = { path = "crates/ironstar-workflow" }
 ironstar-workspace = { path = "crates/ironstar-workspace" }
 

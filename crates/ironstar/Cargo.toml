@@ -44,6 +44,7 @@ ironstar-event-bus = { workspace = true }
 ironstar-event-store = { workspace = true }
 ironstar-session = { workspace = true }
 ironstar-session-store = { workspace = true }
+ironstar-telemetry = { workspace = true }
 ironstar-todo = { workspace = true }
 ironstar-workflow = { workspace = true }
 ironstar-workspace = { workspace = true }
@@ -53,11 +54,8 @@ tower-http = { workspace = true }
 mime_guess = { workspace = true }
 http = { workspace = true }
 
-# What the program tells of itself, to a collector
+# A measurement of its own for the collector
 opentelemetry = { workspace = true }
-opentelemetry_sdk = { workspace = true }
-opentelemetry-otlp = { workspace = true }
-tracing-opentelemetry = { workspace = true }
 
 [dev-dependencies]
 base64 = { workspace = true }

@@ -148,11 +148,11 @@ pub use todo::{TodoAppState, TodoListResponse, get_todo, list_todos};
 pub use todo_templates::{todo_app, todo_footer, todo_item, todo_list, todo_page};
 
 use crate::infrastructure::create_static_router;
-use crate::infrastructure::telemetry::{known_method, measure, route};
 use crate::state::AppState;
 use axum::middleware::{from_fn, map_request};
 use axum::{Extension, Router};
 use ironstar_door::{Entrance, List};
+use ironstar_telemetry::{known_method, measure, route};
 use tower_http::request_id::{PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::trace::TraceLayer;
 

@@ -5,12 +5,12 @@
 //! | What | Module | Main type |
 //! |------|---------|------------|
 //! | Static files | [`assets`] | `AssetManifest` |
-//! | Telemetry | [`telemetry`] | `Telemetry` |
+//! | How long a query took, for the collector | [`telemetry`] | |
 //!
 //! The log, the sign-ins, the messages to open pages, and the tables with their queries are in
 //! crates of their own: `ironstar-event-store`, `ironstar-session-store`, `ironstar-event-bus` and
-//! `ironstar-analytics-infra`. The tests use the same implementations, most of them with a
-//! database in memory.
+//! `ironstar-analytics-infra`. What else is sent to a collector is in `ironstar-telemetry`. The
+//! tests use the same implementations, most of them with a database in memory.
 //!
 //! # What does NOT belong here
 //!
@@ -29,7 +29,6 @@ use ironstar_session_store::{KEYS_MIGRATION_SQL, SESSIONS_MIGRATION_SQL};
 
 pub use assets::{AssetManifest, StaticAssets, create_static_router, static_file_handler};
 pub use error::{InfrastructureError, InfrastructureErrorKind};
-pub use telemetry::Telemetry;
 
 /// The scripts that make the tables, in the order in which they came. A file only knows how many
 /// of them it has seen. So a new one comes at the end, and none is taken out, moved, or changed in

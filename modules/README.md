@@ -39,7 +39,7 @@ What follows from the two together:
 ## Checks and the file that defines each
 
 `just nix io` prints the names of all checks, packages and apps of your system.
-`<crate>` stands for each of the sixteen workspace members named in [`../crates/README.md`](../crates/README.md).
+`<crate>` stands for each of the seventeen workspace members named in [`../crates/README.md`](../crates/README.md).
 
 | Check | File | Passes when |
 |---|---|---|

@@ -12,14 +12,14 @@ inductive Crate where
   | core | run
   | analytics | analysis | workspace | session | todo
   | database | eventStore | sessionStore | analyticsInfra | workflow | eventBus
-  | door | live
+  | door | live | telemetry
   | program
   deriving DecidableEq, Repr
 
 /-- Foundations are used by all. Domains only decide. Each adapter keeps one outside
 thing in one place; the log, the sign-ins and the workflows lie in one file, and
-`database` alone knows by what it is kept. A shared crate joins some of them for more than one
-program, and the program joins them all. -/
+`database` alone knows by what it is kept. A shared crate is there for more than one
+program, and most join some of the others. The program joins them all. -/
 inductive Layer where
   | foundation | domain | adapter | shared | program
   deriving DecidableEq, Repr
@@ -28,7 +28,7 @@ namespace Crate
 
 def all : List Crate :=
   [core, run, analytics, analysis, workspace, session, todo,
-   database, eventStore, sessionStore, analyticsInfra, workflow, eventBus, door, live, program]
+   database, eventStore, sessionStore, analyticsInfra, workflow, eventBus, door, live, telemetry, program]
 
 def name : Crate → String
   | core => "ironstar-core" | run => "ironstar-run"
@@ -38,18 +38,19 @@ def name : Crate → String
   | database => "ironstar-database"
   | eventStore => "ironstar-event-store" | sessionStore => "ironstar-session-store"
   | analyticsInfra => "ironstar-analytics-infra" | workflow => "ironstar-workflow"
-  | eventBus => "ironstar-event-bus" | door => "ironstar-door" | live => "ironstar-live" | program => "ironstar"
+  | eventBus => "ironstar-event-bus" | door => "ironstar-door" | live => "ironstar-live"
+  | telemetry => "ironstar-telemetry" | program => "ironstar"
 
 def layer : Crate → Layer
   | core | run => .foundation
   | analytics | analysis | workspace | session | todo => .domain
   | database | eventStore | sessionStore | analyticsInfra | workflow | eventBus => .adapter
-  | door | live => .shared
+  | door | live | telemetry => .shared
   | program => .program
 
 /-- What a crate will name in its own manifest when the change is complete. What it names now is in `today`. -/
 def uses : Crate → List Crate
-  | core | database => []
+  | core | database | telemetry => []
   | run | analytics | session | todo | eventBus => [core]
   | eventStore | sessionStore => [core, database]
   | analysis | analyticsInfra => [core, run]
@@ -61,7 +62,7 @@ def uses : Crate → List Crate
 
 /-- Order in which they can be built. -/
 def rank : Crate → Nat
-  | core | database => 0
+  | core | database | telemetry => 0
   | run | analytics | session | todo | eventStore | sessionStore | eventBus => 1
   | analysis | analyticsInfra | workflow | workspace | door => 2
   | live => 3
@@ -126,7 +127,7 @@ end Present
 /-- What each crate's manifest names now. -/
 def today : List (Present × List Present) :=
   [ (program, [analytics, analyticsInfra, core, database, door, eventBus, eventStore, live, run, session,
-               sessionStore, todo, workflow, workspace]),
+               sessionStore, telemetry, todo, workflow, workspace]),
     (analytics, [core]), (analyticsInfra, [core]),
     (door, [core, database, eventStore, session, sessionStore]), (eventBus, [core]), (eventStore, [core, database]),
     (live, [door]),

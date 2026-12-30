@@ -189,7 +189,7 @@ fn evolve(state: &Option<TodoState>, event: &TodoEvent) -> Option<TodoState> {
 
 ## Telemetry
 
-ironstar sends the course of its requests and three measurements to an OpenTelemetry collector, when `OTEL_EXPORTER_OTLP_ENDPOINT` names one. What is sent is described in `crates/ironstar/src/infrastructure/telemetry.rs`. There is no page to fetch numbers from.
+ironstar sends the course of its requests and three measurements to an OpenTelemetry collector, when `OTEL_EXPORTER_OTLP_ENDPOINT` names one. What is sent is described in `crates/ironstar-telemetry/README.md`, and the measurement of queries in `crates/ironstar/src/infrastructure/telemetry.rs`. There is no page to fetch numbers from.
 
 ## Log level guidelines
 

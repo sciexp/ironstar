@@ -34,7 +34,7 @@ use ironstar::application::runs::Runs;
 use ironstar::application::workflows;
 use ironstar::commands::{Command, Doing};
 use ironstar::config::Config;
-use ironstar::infrastructure::{AssetManifest, MIGRATIONS, Telemetry};
+use ironstar::infrastructure::{AssetManifest, MIGRATIONS};
 use ironstar::presentation::analytics::AnalyticsAppState;
 use ironstar::presentation::app_router;
 use ironstar::presentation::health::{self, HealthState};
@@ -44,6 +44,7 @@ use ironstar_analytics_infra::{Limits, Tables, Worker};
 use ironstar_database::{Database, DatabaseError, commands};
 use ironstar_door::{Entrance, Local, Name, People, SignIn, own_pages_only};
 use ironstar_event_bus::{ZenohEventBus, open_embedded_session};
+use ironstar_telemetry::Telemetry;
 use std::future::ready;
 use std::path::Path;
 use std::sync::Arc;
@@ -75,7 +76,7 @@ pub enum StartupError {
     Command(std::ffi::OsString),
 
     #[error("Telemetry: {0}")]
-    Telemetry(#[from] opentelemetry_otlp::ExporterBuildError),
+    Telemetry(#[from] ironstar_telemetry::ExporterBuildError),
 
     #[error("The copy was not made: {0}")]
     Copy(String),
@@ -193,7 +194,7 @@ impl<E: Into<StartupError>> From<E> for Said {
 #[tokio::main]
 async fn main() -> Result<(), Said> {
     // 1. to 3. Tracing first: reading the configuration warns of values it cannot use
-    let telemetry = Telemetry::start()?;
+    let telemetry = Telemetry::start("ironstar", ironstar::VERSION)?;
     tracing_subscriber::registry()
         .with(
             tracing_subscriber::EnvFilter::try_from_default_env()

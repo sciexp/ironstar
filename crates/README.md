@@ -1,6 +1,6 @@
 # The crates of ironstar
 
-The sixteen crates in this directory are one event-sourced web application, `ironstar`, and the parts it is assembled from.
+The seventeen crates in this directory are one event-sourced web application, `ironstar`, and the parts it is assembled from.
 The parts are kept apart so that another program can take the event store, the sign-in or the workflow store without the rest of the application; [Building your own program on these crates](#building-your-own-program-on-these-crates) says what each brings with it.
 
 The design answers four ways in which a server for scientific tables and analysis runs goes wrong.
@@ -29,10 +29,11 @@ Each crate has a page of its own for the detail this page leaves out; the table 
 
 ```mermaid
 flowchart TD
-%% names: ironstar-core, ironstar-run, ironstar-shared-kernel, ironstar-todo, ironstar-analytics, ironstar-workspace, ironstar-session, ironstar-database, ironstar-event-store, ironstar-session-store, ironstar-workflow, ironstar-event-bus, ironstar-analytics-infra, ironstar-door, ironstar-live
+%% names: ironstar-core, ironstar-run, ironstar-shared-kernel, ironstar-todo, ironstar-analytics, ironstar-workspace, ironstar-session, ironstar-database, ironstar-event-store, ironstar-session-store, ironstar-workflow, ironstar-event-bus, ironstar-analytics-infra, ironstar-door, ironstar-live, ironstar-telemetry
   subgraph shared["shared: built for other programs too"]
     live["ironstar-live"]
     door["ironstar-door"]
+    telemetry["ironstar-telemetry"]
   end
   subgraph adapter["adapter: one outside thing each"]
     estore["ironstar-event-store"]
@@ -89,6 +90,7 @@ The layer of a crate is the one that `Crate.layer` in [`../spec/Ironstar/CrateGr
 | [`ironstar-analytics-infra`](ironstar-analytics-infra/README.md) | adapter | [Lance](https://github.com/lancedb/lance) tables in one folder, read-only SQL over them with [DataFusion](https://datafusion.apache.org), and the child process that runs an analysis program |
 | [`ironstar-door`](ironstar-door/README.md) | shared | authentication and authorization for an axum program: OpenID Connect sign-in, sessions, rights, API keys, a guarded route table, a cross-site request check |
 | [`ironstar-live`](ironstar-live/README.md) | shared | the server-sent event stream of an open page, and the [Datastar](https://data-star.dev) patch events sent on it |
+| [`ironstar-telemetry`](ironstar-telemetry/README.md) | shared | what a program sends to an [OpenTelemetry](https://opentelemetry.io) collector: the duration of its requests and its own spans |
 | [`ironstar`](ironstar/README.md) | program | routes, HTML, the wiring of all of the above, the admission of datasets, the runs, the workflows of both, the command line |
 
 Three placements are not what the layer names suggest.
@@ -185,7 +187,7 @@ The one trait of that kind, `EventBus` in `ironstar-event-bus`, has one implemen
 The tests therefore run against the real adapters, with an in-memory database where the test does not need a file.
 
 The purity rests on review.
-The check on dependencies described below sees only dependencies between these sixteen crates, so nothing fails when a domain crate gains a dependency on `tokio`.
+The check on dependencies described below sees only dependencies between these seventeen crates, so nothing fails when a domain crate gains a dependency on `tokio`.
 
 ### One write transaction per command, and no optimistic concurrency control
 
@@ -473,9 +475,9 @@ That today's crates keep to the layers rests on two steps.
 The same theorems hold for `Crate.uses`, the graph the project is moving toward.
 
 The planned graph has a crate `ironstar-analysis` that does not exist yet, has no `ironstar-shared-kernel`, and lets `ironstar-analytics-infra` use `ironstar-run`.
-Five rules are Proved for each of the two graphs: it has no cycle, a foundation uses only foundations, an adapter uses no domain and no other adapter except `ironstar-database`, a domain uses no adapter, and the two shared crates use no domain except `ironstar-session`.
+Five rules are Proved for each of the two graphs: it has no cycle, a foundation uses only foundations, an adapter uses no domain and no other adapter except `ironstar-database`, a domain uses no adapter, and the shared crates use no domain except `ironstar-session`.
 
-`Crate.today` is compared with the `[dependencies]` tables of the sixteen manifests as complete sets, so an added or removed dependency between these crates fails the check until the list says the same.
+`Crate.today` is compared with the `[dependencies]` tables of the seventeen manifests as complete sets, so an added or removed dependency between these crates fails the check until the list says the same.
 If the new edge breaks a rule, the list no longer compiles.
 By reading, today's graph differs from the planned one only in the three points above.
 
@@ -587,13 +589,14 @@ It also takes over the nightly toolchain pinned in `../rust-toolchain.toml`, the
 | An event log in one file | `ironstar-event-store`, `ironstar-database`, `ironstar-core` | Turso | Run `EVENTS_MIGRATION_SQL` and, after it, `NO_REPLACE_MIGRATION_SQL` as two of your scripts through `Database::bring_up_to_date`. Use `give` with a `Decider`, or `decide` with a closure and free metadata (`beside`) when your rules have another shape; `ironstar` itself does not use the second. Without the door, `EventRepository::new` gives a repository that belongs to nobody, and `.of(Actor::person(name))` one for a principal you name. |
 | Sign-in, rights and API keys for an axum program | `ironstar-door` | `ironstar-session`, `ironstar-session-store`, `ironstar-shared-kernel`, and the three above | Build every route from a `List`. Run `EVENTS_MIGRATION_SQL` and the scripts in `ironstar_door::TABLES` among your migrations. The door writes streams of the kinds `Account`, `Rights`, `Session` and `Key` into your log; do not use these names. Keys exist only if you pass rights to `SignIn::door`. |
 | Pages that update themselves | `ironstar-live` | `ironstar-door` and all it brings | `follow` and `patch` need only a stream of `()` and a function that reads, and a `tokio` channel can stand in for Zenoh. The crate depends on the door for `feed` alone, which takes a `Guest` and stops the stream when the principal may no longer see it. If you never build a `Door`, you need none of its tables: `Guest::local()` is the principal of a program without sign-in. |
+| Measurements of every request at a collector | `ironstar-telemetry` | OpenTelemetry | Call `Telemetry::start` with the name and version of your program, put `measure` around your routes, and call `stop` at the end from a thread that may wait. |
 | Notifications between parts of one process | `ironstar-event-bus` | Zenoh | Inside one process a channel does the same; `../docs/decisions.md` says why Zenoh is kept. |
 | Work that survives a restart | `ironstar-workflow`, `ironstar-database` | duroxide at one exact version | Run `WORKFLOWS_MIGRATION_SQL`. Your step function must be safe to repeat. |
 | Runs with states, retries and cancellation | `ironstar-run` | `ironstar-core` | Implement `Plan` for your input and result types; the wiring to the log and the workflow is `Runs` in `ironstar`, which you would copy and adapt. |
 | Versioned tables with provenance and read-only SQL | `ironstar-analytics-infra`, `ironstar-run` | Lance, DataFusion | `let_be_used`, the use case that joins the two, is in `ironstar`. |
 
-The specification's theorem `shared_knows_no_program` says, of the planned graph, that `ironstar-door` and `ironstar-live` use no domain crate other than `ironstar-session`.
-For these two crates today's manifests name exactly what the planned graph names; `ironstar-session` additionally brings `ironstar-shared-kernel`.
+The specification's theorem `shared_knows_no_program` says, of the planned graph, that `ironstar-door`, `ironstar-live` and `ironstar-telemetry` use no domain crate other than `ironstar-session`.
+For these three crates today's manifests name exactly what the planned graph names; `ironstar-session` additionally brings `ironstar-shared-kernel`.
 `ironstar-todo`, `ironstar-workspace` and `ironstar-analytics` belong to this application and are useful to another program only as examples.
 
 A program built this way inherits the constraint from the top of this page: one process per database file.
