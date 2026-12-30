@@ -35,7 +35,7 @@
   },
   "packageRules": [
     {
-      "description": "Inputs that the monorepo raises in all its projects at once, so that they stay at one revision. A check there holds this list.",
+      "description": "Inputs that the monorepo raises in all its projects at once, so that they stay at one revision. A check there holds this list. bun2nix, crate2nix and nixpkgs have to stay on it for another reason too: their programs run after an update, beside a token that can write to this repository.",
       "matchManagers": ["nix"],
       "matchDepNames": [
         "bun2nix",
