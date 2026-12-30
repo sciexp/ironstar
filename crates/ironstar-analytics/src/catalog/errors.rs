@@ -4,17 +4,14 @@
 //!
 //! # Design principles
 //!
-//! - **UUID tracking**: Every error instance gets a unique ID for distributed tracing
 //! - **Kind enum for pattern matching**: The `CatalogErrorKind` enum enables
-//!   exhaustive matching without losing the UUID
+//!   exhaustive matching
 
 use std::fmt;
-use uuid::Uuid;
 
-/// Domain error for the Catalog aggregate with UUID tracking.
-#[derive(Debug)]
+/// Domain error for the Catalog aggregate.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogError {
-    id: Uuid,
     kind: CatalogErrorKind,
 }
 
@@ -32,23 +29,9 @@ pub enum CatalogErrorKind {
 }
 
 impl CatalogError {
-    /// Creates a new error with a generated UUID.
+    /// Creates a new error.
     pub fn new(kind: CatalogErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
-    }
-
-    /// Creates an error with a specific UUID, preserving the original error ID
-    /// across error mapping boundaries.
-    pub fn with_id(id: Uuid, kind: CatalogErrorKind) -> Self {
-        Self { id, kind }
-    }
-
-    /// Returns the unique error identifier for distributed tracing.
-    pub fn error_id(&self) -> Uuid {
-        self.id
+        Self { kind }
     }
 
     /// Returns a reference to the error kind.
@@ -91,24 +74,9 @@ impl fmt::Display for CatalogError {
 
 impl std::error::Error for CatalogError {}
 
-/// Compares errors by kind only. Each error has a UUID of its own. If that counted, the expected
-/// error in `DeciderTestSpecification::then_error()` would never equal the actual one.
-impl PartialEq for CatalogError {
-    fn eq(&self, other: &Self) -> bool {
-        self.kind == other.kind
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn error_has_unique_uuid() {
-        let err1 = CatalogError::no_catalog_selected();
-        let err2 = CatalogError::no_catalog_selected();
-        assert_ne!(err1.error_id(), err2.error_id());
-    }
 
     #[test]
     fn error_display_messages() {

@@ -5,14 +5,12 @@
 //! for unified error handling at the composition root.
 
 use std::fmt;
-use uuid::Uuid;
 
 use ironstar_core::ErrorCode;
 
-/// Analytics infrastructure errors with UUID tracking.
+/// Analytics infrastructure errors.
 #[derive(Debug)]
 pub struct AnalyticsInfraError {
-    id: Uuid,
     kind: AnalyticsInfraErrorKind,
 }
 
@@ -26,13 +24,10 @@ pub enum AnalyticsInfraErrorKind {
 }
 
 impl AnalyticsInfraError {
-    /// Create a new analytics infrastructure error with a UUID of its own.
+    /// Create a new analytics infrastructure error.
     #[must_use]
     pub fn new(kind: AnalyticsInfraErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
+        Self { kind }
     }
 
     /// Create an analytics error.
@@ -48,12 +43,6 @@ impl AnalyticsInfraError {
             resource: resource.into(),
             id: id.into(),
         })
-    }
-
-    /// Get the unique error ID for tracing correlation.
-    #[must_use]
-    pub fn error_id(&self) -> Uuid {
-        self.id
     }
 
     /// Get the specific error kind.
@@ -88,13 +77,6 @@ impl std::error::Error for AnalyticsInfraError {}
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn error_has_unique_id() {
-        let err1 = AnalyticsInfraError::analytics("query timeout");
-        let err2 = AnalyticsInfraError::analytics("query timeout");
-        assert_ne!(err1.error_id(), err2.error_id());
-    }
 
     #[test]
     fn error_code_mapping() {

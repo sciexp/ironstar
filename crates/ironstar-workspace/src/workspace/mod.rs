@@ -32,7 +32,7 @@
 //!
 //! - [`commands`]: WorkspaceCommand enum
 //! - [`decider`]: workspace_decider() factory with pure decide/evolve
-//! - [`errors`]: WorkspaceError with UUID tracking
+//! - [`errors`]: why a command is refused, `WorkspaceError`
 //! - [`events`]: WorkspaceEvent enum with audit trail
 //! - [`state`]: WorkspaceState and WorkspaceStatus
 //! - [`values`]: Value objects (WorkspaceId, WorkspaceName, Visibility)

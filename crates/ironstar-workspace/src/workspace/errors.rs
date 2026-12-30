@@ -11,19 +11,12 @@
 //!   than a catch-all `DomainError`, so that a `match` on it can be exhaustive.
 //! - **No infrastructure concerns**: Infrastructure failures, such as those of the
 //!   database or the network, belong in the application or infrastructure layer.
-//! - **UUID tracking**: All errors include a unique identifier for distributed
-//!   tracing correlation across service boundaries.
 
 use std::fmt;
-use uuid::Uuid;
 
-/// Domain error for the Workspace aggregate with UUID tracking.
-///
-/// This struct wraps [`WorkspaceErrorKind`] variants with a unique identifier
-/// for distributed tracing correlation.
-#[derive(Debug)]
+/// Domain error for the Workspace aggregate.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkspaceError {
-    id: Uuid,
     kind: WorkspaceErrorKind,
 }
 
@@ -44,17 +37,9 @@ pub enum WorkspaceErrorKind {
 }
 
 impl WorkspaceError {
-    /// Creates a new `WorkspaceError` with a generated UUID.
+    /// Creates a new `WorkspaceError`.
     pub fn new(kind: WorkspaceErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
-    }
-
-    /// Returns the unique error identifier for distributed tracing.
-    pub fn error_id(&self) -> Uuid {
-        self.id
+        Self { kind }
     }
 
     /// Returns a reference to the error kind.
@@ -63,15 +48,6 @@ impl WorkspaceError {
     }
 
     // Convenience constructors for common error variants
-
-    /// Create a new error with an explicit UUID, preserving error tracking.
-    ///
-    /// Used when converting from lower-layer errors to preserve UUID tracking
-    /// for distributed tracing correlation.
-    #[must_use]
-    pub fn with_id(id: Uuid, kind: WorkspaceErrorKind) -> Self {
-        Self { id, kind }
-    }
 
     /// Creates an `AlreadyExists` error.
     pub fn already_exists() -> Self {
@@ -101,14 +77,6 @@ impl fmt::Display for WorkspaceError {
     }
 }
 
-impl PartialEq for WorkspaceError {
-    fn eq(&self, other: &Self) -> bool {
-        self.kind == other.kind
-    }
-}
-
-impl Eq for WorkspaceError {}
-
 impl std::error::Error for WorkspaceError {}
 
 #[cfg(test)]
@@ -129,13 +97,6 @@ mod tests {
             WorkspaceError::invalid_name("cannot be empty").to_string(),
             "invalid workspace name: cannot be empty"
         );
-    }
-
-    #[test]
-    fn error_has_unique_uuid() {
-        let err1 = WorkspaceError::not_found();
-        let err2 = WorkspaceError::not_found();
-        assert_ne!(err1.error_id(), err2.error_id());
     }
 
     #[test]

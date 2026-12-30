@@ -2,7 +2,7 @@
 
 This crate holds what the domain crates and the event store have to agree on without knowing each other.
 [`ironstar-event-store`](../ironstar-event-store/README.md) stores events of any type, and a domain crate such as [`ironstar-todo`](../ironstar-todo/README.md) defines events without a database; the three traits here are the whole contract between them.
-The crate does no I/O and depends on serde and uuid only.
+The crate does no I/O and depends on serde only.
 [`../README.md`](../README.md) describes the patterns these items serve; this page says what stands here and why.
 
 ## Traits and types
@@ -39,7 +39,7 @@ The error and value types below are not part of this contract, and the store nee
 The two structs have the parts that `spec/Ironstar/Decider.lean` gives them; `initial` there is `initial_state` here.
 
 **Error types.**
-`ValidationError` for a rejected field and `DomainError` for a broken rule, each a kind plus a random UUID that identifies the occurrence in logs.
+`ValidationError` for a rejected field and `DomainError` for a broken rule, each a kind and nothing else: the same command on the same state is refused with an equal error.
 `ErrorCode` is a closed list of error categories with `http_status()`, which the adapters' error types and `ironstar` map their errors to.
 
 **One value type.**

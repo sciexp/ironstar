@@ -1,4 +1,4 @@
-//! Domain layer error types, each error with a UUID of its own.
+//! Domain layer error types.
 //!
 //! These are pure domain errors, which do not depend on infrastructure.
 //!
@@ -14,9 +14,8 @@
 
 use crate::error_code::ErrorCode;
 use std::fmt;
-use uuid::Uuid;
 
-/// Field-level validation errors with UUID tracking.
+/// Field-level validation errors.
 ///
 /// Use this type when validating user input at the domain boundary. Each variant
 /// captures specific validation failure details that enable informative error messages.
@@ -29,11 +28,9 @@ use uuid::Uuid;
 /// let error = ValidationError::new(ValidationErrorKind::EmptyField {
 ///     field: "title".to_string(),
 /// });
-/// assert!(!error.error_id().is_nil());
 /// ```
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ValidationError {
-    id: Uuid,
     kind: ValidationErrorKind,
 }
 
@@ -66,19 +63,10 @@ pub enum ValidationErrorKind {
 }
 
 impl ValidationError {
-    /// Create a new validation error with a UUID of its own.
+    /// Create a new validation error.
     #[must_use]
     pub fn new(kind: ValidationErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
-    }
-
-    /// Get the unique error ID.
-    #[must_use]
-    pub fn error_id(&self) -> Uuid {
-        self.id
+        Self { kind }
     }
 
     /// Get the specific validation failure kind.
@@ -123,7 +111,7 @@ impl fmt::Display for ValidationError {
 
 impl std::error::Error for ValidationError {}
 
-/// Business rule violation errors with UUID tracking.
+/// Business rule violation errors.
 ///
 /// Use this type for domain-level invariant violations that are not simple field
 /// validation (those belong in [`ValidationError`]). Domain errors represent
@@ -139,9 +127,8 @@ impl std::error::Error for ValidationError {}
 ///     to: "active".to_string(),
 /// });
 /// ```
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DomainError {
-    id: Uuid,
     kind: DomainErrorKind,
 }
 
@@ -167,19 +154,10 @@ pub enum DomainErrorKind {
 }
 
 impl DomainError {
-    /// Create a new domain error with a UUID of its own.
+    /// Create a new domain error.
     #[must_use]
     pub fn new(kind: DomainErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
-    }
-
-    /// Get the unique error ID.
-    #[must_use]
-    pub fn error_id(&self) -> Uuid {
-        self.id
+        Self { kind }
     }
 
     /// Get the specific domain error kind.
@@ -238,17 +216,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn validation_error_has_unique_id() {
-        let err1 = ValidationError::new(ValidationErrorKind::EmptyField {
-            field: "title".to_string(),
-        });
-        let err2 = ValidationError::new(ValidationErrorKind::EmptyField {
-            field: "title".to_string(),
-        });
-        assert_ne!(err1.error_id(), err2.error_id());
-    }
-
-    #[test]
     fn validation_error_display() {
         let err = ValidationError::new(ValidationErrorKind::TooLong {
             field: "description".to_string(),
@@ -259,19 +226,6 @@ mod tests {
             err.to_string(),
             "description exceeds maximum length 100 (got 150)"
         );
-    }
-
-    #[test]
-    fn domain_error_has_unique_id() {
-        let err1 = DomainError::new(DomainErrorKind::NotFound {
-            aggregate_type: "Todo".to_string(),
-            aggregate_id: "123".to_string(),
-        });
-        let err2 = DomainError::new(DomainErrorKind::NotFound {
-            aggregate_type: "Todo".to_string(),
-            aggregate_id: "123".to_string(),
-        });
-        assert_ne!(err1.error_id(), err2.error_id());
     }
 
     #[test]

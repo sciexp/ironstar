@@ -1,23 +1,20 @@
-//! Infrastructure layer error types with UUID tracking.
+//! Infrastructure layer error types.
 //!
 //! Infrastructure errors represent failures in external systems: databases,
-//! message buses, and serialization. Each error captures a unique ID
-//! for distributed tracing correlation.
+//! message buses, and serialization.
 //!
 //! # Design notes
 //!
-//! Infrastructure errors wrap underlying library errors (Turso, serde_json) while
-//! adding UUID tracking. The `From` implementations enable
-//! ergonomic error propagation with the `?` operator.
+//! Infrastructure errors wrap underlying library errors (Turso, serde_json). The `From`
+//! implementations enable ergonomic error propagation with the `?` operator.
 
 use ironstar_core::ErrorCode;
 use ironstar_database::DatabaseError;
 use std::fmt;
-use uuid::Uuid;
 
-/// Infrastructure errors from persistence, queries, or the event bus with UUID tracking.
+/// Infrastructure errors from persistence, queries, or the event bus.
 ///
-/// This type wraps errors from external dependencies while adding tracing support.
+/// This type wraps errors from external dependencies.
 ///
 /// # Examples
 ///
@@ -31,7 +28,6 @@ use uuid::Uuid;
 /// ```
 #[derive(Debug)]
 pub struct InfrastructureError {
-    id: Uuid,
     kind: InfrastructureErrorKind,
 }
 
@@ -57,19 +53,10 @@ pub enum InfrastructureErrorKind {
 }
 
 impl InfrastructureError {
-    /// Create a new infrastructure error with a UUID of its own.
+    /// Create a new infrastructure error.
     #[must_use]
     pub fn new(kind: InfrastructureErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
-    }
-
-    /// Get the unique error ID for tracing correlation.
-    #[must_use]
-    pub fn error_id(&self) -> Uuid {
-        self.id
+        Self { kind }
     }
 
     /// Get the specific infrastructure error kind.
@@ -208,13 +195,6 @@ impl From<ironstar_session_store::SessionStoreError> for InfrastructureError {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn error_has_unique_id() {
-        let err1 = InfrastructureError::event_bus("connection lost");
-        let err2 = InfrastructureError::event_bus("connection lost");
-        assert_ne!(err1.error_id(), err2.error_id());
-    }
 
     #[test]
     fn error_code_mapping() {

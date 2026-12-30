@@ -37,7 +37,7 @@
 //!
 //! - [`commands`]: UserPreferencesCommand enum
 //! - [`decider`]: user_preferences_decider() factory with pure decide/evolve
-//! - [`errors`]: UserPreferencesError with UUID tracking
+//! - [`errors`]: why a command is refused, `UserPreferencesError`
 //! - [`events`]: UserPreferencesEvent enum
 //! - [`state`]: UserPreferencesState enum (NotInitialized | Initialized)
 //! - [`values`]: Value objects (PreferencesId, Theme, Locale, UiState)

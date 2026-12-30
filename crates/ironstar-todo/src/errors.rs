@@ -11,19 +11,12 @@
 //!   than a catch-all `DomainError`, so that a `match` on it can be exhaustive.
 //! - **No infrastructure concerns**: Infrastructure failures, such as those of the
 //!   database or the network, belong in the application or infrastructure layer.
-//! - **UUID tracking**: All errors include a unique identifier for distributed
-//!   tracing correlation across service boundaries.
 
 use std::fmt;
-use uuid::Uuid;
 
-/// Domain error for the Todo aggregate with UUID tracking.
-///
-/// This struct wraps [`TodoErrorKind`] variants with a unique identifier
-/// for distributed tracing correlation.
-#[derive(Debug)]
+/// Domain error for the Todo aggregate.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TodoError {
-    id: Uuid,
     kind: TodoErrorKind,
 }
 
@@ -71,26 +64,9 @@ pub enum TodoErrorKind {
 }
 
 impl TodoError {
-    /// Creates a new `TodoError` with a generated UUID.
+    /// Creates a new `TodoError`.
     pub fn new(kind: TodoErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
-    }
-
-    /// Creates a `TodoError` with a preserved error ID from a lower layer.
-    ///
-    /// Use this when converting from lower-layer errors to preserve UUID tracking
-    /// for distributed tracing correlation.
-    #[must_use]
-    pub fn with_id(id: Uuid, kind: TodoErrorKind) -> Self {
-        Self { id, kind }
-    }
-
-    /// Returns the unique error identifier for distributed tracing.
-    pub fn error_id(&self) -> Uuid {
-        self.id
+        Self { kind }
     }
 
     /// Returns a reference to the error kind.
@@ -184,14 +160,6 @@ impl fmt::Display for TodoError {
     }
 }
 
-impl PartialEq for TodoError {
-    fn eq(&self, other: &Self) -> bool {
-        self.kind == other.kind
-    }
-}
-
-impl Eq for TodoError {}
-
 impl std::error::Error for TodoError {}
 
 #[cfg(test)]
@@ -212,13 +180,6 @@ mod tests {
             TodoError::invalid_transition("complete", "deleted").to_string(),
             "invalid state transition: cannot complete when deleted"
         );
-    }
-
-    #[test]
-    fn error_has_unique_uuid() {
-        let err1 = TodoError::empty_text();
-        let err2 = TodoError::empty_text();
-        assert_ne!(err1.error_id(), err2.error_id());
     }
 
     #[test]

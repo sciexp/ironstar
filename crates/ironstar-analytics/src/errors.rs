@@ -6,22 +6,16 @@
 //!
 //! # Design principles
 //!
-//! - **UUID tracking**: Every error instance gets a unique ID for distributed tracing
 //! - **Kind enum for pattern matching**: Error kind enums enable exhaustive matching
-//!   without losing the UUID
 //! - **Error composition**: `AnalyticsError` can wrap `AnalyticsValidationError` for
 //!   unified error handling in workflows
 
 use std::fmt;
 use uuid::Uuid;
 
-/// Validation error for analytics value objects with UUID tracking.
-///
-/// This struct wraps [`AnalyticsValidationErrorKind`] variants with a unique
-/// identifier for distributed tracing correlation.
-#[derive(Debug)]
+/// Validation error for analytics value objects.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AnalyticsValidationError {
-    id: Uuid,
     kind: AnalyticsValidationErrorKind,
 }
 
@@ -54,17 +48,9 @@ pub enum AnalyticsValidationErrorKind {
 }
 
 impl AnalyticsValidationError {
-    /// Creates a new error with a generated UUID.
+    /// Creates a new error.
     pub fn new(kind: AnalyticsValidationErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
-    }
-
-    /// Returns the unique error identifier for distributed tracing.
-    pub fn error_id(&self) -> Uuid {
-        self.id
+        Self { kind }
     }
 
     /// Returns a reference to the error kind.
@@ -147,16 +133,13 @@ impl std::error::Error for AnalyticsValidationError {}
 // AnalyticsError - Operational errors
 // ============================================================================
 
-/// Operational error for analytics workflows with UUID tracking.
+/// Operational error for analytics workflows.
 ///
 /// Unlike [`AnalyticsValidationError`] which represents input validation failures,
 /// this type represents runtime operational errors: query execution failures,
 /// timeouts and resource exhaustion. It can also hold an [`AnalyticsValidationError`].
-///
-/// Each error instance carries a unique UUID for distributed tracing correlation.
 #[derive(Debug)]
 pub struct AnalyticsError {
-    id: Uuid,
     kind: AnalyticsErrorKind,
 }
 
@@ -180,17 +163,9 @@ pub enum AnalyticsErrorKind {
 }
 
 impl AnalyticsError {
-    /// Creates a new error with a generated UUID.
+    /// Creates a new error.
     pub fn new(kind: AnalyticsErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
-    }
-
-    /// Returns the unique error identifier for distributed tracing.
-    pub fn error_id(&self) -> Uuid {
-        self.id
+        Self { kind }
     }
 
     /// Returns a reference to the error kind.
@@ -270,13 +245,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn error_has_unique_uuid() {
-        let err1 = AnalyticsValidationError::empty_sql();
-        let err2 = AnalyticsValidationError::empty_sql();
-        assert_ne!(err1.error_id(), err2.error_id());
-    }
-
-    #[test]
     fn error_display_messages() {
         assert_eq!(
             AnalyticsValidationError::empty_sql().to_string(),
@@ -305,13 +273,6 @@ mod tests {
     }
 
     // AnalyticsError tests
-
-    #[test]
-    fn operational_error_has_unique_uuid() {
-        let err1 = AnalyticsError::query_execution("failed");
-        let err2 = AnalyticsError::query_execution("failed");
-        assert_ne!(err1.error_id(), err2.error_id());
-    }
 
     #[test]
     fn operational_error_display_messages() {

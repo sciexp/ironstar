@@ -4,12 +4,10 @@
 //! lifecycle. Infrastructure failures belong in the application layer.
 
 use std::fmt;
-use uuid::Uuid;
 
-/// Domain error for the SavedQuery aggregate with UUID tracking.
-#[derive(Debug)]
+/// Domain error for the SavedQuery aggregate.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SavedQueryError {
-    id: Uuid,
     kind: SavedQueryErrorKind,
 }
 
@@ -24,28 +22,14 @@ pub enum SavedQueryErrorKind {
 }
 
 impl SavedQueryError {
-    /// Creates a new error with a generated UUID.
+    /// Creates a new error.
     pub fn new(kind: SavedQueryErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
-    }
-
-    /// Returns the unique error identifier for distributed tracing.
-    pub fn error_id(&self) -> Uuid {
-        self.id
+        Self { kind }
     }
 
     /// Returns a reference to the error kind.
     pub fn kind(&self) -> &SavedQueryErrorKind {
         &self.kind
-    }
-
-    /// Create a new error with an explicit UUID, preserving error tracking.
-    #[must_use]
-    pub fn with_id(id: Uuid, kind: SavedQueryErrorKind) -> Self {
-        Self { id, kind }
     }
 
     pub fn already_exists() -> Self {
@@ -70,14 +54,6 @@ impl fmt::Display for SavedQueryError {
     }
 }
 
-impl PartialEq for SavedQueryError {
-    fn eq(&self, other: &Self) -> bool {
-        self.kind == other.kind
-    }
-}
-
-impl Eq for SavedQueryError {}
-
 impl std::error::Error for SavedQueryError {}
 
 #[cfg(test)]
@@ -94,13 +70,6 @@ mod tests {
             SavedQueryError::not_found().to_string(),
             "saved query not found"
         );
-    }
-
-    #[test]
-    fn error_has_unique_uuid() {
-        let err1 = SavedQueryError::not_found();
-        let err2 = SavedQueryError::not_found();
-        assert_ne!(err1.error_id(), err2.error_id());
     }
 
     #[test]

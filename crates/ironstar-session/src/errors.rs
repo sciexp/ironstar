@@ -11,19 +11,12 @@
 //!   than a catch-all `DomainError`, so that a `match` on it can be exhaustive.
 //! - **No infrastructure concerns**: Infrastructure failures, such as those of the
 //!   database or the network, belong in the application or infrastructure layer.
-//! - **UUID tracking**: All errors include a unique identifier for distributed
-//!   tracing correlation across service boundaries.
 
 use std::fmt;
-use uuid::Uuid;
 
-/// Domain error for the Session aggregate with UUID tracking.
-///
-/// This struct wraps [`SessionErrorKind`] variants with a unique identifier
-/// for distributed tracing correlation.
-#[derive(Debug)]
+/// Domain error for the Session aggregate.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SessionError {
-    id: Uuid,
     kind: SessionErrorKind,
 }
 
@@ -47,17 +40,9 @@ pub enum SessionErrorKind {
 }
 
 impl SessionError {
-    /// Creates a new `SessionError` with a generated UUID.
+    /// Creates a new `SessionError`.
     pub fn new(kind: SessionErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
-    }
-
-    /// Returns the unique error identifier for distributed tracing.
-    pub fn error_id(&self) -> Uuid {
-        self.id
+        Self { kind }
     }
 
     /// Returns a reference to the error kind.
@@ -107,14 +92,6 @@ impl fmt::Display for SessionError {
     }
 }
 
-impl PartialEq for SessionError {
-    fn eq(&self, other: &Self) -> bool {
-        self.kind == other.kind
-    }
-}
-
-impl Eq for SessionError {}
-
 impl std::error::Error for SessionError {}
 
 #[cfg(test)]
@@ -139,13 +116,6 @@ mod tests {
             SessionError::session_invalidated().to_string(),
             "session has been invalidated"
         );
-    }
-
-    #[test]
-    fn error_has_unique_uuid() {
-        let err1 = SessionError::already_active();
-        let err2 = SessionError::already_active();
-        assert_ne!(err1.error_id(), err2.error_id());
     }
 
     #[test]

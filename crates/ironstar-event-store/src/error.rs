@@ -5,15 +5,13 @@
 //! for unified error handling at the composition root.
 
 use std::fmt;
-use uuid::Uuid;
 
 use ironstar_core::ErrorCode;
 use ironstar_database::DatabaseError;
 
-/// Event store errors from persistence operations with UUID tracking.
+/// Event store errors from persistence operations.
 #[derive(Debug)]
 pub struct EventStoreError {
-    id: Uuid,
     kind: EventStoreErrorKind,
 }
 
@@ -31,19 +29,10 @@ pub enum EventStoreErrorKind {
 }
 
 impl EventStoreError {
-    /// Create a new event store error with a UUID of its own.
+    /// Create a new event store error.
     #[must_use]
     pub fn new(kind: EventStoreErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
-    }
-
-    /// Get the unique error ID for tracing correlation.
-    #[must_use]
-    pub fn error_id(&self) -> Uuid {
-        self.id
+        Self { kind }
     }
 
     /// Get the specific error kind.
@@ -115,13 +104,6 @@ impl From<serde_json::Error> for EventStoreError {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn error_has_unique_id() {
-        let err1 = EventStoreError::database("connection lost");
-        let err2 = EventStoreError::database("connection lost");
-        assert_ne!(err1.error_id(), err2.error_id());
-    }
 
     #[test]
     fn error_code_mapping() {

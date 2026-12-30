@@ -4,12 +4,10 @@
 //! lifecycle. Infrastructure failures belong in the application layer.
 
 use std::fmt;
-use uuid::Uuid;
 
-/// Domain error for the WorkspacePreferences aggregate with UUID tracking.
-#[derive(Debug)]
+/// Domain error for the WorkspacePreferences aggregate.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkspacePreferencesError {
-    id: Uuid,
     kind: WorkspacePreferencesErrorKind,
 }
 
@@ -27,28 +25,14 @@ pub enum WorkspacePreferencesErrorKind {
 }
 
 impl WorkspacePreferencesError {
-    /// Creates a new error with a generated UUID.
+    /// Creates a new error.
     pub fn new(kind: WorkspacePreferencesErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
-    }
-
-    /// Returns the unique error identifier for distributed tracing.
-    pub fn error_id(&self) -> Uuid {
-        self.id
+        Self { kind }
     }
 
     /// Returns a reference to the error kind.
     pub fn kind(&self) -> &WorkspacePreferencesErrorKind {
         &self.kind
-    }
-
-    /// Create a new error with an explicit UUID, preserving error tracking.
-    #[must_use]
-    pub fn with_id(id: Uuid, kind: WorkspacePreferencesErrorKind) -> Self {
-        Self { id, kind }
     }
 
     pub fn not_initialized() -> Self {
@@ -83,14 +67,6 @@ impl fmt::Display for WorkspacePreferencesError {
     }
 }
 
-impl PartialEq for WorkspacePreferencesError {
-    fn eq(&self, other: &Self) -> bool {
-        self.kind == other.kind
-    }
-}
-
-impl Eq for WorkspacePreferencesError {}
-
 impl std::error::Error for WorkspacePreferencesError {}
 
 #[cfg(test)]
@@ -111,13 +87,6 @@ mod tests {
             WorkspacePreferencesError::catalog_uri_too_long(512, 600).to_string(),
             "catalog URI cannot exceed 512 characters (got 600)"
         );
-    }
-
-    #[test]
-    fn error_has_unique_uuid() {
-        let err1 = WorkspacePreferencesError::not_initialized();
-        let err2 = WorkspacePreferencesError::not_initialized();
-        assert_ne!(err1.error_id(), err2.error_id());
     }
 
     #[test]

@@ -11370,15 +11370,6 @@ let
             packageId = "serde";
             features = [ "derive" ];
           }
-          {
-            name = "uuid";
-            packageId = "uuid";
-            features = [
-              "serde"
-              "v4"
-              "v7"
-            ];
-          }
         ];
         devDependencies = [
           "serde_json"
@@ -11668,15 +11659,6 @@ let
           "serde_json"
           "thiserror"
           "tracing"
-          {
-            name = "uuid";
-            packageId = "uuid";
-            features = [
-              "serde"
-              "v4"
-              "v7"
-            ];
-          }
           {
             name = "zenoh";
             packageId = "zenoh";
@@ -12088,15 +12070,6 @@ let
           }
           "serde_json"
           "sha2"
-          {
-            name = "uuid";
-            packageId = "uuid";
-            features = [
-              "serde"
-              "v4"
-              "v7"
-            ];
-          }
         ];
         devDependencies = [
           {

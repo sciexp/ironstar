@@ -36,7 +36,7 @@
 //!
 //! - [`commands`]: WorkspacePreferencesCommand enum
 //! - [`decider`]: workspace_preferences_decider() factory with pure decide/evolve
-//! - [`errors`]: WorkspacePreferencesError with UUID tracking
+//! - [`errors`]: why a command is refused, `WorkspacePreferencesError`
 //! - [`events`]: WorkspacePreferencesEvent enum
 //! - [`state`]: WorkspacePreferencesState enum (NotInitialized | Initialized)
 //! - [`values`]: Value objects (CatalogUri, LayoutDefaults)

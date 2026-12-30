@@ -5,24 +5,18 @@
 //!
 //! # Design principles
 //!
-//! - **UUID tracking**: Every error instance gets a unique ID for distributed tracing
 //! - **Kind enum for pattern matching**: The `QuerySessionErrorKind` enum enables
-//!   exhaustive matching without losing the UUID
+//!   exhaustive matching
 //!
 //! [`AnalyticsValidationError`]: crate::errors::AnalyticsValidationError
 
 use std::fmt;
-use uuid::Uuid;
 
 use crate::values::QueryId;
 
-/// Domain error for the QuerySession aggregate with UUID tracking.
-///
-/// This struct wraps [`QuerySessionErrorKind`] variants with a unique identifier
-/// for distributed tracing correlation.
-#[derive(Debug)]
+/// Domain error for the QuerySession aggregate.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QuerySessionError {
-    id: Uuid,
     kind: QuerySessionErrorKind,
 }
 
@@ -51,23 +45,9 @@ pub enum QuerySessionErrorKind {
 }
 
 impl QuerySessionError {
-    /// Creates a new error with a generated UUID.
+    /// Creates a new error.
     pub fn new(kind: QuerySessionErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
-    }
-
-    /// Creates an error with a specific UUID, preserving the original error ID
-    /// across error mapping boundaries (e.g., Decider -> CommandPipelineError).
-    pub fn with_id(id: Uuid, kind: QuerySessionErrorKind) -> Self {
-        Self { id, kind }
-    }
-
-    /// Returns the unique error identifier for distributed tracing.
-    pub fn error_id(&self) -> Uuid {
-        self.id
+        Self { kind }
     }
 
     /// Returns a reference to the error kind.
@@ -125,24 +105,9 @@ impl fmt::Display for QuerySessionError {
 
 impl std::error::Error for QuerySessionError {}
 
-/// Compares errors by kind only. Each error has a UUID of its own. If that counted, the expected
-/// error in `DeciderTestSpecification::then_error()` would never equal the actual one.
-impl PartialEq for QuerySessionError {
-    fn eq(&self, other: &Self) -> bool {
-        self.kind == other.kind
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn error_has_unique_uuid() {
-        let err1 = QuerySessionError::no_query_in_progress();
-        let err2 = QuerySessionError::no_query_in_progress();
-        assert_ne!(err1.error_id(), err2.error_id());
-    }
 
     #[test]
     fn error_display_messages() {

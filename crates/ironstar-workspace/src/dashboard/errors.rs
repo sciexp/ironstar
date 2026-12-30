@@ -4,12 +4,10 @@
 //! lifecycle. Infrastructure failures belong in the application layer.
 
 use std::fmt;
-use uuid::Uuid;
 
-/// Domain error for the Dashboard aggregate with UUID tracking.
-#[derive(Debug)]
+/// Domain error for the Dashboard aggregate.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DashboardError {
-    id: Uuid,
     kind: DashboardErrorKind,
 }
 
@@ -30,28 +28,14 @@ pub enum DashboardErrorKind {
 }
 
 impl DashboardError {
-    /// Creates a new error with a generated UUID.
+    /// Creates a new error.
     pub fn new(kind: DashboardErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
-    }
-
-    /// Returns the unique error identifier for distributed tracing.
-    pub fn error_id(&self) -> Uuid {
-        self.id
+        Self { kind }
     }
 
     /// Returns a reference to the error kind.
     pub fn kind(&self) -> &DashboardErrorKind {
         &self.kind
-    }
-
-    /// Create a new error with an explicit UUID, preserving error tracking.
-    #[must_use]
-    pub fn with_id(id: Uuid, kind: DashboardErrorKind) -> Self {
-        Self { id, kind }
     }
 
     pub fn already_exists() -> Self {
@@ -90,14 +74,6 @@ impl fmt::Display for DashboardError {
     }
 }
 
-impl PartialEq for DashboardError {
-    fn eq(&self, other: &Self) -> bool {
-        self.kind == other.kind
-    }
-}
-
-impl Eq for DashboardError {}
-
 impl std::error::Error for DashboardError {}
 
 #[cfg(test)]
@@ -122,13 +98,6 @@ mod tests {
             DashboardError::chart_not_found().to_string(),
             "chart not found in dashboard"
         );
-    }
-
-    #[test]
-    fn error_has_unique_uuid() {
-        let err1 = DashboardError::not_found();
-        let err2 = DashboardError::not_found();
-        assert_ne!(err1.error_id(), err2.error_id());
     }
 
     #[test]

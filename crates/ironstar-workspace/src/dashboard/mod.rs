@@ -37,7 +37,7 @@
 //!
 //! - [`commands`]: DashboardCommand enum
 //! - [`decider`]: dashboard_decider() factory with pure decide/evolve
-//! - [`errors`]: DashboardError with UUID tracking
+//! - [`errors`]: why a command is refused, `DashboardError`
 //! - [`events`]: DashboardEvent enum
 //! - [`state`]: DashboardState enum (NoDashboard | DashboardExists)
 //! - [`values`]: Value objects, such as DashboardId, TabId and ChartId

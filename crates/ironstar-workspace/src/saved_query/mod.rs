@@ -39,7 +39,7 @@
 //!
 //! - [`commands`]: SavedQueryCommand enum
 //! - [`decider`]: saved_query_decider() factory with pure decide/evolve
-//! - [`errors`]: SavedQueryError with UUID tracking
+//! - [`errors`]: why a command is refused, `SavedQueryError`
 //! - [`events`]: SavedQueryEvent enum
 //! - [`state`]: SavedQueryState enum (NoQuery | QueryExists)
 //! - [`values`]: Value objects (SavedQueryId, QueryName)

@@ -5,14 +5,12 @@
 //! for unified error handling at the composition root.
 
 use std::fmt;
-use uuid::Uuid;
 
 use ironstar_core::ErrorCode;
 
-/// Event bus errors from Zenoh publish/subscribe operations with UUID tracking.
+/// Event bus errors from Zenoh publish/subscribe operations.
 #[derive(Debug)]
 pub struct EventBusError {
-    id: Uuid,
     kind: EventBusErrorKind,
 }
 
@@ -26,25 +24,16 @@ pub enum EventBusErrorKind {
 }
 
 impl EventBusError {
-    /// Create a new event bus error with a UUID of its own.
+    /// Create a new event bus error.
     #[must_use]
     pub fn new(kind: EventBusErrorKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            kind,
-        }
+        Self { kind }
     }
 
     /// Create an event bus error from a message.
     #[must_use]
     pub fn event_bus(message: impl Into<String>) -> Self {
         Self::new(EventBusErrorKind::EventBus(message.into()))
-    }
-
-    /// Get the unique error ID for tracing correlation.
-    #[must_use]
-    pub fn error_id(&self) -> Uuid {
-        self.id
     }
 
     /// Get the specific error kind.
@@ -92,13 +81,6 @@ impl From<serde_json::Error> for EventBusError {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn error_has_unique_id() {
-        let err1 = EventBusError::event_bus("connection lost");
-        let err2 = EventBusError::event_bus("connection lost");
-        assert_ne!(err1.error_id(), err2.error_id());
-    }
 
     #[test]
     fn error_code_mapping() {
