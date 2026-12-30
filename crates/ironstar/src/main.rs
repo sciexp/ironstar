@@ -214,16 +214,6 @@ async fn main() -> Result<(), Said> {
 
 /// The program, or the command that it was started with.
 async fn run(config: &Config) -> Result<(), StartupError> {
-    for gone in [
-        "IRONSTAR_ENABLE_ANALYTICS",
-        "IRONSTAR_ANALYTICS_PATH",
-        "IRONSTAR_ANALYTICS_NUM_CONNS",
-    ] {
-        if std::env::var_os(gone).is_some() {
-            tracing::warn!("{gone} has no effect any more: IRONSTAR_DATA_DIR names the tables");
-        }
-    }
-
     if std::env::var_os("IRONSTAR_DATABASE_URL").is_some() {
         // Without this the program would begin a new database somewhere else.
         let instead = "IRONSTAR_DATABASE_URL is now IRONSTAR_DATABASE, and names a file";

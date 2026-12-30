@@ -193,7 +193,7 @@ A page whose dataset is there and has nothing going on opens no feed.
 
 `main` starts telemetry if a collector is named, installs the log subscriber, reads the settings and calls `run`.
 The settings are read after the subscriber so that the warnings of `Config::from_env` are printed.
-The module comment of `main.rs` numbers eleven steps and leaves out what happens after the bind; this is what `run` does, and the order carries meaning at the marked step.
+The module comment of `main.rs` numbers thirteen steps and leaves out what happens after the bind; this is what `run` does, and the order carries meaning at the marked step.
 
 1. Reject `IRONSTAR_DATABASE_URL`. Without this, a deployment with the old variable would silently begin an empty database at the default path.
 2. If a subcommand was given, run it and exit.

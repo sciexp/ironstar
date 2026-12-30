@@ -578,7 +578,7 @@ The pictures under `../spec/flows/` are generated from the specification and sho
 
 ## Building your own program on these crates
 
-A dependent names a commit of the repository as a git dependency and follows breaking changes by hand.
+A dependent names a commit of the repository as a git dependency.
 As git dependencies the crates were not tried yet.
 It also takes over the nightly toolchain pinned in `../rust-toolchain.toml`, the Turso commit named in the workspace `Cargo.toml`, and `#![recursion_limit = "256"]` at the root of its own crate, for the reason [`ironstar-database`](ironstar-database/README.md) gives.
 
