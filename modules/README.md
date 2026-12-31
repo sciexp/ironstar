@@ -32,7 +32,7 @@ Each file is a module: a function that returns definitions of options such as `p
 What follows from the two together:
 
 - A file takes effect by existing. There is no list of imports to add it to, and its path and name mean nothing to Nix; the subdirectories group the files by the part of ironstar they build.
-- A file or directory whose name begins with `_` is not imported; a module reads such a file itself.
+- A file whose name, or whose directory's name, begins with `_` is not imported, and no error says so. No Nix file here has such a name, and this project takes no commit that brings one. A function that several modules share is set by a module, as `flake.lib.<name>`.
 - Nix copies only files that Git tracks into the source of a flake in a Git checkout. A new module does nothing until `git add` has seen it, and no error says so; an untracked file that a tracked module names, such as the manifest of a new crate, gives the error that the path does not exist.
 - What a module puts under `perSystem` is evaluated once for each of `x86_64-linux`, `aarch64-linux`, `x86_64-darwin` and `aarch64-darwin`, and `checks.<name>` there becomes the output `checks.<system>.<name>`. ironstar was built on `x86_64-linux` and `aarch64-darwin` only.
 
