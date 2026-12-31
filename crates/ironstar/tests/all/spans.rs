@@ -238,3 +238,23 @@ async fn a_stream_says_so_and_what_nobody_knows_is_not_repeated() {
     let all = format!("{fields:?}").to_lowercase();
     assert!(!all.contains("secret"), "{all}");
 }
+
+/// Whoever closes the page before the answer has begun leaves a span without an outcome.
+#[tokio::test]
+async fn who_has_gone_before_the_answer_leaves_a_span_without_an_outcome() {
+    let (asked, _guard) = Asked::begin().await;
+    // What it sends never ends.
+    let sent = futures::stream::pending::<Result<Vec<u8>, std::io::Error>>();
+    let request = Request::post("/todos/api").header("content-type", "application/json");
+    let request = request.body(Body::from_stream(sent)).expect("a request");
+    let app = app_router(asked.state.clone(), &at_home());
+    {
+        let answering = std::pin::pin!(app.oneshot(request));
+        assert!(futures::poll!(answering).is_pending());
+    }
+    let kept = std::mem::take(&mut *asked.kept.0.lock().expect("the spans"));
+    let (_, fields) = kept.first().expect("a span");
+    assert_eq!(says(fields, "http.route"), "/todos/api");
+    assert_eq!(says(fields, "app.outcome"), "");
+    assert_eq!(says(fields, "http.response.status_code"), "");
+}

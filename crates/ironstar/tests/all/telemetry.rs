@@ -49,7 +49,8 @@ async fn the_collector_learns_nothing_that_people_wrote() {
             .env("OTEL_EXPORTER_OTLP_ENDPOINT", &to)
             .env("OTEL_BSP_SCHEDULE_DELAY", "100")
             .env("OTEL_METRIC_EXPORT_INTERVAL", "100")
-            .env("RUST_LOG", "debug")
+            // What it sends does not depend on what it logs.
+            .env("RUST_LOG", "off")
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()

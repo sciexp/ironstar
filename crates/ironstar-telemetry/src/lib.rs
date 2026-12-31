@@ -35,7 +35,7 @@ use opentelemetry_sdk::Resource;
 use opentelemetry_sdk::metrics::SdkMeterProvider;
 use opentelemetry_sdk::trace::SdkTracerProvider;
 use tracing::field::Empty;
-use tracing::{Instrument, Span, Subscriber};
+use tracing::{Instrument, Level, Span, Subscriber};
 use tracing_subscriber::Layer;
 use tracing_subscriber::filter::filter_fn;
 use tracing_subscriber::registry::LookupSpan;
@@ -88,7 +88,8 @@ impl Telemetry {
     }
 
     /// Hands on the spans of the crates whose names begin with that of the program or with
-    /// `ironstar`, to whom the span of the request belongs.
+    /// `ironstar`, to whom the span of the request belongs, down to the level `INFO`. A filter of the
+    /// log belongs on the layer of the log: before all layers it would end the spans too.
     pub fn layer<S>(&self) -> impl Layer<S> + use<S>
     where
         S: Subscriber + for<'a> LookupSpan<'a>,
@@ -98,7 +99,9 @@ impl Telemetry {
             .with_tracer(self.spans.tracer(program))
             .with_filter(filter_fn(move |what| {
                 let from = what.target();
-                what.is_span() && (is_of(program, from) || is_of("ironstar", from))
+                what.is_span()
+                    && *what.level() <= Level::INFO
+                    && (is_of(program, from) || is_of("ironstar", from))
             }))
     }
 

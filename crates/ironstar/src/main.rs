@@ -50,7 +50,7 @@ use std::path::Path;
 use std::sync::Arc;
 use tokio::net::TcpSocket;
 use tokio::signal;
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+use tracing_subscriber::{Layer, layer::SubscriberExt, util::SubscriberInitExt};
 
 /// Application startup errors.
 ///
@@ -195,12 +195,11 @@ impl<E: Into<StartupError>> From<E> for Said {
 async fn main() -> Result<(), Said> {
     // 1. to 3. Tracing first: reading the configuration warns of values it cannot use
     let telemetry = Telemetry::start("ironstar", ironstar::VERSION)?;
+    let logged = tracing_subscriber::EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| "ironstar=debug".into());
     tracing_subscriber::registry()
-        .with(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "ironstar=debug".into()),
-        )
-        .with(tracing_subscriber::fmt::layer())
+        // On the log alone, so that a quiet log does not end the spans.
+        .with(tracing_subscriber::fmt::layer().with_filter(logged))
         .with(telemetry.as_ref().map(Telemetry::layer))
         .init();
     let config = Config::from_env();
