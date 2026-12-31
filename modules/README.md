@@ -17,7 +17,7 @@ Three decisions explain most of what the files do.
 - **A check that looks for faults must first find a planted one.**
   Where a check could pass by finding nothing, it first runs on a fault planted in its own derivation and fails when it does not report it.
 
-## How a file here takes effect
+## How modules are loaded
 
 The outputs of `flake.nix` are one expression:
 
@@ -36,7 +36,7 @@ What follows from the two together:
 - Nix copies only files that Git tracks into the source of a flake in a Git checkout. A new module does nothing until `git add` has seen it, and no error says so; an untracked file that a tracked module names, such as the manifest of a new crate, gives the error that the path does not exist.
 - What a module puts under `perSystem` is evaluated once for each of `x86_64-linux`, `aarch64-linux`, `x86_64-darwin` and `aarch64-darwin`, and `checks.<name>` there becomes the output `checks.<system>.<name>`. ironstar was built on `x86_64-linux` and `aarch64-darwin` only.
 
-## Checks and the file that defines each
+## List of checks
 
 `just nix io` prints the names of all checks, packages and apps of your system.
 `<crate>` stands for each of the seventeen workspace members named in [`../crates/README.md`](../crates/README.md).
@@ -94,7 +94,7 @@ An arrow means that the right side is built from the left, so a change on the le
 From `Cargo.nix` that holds crate by crate: a regeneration rebuilds the crates whose entry changed and what depends on them.
 Only the crate `ironstar` gets `ironstarSrc`, a source in which `web/dist` holds the built web files, because `rust-embed` reads that directory at compile time and the program would otherwise compile and have no pages.
 
-### A tool or library that one crate needs
+### Native build dependencies
 
 The build of a crate has no network and sees only the tools its derivation declares.
 A build script that calls `cmake` or fetches a file therefore works with cargo in the development shell and fails in the Nix build.
@@ -198,7 +198,7 @@ The build service evaluates `checks.x86_64-linux` only, so a check that exists o
 
 ## The book
 
-`packages.ironstar-book` is a folder of static files for the root of a web server, made with [mdBook](https://rust-lang.github.io/mdBook/) from the [front README](../README.md) and `../docs/`:
+`packages.ironstar-book` is a folder of static files for the root of a web server, made with [mdBook](https://rust-lang.github.io/mdBook/) from the [project README](../README.md) and `../docs/`:
 
 ```sh
 nix build .#ironstar-book
@@ -239,13 +239,13 @@ It needs an x86_64 Linux machine with KVM, and it is no check of the flake, so n
 nix build .#legacyPackages.x86_64-linux.power-cut
 ```
 
-## Usual failures
+## Troubleshooting
 
 | What you see | Cause | Repair |
 |---|---|---|
 | `crate2nix-regen`: "Cargo.nix is not what these files give" | a manifest, the lock or `Cargo.nix` changed without the others | `just nix cargo-nix`, and commit `Cargo.nix` with `cargo-nix.sum` |
 | `crate2nix-regen`: "lists other tests or examples than there are" | a test, example or bench file was added, removed or renamed | the same |
-| a crate or its build script compiles with cargo and fails in a check | the build has no network and only declared tools | an entry under `crates`, see [above](#a-tool-or-library-that-one-crate-needs) |
+| a crate or its build script compiles with cargo and fails in a check | the build has no network and only declared tools | an entry under `crates`, see [Native build dependencies](#native-build-dependencies) |
 | a new module has no effect, or the path of a new crate or test "does not exist" | the file is not tracked by Git | `git add` |
 | `treefmt` | an unformatted file | `just nix fmt` |
 | `structure-package-set-invariant` prints one line with `-` and one with `+`, each a whole list | the name that only the `+` line has is a package without a check | add the check, or the name to `excluded` |
@@ -258,14 +258,14 @@ nix build .#legacyPackages.x86_64-linux.power-cut
 | `ironstar-workflow-test-integration-duroxide` prints "a third try" and fails | one of the seven timed tests failed three times, which a fully loaded machine can cause | build the check again |
 | a commit is refused by `prose-gate` | this is a Git hook and no flake check; the development shell installs it with treefmt and gitleaks, and it judges new or changed Markdown, comments and the commit message against `prose-gate/rules.ini` and `../.prose-rules` | reword, or record an exception with its reason in `../.prose-exceptions` |
 
-## Directories that are copies
+## Vendored directories
 
 Six directories are copies of an original that is kept elsewhere, and are not edited here: `prose-gate/`, `aeneas-toolchain/`, `datastar-pin/`, `crate2nix-regen/`, `crate2nix-rebuild-cost/` and `checks/justfile-lint/`.
 An edit to a copy is lost when the copy is next replaced, and nothing in this repository compares a copy with its original.
 To change what one of them does for ironstar, change its settings, which are ironstar's: the file of the same name beside the directory (`prose-gate.nix`, `aeneas-toolchain.nix`, `datastar-pin.nix`, `checks/justfile-lint.nix`; for `crate2nix-regen/` it is `rust/crate2nix-regen.nix`), and for the prose gate also `../.prose-rules`, `../.prose-exceptions` and the paths that `../.gitattributes` exempts.
 ironstar is developed in a private monorepo; the files here do not say how a change proposed against this repository reaches it.
 
-## The program and the shell
+## Packages and development shell
 
 `packages.ironstar` in `rust/workspace.nix` is the program in Cargo's `dev` profile, which `nix run` starts; `packages.ironstar-release` is the `release` profile and is not a check.
 `devShells.default` in `devshell.nix` is the shell of `nix develop`: the pinned toolchain, Lean, bun, just, the browsers for Playwright and the Git hooks.

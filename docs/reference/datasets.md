@@ -2,7 +2,7 @@
 
 The example application shows published time series of interacting species: a predator and its prey, or two competitors.
 Three datasets are bundled today, and the two of hare and lynx you fetch yourself.
-The server brings the bundled ones in while it already answers: always with `--local`, and beside sign-in with the setting `IRONSTAR_BUNDLED_DATASETS` ([how](../concepts/log-and-catalog.md#the-datasets-that-come-with-ironstar)).
+The server brings the bundled ones in while it already answers: always with `--local`, and beside sign-in with the setting `IRONSTAR_BUNDLED_DATASETS` ([Bundled datasets](../concepts/log-and-catalog.md#bundled-datasets)).
 They are chosen for what they demand of ingestion as much as for what they show, and all pass through the same `accept` ([Loading a table](../guides/loading-a-table.md)).
 The terms quoted below were read on the publishers' pages on 28 December 2026; they are quotations, and no legal advice.
 
@@ -97,7 +97,7 @@ What the file leaves open, and what ingestion does about it:
 
 Nothing in ironstar compares two datasets.
 
-## Hare and lynx, which you fetch yourself
+## Hare and lynx (not bundled)
 
 The pelts of snowshoe hare and Canada lynx traded by the Hudson's Bay Company are the best-known series of this kind, and two files of it circulate with widely used tutorials.
 Neither states terms for the numbers, and neither comes from a primary publication directly: the longer one was read from a graph in a textbook that takes it from a monograph of 1937 [[4,5]](#references); the shorter one was copied from lecture notes, and its origin is probably the same monograph, which we could not confirm [[6]](#references).

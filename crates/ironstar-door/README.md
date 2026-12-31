@@ -19,7 +19,7 @@ The rules, including the validation of an ID token, are functions without I/O in
 Sign-in works against a made-up provider in the tests and was never run on a public server or behind a reverse proxy.
 Nothing limits how often a sign-in can be started.
 
-## Wiring it into a program
+## Usage
 
 ```rust
 // A sketch; error handling is left out.
@@ -70,7 +70,7 @@ What the sketch does not show:
 - **`layout`** is a `Look`: `Box<dyn Fn(&str, Raw<String>) -> Rendered<String> + Send + Sync>`, which is given a page's title and its content and returns the whole HTML document. The door renders its own pages through it. It has nothing to do with the `look` of [`ironstar-live`](../ironstar-live/README.md).
 - **`Name`** is the prefix of the cookie names and of key texts: lower-case letters, digits and hyphens.
 - **`RIGHTS`** are the permissions an API key can carry. An empty slice switches API keys off. The form also has a box "Everything that you may", which is `Scope::All` and contains rights that the program adds later. A right with `Tick::Set` is ticked in the form for a new key, and one with `Tick::Unset` is not; the box contains both. A right with `Tick::OwnOnly` is not ticked in the form, and the box never contains it: the box names what it leaves out, and a form that asks for both is refused with 400. A request by a key with `Scope::All` arrives with its `Scope` already written out as the rights it has, so `scope.has` in a handler agrees with the guard.
-- **A route for everybody** is an ordinary axum route beside the list. Nothing marks it as intended; see [Nothing guards these](#what-catches-a-mistake-and-what-does-not).
+- **A route for everybody** is an ordinary axum route beside the list. Nothing marks it as intended; see [Detected and undetected mistakes](#detected-and-undetected-mistakes).
 - **`own_pages_only` is the last layer**, so that it covers every route merged before it, the door's own included.
 - **The door's paths are taken:** `/sign-in`, `/callback`, `/sign-out`, `/sign-out/server`, `/you`, `/people`, `/keys`, `/keys/end`. A program links to `/you`, the person's own page, and signs out with a form that posts to `/sign-out`; a page request without a session is redirected to `/sign-in` by the guard.
 - **The kinds `Account`, `Rights`, `Session` and `Key`** are the door's streams. A program must not use these names for its own.
@@ -113,7 +113,7 @@ Behind a reverse proxy it must never happen; the first row of [Threats](#threats
 In local mode `List::router` accepts every right name, so a misspelled `KeyNeeds::Right` shows only once sign-in is on.
 Streams written in local mode belong to nobody and stay visible to everybody after sign-in is switched on.
 
-## What the provider must do
+## Provider requirements
 
 For whoever registers the program at an OpenID provider.
 
@@ -134,7 +134,7 @@ For whoever registers the program at an OpenID provider.
 
 The door's HTTP client follows no redirects and gives up after 10 seconds.
 
-## What a request passes
+## Authentication and authorization
 
 ```mermaid
 flowchart TD
@@ -197,7 +197,7 @@ The guard runs before the request body is read, so this window has no bound of t
 ## Threats
 
 The tests named here are in `ironstar/tests/all/sign_in.rs` unless a crate is given.
-All pass, and none was seen to fail on a planted fault, so in the vocabulary of [`../README.md`](../README.md#how-the-rust-is-held-to-the-specification) every line is Open.
+All pass, and none was seen to fail on a planted fault, so in the vocabulary of [`../README.md`](../README.md#conformance-to-the-specification) every line is Open.
 The theorems about these rules are about the Lean definitions; see [`ironstar-session`](../ironstar-session/README.md).
 
 | Threat | What the code does | Where it ends | Test |
@@ -231,7 +231,7 @@ Not handled:
 - **The administrator named in the settings** is whoever can set the environment, and cannot be changed without a restart.
 - **A provider that renames its subjects.** `People::renamed` moves a person to a new account; no page or command of `ironstar` calls it.
 
-## What catches a mistake, and what does not
+## Detected and undetected mistakes
 
 | Mistake | Caught by |
 |---|---|

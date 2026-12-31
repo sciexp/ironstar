@@ -11,7 +11,7 @@
 
 ---
 
-## What this provides
+## Overview
 
 ironstar provides a unified approach to type-safe, functional, hypermedia-based web applications and data engineering.[^northstar]
 
@@ -158,7 +158,7 @@ Beside ingested datasets, ironstar stores tables computed by analysis programs. 
 [Getting started](docs/guides/getting-started.md) • [Running ironstar](docs/running-ironstar.md)
 
 **Concepts:**
-[Event model](docs/concepts/event-model.md) • [Domain types](docs/concepts/domain-types.md) • [Model and program](docs/concepts/model-and-program.md) • [Refinement](docs/concepts/refinement.md) • [One contract](docs/concepts/one-contract.md) • [Log and catalog](docs/concepts/log-and-catalog.md) • [Data presentation](docs/concepts/data-presentation.md) • [Architecture](docs/concepts/architecture.md)
+[Event model](docs/concepts/event-model.md) • [Domain types](docs/concepts/domain-types.md) • [Model and program](docs/concepts/model-and-program.md) • [Refinement](docs/concepts/refinement.md) • [Example: the dataset description](docs/concepts/one-contract.md) • [Log and catalog](docs/concepts/log-and-catalog.md) • [Data presentation](docs/concepts/data-presentation.md) • [Architecture](docs/concepts/architecture.md)
 
 **Guides:**
 [Loading a table](docs/guides/loading-a-table.md) • [Adding a command](docs/guides/adding-a-command.md) • [Analysis programs](docs/guides/analysis-programs.md)

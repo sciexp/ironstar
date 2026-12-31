@@ -4,7 +4,7 @@ This guide starts ironstar from a clone and follows one of the three datasets th
 At the end you change both ends yourself: a line more in the figures, and a unit less in the description.
 It assumes some Rust and SQL.
 
-## What you need
+## Prerequisites
 
 - x86_64 Linux, or a Mac with Apple silicon.
 - Git.
@@ -44,7 +44,7 @@ At the first start the server answers before its datasets are in; the page then 
 It shows ten experiments: over time, rotifers against algae, and in a table, with the SQL below each.
 Links lead to the two other datasets, eight green algae in pairs at `/dashboard/pairs` and bacteria with their predator at `/dashboard/disturbed`; the steps below are the same for them.
 
-## The dataset, through the code
+## Code walkthrough: the dataset
 
 | Step | Where |
 |---|---|
@@ -76,7 +76,7 @@ For each of the ten files a `SourceFile` states the origin, the SHA-256, the lic
 `read` turns the text of the files into rows, or answers with the line that it cannot read.
 The files write `NaN` where nothing was counted; `sample` makes that `None`, and in the table it is a missing value and never a zero.
 
-### Accept or refuse
+### Validation
 
 `accept` is the only function that makes a `DataSet`.
 It compares the files with the stated checksums, reads them, and refuses the whole dataset with the reason if a fact is lacking, a line cannot be read or a key is there twice.
@@ -121,7 +121,7 @@ It takes the name and the unit of each axis from the description, so they are st
 `common_ends` gives the small figures the same scale, so that their heights can be compared.
 The instructions stand in the page as an attribute of the element `ds-echarts`, and the browser draws them.
 
-## A change of your own
+## Exercises
 
 Start the edit loop in place of `just rust serve`:
 
@@ -157,7 +157,7 @@ Put the unit back when you are done.
 
 `just rust check` runs formatting, lints and all tests before a commit.
 
-## Where to go next
+## Next steps
 
 - [Loading a table](loading-a-table.md): a dataset of your own, from a CSV file.
 - [Analysis programs](analysis-programs.md): a durable run that passes a table to a program and stores the table it returns.

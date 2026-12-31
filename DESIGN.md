@@ -31,12 +31,12 @@ The pages show data that belong to whoever runs ironstar, so a page is plain and
 Where two rules conflict, the earlier of these four comes first:
 
 1. The page is true about the data: a number has its unit, a missing value stays missing, and the origin of the data stands beside them ([Tables](#tables), [Charts](#charts)).
-2. The page is true about what is happening: it shows a change once the server has stored it, and it says when a request failed ([Pessimistic updates](#pessimistic-updates), [Refusals and failures](#refusals-and-failures)).
+2. The page is true about what is happening: it shows a change once the server has stored it, and it says when a request failed ([Pessimistic updates](#pessimistic-updates), [Error messages](#error-messages)).
 3. Everybody can use the page: without telling red from green ([Colors](#colors)), on a narrow screen ([Layout](#layout)), with motion reduced ([Motion](#motion--micro-interaction)), by keyboard and with a screen reader ([Controls](#controls)).
 4. Only then, how the page looks.
 
 The pages break these rules in known places.
-[Known weaknesses](#known-weaknesses) lists them and says whether to copy each; the sections before it state the rules only.
+[Known issues](#known-issues) lists them and says whether to copy each; the sections before it state the rules only.
 
 Colors, sizes and typefaces have their values in the CSS files and nowhere else, with two exceptions.
 The colors of the mark, ironstar's logo, and of the letters in its two name files are also written into the SVG files.
@@ -62,7 +62,7 @@ A file without a folder is in `crates/ironstar/src/presentation/`.
 | `/runs/{run}` | the table that a run computed | `runs.rs` | a reload |
 | `/sign-in`, `/you`, `/people` | sign-in, linked accounts, who has which right; present only where sign-in is configured | `crates/ironstar-door/src/pages.rs` | ordinary HTML forms |
 
-## Where to change what
+## Where to make changes
 
 In this table, a path that begins with `web/`, `src/` or `tests/` is below `crates/ironstar/`.
 A flake check is one of the named checks that `just nix check` and the continuous integration run.
@@ -75,9 +75,9 @@ A flake check is one of the named checks that `just nix check` and the continuou
 | the look of an HTML element | `web/styles/page.css` ([The cascade layers](#the-cascade-layers)) | nothing |
 | a block | `web/styles/blocks.css`, and its example in `web/parts.html` | nothing |
 | a composition | `web/styles/compositions/`, and the import in `web/styles/main.css` | nothing |
-| the mark or the name | `web/mark/` and the places in the code that hold the name ([The mark and the name](#the-mark-and-the-name)) | for the name: `a_page_says_in_its_title_what_it_is` in `src/presentation/layout.rs`, and the tests in `e2e/controls.spec.ts` that look for the link "ironstar" |
+| the mark or the name | `web/mark/` and the places in the code that hold the name ([Logo and name](#logo-and-name)) | for the name: `a_page_says_in_its_title_what_it_is` in `src/presentation/layout.rs`, and the tests in `e2e/controls.spec.ts` that look for the link "ironstar" |
 | the head, the navigation bar, the notice | `src/presentation/layout.rs` | the unit tests there and `tests/all/layout_integration.rs`; the notice by `what the server refuses is said on the page`, `an error in the server is said, whichever control it was`, `whoever is signed out meanwhile is told so` and `a lost connection is said, and that it is back` in `e2e/controls.spec.ts`, and for a feed that is away by the tests of the next row |
-| a page or its words | its file in the table of pages | the compiler, for the variants of a domain type ([From a domain type to a part of a page](#from-a-domain-type-to-a-part-of-a-page)); the unit tests in the file |
+| a page or its words | its file in the table of pages | the compiler, for the variants of a domain type ([Rendering domain types](#rendering-domain-types)); the unit tests in the file |
 | a control of `/todos` | `src/presentation/todo_templates.rs` | `the to-do page has no control that is not pressed here` in `e2e/controls.spec.ts`, which compares the labels of the controls with a list, and the tests after it, which press each one; `Add pressed twice adds one entry`; `Add sent again after a lost answer adds one entry` |
 | a command route | the `list()` of its module, and `tests/all/commands.txt` | `every_command_stands_here_with_its_right` in `tests/all/commands.rs`, which compares the routes with that file |
 | a feed | the handler of the page; `keep` in `src/presentation/layout.rs`; `crates/ironstar-live/src/` | `after_a_lost_connection_the_list_is_whole` and `an_event_between_listening_and_reading_counts_once` in `tests/all/feeds.rs`; `tests/all/todo_feed.rs`; the unit test in `crates/ironstar-live/src/follow.rs`, which also expects the line `retry: 1000`; in `e2e/sse-lifecycle.spec.ts`, `the list is whole after a lost connection` and, behind a proxy inside the test, `comes back more often than Datastar does by itself`, `comes back after an end without an error`, `/todos waits longer and longer while a proxy answers 502`, `/runs waits longer and longer while a proxy answers 503`, `says that the session has ended, and asks no more` and `does not send a command again` |
@@ -90,7 +90,7 @@ A flake check is one of the named checks that `just nix check` and the continuou
 
 In the development shell, `just rust test` runs the Rust tests, `just e2e test` the browser tests, and `just nix check` every flake check, among them `ironstar-web`, `ironstar-e2e` and `datastar-pin`.
 [`e2e/README.md`](e2e/README.md) says how the browser tests run and what they leave out, and [`crates/ironstar/README.md`](crates/ironstar/README.md#a-new-page-over-data-that-exists) has the edit loop.
-[What nothing checks](#what-nothing-checks) is the list of what all of these leave open.
+[Gaps in automated checks](#gaps-in-automated-checks) is the list of what all of these leave open.
 
 To remove the example page `/todos`, so that the program compiles again:
 
@@ -111,7 +111,7 @@ ironstar is a hypermedia application: the server holds the domain state and send
 This fits where the server is the authority for the state and an interaction may wait for a round trip.
 An application that must work offline, or answer faster than a round trip, needs another design.
 
-[`crates/README.md`](crates/README.md#the-path-of-one-command) follows one command from the form through the Decider and the event log to every open window, with a diagram, and explains event sourcing, the Decider and who owns a stream of the log.
+[`crates/README.md`](crates/README.md#how-a-command-is-processed) follows one command from the form through the Decider and the event log to every open window, with a diagram, and explains event sourcing, the Decider and who owns a stream of the log.
 This section adds what the browser and the templates do.
 In short: the first response is the complete page.
 The page then opens one long-lived request, its feed, on which the server sends HTML whenever the log has changed.
@@ -125,10 +125,10 @@ The first response already holds the current state: the to-do list, the runs, th
 Apart from the values of the chart, nothing is fetched as JSON to build a page, and there is no client-side router, no client-side template and no hydration.
 
 The reason is the path of a domain value to the screen.
-With rendering on the server, each value becomes words in one Rust function, and the compiler checks that function against the domain type ([From a domain type to a part of a page](#from-a-domain-type-to-a-part-of-a-page)).
+With rendering on the server, each value becomes words in one Rust function, and the compiler checks that function against the domain type ([Rendering domain types](#rendering-domain-types)).
 
 `base_layout` in `layout.rs` writes the document: the head, the navigation bar, the notice, then the page's `main`.
-The notice is the banner that appears at the top of the window when a request fails ([Refusals and failures](#refusals-and-failures)).
+The notice is the banner that appears at the top of the window when a request fails ([Error messages](#error-messages)).
 A new page handler returns `page(&assets, title, content)` from the same file; `/todos` and the chart page still call `base_layout` themselves.
 
 Because the lists and tables are in the first response, they can be read without JavaScript.
@@ -148,7 +148,7 @@ The pages use it for three things:
 `@get` and `@post` send a request with `fetch` and read the answer as server-sent events (SSE).
 Apart from the chart's custom element, no page has script of its own beyond the expressions in these attributes.
 
-### The feed: one request to read, short requests to write
+### Feeds and commands
 
 A page reads through one long-lived SSE response, its feed, and writes through short requests.
 SSE is enough because the feed runs one way, from the server to the browser, over ordinary HTTP.
@@ -400,7 +400,7 @@ What the example shows:
 - `SampleItemView` has an `id` that prints as a UUID, a `name` and `archived: bool`, and the state of the view has `samples`. `Archive` on an archived sample does nothing, as completing a completed to-do entry does.
 - `READ` and `CHANGE`, from `rights.rs`, name the right an API key would need. ironstar gives out no API keys; a signed-in person needs the right `Use` for every route in a `List` and nothing more.
 
-### When the data are shared
+### Shared data
 
 A list that every person sees is not read through `Mine<T>`.
 A repository without a principal, `EventRepository::new`, sees only the streams that belong to nobody: those the program itself began and those written while ironstar ran without sign-in.
@@ -412,17 +412,17 @@ A list that several people change is not built.
 A stream has one owner, and a command on a stream of somebody else is decided as if the stream were empty and refused when it would write.
 [`crates/README.md`](crates/README.md#stream-ownership) has the rule and its one exception.
 
-### When the fragment is a table
+### Live-updating tables
 
 A feed can patch any element that has an `id`.
 The feeds of the two lists patch a `ul`, and no feed patches a `table`, so the following was not tried here.
 Put the `id` on the `table`, write its head by the rules of [Tables](#tables), and expect the whole table to travel at every change.
 For rows of a dataset or of a computed table, the log says only which tables exist; the rows are in a Lance table, which `computed_page` in `runs.rs` reads through `Runs::computed`.
 
-### Names you will type or search for
+### Glossary
 
 The identifiers are everyday English words.
-[`crates/README.md`](crates/README.md#names-on-this-page) has the list for the crates, with `feed`, `follow`, `known`, `give`, `Guest` and `Mine<T>`; these are the ones of the pages.
+[`crates/README.md`](crates/README.md#glossary) has the list for the crates, with `feed`, `follow`, `known`, `give`, `Guest` and `Mine<T>`; these are the ones of the pages.
 
 | Identifier | Established term |
 |---|---|
@@ -468,7 +468,7 @@ The page follows the reader's system setting through `color-scheme: light dark`,
 
 To give a program its own colors, change the values in `crates/ironstar/web/styles/look/palette.css`, or replace the import in `crates/ironstar/web/styles/tokens.css` by definitions of every name.
 All other sheets use the names only.
-Change the colors before the mark, because the mark repeats two of them ([The mark and the name](#the-mark-and-the-name)).
+Change the colors before the mark, because the mark repeats two of them ([Logo and name](#logo-and-name)).
 A new value must keep these properties.
 
 - Each of `--color-text`, `--color-text-muted`, `--color-link`, `--color-here`, `--color-caution` and `--color-warning` has a contrast of at least 4.5 to 1 against `--color-surface` and against `--color-surface-alt`, in the light and in the dark value. That is the WCAG 2.2 minimum for text, and it covers the lines these colors draw, which need 3 to 1. The present palette meets it; this was computed from its values when this file was written.
@@ -572,7 +572,7 @@ The notice and the selection beside a chart are square, with a thick rule at the
 No page has an icon: a word says it.
 The loading indicator is the one drawn shape, an SVG arc with the label "Loading".
 
-### The mark and the name
+### Logo and name
 
 The mark is a two-color figure on a 16 by 16 grid, in `crates/ironstar/web/mark/`.
 
@@ -614,7 +614,7 @@ There are no exclamation marks and no apologies.
 - **Dates and numbers.** A date is `YYYY-MM-DD`; a time adds `HH:MM UTC`, as in "Brought in: 2026-12-29 16:46 UTC." A number is shown as it is stored, without rounding and without grouping of digits. A unit stands once, in the head of the column, never in each cell. A count has its noun: "3 rows", "1 item left".
 - **Identifiers.** A checksum, an identifier or the name of a setting is in `code`.
 
-### Refusals and failures
+### Error messages
 
 A refusal speaks in the terms of the domain, without an HTTP status and without the name of an error.
 A failed run reads "failed: the data cannot be read"; the clause is the `Display` of the domain's `Failure`, written to follow "failed: ".
@@ -634,7 +634,7 @@ The browser chooses it from what happened to the request, whichever control sent
 
 While the feed is away, its sentence stands in the place of any other, and what became of a command is said when the feed is back.
 
-### Empty, unknown and missing
+### Empty states and missing values
 
 An empty page says what is missing and what brings it.
 `/data` without data reads "No data may be used yet. The description of ironstar says how to bring in a first table."
@@ -666,7 +666,7 @@ It is kept by hand.
 | `.text-strikethrough` | a finished entry |
 | `.number`, in `page.css` | a cell or column of numbers |
 
-### From a domain type to a part of a page
+### Rendering domain types
 
 The list of runs is the example.
 
@@ -761,13 +761,13 @@ It is a [Lit](https://lit.dev) element around ECharts, the only web component, a
 - Data go in through the attribute `option`, which `data-attr:option` fills from the signal `$chartOption`. The server sets that signal with a `datastar-patch-signals` event, the one place where it sets a signal.
 - Events come out as bubbling `CustomEvent`s such as `chart-click`, which the page handles with `data-on:chart-click` and keeps in `$selected`. `$loading` and `$error` hold the state of the one request.
 
-## Known weaknesses
+## Known issues
 
 Each of these was read in the source.
 "No" means that it breaks the rule named and should be repaired, not repeated, in a new page; "yes" means that it breaks none of the four rules and may be copied until the stated limit is reached.
 What an entry says about Datastar's morph or about ECharts was not run in a browser.
 
-### Against the first rule, true about the data
+### Data accuracy
 
 | Weakness | Place | Copy it? |
 |---|---|---|
@@ -776,7 +776,7 @@ What an entry says about Datastar's morph or about ECharts was not run in a brow
 | `/runs/{run}` names the version of its input and the checksum of the program that computed the table, and shows neither the origin, license and contact of the input nor a link to `/data`. | `computed_page` in `runs.rs` | no |
 | Every row is drawn, up to 10,000; a longer table gives an error in the place of the chart. | `chart_option` in `chart.rs` | yes, while the tables are short |
 
-### Against the second rule, true about what is happening
+### Status and error reporting
 
 | Weakness | Place | Copy it? |
 |---|---|---|
@@ -787,7 +787,7 @@ What an entry says about Datastar's morph or about ECharts was not run in a brow
 | A connection that is lost without being closed, as after a change of the network, is not noticed. The page can go on showing old data without saying so, until its tab is hidden and shown again or the page is loaded again ([`docs/running-ironstar.md`](docs/running-ironstar.md)). | `keep` in `layout.rs`; the feed | no |
 | Open pages can use up the browser's connections. Every open page holds one for its feed, and in a debug build a second one for `/reload`; over HTTP/1.1 a browser opens about six to one host. With three windows of a debug build open, a press on a button sent nothing: the loading indicator was shown, and no request reached the server. HTTP/2 between browser and proxy lifts the limit ([`docs/running-ironstar.md`](docs/running-ironstar.md)). | every feed; `/reload` in `base_layout` | no; serve over HTTP/2 |
 
-### Against the third rule, usable by everybody
+### Accessibility
 
 | Weakness | Place | Copy it? |
 |---|---|---|
@@ -800,7 +800,7 @@ What an entry says about Datastar's morph or about ECharts was not run in a brow
 |---|---|---|
 | `parts.html` shows disabled buttons, which no page renders, and nothing compares it with the templates. | `crates/ironstar/web/parts.html` | no |
 
-## What does not exist
+## Missing features
 
 Somebody who looks for one of these will not find it, and no rule above decides how it should look.
 
@@ -810,7 +810,7 @@ Somebody who looks for one of these will not find it, and no rule above decides 
 - A chart other than bars, a second chart on a page, a table that a feed patches, and a logo on a page; the sections above say how far the source goes for each.
 - A switch between the light and the dark scheme.
 
-## What nothing checks
+## Gaps in automated checks
 
 - The contrast of the palette, in either scheme, apart from the chart's title.
 - That a font loads, or that it has tabular figures.

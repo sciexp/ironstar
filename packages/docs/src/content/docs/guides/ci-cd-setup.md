@@ -8,7 +8,7 @@ The checks of ironstar are Nix builds.
 Nothing is deployed or released after a push.
 GitHub Actions does only a few smaller tasks.
 
-## What runs where
+## Overview
 
 Where nixbot serves the repository, it runs all checks in `checks.x86_64-linux` of the flake before a merge.
 `nixbot.toml` says which checks run, and `.github/mergify.yml` requires them.

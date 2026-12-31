@@ -9,7 +9,7 @@ The paper: Karakoç C, Singer A, Johst K, Harms H, Chatzinotas A. Transient reco
 
 [`disturbances.rs`](../../src/application/disturbances.rs) describes the columns with their units, states the correction and reads the file.
 
-## The correction
+## Label correction
 
 With treatment, trophic level, day and replicate as the key, 18 keys occur twice: in the group `pulse` the samples `P3B` and `P5B` are both `r2` on the days 0 to 8, and so are `P3P` and `P5P`.
 ironstar refuses the file for that, and [`labeled_twice.rs`](../../tests/all/labeled_twice.rs) requires it.
@@ -19,7 +19,7 @@ The reason is the column `sample_id`: the two samples are `r3` from day 9 on, `P
 The counts agree with this and do not decide it, because from day 8 to day 9 the lines go on without an unusual step also if the two flasks are exchanged.
 The correction changes a label in 18 rows and no count.
 
-## What else the file and the paper say
+## Notes on the data
 
 - **Treatments.** Each day 2 ml of a culture went into 18 ml of fresh medium, a tenfold dilution. The press had a 40-fold one for some days, and the pulse a single 2,500-fold one on day 15. The column `daily_treatment` has the dilution of each day.
 - **Days of the press.** The file has the 40-fold dilution on the days 23 to 31. The paper says day 22 to 32, for 10 days. ironstar keeps the days of the file.
@@ -29,7 +29,7 @@ The correction changes a label in 18 rows and no count.
 - **Missing counts.** `NA` stands in 9 places, without a reason.
 - **The unit** is in the header, `count[cells/mL]`. The file writes decimal commas.
 
-## Numbers that occur twice
+## Duplicate values
 
 For whoever works with the file: these numbers occur in it twice.
 The archive, the paper and its supplement do not mention it, and the reason is not known here. The authors were not asked.

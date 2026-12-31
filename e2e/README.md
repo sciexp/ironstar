@@ -3,7 +3,7 @@
 The five files here drive a running ironstar through a real browser with [Playwright](https://playwright.dev).
 They are the only tests of what the Rust tests cannot see: that the Datastar attributes in the HTML, the browser script and the server-sent event stream work together in a page.
 
-## Running them
+## Running the tests
 
 As a check, with nothing to prepare (put `aarch64-darwin` on a Mac with Apple silicon):
 
@@ -43,7 +43,7 @@ When a test is red here and green in the check, or the reverse, run `just platfo
 
 The browsers come from the flake, not from a download, so the npm packages of Playwright must have the version of the flake input `playwright-web-flake`; `just bun playwright-check` says whether they do.
 
-## What they cover
+## Test coverage
 
 | File | Covers |
 |---|---|

@@ -11,7 +11,7 @@
 - [Domain types](concepts/domain-types.md)
 - [Model and program](concepts/model-and-program.md)
 - [Refinement](concepts/refinement.md)
-- [One contract](concepts/one-contract.md)
+- [Example: the dataset description](concepts/one-contract.md)
 - [Log and catalog](concepts/log-and-catalog.md)
 - [Data presentation](concepts/data-presentation.md)
 - [Architecture](concepts/architecture.md)

@@ -1,4 +1,4 @@
-# One contract
+# Example: the dataset description
 
 The model states each type once, and every other form of that type is held to it.
 This page follows one type, the description of a dataset, through its four forms: the Lean model, the Rust type, an event in the log and the metadata of a table.
@@ -21,7 +21,7 @@ flowchart TB
 
 ## 1. The model
 
-In [`spec/Ironstar/Data.lean`](../../spec/Ironstar/Data.lean) a column is a structure, and its unit is the sum type with three variants that the [front page](../../README.md#principles) describes:
+In [`spec/Ironstar/Data.lean`](../../spec/Ironstar/Data.lean) a column is a structure, and its unit is the sum type with three variants that the [README](../../README.md#principles) describes:
 
 ```lean
 /-- That a column has no unit is an answer, too. -/
@@ -114,11 +114,11 @@ Every other rule rests on `accept` before anything is written, and on `table_for
 | A missing value keeps its reason | In the model ([`Known.lean`](../../spec/Ironstar/Known.lean)); a table stores it as null without the reason. |
 | An older layout keeps its meaning | The model has the rules ([`Layouts.lean`](../../spec/Ironstar/Layouts.lean)); the Rust for them does not exist. |
 
-## What this shows
+## Summary
 
 The column is stated once, and the Rust type, the JSON and the Arrow field are three forms of that statement; the rows above name the check between each and the model, or say that it is missing.
 The usual subjects of data engineering are then cases of one relation: a schema and its validation are the round trip, a query is an operation that must give on the stored form what it gives on the values, and a migration must keep the meaning of old rows.
-Where a row above says that a check is missing, that is the next work, and [the crates' README](../../crates/README.md#how-the-rust-is-held-to-the-specification) has the list for the whole program.
+Where a row above says that a check is missing, that is the next work, and [the crates' README](../../crates/README.md#conformance-to-the-specification) has the list for the whole program.
 
 ## References
 

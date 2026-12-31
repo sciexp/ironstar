@@ -11,7 +11,7 @@ You need:
 - A machine with x86_64 Linux, or a Mac with Apple silicon.
 - Nix with flakes, to build the program. A default installation has flakes switched off: the line `experimental-features = nix-command flakes` in `~/.config/nix/nix.conf` switches them on.
 - Time and space for the first build. On an Ubuntu machine with 4 cores and nothing cached, building from a clone up to the first table took 28 minutes, 23 GB of disk and at most 5.5 GB of memory. The binary caches that [Getting started](guides/getting-started.md) names shorten this; Nix uses them only if you answer yes and the Nix daemon trusts your account.
-- For more than one person: a reverse proxy with a certificate on the same machine, and an OpenID Connect provider that states in the ID token, for a sign-in made just now, `auth_time` and an `amr` claim containing `mfa`. Check this first. Without it the first person gets in and nobody else ever does; [The provider](#the-provider) has the detail.
+- For more than one person: a reverse proxy with a certificate on the same machine, and an OpenID Connect provider that states in the ID token, for a sign-in made just now, `auth_time` and an `amr` claim containing `mfa`. Check this first. Without it the first person gets in and nobody else ever does; [Identity provider](#identity-provider) has the detail.
 - Somebody who writes Rust, for every table that is to be loaded: a program of a few dozen lines per table, run while the service is stopped. [`crates/ironstar/README.md`](../crates/ironstar/README.md) has the steps.
 
 Four things cannot be undone or limited later, so decide them now:
@@ -161,7 +161,7 @@ exec runuser -u ironstar -- sh -c \
 Point `IRONSTAR_DATABASE` and `IRONSTAR_DATA_DIR` at a copy of both, because the copy is brought up to date by it.
 It does what a start does, but opens no port and carries on no run; it ends with 0, or with 1 and the reason.
 
-## The provider
+## Identity provider
 
 ironstar is a client of one OpenID Connect provider.
 Register there:
@@ -186,7 +186,7 @@ So configure the provider to issue `amr` with `mfa` for a sign-in with a second 
 ironstar does not show the token it received; look at one with the provider's own tools.
 Each change needs its own new sign-in.
 
-## People
+## Users and permissions
 
 **The first administrator** is the account whose `sub` stands in `IRONSTAR_SIGN_IN_ADMIN`.
 It may use ironstar and give and take rights, and nobody can take that away in the browser.
@@ -307,7 +307,7 @@ A start can succeed while older records are unreadable.
 ironstar does not convert stored records when their form changes between versions, and nothing announces such a change. The start does not fail on a record it cannot read: it reads only the SQL query records and those of unfinished runs, and a page reads the rest when it needs them. The log names an unreadable record only once something has read it, and `/health` never does.
 Step 4 is the only check there is, and it covers only what you open.
 
-## Watching it
+## Monitoring and maintenance
 
 `GET /health` on `127.0.0.1:3000` answers JSON:
 

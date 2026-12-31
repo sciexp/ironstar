@@ -5,7 +5,7 @@ This crate holds what the domain crates and the event store have to agree on wit
 The crate does no I/O and depends on serde and uuid only.
 [`../README.md`](../README.md) describes the patterns these items serve; this page says what stands here and why.
 
-## What is shared
+## Traits and types
 
 **The contract with the event store.**
 An event or command type implements these traits, and beyond them the store asks of an event type only serde's `Serialize` and `DeserializeOwned`.
@@ -45,14 +45,14 @@ The two structs have the parts that `spec/Ironstar/Decider.lean` gives them; `in
 **One value type.**
 `BoundedString<MIN, MAX>` is a smart constructor for a trimmed string whose length in characters lies between two const generic bounds.
 
-## Where it ends
+## Limitations
 
 - The shared error and value types are less shared than the crate comment says. Among the domain crates, `BoundedString` and `ValidationError` are used by `ironstar-workspace` alone and `DomainError` by three; `ironstar-run` and `ironstar-analytics` use none of them.
 - `DomainErrorKind::InsufficientFunds` and `DomainErrorKind::VersionConflict` are produced by nothing. The second is documented as optimistic locking, which ironstar does not have.
 - `ErrorCode` puts HTTP status numbers into the lowest layer. It is a convenience for the one program that exists, not a boundary.
 - The specification assigns this crate much that it does not contain. `spec/Ironstar/Realization.lean` lists under planned, with paths that begin `ironstar_core::`, the append with an expected version (`Append`, `LogStore`), the page model (`Page`), `Area`, `Actor` and `UserId`. Today `Actor` is in `ironstar-event-store` and `UserId` in [`ironstar-shared-kernel`](../ironstar-shared-kernel/README.md).
 
-## Changing it
+## Making a change
 
 Eleven of the sixteen other crates name this one in their manifest, all but `ironstar-database`, `ironstar-workflow`, `ironstar-shared-kernel`, `ironstar-live` and `ironstar-telemetry`, so a change here is a change nearly everywhere.
 

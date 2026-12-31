@@ -1,7 +1,7 @@
 # ironstar-workspace
 
 This crate holds the rules for the things a person arranges for themselves in [`ironstar`](../ironstar/README.md): workspaces, the dashboards and saved queries in them, and preferences of a workspace and of a person.
-It is a domain crate in the sense of the [crates page](../README.md): five aggregates, each a `Decider` of pure functions, and four read models.
+It is a domain crate in the sense of the [crates README](../README.md): five aggregates, each a `Decider` of pure functions, and four read models.
 
 Apart from the visibility of a workspace, which decides who can read it, nothing in the program acts on what these aggregates store.
 There is no HTML page for any of them; `ironstar` mounts a JSON API under `/workspace`, and the start page does not link to it.
@@ -65,14 +65,14 @@ A new event variant in `WorkspaceEvent` compiles without a decision on what it d
 The four views in `views/workspace.rs` are `View`s, folded on every request by `ironstar`; none is stored.
 `workspace_list_view` lists workspaces with name, owner and visibility; `dashboard_layout_view` holds the placements and tabs of one dashboard; `saved_query_list_view` lists saved queries and filters by workspace; `user_preferences_view` holds theme, locale and UI state.
 
-## Evidence
+## Tests
 
 The specification is `Workspace.lean` under [`../../spec/`](../../spec/README.md), with theorems in `WorkspaceLaws.lean`.
 `tests/workspace_cases.rs` replays two files that the specification printed.
 `workspace-cases.jsonl` has 1,269 cases over the five aggregates: sequences of commands with the answer to each, and sequences of events in any order, each ending with the state.
 `name-cases.jsonl` has 30 texts with what the trimming constructors make of them.
 
-This is Open in the sense of the [crates page](../README.md#how-the-rust-is-held-to-the-specification): the comparison passes, and no fault was ever planted in the Rust to see it fail.
+This is Open in the sense of the [crates README](../README.md#conformance-to-the-specification): the comparison passes, and no fault was ever planted in the Rust to see it fail.
 The four views are not part of the comparison; they have unit tests in `views/workspace.rs`.
 The commands without a route are compared like the others, so they are specified and tested as rules, and unused.
 

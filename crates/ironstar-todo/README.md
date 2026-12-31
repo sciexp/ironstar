@@ -9,7 +9,7 @@ The to-do page, its routes and its queries are in `ironstar`: `src/presentation/
 An aggregate of your own begins one step earlier than this crate, in the Lean specification: "Making a change" on [`../README.md`](../README.md) has the order.
 Nothing forces rules that live in an existing crate to be specified; a new crate does not pass the checks until the specification's crate graph names it.
 
-## What to copy
+## Using this crate as a template
 
 | File | Holds | In your aggregate |
 |---|---|---|
@@ -45,7 +45,7 @@ Three choices in `decide` and `evolve` should be taken over on purpose, or not.
 
 `UpdateText` is specified, decided and tested here, and `ironstar` has no route that gives it: a text cannot be changed in the program, and a route for it would need no change in this crate.
 
-## What guards it
+## Tests
 
 The specification of this aggregate is `../../spec/Ironstar/Todo.lean`.
 `tests/todo-cases.jsonl` holds 3,602 cases that the specification printed: sequences of one to four commands with the expected events or refusal at each step, the state at the end and what the view shows, and sequences of one to four events with the expected state.

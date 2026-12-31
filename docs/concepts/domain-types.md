@@ -121,7 +121,7 @@ The type `Decider` in Rust is a struct of `ironstar-core`, so a crate of rules n
 A read model is the decider's smaller relative, a `View`, with `evolve` and `initial` only.
 [`crates/README.md`](../../crates/README.md) says how a command reaches its decider and how the events are stored.
 
-## Where to look
+## Source code
 
 - [`spec/Ironstar/Data.lean`](../../spec/Ironstar/Data.lean): the description of a dataset, `Shape.accept`, `Allow.decider`.
 - [`crates/ironstar-run/`](../../crates/ironstar-run/README.md): the same in Rust.

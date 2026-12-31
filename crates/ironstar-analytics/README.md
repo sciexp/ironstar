@@ -1,7 +1,7 @@
 # ironstar-analytics
 
 This crate holds the rules behind the SQL query endpoint of [`ironstar`](../ironstar/README.md): a person runs one query at a time, and the log records each query with its SQL text and how it ended.
-It is a domain crate in the sense of the [crates page](../README.md): pure functions, no I/O, no clock.
+It is a domain crate in the sense of the [crates README](../README.md): pure functions, no I/O, no clock.
 It does not run a query; [`ironstar-analytics-infra`](../ironstar-analytics-infra/README.md) does, and `ironstar` connects the two.
 
 A large part of the crate is not in use.
@@ -70,14 +70,14 @@ Departures from the `Decider` as the crates page describes it:
 Each principal has one such stream, `default-catalog`.
 Nothing checks that the URI points to anything, and nothing reads the stored value except the route that returns it.
 
-## Evidence
+## Tests
 
 The specification of this crate is `Analytics.lean` under [`../../spec/`](../../spec/README.md), with theorems in `AnalyticsLaws.lean`.
 `tests/analytics_cases.rs` replays `tests/analytics-cases.jsonl`, 1,312 cases that the specification printed: sequences of commands with the answer to each, and sequences of events in any order, each ending with the state.
 For the query session it also compares the history that `query_session_view` builds.
 It does not compare `catalog_view`.
 
-This is Open in the sense of the [crates page](../README.md#how-the-rust-is-held-to-the-specification): the comparison passes, and no fault was ever planted in the Rust to see it fail.
+This is Open in the sense of the [crates README](../README.md#conformance-to-the-specification): the comparison passes, and no fault was ever planted in the Rust to see it fail.
 The modules `decider.rs`, `values.rs` and the views have unit tests of their own, of the same standing.
 
 ## Making a change

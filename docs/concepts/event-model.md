@@ -57,12 +57,12 @@ The handler builds the command, the decider answers it, and a page shows the sto
 The HTML of a page is written by hand from what the model says it shows.
 The model has a type for a live page and what it may show, but no check compares the HTML with it.
 
-## Where to look
+## Source code
 
 - [`spec/Ironstar/Run.lean`](../../spec/Ironstar/Run.lean): commands, events, refusals and rules of an analysis run.
 - [`spec/Ironstar/Flow.lean`](../../spec/Ironstar/Flow.lean): what a flow is and how it is played.
 - [`spec/Ironstar/Flows.lean`](../../spec/Ironstar/Flows.lean): the flows of a run, each with its scenarios.
-- [`spec/README.md`](../../spec/README.md), "The pictures": how to read a diagram, lane by lane.
+- [`spec/README.md`](../../spec/README.md), "Diagrams": how to read a diagram, lane by lane.
 
 ## References
 

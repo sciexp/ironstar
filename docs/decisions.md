@@ -46,6 +46,6 @@ There is none today, on purpose. Every query opens its tables and is computed an
 
 Finished answers would not have to be emptied by a message: a changed table has another version, and so another key.
 
-## The old notes
+## Archived notes
 
 `docs/notes` holds plans, comparisons and guides, most of them from the winter of 2025. Many describe what was planned and never built, or built and replaced. Where they differ from this page, this page holds.

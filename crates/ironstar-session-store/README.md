@@ -21,13 +21,13 @@ Everything else about a session is in the log: that it began, for whom, by which
 `ask` stores a pending request, and `take` deletes it with `DELETE … RETURNING`, so of two callbacks with the same `state` only one gets it.
 The two scripts are `SESSIONS_MIGRATION_SQL` and `KEYS_MIGRATION_SQL`; `ironstar-door` exports them as `TABLES`.
 
-## Where it ends
+## Limitations
 
 - A session begins in one transaction: `SessionStore::open` takes the open write transaction of the event `Created`, so the row and the event are stored together or not at all, and whoever lists the rows to end sessions misses none that has begun. Ending is still two steps: the door appends `Invalidated` and then deletes the row. A stop of the program between the two leaves a row whose session the log says is over, which lets nobody in, because the guard reads the session's stream after it found the row.
 - The store never looks at `ends` when it reads. `find` and `take` return a row that is past its time, and the callers judge it: `SessionState::user_at` for a session, `take_back` for a request, which allows a link or a proof two minutes although its row is kept ten.
 - `take` deletes the row before anything is compared, so a callback from the wrong browser also uses the request up.
 - The sweep of expired rows runs only in `open` and `ask`, that is when a session begins or an authorization request is made, for a sign-in, a link or a proof. Until then an expired row stays.
-- The store has no lock and no state per session. Requests on one session run independently, and one that is past the guard can still write after another has ended the session; see [`ironstar-door`](../ironstar-door/README.md#what-a-request-passes).
+- The store has no lock and no state per session. Requests on one session run independently, and one that is past the guard can still write after another has ended the session; see [`ironstar-door`](../ironstar-door/README.md#authentication-and-authorization).
 - The hash is unsalted SHA-256. That is sufficient only because the token is 256 random bits; do not reuse `hash` for anything a person chose.
 - `asked` holds `state`, nonce and PKCE verifier in the clear for up to ten minutes, and longer if no sweep follows.
 - `SessionStore` does not touch `keys_used`. The crate only owns its script; `People::used` in `ironstar-door` reads and writes the table.

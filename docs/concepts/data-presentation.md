@@ -60,7 +60,7 @@ A table serves where exact values are looked up; the dashboard has one of data, 
 `table` in [`runs.rs`](../../crates/ironstar/src/presentation/runs.rs) puts the unit into the column head, aligns numbers on the right with digits of equal width, and leaves a missing value as an empty cell, never a zero.
 A column counts as numeric by the type of its values and not by their look: a code made of digits is text.
 
-## The page
+## Page layout
 
 The order of the page is the order of the questions: one experiment large, then all ten on one scale, then predator against prey, then the numbers, then what each column means and where the data come from.
 Under every figure and the table stands the SQL it was drawn from, folded away until asked for.
@@ -73,7 +73,7 @@ There is little today.
 Pointing at a figure over time shows the values at that time for both of its grids.
 Nothing links two figures, selects a range or filters, and the reader cannot arrange the page.
 
-## The tools
+## Rendering tools
 
 Today a Rust function builds the drawing instructions of [Apache ECharts](https://echarts.apache.org) from the answer of an SQL query, and the web component `ds-echarts`, in [`web/components/ds-echarts.ts`](../../crates/ironstar/web/components/ds-echarts.ts), draws them as SVG.
 The rules above are therefore ordinary Rust, written for lines and for points.

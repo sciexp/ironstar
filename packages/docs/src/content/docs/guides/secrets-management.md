@@ -532,7 +532,7 @@ The other GitHub secrets are set with `gh secret set <name>`, and `SOPS_AGE_KEY`
 In `sciexp/ironstar` itself only `SOPS_AGE_KEY` is set, and GitHub Actions is switched off there.
 `CACHIX_AUTH_TOKEN` and the two of the flake updater were deleted there on purpose, and `just secrets setup-github` would upload the first again.
 
-### For recovery
+### Recovery
 
 - Bitwarden: CI key backup
 - `.sops.yaml.backup`: `.sops.yaml` before the last `just secrets bootstrap`

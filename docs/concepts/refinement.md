@@ -31,7 +31,7 @@ What it takes from the method is the question, put to everything that is stored:
 
 This is how data engineering comes under the same algebraic, type-safe, functional approach as the domain model: each of its subjects has a type to answer to.
 
-## An example of a format that loses
+## Example: a lossy format
 
 In the model a cell of a table is a value or is missing with the reason why, so that "not measured" and "cannot exist" stay apart.
 A nullable column holds one mark for both.
@@ -40,7 +40,7 @@ The type for it exists in the program and no table uses it yet.
 
 ## What is checked today
 
-The description of a dataset is the one type that is followed from the model to the table; [One contract](one-contract.md) walks through it.
+The description of a dataset is the one type that is followed from the model to the table; [Example: the dataset description](one-contract.md) walks through it.
 For the rest, by the four questions above:
 
 | Check | Events in the log | Rows in tables |
@@ -52,9 +52,9 @@ For the rest, by the four questions above:
 
 Ingestion accepts or refuses a dataset as a whole; a value or a refusal for each record, with a count that adds up, is intended.
 No check uses random values.
-[The crates' README](../../crates/README.md#how-the-rust-is-held-to-the-specification) lists every check.
+[The crates' README](../../crates/README.md#conformance-to-the-specification) lists every check.
 
-## Two names of ours
+## Terminology
 
 **Refinement-driven development** is the working rule.
 Where the program or a store disagrees with the model:
@@ -73,7 +73,7 @@ Where the program or a store disagrees with the model:
 
 How strong the evidence is belongs to the regulator, not to the contract: a proof in place of a test leaves the contract as it was.
 
-## Where to look
+## Source code
 
 - [`crates/ironstar/tests/all/kept_file.rs`](../../crates/ironstar/tests/all/kept_file.rs): earlier events read through today's types.
 - [`crates/ironstar-event-store/tests/sent_cases.rs`](../../crates/ironstar-event-store/tests/sent_cases.rs): the SQL rule compared with the model.

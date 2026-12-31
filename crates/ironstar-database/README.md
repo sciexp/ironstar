@@ -12,7 +12,7 @@ And there is one file to copy.
 The decision ends at the process boundary.
 A second server on the same file is refused, a command-line tool has to ask the running server to act for it, and every write of the process waits for the one before it, whatever stream or table it concerns.
 
-## Names on this page
+## Glossary and API
 
 The identifiers avoid the usual words; this table gives them.
 
@@ -64,7 +64,7 @@ A crate that uses this one may have to raise the compiler's recursion limit.
 `#![recursion_limit = "256"]` stands at the root of `ironstar-database`, `ironstar-door`, `ironstar-live`, `ironstar-workflow`, `ironstar-event-bus` and `ironstar`, because the futures of the database and of Zenoh are nested deeper than the default allows when the compiler checks that a request can move between threads.
 That a dependent's own crate needs it is inferred from the test crates `ironstar-door/tests/mark.rs`, `ironstar-workflow/tests/duroxide.rs` and `ironstar/tests/all/main.rs`, which set it too; `ironstar-event-store`, whose tests spawn nothing, does not.
 
-## One process, and what it cannot prevent
+## File locking
 
 `Database::open` opens or creates the file and runs one query to see that it is a database.
 Turso takes a lock on the file, and a second process that opens it through Turso gets an error, which `From<turso::Error>` recognizes by its text, `locked by another process`, and returns as `DatabaseError::InUse`.
@@ -126,7 +126,7 @@ A script that a later ironstar adds for one of its tables goes at the end of tha
 Nothing guards such a list unless the program copies the hash test, and the rule about `events` in step 3 holds for it too.
 There is no downgrade: a script has no inverse, and the way back is a copy made before the upgrade.
 
-## A copy while the program runs, and putting it back
+## Online backup and restore
 
 Copying the file as it stands is not safe, because a transaction can be written during the copy and the write-ahead log is a second file.
 `Database::copy(place)` has the database write the copy itself, with `VACUUM INTO`, as one snapshot.
@@ -161,7 +161,7 @@ What a restore does not do:
 - The copy holds only this file. The Lance tables of `IRONSTAR_DATA_DIR` are a second store that `ironstar copy` does not include, so a restored log can name tables that are missing or lack tables that exist.
 - Sessions that were ended after the copy are live again in the restored log. [`ironstar`](../ironstar/README.md) has a command for that and the full procedure.
 
-## Evidence
+## Tests
 
 *Tested* means a check that was seen to fail on a planted fault; *Open* means a test that passes and was not.
 
@@ -178,7 +178,7 @@ What a restore does not do:
 
 `docs/decisions.md` records that with Turso's last pre-release a copy made while the program writes could be wrong, which is why Turso is pinned to a later commit; the copy test above passes on that commit.
 
-### The power-failure test covers this source
+### Power-failure test
 
 The test starts the program `ironstar` and sends it commands that create to-do entries, one after the other.
 Its result covers ironstar's own use of this crate and no other program; a program of your own that opens a file through this crate has no such evidence until the test is adapted to it.

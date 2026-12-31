@@ -10,12 +10,12 @@ A command is therefore always decided on everything that was committed before it
 
 What that buys ends where the transaction ends.
 A command carries no expected version, so the crate cannot tell that it was composed from an outdated reading.
-It can carry an idempotency key, and only then does the crate recognize the retry of a command that was already stored; see [A command that may arrive again](#a-command-that-may-arrive-again).
+It can carry an idempotency key, and only then does the crate recognize the retry of a command that was already stored; see [Idempotency keys](#idempotency-keys).
 [`../README.md`](../README.md#one-write-transaction-per-command-and-no-optimistic-concurrency-control) says what that means for the application; this page says what the crate does.
 
-## Names on this page
+## Glossary
 
-[`../README.md`](../README.md#names-on-this-page) gives the established term for `EventRepository`, `give`, `write`, `Unsaved`, `decide`, `Actor`, `CameBy`, `GiveError` and `EventType::FORM`.
+[`../README.md`](../README.md#glossary) gives the established term for `EventRepository`, `give`, `write`, `Unsaved`, `decide`, `Actor`, `CameBy`, `GiveError` and `EventType::FORM`.
 These are the further identifiers of this crate.
 
 | Identifier | Established term |
@@ -33,7 +33,7 @@ These are the further identifiers of this crate.
 | `NO_REPLACE_MIGRATION_SQL` | the migration script that adds the triggers against replacing an event and against an event before the last one |
 | `Sent`, `write_once`, `decide_once`, `Unsaved::before`, `GiveError::Another` | an idempotency key with a checksum of the request it came with; `write` and `decide` for a command that has one; the stream of the events that were stored when the command came the first time; the error when the key was used for another request |
 
-## The table
+## Table schema
 
 `src/events_migration.sql` creates the table, its indexes and its first five triggers; `src/no_replace_migration.sql` adds three.
 It is adapted from [fstore-sql](https://github.com/fraktalio/fstore-sql), and several of its comments describe that origin and not this crate.
@@ -68,7 +68,7 @@ The test `no_statement_changes_an_event` sends such statements to Turso.
 The chain and the `UNIQUE` on `previous_id` are what an append with an expected version would rest on: a second successor of the same event would be rejected by the table.
 Under the write lock that rejection cannot happen, because `append` takes the predecessor from the stream it has just read in the same transaction.
 
-## Appending
+## Appending events
 
 A program appends through one of five methods, which are one path with four entry points in front of it.
 
@@ -180,7 +180,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         // None of these can happen to a repository without a principal and a credential
         // that gives its command without an idempotency key.
         Err(GiveError::NotYours | GiveError::NoMore | GiveError::Another) => unreachable!(),
-        // See "What `GiveError::Store` lets you conclude" below.
+        // See "Handling `GiveError::Store`" below.
         Err(GiveError::Store(e)) => return Err(e.into()),
     }
 
@@ -205,7 +205,7 @@ The error and value types of [`ironstar-core`](../ironstar-core/README.md) are n
 `CameBy`, `NoMore` and `NotYours` concern only a program that scopes repositories to principals with `of`; a program for one person never meets them.
 `Another` concerns only a command that is given with an idempotency key.
 
-### What the program's manifest needs
+### Dependencies and toolchain
 
 No release exists, so the three crates are git dependencies on one commit.
 
@@ -224,14 +224,14 @@ Put `#![recursion_limit = "256"]` at the root of your crate if the compiler repo
 [`ironstar-database`](../ironstar-database/README.md) names the crates that set it and why; this crate and its tests, which spawn nothing, compile without.
 None of this was tried from a workspace outside the repository.
 
-### With something else in the same transaction
+### Extending the transaction
 
 `write` and `decide` return before the commit so that the caller can put more into the transaction.
 `Unsaved::writing` is the open `Writing` of [`ironstar-database`](../ironstar-database/README.md), and any statement run on it is committed or rolled back together with the events.
 `Runs::request` in `ironstar` uses this to enqueue the start of a workflow with the event that requests it.
 An `Unsaved` that is dropped rolls back; nothing was appended.
 
-### With rules of another shape
+### Rules without a `Decider`
 
 `decide` takes the rules as a closure over the stream's events, each with its `event_id`, and takes the aggregate type as a string.
 It is for rules that are not a fold over a state, for example rules that need the identifiers or the order of earlier events.
@@ -240,7 +240,7 @@ The aggregate type is not checked against the type parameters.
 A program names its own aggregate types and must avoid `Account`, `Rights`, `Session` and `Key` if it also uses [`ironstar-door`](../ironstar-door/README.md), which writes streams under these names into the same table.
 Within this repository only tests call `decide` and `noted` directly.
 
-### A command that may arrive again
+### Idempotency keys
 
 `write_once` and `decide_once` take an idempotency key beside the command, as a `Sent`.
 
@@ -276,7 +276,7 @@ A caller that looks at something of its own before it gives a command, as `Runs:
 The lookup uses the index of `COMMAND_IDS_MIGRATION_SQL`, which the test `a_key_is_found_by_its_index` reads from the query plan.
 Without that script in the program's list of migrations the same answers come from a search of the whole table, as the tests in `ironstar` that leave it out show; how long that takes was not measured.
 
-## What happens when
+## Outcomes of a command
 
 | Situation | What the crate does | What the caller sees |
 |---|---|---|
@@ -293,9 +293,9 @@ Without that script in the program's list of migrations the same answers come fr
 | A command arrives again under its idempotency key | The key is found before the stream is read. The rules are not called, and nothing is written. | `Ok` with the events that were stored the first time; `Unsaved::before` names their stream. |
 | Another request arrives under a key whose command stored events | Nothing is decided and nothing is written. | `GiveError::Another`. |
 | `Unsaved::save` returns an error | Either nothing was stored, or the disk failed during the commit and it is not known. | `EventStoreError`, which `give` returns as `GiveError::Store`. |
-| Power is lost | A transaction whose commit had returned is in the file; one that was under way is absent or whole. | Every answered command is stored, and at most the one that was being answered besides. This is the tested claim, for ironstar's own commands; see [Evidence](#evidence). |
+| Power is lost | A transaction whose commit had returned is in the file; one that was under way is absent or whole. | Every answered command is stored, and at most the one that was being answered besides. This is the tested claim, for ironstar's own commands; see [Tests](#tests). |
 
-### What `GiveError::Store` lets you conclude
+### Handling `GiveError::Store`
 
 `give` returns the same variant for a failure before the commit and for a failed commit.
 Before the commit are the lock that did not come, a row that could not be read, an event of an unknown form, and an insert that a trigger aborted; after all of these nothing is stored.
@@ -304,7 +304,7 @@ A failed commit leaves it unknown.
 So after `GiveError::Store` with the kind `Database`, treat the outcome as unknown: give the command again under the same idempotency key, or, if it has none, read the stream first.
 A program that needs to tell the two apart calls `write` and `save` itself: an error from `write` means that nothing is stored, and only an error from `save` is in doubt.
 
-### Three further consequences
+### Edge cases
 
 The only `CameBy` in this repository is the API key of `ironstar-door`.
 A browser session is checked when the request arrives and not again inside the transaction, so a command that was waiting when its session ended is still stored.
@@ -328,7 +328,7 @@ The rule is equality, so an unscoped repository is not an administrator: it cann
 
 The specification states this rule as `Log.begunBy` in `spec/Ironstar/People.lean`, and its list of Rust counterparts names a planned `ironstar_core::Log::begun_by` that does not exist; the rule is implemented here, in `decide_once` and in the SQL of the reads.
 
-## Reading, and what it costs
+## Reading events
 
 | Method | Returns | Scoped to the principal |
 |---|---|---|
@@ -401,7 +401,7 @@ No SQL is involved: the payload is one JSON column.
 A stored field is never renamed or removed.
 What the absence of the field means for an old event is decided in the code that reads it and is recorded nowhere.
 
-## Evidence
+## Tests
 
 *Tested* means a check that was seen to fail on a planted fault; *Open* means a test that passes and was not.
 
@@ -422,7 +422,7 @@ The specification describes a different append, `Log.append` in `spec/Ironstar/L
 The theorems about it are results about that design and say nothing about this crate.
 The recognition of a command that comes again is the exception: `Log.before` in the same file is what `decide_once` does, `Realization.lean` lists it among what is in force, and `tests/sent_cases.rs` compares the two.
 
-### The power-failure result is about ironstar, not about your program
+### Scope of the power-failure test
 
 The test starts the program `ironstar`, sends it commands that create to-do entries one after the other, and cuts the power.
 Its result therefore covers ironstar's own use of this crate, on the source and the `Cargo.lock` that [`modules/README.md`](../../modules/README.md#the-power-failure-test) names.
@@ -430,7 +430,7 @@ A program of your own has its own lock file, its own commands and possibly other
 It gives a reason to expect the same of a program that commits through `give` or `Unsaved::save` on the same Turso commit, and no more; to have evidence, adapt `modules/database/power-cut.nix` to start your program and send your commands.
 Commands that arrive at the same moment are not part of the test either.
 
-### The power-failure test covers this source
+### When to repeat the power-failure test
 
 The result holds for one state of `crates/ironstar-database/src`, `crates/ironstar-event-store/src` and `Cargo.lock`, which [`modules/README.md`](../../modules/README.md#the-power-failure-test) identifies by three hashes, and the rule there is that a change of any of the three ends it.
 Whoever changes a file under this crate's `src`, or under that of [`ironstar-database`](../ironstar-database/README.md), or lets `Cargo.lock` change, which includes a new Turso revision, has to run the test again and replace the date, the Turso version and the hashes there.
@@ -441,7 +441,7 @@ The test needs an x86_64 Linux machine with KVM, and continuous integration does
 nix build .#legacyPackages.x86_64-linux.power-cut
 ```
 
-## Changing this crate
+## Making a change
 
 | What changes | Where | What stops a mistake | What nothing guards |
 |---|---|---|---|

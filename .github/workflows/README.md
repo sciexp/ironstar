@@ -18,7 +18,7 @@ A maintainer reads the commit and takes it into the monorepo, where the checks r
 
 To know whether a change passes, run `just nix check` in the development shell, or build the single check you touched as the modules page shows.
 
-## What runs
+## Workflows
 
 | File | Starts on | Does | Needs |
 |---|---|---|---|
@@ -31,13 +31,13 @@ To know whether a change passes, run `just nix check` in the development shell, 
 `pr-merge.yaml` itself does not restrict who may write `/fast-forward`.
 `../mergify.yml` configures merge queues as a second way to merge; Mergify acts only where its GitHub App is installed.
 
-## What is switched off
+## Releases and deployment
 
 Releases on a push, as the table says.
 Nothing here deploys: no workflow does, and the flake defines no effect, which is a script that nixbot runs after a push.
 The check `effects-off` keeps it that way.
 
-## A fork
+## Setting up a fork
 
 A fork gets the five workflows and none of the settings.
 

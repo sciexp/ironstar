@@ -13,7 +13,7 @@ The use cases that join these rules to the event log, the Lance tables and the w
 [`../README.md`](../README.md) gives the patterns (Decider, smart constructor, process manager) and one run followed through a kill of the server.
 This page has the types, each refusal, and what the checks cover.
 
-## Names for datasets
+## Glossary of dataset terms
 
 | Identifier | Established term |
 |---|---|
@@ -173,7 +173,7 @@ Versions are never withdrawn: `MayBeUsed` is never final, and no command removes
 The version number is the position of the event among the events of its dataset, starting at 1.
 It checks `Description::lacks` again on every event, because `MayBeUsed` has public fields and derives `Deserialize`, so a log can hold one that never passed `accept`; such an event takes its number and is left out.
 
-## The run
+## Run lifecycle
 
 | Identifier | Established term |
 |---|---|
@@ -277,7 +277,7 @@ For that case the crate has a second pure function beside `Plan::next`.
 It never returns `Work`.
 The executor gives the command, reads the run again and asks again until the answer is `Done`, which takes two steps at most; `Runs::broken_off` in `ironstar` does this with the failure `Failure::BrokenOff`.
 
-## Requests to bring in a dataset
+## Ingestion requests
 
 | Identifier | Established term |
 |---|---|
@@ -294,7 +294,7 @@ Both read more than the stream of the request, so the caller reads the `Books` i
 
 `crates/ironstar/src/application/ingestion.rs` is the caller, and has the `Plan`.
 
-## What the checks cover
+## Tests
 
 The crate has two tests, both named `answers_as_the_lean`.
 Each reads a file of cases that the Lean specification printed and requires the Rust to give the same answer on every line.
@@ -306,7 +306,7 @@ Each reads a file of cases that the Lean specification printed and requires the 
 
 The cases of the requests are in `ironstar`, `tests/ingestion-cases.jsonl`, because they are played on a database.
 
-The evidence is Open in the sense of [`../README.md`](../README.md#how-the-rust-is-held-to-the-specification): the cases are enumerated, not random, and no fault is planted in the Rust to see a test fail.
+The evidence is Open in the sense of [`../README.md`](../README.md#conformance-to-the-specification): the cases are enumerated, not random, and no fault is planted in the Rust to see a test fail.
 The specification itself has planted faults for these rules, for example "a column without a unit is taken", "a later end replaces the first" and "a run that was given up stays open because it only waited", which show that its own examples notice them.
 
 Proved, about the Lean definitions and not about this crate:
@@ -331,7 +331,7 @@ Nothing guards these:
 - an overridden `next`;
 - the stored form of `RunEvent` and `MayBeUsed`. Both are stored as JSON, there is no upcasting, and only `kept_file.rs` in `ironstar` reads a recorded database with events of the kinds `Run` and `Data`; there is no recording of `Ingestion`. A renamed field of `Description` changes every stored `MayBeUsed`.
 
-## Changing something here
+## Making a change
 
 The specification comes first: `Data.lean`, `Run.lean`, `Workflow.lean` and `Path.lean` under `spec/Ironstar/`.
 Change the definition there, print the case files again, and change the Rust until both tests pass; [`../README.md`](../README.md#making-a-change) has the steps and what stops you at each.

@@ -9,7 +9,7 @@ One owner of one file means that a single write lock replaces optimistic concurr
 
 [The crates](../../crates/README.md) has each pattern in depth, with the identifiers of the source.
 
-## One run
+## How a run works
 
 A person admits a dataset and asks for a computation on it.
 The picture follows that run through the page, the workflow, the analysis program and the event log.
@@ -20,7 +20,7 @@ It is generated from the specification, and a check fails when the two differ.
   <img src="../../spec/flows/run-1.svg" alt="One run in four events. The dataset is admitted and the log records that it may be used. The person requests a computation, the workflow starts the run, the analysis program returns a table in one attempt, and the workflow ends the run. The log records requested, started and finished in turn, and the page goes from waiting to running to finished with the table and the dataset version it came from.">
 </picture>
 
-[One run through a kill of the server](../../crates/README.md#one-run-through-a-kill-of-the-server) follows the same run when the process dies during the attempt.
+[Crash recovery](../../crates/README.md#crash-recovery) follows the same run when the process dies during the attempt.
 
 ## Event sourcing
 
@@ -59,7 +59,7 @@ A command sent again under its idempotency key is answered with the events store
 
 The price is one writer for all streams: a slow command delays every other.
 
-More: [One write transaction per command](../../crates/README.md#one-write-transaction-per-command-and-no-optimistic-concurrency-control), [The path of one command](../../crates/README.md#the-path-of-one-command).
+More: [One write transaction per command](../../crates/README.md#one-write-transaction-per-command-and-no-optimistic-concurrency-control), [How a command is processed](../../crates/README.md#how-a-command-is-processed).
 
 ## Durable workflows in the same file
 
@@ -149,7 +149,7 @@ The last arrow is different: a script compares which of these crates each `Cargo
 Not drawn, because they have no test vectors of their own: on the left `Area.lean`, `Feed.lean`, `Known.lean`, `Layouts.lean`, `Verdict.lean`, `Compare.lean` and `Papers.lean`, most of which describe what is planned, and the files that hold proofs, examples and pictures; on the right the program `ironstar` with its pages, and the crates for shared types, the database, sessions, workflows, tables, notifications, sign-in and live pages, which have Rust tests of their own.
 
 The theorems, the examples and the planted faults stay inside the left box: they check the specification and say nothing about the Rust.
-[Model and program](model-and-program.md) follows one rule along one arrow, and [`spec/README.md`](../../spec/README.md#one-rule-from-the-definition-to-the-rust-test) follows another through every file that mentions it.
+[Model and program](model-and-program.md) follows one rule along one arrow, and [`spec/README.md`](../../spec/README.md#example-from-a-lean-definition-to-a-rust-test) follows another through every file that mentions it.
 
 ## The executable specification
 
@@ -163,9 +163,9 @@ The definitions print test cases, 23,363 lines in eleven files, which the Rust t
 The theorems are about the Lean definitions, and the Rust is tied to them by the cases: differential testing, not a proof about the Rust.
 The transactions, the HTTP handlers and the workflow provider are outside the comparison and have Rust tests of their own.
 
-More: [How the Rust is held to the specification](../../crates/README.md#how-the-rust-is-held-to-the-specification), [The specification](../../spec/README.md).
+More: [Conformance to the specification](../../crates/README.md#conformance-to-the-specification), [The specification](../../spec/README.md).
 
-## Crates that come apart
+## Reusing the crates
 
 The crates are in layers, and theorems in the specification state which layer may depend on which.
 The event store, sign-in with sessions and API keys, the workflow store and the live pages do not depend on the application, and another program can take each of them.

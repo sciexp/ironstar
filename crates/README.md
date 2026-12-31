@@ -19,7 +19,7 @@ Because of this constraint a single write lock can replace optimistic concurrenc
 
 The business rules are pure Rust functions, written by hand from a specification in [`../spec/`](../spec/README.md).
 The specification is written in Lean 4, a functional programming language that is also a proof assistant: its definitions can be run like a program, and theorems about them are checked by machine.
-[How the Rust is held to the specification](#how-the-rust-is-held-to-the-specification) says what that does and does not establish.
+[Conformance to the specification](#conformance-to-the-specification) says what that does and does not establish.
 
 The Rust is at an early stage.
 No crate has a release, every crate has the version `0.0.0` and `publish = false`, and interfaces change without notice.
@@ -100,7 +100,7 @@ Three placements are not what the layer names suggest.
 
 [`../docs/decisions.md`](../docs/decisions.md) says why each external library was chosen.
 
-## Names on this page
+## Glossary
 
 Many identifiers and most doc comments in the source use everyday words for things that have an established name.
 This table is for looking up: pass over it now, and come back when an identifier below or in the source is unclear.
@@ -271,7 +271,7 @@ Steps are executed at least once, and repeating one is safe for two reasons.
 The datasets that come with ironstar are brought in by workflows of the same kind, on the same runtime.
 `Ingestions` saves a request and the start of its workflow in one transaction; the request is a `Run` with another input, and the same `Plan::next` says what a step does.
 It differs in one point: the attempt itself saves the end of the request, together with the event that the version may be used, so that neither is there without the other.
-[`ironstar`](ironstar/README.md#the-datasets-that-come-with-the-program) has the details.
+[`ironstar`](ironstar/README.md#bundled-datasets) has the details.
 
 Limits:
 
@@ -306,7 +306,7 @@ A table with the same description and version and other rows is served without n
 A script is therefore never changed, moved or removed, and the test `no_script_has_changed_since_it_was_published` pins the SHA-256 of each.
 A file that has run more scripts than the program knows is refused (`DatabaseError::Later`).
 
-## The path of one command
+## How a command is processed
 
 Creating a to-do entry, from the form to the other open windows.
 
@@ -374,7 +374,7 @@ The crate pages have the detail of each step:
 | notifications and key expressions | [`ironstar-event-bus`](ironstar-event-bus/README.md) |
 | the SSE stream and the patch events | [`ironstar-live`](ironstar-live/README.md) |
 
-## One run through a kill of the server
+## Crash recovery
 
 A person asks for a computation on the dataset version `days`, version 1, and the server is killed while the analysis program runs.
 
@@ -442,7 +442,7 @@ Loss of power is tested only for the event log (see [`../modules/README.md`](../
 | how an analysis program is started, tables, query limits | [`ironstar-analytics-infra`](ironstar-analytics-infra/README.md); the program's side is in [Analysis programs](../docs/guides/analysis-programs.md) |
 | the concrete questions and answers, admission of a dataset, the pages | [`ironstar`](ironstar/README.md) |
 
-## How the Rust is held to the specification
+## Conformance to the specification
 
 The method is refinement-driven development: the specification is the authority, the code is written by hand from it, and each clause of the specification is bound to a check that can fail.
 Nothing generates the Rust from the Lean or the Lean from the Rust.
@@ -481,7 +481,7 @@ Five rules are Proved for each of the two graphs: it has no cycle, a foundation 
 If the new edge breaks a rule, the list no longer compiles.
 By reading, today's graph differs from the planned one only in the three points above.
 
-### What is not established
+### Limitations
 
 - Nothing is proved about the Rust. The theorems are about the Lean definitions, and the Rust is tied to them by tests on the enumerated cases.
 - A large part of the specification describes what the Rust does not do yet. The list `planned` in `Realization.lean` includes the append with an expected version and a command id (`Log.append`), the page model (`Page`), the `Area` that says who may give which command, and everything under `ironstar_analysis`. Theorems about those are results about a design. The list itself says less than its name: an entry means that no public Rust item of that name exists, and the program already does some of what is listed, such as clearing the completed entries.

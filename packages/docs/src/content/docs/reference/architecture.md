@@ -21,7 +21,7 @@ ironstar uses [semantic-release](https://semantic-release.gitbook.io/) for autom
 
 **Key decisions:**
 
-#### Releases start by hand
+#### Manual releases
 - The GitHub Actions workflow `release.yaml` starts only by hand, by default as a dry run; its other triggers are commented out
 
 #### Changelog and versions
@@ -230,7 +230,7 @@ GitHub Actions has the workflow `release.yaml`, which starts by hand, and others
 
 See [CI/CD setup guide](/guides/ci-cd-setup) for detailed configuration.
 
-## The site
+## Documentation site
 
 The docs package is built for Cloudflare Workers with the Astro Cloudflare adapter, and nothing deploys it there.
 

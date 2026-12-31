@@ -9,7 +9,7 @@ The paper: Narwani A, Bentlage B, Alexandrou MA, Fritschie KJ, Delwiche C, Oakle
 
 [`algae_pairs.rs`](../../src/application/algae_pairs.rs) describes the columns with their units and reads the files.
 
-## Getting the files again
+## Downloading and extracting the data
 
 The page has one file, `Monoculture and biculture fitting_data, scripts, and output.zip`, with the SHA-256 `dcd50771bd5206778575768646b6e4c1f20f73f2a502f6a17fa41eb19fae718c`.
 It is cut off at 1,048,576 bytes, in the list of contents that ends a ZIP archive, so programs that begin with that list refuse it.
@@ -21,7 +21,7 @@ Each has a header of its own, from which a program can inflate it, and each then
 | `monocultures.csv` | 18 days | 24 | `b63a4badd4123c3a3aa3a227cf54d6a6ad97badc33346057a3d3971d2303e415` |
 | `bicultures.csv` | 13 days | 24, the same bottles again, and 168 | `30d4b8d7f84d4f68549832fc996991eb3231d7888ec800ef5ed037352d7c707f` |
 
-## What the files do not say, and how it was found
+## Interpretation of the data
 
 The header of the second file names `chl` 24 times and gives neither bottle nor pair.
 The archive also has the authors' R scripts and two workbooks with the parameters they estimated, and these settle most of it.

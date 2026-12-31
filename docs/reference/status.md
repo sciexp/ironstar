@@ -7,7 +7,7 @@ The foundation, the versioned tables, durable runs of one analysis program and t
 
 - **Tables with provenance.** A dataset is admitted with its origin, the SHA-256 of each source file, its license, the day it was downloaded, a person to ask, and the unit and meaning of every column. Each admitted version is an immutable Lance table. See [Loading a table](../guides/loading-a-table.md).
 - **Three pages of figures.** The page `/dashboard` shows the first of the three datasets that come with ironstar, counts of algae and rotifers in ten chemostats, as lines, points and a table, each from an SQL query on its Lance table. The page `/dashboard/pairs` shows the second, eight green algae alone and in 28 pairs, a small figure for each. The page `/dashboard/disturbed` shows the third, bacteria and their predator under two disturbances, from a published file that is accepted with a correction, which the page states.
-- **Durable ingestion of the bundled datasets.** The server answers before its datasets are in and brings each in by a durable workflow. A server that is killed meanwhile goes on at its next start, and each dataset has one version in the end. The pages say what goes on and what has failed. This is so for the datasets that come with ironstar and not for a table of your own. See [Log and catalog](../concepts/log-and-catalog.md#the-datasets-that-come-with-ironstar).
+- **Durable ingestion of the bundled datasets.** The server answers before its datasets are in and brings each in by a durable workflow. A server that is killed meanwhile goes on at its next start, and each dataset has one version in the end. The pages say what goes on and what has failed. This is so for the datasets that come with ironstar and not for a table of your own. See [Log and catalog](../concepts/log-and-catalog.md#bundled-datasets).
 - **Durable runs.** A run passes a table to an analysis program and stores the table it returns, with the dataset version and the checksum of the program. A run resumes after the server is stopped or killed, retries a failed attempt, and can be canceled. See [Analysis programs](../guides/analysis-programs.md).
 - **Dispatch across languages.** The analysis program is any executable that reads and writes an Arrow IPC stream. It was run in Python with pyarrow.
 - **Live pages.** An open page updates as the log grows, without a reload: an entry added to the to-do list in one window appears in the other, and the list of runs follows each from waiting to finished. Charts of a table are web components.
@@ -17,13 +17,13 @@ The foundation, the versioned tables, durable runs of one analysis program and t
 
 ## Known limits
 
-### Data in
+### Data import
 
 | Limit | Number or consequence | More |
 |---|---|---|
 | A table of your own enters through Rust code. | There is no upload page and no import command. Each table needs a program of a few dozen lines, run while the server is stopped. | [Loading a table](../guides/loading-a-table.md) |
 | Three storage types. | An unsigned 32-bit whole number that is never missing, a 64-bit float, and text. Negative and larger whole numbers go in as floats, dates and times as text. | [`ironstar-run`](../../crates/ironstar-run/README.md) |
-| Only bundled datasets come in by a workflow. | A request cannot be made or canceled on a page, and a failed one is asked for again by the next start. | [Log and catalog](../concepts/log-and-catalog.md#the-datasets-that-come-with-ironstar) |
+| Only bundled datasets come in by a workflow. | A request cannot be made or canceled on a page, and a failed one is asked for again by the next start. | [Log and catalog](../concepts/log-and-catalog.md#bundled-datasets) |
 | Each source file is read into memory whole. | The memory of the machine bounds the size of a file. | [`ironstar-run`](../../crates/ironstar-run/README.md) |
 
 ### Analysis programs
@@ -38,7 +38,7 @@ The foundation, the versioned tables, durable runs of one analysis program and t
 | At-least-once execution. | An interrupted or failed attempt starts again from the beginning, so the program must have no side effect that may not happen twice. | same |
 | No sandbox. | The program runs as the server's operating-system user, with an empty environment, and can read what that user can, the database included. | same |
 
-### Data out
+### Data export
 
 | Limit | Number or consequence | More |
 |---|---|---|
@@ -58,7 +58,7 @@ The foundation, the versioned tables, durable runs of one analysis program and t
 | No optimistic concurrency control. | A command composed on an outdated page is decided on the current state. A client that repeats a command must send its idempotency key, or the command is decided twice. | same |
 | One owner per stream. | Two people cannot work on the same aggregate. | [Stream ownership](../../crates/README.md#stream-ownership) |
 | Everyone with the right to use ironstar sees every dataset. | One SQL query can also use all the memory of the machine. | [Running ironstar](../running-ironstar.md#before-you-begin) |
-| Sign-in was run against a test provider only. | It has not run on a public server or behind a reverse proxy. | [Running ironstar](../running-ironstar.md#the-provider) |
+| Sign-in was run against a test provider only. | It has not run on a public server or behind a reverse proxy. | [Running ironstar](../running-ironstar.md#identity-provider) |
 | Power loss was tested for the event log on ext4. | The Lance tables were not tested in that way. | [Durability under power loss](durability.md) |
 
 ## Depending on ironstar

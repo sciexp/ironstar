@@ -4,7 +4,7 @@ An analysis program is an executable file of yours that reads one table from sta
 A run passes it every row of one dataset version, retries it when it fails, starts it again after the server was stopped or killed, and stores what it returns as a new table together with the dataset version it was computed from and the SHA-256 of the program file.
 
 The program can be written in any language with an Arrow library and needs no Rust.
-This guide writes one in Python, tests it without the server, runs it on the example table `days`, admitted in [Loading a table](loading-a-table.md#the-ready-example), and reads the result back in Python.
+This guide writes one in Python, tests it without the server, runs it on the example table `days`, admitted in [Loading a table](loading-a-table.md#loading-the-example-table), and reads the result back in Python.
 The pages and the source call the analysis program "the worker".
 
 ## A complete program
@@ -162,7 +162,7 @@ ironstar never changes or deletes the table.
 The checksum covers the one file that was started: for a script that is the script, without the interpreter and the packages it imports.
 ironstar keeps the checksum and not the file, so keep the script and a record of its environment under version control.
 
-## What the program is given
+## Input and environment
 
 | | |
 |---|---|
@@ -188,7 +188,7 @@ It recognizes its table by the names, types and metadata of the columns, and exi
 
 A dataset version of more than 10,000 rows cannot be handed to a program: the run fails with "the data cannot be read".
 
-## What the program must return
+## Output requirements
 
 Exit status 0, and on standard output exactly one Arrow IPC stream, in any number of record batches.
 
@@ -251,8 +251,8 @@ In R, the arrow package's integers are `int32` and need the same cast.
 The executable that `IRONSTAR_WORKER` names can be a script with an interpreter line or a compiled binary; a script that needs `JULIA_PROJECT` or `PATH` sets it in a small shell wrapper, and the recorded checksum is then that of the wrapper.
 The Python program on this page is the one that ran under ironstar; check a program in another language with the two commands under [Try it without the server](#try-it-without-the-server) before a run depends on it.
 
-## Where to go next
+## Next steps
 
 - [Loading a table](loading-a-table.md): admit the table your program is meant for.
 - [Running ironstar](../running-ironstar.md#tables-analysis-programs-and-sql): the setting and the limits on an installed server, where at most five attempts compute at a time.
-- [`crates/README.md`](../../crates/README.md#one-run-through-a-kill-of-the-server): one run followed through a kill of the server, event by event.
+- [`crates/README.md`](../../crates/README.md#crash-recovery): one run followed through a kill of the server, event by event.

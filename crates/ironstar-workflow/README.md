@@ -45,7 +45,7 @@ impl Workflows {
 
 A step returns `Ok(Some(memory))` to be called again with that memory, `Ok(None)` to end the workflow, and `Err(text)` to be called again with the same `Place` after five seconds (`AGAIN`).
 There is no limit on the number of such repetitions and no backoff.
-A step that is broken off by a kill is another matter and is limited; see [the limit on killed steps](#the-limit-on-killed-steps).
+A step that is broken off by a kill is another matter and is limited; see [the retry limit after crashes](#retry-limit-after-crashes).
 
 duroxide's other features cannot be used through this interface, on purpose: there is one orchestration, registered as `"steps"`, and one activity, registered as `"step"`.
 A program with several kinds of work tells them apart in `work`, as `application/workflows.rs` in `ironstar` does with runs and requests for datasets.
@@ -59,7 +59,7 @@ What the interface does not have:
 
 A program that uses this crate builds with the nightly toolchain pinned in `rust-toolchain.toml` and needs `#![recursion_limit = "256"]` at its crate root, as every crate here that reaches the database has; [`../README.md`](../README.md#building-your-own-program-on-these-crates) has the rest.
 
-## Starting a workflow with its reason
+## Starting a workflow in a transaction
 
 ```rust
 let writing = database.write().await?;                 // BEGIN IMMEDIATE
@@ -79,7 +79,7 @@ What then happens is not known: `start_in` is a plain `INSERT`, no test of this 
 Use a name that cannot recur, such as a UUID.
 In `ironstar` the name is the id of the run.
 
-## What a kill does
+## Crash recovery
 
 The process may be killed at any point; "saved" below means committed to the database file.
 
@@ -112,7 +112,7 @@ It gives running steps one second, aborts them, and then gives back what the run
 An aborted step is repeated by the next `carry_on`, like a killed one, and unlike a killed one it is not counted.
 `Workflows` has no `Drop` of its own; dropped without `stop`, nothing is given back, so call `stop`.
 
-### The limit on killed steps
+### Retry limit after crashes
 
 duroxide counts how often a queue item was fetched and treats one that was fetched more than ten times as a poison message.
 The first start of a step is its first fetch, so the tenth kill during one step is the last: the next start begins the eleventh fetch, and that fetch ends the whole workflow as failed.
@@ -169,7 +169,7 @@ Do not change `carry`.
 duroxide replays an orchestration from its beginning after every activity, feeding it the saved results, so the function must take the same path each time; that is why it contains nothing but the loop.
 After an `Err` it waits and then calls `continue_as_new`, which begins a fresh history with the present `Place`, so that failed tries do not accumulate in the history.
 
-## The provider
+## Storage provider
 
 `store.rs` is duroxide's own SQLite provider (`src/providers/sqlite.rs` of 0.2.1, MIT license) with its SQL carried over to `ironstar-database`.
 It differs in three points.
@@ -182,7 +182,7 @@ It differs in three points.
 `workflows_migration.sql` is the schema that duroxide's 13 migration scripts for SQLite leave behind, as one script.
 A program runs it among its own migrations through `Database::bring_up_to_date`; `ironstar` lists it in `MIGRATIONS`.
 
-## Changing the duroxide version
+## Upgrading duroxide
 
 The workspace pins `duroxide = "=0.2.1"`, because three things in a database file are in that version's form: the tables, the JSON of queue items and history events, and the names `"steps"` and `"step"`.
 No upgrade has been done yet, so what follows is derived from how the crate is built and has not been tried.
@@ -199,7 +199,7 @@ Its queue rows and history were serialized by the old version, and its execution
 No test here opens a file with unfinished workflows of an older duroxide; `kept_file.rs` in `ironstar` covers stored events, not workflow state.
 Until such a test exists, the safe upgrade is on a file in which every workflow has ended.
 
-## What the tests show
+## Tests
 
 | Claim | Test | Evidence |
 |---|---|---|
@@ -213,7 +213,7 @@ Until such a test exists, the safe upgrade is on a file in which every workflow 
 | A write transaction held for twelve seconds, longer than duroxide's lock on an orchestration and than a connection's wait for the write lock, ends no workflow | `a_database_that_is_busy_for_long_ends_no_workflow` | Open |
 | A run whose attempt the server never survives ends as failed, with three events | `a_run_that_the_server_never_survives_ends_as_failed` in `ironstar`, which kills the built server fifteen times | Open |
 
-"Open" is used as in [`../README.md`](../README.md#how-the-rust-is-held-to-the-specification): the test passes, and no planted fault is kept that shows it can fail.
+"Open" is used as in [`../README.md`](../README.md#conformance-to-the-specification): the test passes, and no planted fault is kept that shows it can fail.
 The specification proves, for its own model of a file that holds a log and its workflows, that every append leaves exactly the workflows the events ask for (`File.append_complete` in `spec/Ironstar/Laws.lean`).
 That is a theorem about the Lean model; the Rust is tied to it by the first test above.
 

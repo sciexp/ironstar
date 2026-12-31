@@ -35,7 +35,7 @@ Departures from what the names suggest:
 - `SessionId::new()` and `UserId::new()` draw a random UUID. The deciders do not call them; ids and times come in with the command.
 - `Unlinked` sets the owner back to none, so an account that was given up can be linked to another person.
 
-## The rules around a sign-in
+## Sign-in and access rules
 
 These are plain functions and methods, not deciders, because nothing of them is stored as an event.
 
@@ -56,7 +56,7 @@ These are plain functions and methods, not deciders, because nothing of them is 
 `Token::check` does not verify a signature and does not look at `iat`, `azp` or `acr`.
 The meaning of `mfa` in `amr` differs between providers; the comment on `Token::how` says that at some it states only that the account has a passkey.
 
-## Stored form
+## Storage format
 
 The events are stored as JSON with a `type` tag.
 `LinkEvent`, `RightEvent`, `KeyEvent`, `Scope` and `Account` reject unknown fields when read; `SessionEvent` does not.
@@ -65,7 +65,7 @@ The test `a_field_that_is_not_known_is_not_dropped` in `tests/key_cases.rs` adds
 `Right` is stored as `use` and `giveRights`.
 The rules for changing a stored event are in [`../README.md`](../README.md#a-new-stored-column).
 
-## What is established
+## Tests and proofs
 
 | What | Check | Evidence |
 |---|---|---|

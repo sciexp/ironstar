@@ -6,7 +6,7 @@ A notification that is lost, late or repeated can therefore make a page late and
 
 The second thing it does is the reason it depends on [`ironstar-door`](../ironstar-door/README.md): a stream can stay open for hours and outlive the session or the API key it was opened with, so the principal is checked again after every read and before its result is passed on.
 
-## The two functions
+## API
 
 ```rust
 // follow.rs; the bounds are shortened
@@ -62,14 +62,14 @@ async fn feed_handler(guest: Guest, Mine(state): Mine<TodoAppState>)
 The route is an entry of the `List` like any other.
 The page opens it with Datastar, in `ironstar` by `"data-init"=(keep("/todos/api/feed"))`, and every element a patch replaces must be in the first rendering of the page with its `id`.
 
-## What a caller has to keep
+## Caller requirements
 
 - **Subscribe before calling.** The notification stream must already be listening when `follow` is called; what is written between the subscription and the first look is then found by that look, and its notification finds nothing new. The signature enforces only that a stream is passed, not when it was made.
 - **`look` must only read.** In `feed` it runs before the principal is checked, and its result may be thrown away.
 - **`look` must scope what it reads to the principal.** `feed` checks that the principal is still valid, not what the function returns; ownership comes from the repository the handler got through `Mine<T>`.
 - **Return nothing when nothing is new**, by comparing the position; otherwise every notification and every 15 seconds resends the page.
 
-## Where it ends
+## Limitations
 
 - After the principal is gone no result of a read is passed on. The connection is closed by the next look, which starts at the next notification or 15 seconds after the wait began, and takes the time of the read and of the check. The stream advances only while the client reads, so a client that stops reading keeps its connection until the transport ends it.
 - A later look that fails ends the stream with an I/O error, on purpose: the comment on `follow` says that the page then asks again, and would take an end without an error for the last word. If the notification stream itself ends, `follow` does end without an error, and with Datastar's defaults the page stops updating. The pages of `ironstar` ask again after either end (`keep` in its `presentation/layout.rs`).

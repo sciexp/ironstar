@@ -10,7 +10,7 @@ Whoever installs and operates ironstar reads [`../../docs/running-ironstar.md`](
 
 The files to open as the model are `src/presentation/todo.rs` and `todo_templates.rs` for a page with commands and a live feed, `src/presentation/data.rs` for a page that only reads, and `src/application/todo/queries.rs` for a query.
 
-## Modules, and why they are cut this way
+## Module structure
 
 | Module | Holds |
 |---|---|
@@ -87,7 +87,7 @@ Four paths do not go through `application::give`, and a change has to know them.
 - Datasets. No handler calls `let_be_used`: a separate program does.
 - The datasets that come with ironstar. The start of the server asks for them (`Ingestions::ask`), and the workflow gives the other commands; `Ingestions::save` decides and appends them, since two of the rules look at more than one stream.
 
-## Adding to it
+## Making a change
 
 The steps for a new command, a new aggregate with a page, a stored column and a change of an existing page are in "Making a change" on [`../README.md`](../README.md).
 A new aggregate begins in the Lean specification, as that page says; a page over data that exists does not touch it.
@@ -171,7 +171,7 @@ A query reads the newest version under the dataset's name.
 The types `Shape`, `Layout`, `Kind` and `SourceFile` and the rules of `accept` are on the page of [`ironstar-run`](../ironstar-run/README.md).
 `accept` checks that a unit and a meaning are stated; nothing checks that they are true.
 
-## The datasets that come with the program
+## Bundled datasets
 
 `BUNDLED` in `src/application/ingestion.rs` lists them, each as a `Source`: a name, a description and a function that reads the files.
 A further one needs a file like `chemostat.rs` with such a `SOURCE`, and its line in `BUNDLED`; the number of workflow steps that run at once grows with the list.
@@ -189,7 +189,7 @@ Which attempt it is stands in memory only (`Underway`), so after a restart a pag
 A feed below `/dashboard/arriving/` keeps the line above the figures current, and loads the page anew when there is another version.
 A page whose dataset is there and has nothing going on opens no feed.
 
-## Start-up order, and what depends on it
+## Startup and shutdown
 
 `main` starts telemetry if a collector is named, installs the log subscriber, reads the settings and calls `run`.
 The settings are read after the subscriber so that the warnings of `Config::from_env` are printed.
@@ -216,7 +216,7 @@ After `IRONSTAR_SHUTDOWN_TIMEOUT_SECS` the remaining requests are dropped.
 Then the socket task is aborted and `Workflows::stop` gives the runtime one second; a step broken off there is repeated by the next process.
 Telemetry is flushed last, in `main`, with three seconds at most for the traces and three for the metrics.
 
-## What the tests guard
+## Tests
 
 All integration tests are one test binary, `tests/all/main.rs`, because every binary that links this crate links the query engine again.
 None of the following was seen to fail on a planted fault that the source keeps, so by the three words of evidence on [`../README.md`](../README.md) all of it is *Open*: a test that passes, no more.

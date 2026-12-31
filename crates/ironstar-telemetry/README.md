@@ -4,7 +4,7 @@
 Nothing is sent unless `OTEL_EXPORTER_OTLP_ENDPOINT` names one.
 It is a crate of its own so that every program built from these crates reports its requests in the same form, and one dashboard and one set of alerts can read them all.
 
-## What a program does with it
+## Usage
 
 ```rust
 let telemetry = Telemetry::start("my-program", env!("CARGO_PKG_VERSION"))?;   // None without a collector

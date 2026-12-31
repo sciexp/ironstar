@@ -15,7 +15,7 @@ The Lance tables have the ordering described below and were not tested under pow
 
 The database is [Turso](https://github.com/tursodatabase/turso), in SQLite's file format, at its default durability settings.
 
-## The test
+## Power-loss test
 
 ironstar runs in a virtual machine on an ext4 file system whose block device records every write, in order, with `dm-log-writes`.
 The test sends 120 commands that each create a to-do entry and places a mark in the record after each answer.
@@ -38,13 +38,13 @@ With a build of ironstar whose database does not wait for the disk at a commit (
 
 The first fault states the assumption: a disk, a controller or a hypervisor that reports a flush as done before the data are on stable storage loses acknowledged commands, whatever ironstar does.
 
-## What the result covers
+## Scope of the test
 
 - **Commands.** The test sends one kind, creating a to-do entry. Other commands commit through the same write transaction of the database layer and were not sent.
 - **File system.** ext4. No other was tested.
 - **Code.** The result holds for the database layer, the event store and the dependencies it ran on. [The power-failure test](../../modules/README.md#the-power-failure-test) records the last run with the hashes of that code and the versions of Turso and Tokio, and has the commands that compare a checkout with them and the command that runs the test again.
 
-## The tables
+## Lance tables
 
 The rows of a dataset version are a Lance table, and the log names the table in an event that is committed after the table is written.
 A crash between the two leaves a table that no query reads, because a query is given only the tables the log names; repeating the admission finds the table, compares its rows and continues.
@@ -54,13 +54,13 @@ A query refuses a table that is missing, that lacks the Lance version the event 
 It does not compare rows: a table with the same description and version and other rows is served without notice.
 Nothing under the folder of tables may therefore be changed or deleted by hand, and the folder belongs in every backup together with the database file.
 
-## A killed process
+## Process crashes
 
 A kill of the server is a smaller failure than a power cut, and tests of its own cover it.
 Unfinished runs are resumed at the next start: the interrupted attempt is made again, and the run ends with exactly one computed table.
 A run whose attempt the server does not survive ten times ends as failed.
 The bundled datasets are brought in by workflows too: after kills at different points each dataset has one version, one table and one end of its request ([`ingested.rs`](../../crates/ironstar/tests/all/ingested.rs)).
-[One run through a kill of the server](../../crates/README.md#one-run-through-a-kill-of-the-server) follows one such run step by step and names the tests.
+[Crash recovery](../../crates/README.md#crash-recovery) follows one such run step by step and names the tests.
 
 ## Backups
 

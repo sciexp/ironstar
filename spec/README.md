@@ -5,18 +5,18 @@ A rule changes here first, and the Rust is then changed by hand until it answers
 Nothing generates one side from the other.
 
 How much the word "specification" means here depends on the rule, and there are four cases.
-[`../crates/README.md`](../crates/README.md#how-the-rust-is-held-to-the-specification) defines the three words of evidence used below: *Proved*, *Tested* (a check that was seen to fail on a planted fault) and *Open*.
+[`../crates/README.md`](../crates/README.md#conformance-to-the-specification) defines the three words of evidence used below: *Proved*, *Tested* (a check that was seen to fail on a planted fault) and *Open*.
 
 - Theorems about the Lean definitions are Proved, by Lean's kernel. They say nothing about the Rust.
 - That an example would notice a wrong definition is Tested for 172 hand-written faults in the definitions: each, planted alone, makes an example fail. This is mutation testing of the specification with a fixed list of mutants.
 - That the Rust answers as the definitions do is compared on enumerated and chosen inputs, for the rules of six crates and for the event store's recognition of a repeated command. No script plants a fault in the Rust, so by the definition above this comparison is Open; faults were planted by hand in the event store only.
 - A large part of the specification has no Rust counterpart: the log with an expected version, the model of a live page, the verdict on a fitted model. Theorems about those are results about a design.
 
-[What each list in `Realization.lean` claims](#what-each-list-in-realizationlean-claims) says where the specification itself records which case holds for a declaration, and how far that record can be trusted.
+[Lists in `Realization.lean`](#lists-in-realizationlean) says where the specification itself records which case holds for a declaration, and how far that record can be trusted.
 
 The rest of this page follows one rule of the to-do list, the limit on the text of an entry, through every file that mentions it, and then describes the script, the order of a change, and the pictures.
 
-## Reading a definition
+## Reading Lean definitions
 
 Lean's definitions read much like Rust without lifetimes.
 This is the rule, from [`Ironstar/Todo.lean`](Ironstar/Todo.lean):
@@ -68,7 +68,7 @@ def Todo.decide : TodoCommand → Todo → Except TodoRefusal (List TodoEvent)
 
 Arms are tried in order, and Lean rejects a definition whose arms do not cover every case.
 
-## One rule, from the definition to the Rust test
+## Example: from a Lean definition to a Rust test
 
 ```mermaid
 flowchart LR
@@ -144,7 +144,7 @@ These five examples pin both sides of the limit, that the limit is counted in ch
 The numbers 500 and 501 are literals on purpose; they are not computed from `TodoText.longest`.
 An expectation written by hand is what notices a limit that was changed by mistake.
 
-### The planted faults
+### Mutation tests
 
 Each `broken` line in [`check.sh`](check.sh) names a fault, the module of examples that must notice it, a file, a text that occurs exactly once in that file, and its replacement:
 
@@ -160,7 +160,7 @@ A proof can stop compiling because its tactics no longer fit a reworded definiti
 A third fault, "a text of just the allowed length is refused", turns the `<` of the length test into `≤`.
 `of_right` still holds of that definition, since it speaks only of accepted texts; the first `#guard` above is what fails.
 
-### The cases
+### Test cases
 
 [`Cases.lean`](Cases.lean) is a program, built as `.lake/build/bin/cases`, that prints inputs with the answers of the definitions, one JSON object a line.
 For the to-do list, `TodoCases.print` prints four groups of lines.
@@ -199,7 +199,7 @@ The translation between the two vocabularies, `command`, `event`, `say_event`, `
 This is differential testing against golden files, as the crates page says: Lean writes inputs and expected outputs, and Rust reads them later.
 `check.sh source` connects the two by requiring that the committed file is byte for byte what `cases todo` prints now.
 
-### The names
+### Name mapping
 
 [`Ironstar/Realization.lean`](Ironstar/Realization.lean) binds each Lean declaration to a Rust path:
 
@@ -212,7 +212,7 @@ This is differential testing against golden files, as the crates page says: Lean
 The double backquote makes Lean resolve the name, so a renamed or deleted declaration is a compile error in this file.
 `trimBlanks` and `isBlank` stand in the list `specOnly` with the reason "Rust's own `str::trim`": the specification spells out what the Rust takes from its standard library, and the cases with `\u00a0`, `\u2003`, `\u3000` and `\u200b` are what compares the two.
 
-## What each list in `Realization.lean` claims
+## Lists in `Realization.lean`
 
 Every `def`, `structure` and `inductive` of the specification must stand in exactly one of four lists.
 The file ends with a `run_meta` block, which is Lean code that runs while the file is compiled: it collects the declarations of the specification and fails the build for one that is in no list or in two, or whose Rust path does not begin with a crate of `CrateGraph.lean`.
@@ -241,7 +241,7 @@ In the other direction, the run, `Plan::next` and the admission of dataset versi
 `clearCompleted` and `QuerySession.onStart` stand there with paths of more than one `::`, and the program does both.
 For `Log.append`, `Page`, `Area` and everything under `ironstar_analysis` the Rust has no counterpart at all.
 
-## Where a rule is
+## Index of rules
 
 Each area has its definitions in one or two files, its theorems in a `…Laws.lean`, and its examples in a `…Tried.lean`.
 All paths in the first three columns are under `Ironstar/`; the case files are under `../crates/`.
@@ -267,7 +267,7 @@ All paths in the first three columns are under `Ironstar/`; the case files are u
 `Decider.lean` and `Names.lean` hold what all of these use: the `Decider` and `View` structures, and the types of ids, positions and times.
 [`Ironstar.lean`](Ironstar.lean) imports every module and is the library's root, so a new file is built only once it is imported there.
 
-## What is established
+## Tests and proofs
 
 The crates page has the table of all checks with their evidence.
 This is what its rows mean inside this directory.
@@ -306,14 +306,14 @@ No script plants a fault in the Rust to see a `*_cases.rs` test fail.
 **A plan.**
 Everything in the list `planned`, with the caveat on names above, and the graph `Crate.uses`.
 The largest pieces are `Log.append` with an expected version, the `Page` that knows how far it has read, `Area.give`, and the verdict.
-The theorems of `Laws.lean` about the log and the page describe a store that `ironstar-event-store` does not implement; [the crates page](../crates/README.md#one-write-transaction-per-command-and-no-optimistic-concurrency-control) says what it does instead.
+The theorems of `Laws.lean` about the log and the page describe a store that `ironstar-event-store` does not implement; [the crates README](../crates/README.md#one-write-transaction-per-command-and-no-optimistic-concurrency-control) says what it does instead.
 The exception is `Log.before`, the recognition of a command that comes again under its id: the event store does that, and its theorems are about a definition that is compared with the Rust.
 
 **Not covered by anything here.**
 The adapters and the program: HTTP, HTML, the workflow provider, the tables, and transactions apart from those that `ingestion-cases.jsonl` is played on.
 Whether the definitions say what is intended is a question for review.
 
-## `check.sh`, part by part
+## The `check.sh` script
 
 Run it through `just spec check`, `just spec check source` or `just spec check faults` from the repository root, inside the development shell.
 It needs bash 5, `python3` and the Lean named in [`lean-toolchain`](lean-toolchain); the shell provides that Lean.
@@ -340,7 +340,7 @@ Every invocation of the script begins with a build and the word search, then run
 
 `no names were compared` and `no crates were compared` guard against a comparison that passes because it read nothing.
 
-### `faults`: the planted faults
+### `faults`: mutation tests
 
 For each `broken` line the script copies this directory, replaces the text, builds the changed module, and then builds the module of examples.
 
@@ -415,7 +415,7 @@ Beyond that, ask somebody who writes Lean.
 Do not delete the theorem, and do not close the proof with `sorry`: the word search of `check.sh` fails on it.
 Nothing forces a new rule to have a theorem; a rule with examples and a `broken` line and no theorem passes every check, and is then Tested about the specification and not Proved.
 
-### What stops you, and what nothing guards
+### Detected and undetected mistakes
 
 A check stops you at a false example or theorem, at a declaration in no list, at a `match` in `Cases.lean` that lacks a variant, at a case file that is not what the Lean prints, at a Rust answer that differs on a printed case, at a `broken` line whose text no longer occurs, and at a picture that is not what the Lean plays.
 Nothing guards these:
@@ -428,7 +428,7 @@ Nothing guards these:
 - the hand-written translation in the Rust test: a refusal that both sides print with the same word compares equal whatever it means;
 - the Rust side as such, since no fault is planted there.
 
-## The pictures
+## Diagrams
 
 [`flows/`](flows/) holds 42 SVG files: 21 flows, each in a wide form and in a narrow form for a small screen (`.narrow.svg`).
 They are generated and never edited: [`DrawFlows.lean`](DrawFlows.lean) runs the definitions on a named sequence of commands, a `Course` in a `…Tried.lean` file or a `Flow` in `Flows.lean`, and draws what they return.

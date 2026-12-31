@@ -101,7 +101,7 @@ bun run lint
 bun run check:fix
 ```
 
-## Looking at the built site
+## Previewing the site
 
 ```bash
 # Build the site and serve it on this machine as Cloudflare would

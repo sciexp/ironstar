@@ -27,7 +27,7 @@ An empty list of kinds gives a stream that ends at once, and a page that stops a
 The trait has no `subscribe`; a subscriber uses `notices`, or `ZenohEventBus::session()` for Zenoh itself.
 Zenoh's default handler is a bounded queue that makes the publisher wait when it is full, so whoever subscribes through `session()` passes a `RingChannel`, or a slow reader holds up commands.
 
-## Where it ends
+## Limitations
 
 - Nothing is delivered outside the process, and nothing is transactional with the commit. This is not an outbox. A process that stops after the commit and before the publication loses the notification, and no page is open any more to miss it.
 - A publication that fails is logged at `warn`, and the pages show the change at their next look, about 15 seconds later at most. No test covers a failed publication.
@@ -36,7 +36,7 @@ Zenoh's default handler is a bounded queue that makes the publisher wait when it
 - The id in the key is not always the stream's id. `Catalog` and `QuerySession` events return a constant, so all users publish them on one key each, while their streams are stored per person.
 - The whole event is published, although no subscriber in this repository reads a payload, and stream ownership does not exist on the bus. Any code that holds the session can subscribe to `events/**` and receive the events of every principal, and it cannot tell them apart: the owner is in the log's metadata, not in the event. The embedded configuration is the only thing between these events and the network. `ZenohEventBus::new` takes any session, the TCP and TLS transports of Zenoh are compiled in, and this crate adds no authentication or encryption of its own.
 
-## Code that nothing uses
+## Unused code
 
 The module `key_expr` describes keys of the form `events/{aggregate_type}/{aggregate_id}/{sequence}` with a sequence number per aggregate, and provides `event_key`, `EventKeyExpr` with a parser, `aggregate_instance_pattern` and `ALL_EVENTS`.
 No such sequence exists in the event store, `publish` uses `event_key_without_sequence`, and nothing outside this crate calls any of these items; only `aggregate_type_pattern` is used, by `notices`.

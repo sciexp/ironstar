@@ -7,7 +7,7 @@ Open <http://127.0.0.1:3000/todos> in two windows.
 Add an entry in one: the other shows it without a reload.
 Tick it, delete it, stop the server with Ctrl-C and start it again: both windows reconnect by themselves and show the list as it was.
 
-## The to-do list, through the code
+## Code walkthrough: the to-do list
 
 One entry of the list is one aggregate, and the whole feature is five pieces.
 
@@ -161,7 +161,7 @@ The first number is the event's place in the whole log; with `--local`, places 1
 The payload is the serde form of `TodoEvent`, so that enum is the stored format: a field added later has to be optional, because old events lack it.
 Nothing is ever removed from the log, and a deleted entry is a `Deleted` event after which the view leaves the entry out.
 
-## A change of your own: rename an entry
+## Exercise: rename an entry
 
 The rules already allow changing the text of an entry: `TodoCommand::UpdateText` is decided, folded, shown by the view, specified in Lean and covered by the 3,602 cases.
 The program has no route that gives the command, so a text cannot be changed in the browser.
@@ -267,14 +267,14 @@ The log now holds a `TextUpdated` event after the `Created` one.
 
 `just rust check` runs formatting, lints and all tests before a commit.
 
-### When the specification changes too
+### Changing the specification
 
 This change needed no Lean because it added a way to give a command that the rules already had.
 A new command, a new event, a new field of either, or a changed rule begins in `spec/Ironstar/Todo.lean`: the case file is printed again from the specification, and the Rust is changed until `answers_as_the_lean` passes.
 [Making a change](../../crates/README.md#making-a-change) has the steps for each kind of change and says what stops you when one is forgotten.
 
-## Where to go next
+## Next steps
 
-- [The path of one command](../../crates/README.md#the-path-of-one-command): the request you just added, step by step through the crates.
+- [How a command is processed](../../crates/README.md#how-a-command-is-processed): the request you just added, step by step through the crates.
 - [Making a change](../../crates/README.md#making-a-change): a new field, a new command, a new aggregate with a page.
 - [Building your own program on these crates](../../crates/README.md#building-your-own-program-on-these-crates): event store, sign-in, workflows and live pages in another axum program.

@@ -30,25 +30,25 @@ pub struct MayBeUsed {
 }
 ```
 
-The description names whom to ask about the data, the origin, SHA-256, license and download day of each source file, and the kind, unit and meaning of every column ([One contract](one-contract.md)).
+The description names whom to ask about the data, the origin, SHA-256, license and download day of each source file, and the kind, unit and meaning of every column ([Example: the dataset description](one-contract.md)).
 `table` is a name and the version number that Lance gave the table when it was written, not a path.
 The event has no rows and no count of them.
 For the dataset `chemostat` it describes ten files and eight columns, and the table it names has 1,953 rows; were there a billion, the event would be the same size.
 
-## When a version is published
+## Publishing a version
 
 `let_be_used` in [`crates/ironstar/src/application/data.rs`](../../crates/ironstar/src/application/data.rs) does it in this order:
 
 1. `accept` has already validated the dataset as a whole; a refused dataset never reaches this function ([Domain types](domain-types.md)).
 2. The rows are written as a new table called after the dataset and its next version, `chemostat-1`. Its files are written into a folder of their own first, and then the catalog gives that folder the name, in one commit; of two writers of one name one gets it and the other gets an error.
-3. The command `Allow` goes to the decider of the dataset's stream, which answers with the event or refuses a table that is not called after the next version (the table on the [front page](../../README.md#principles)).
+3. The command `Allow` goes to the decider of the dataset's stream, which answers with the event or refuses a table that is not called after the next version (the table on the [README](../../README.md#principles)).
 
 The two stores share no transaction, so the order matters.
 The catalog's list says which tables there are, and the log says which of them may be read.
 If the process stops between steps 2 and 3, a table lies in the folder that no event names, and no query can read it; publishing the same dataset again finds it, compares its rows and continues with step 3.
 Each version is a table of its own, so version 1 and every result computed from it stay as they were when version 2 is published.
 
-## The datasets that come with ironstar
+## Bundled datasets
 
 With `--local`, and with the setting `IRONSTAR_BUNDLED_DATASETS`, nobody runs a program for the three bundled datasets: the server brings them in by itself while it already answers.
 It saves a request for each dataset, and the start of a workflow in the same transaction.
@@ -69,7 +69,7 @@ The laws are about these definitions.
 - **A table in the way.** A server that was killed can leave a table that no event names. If its rows are those that were read, it is used. If not, its folder gets another name that ends with `.aside`, and the table is made anew.
 - **Attempts.** A file that `accept` refuses is not read again. A table that could not be written is tried three times in all, with three seconds between. A request whose step the server does not survive ten times ends as broken off. The next start asks again in all three cases.
 
-## When a user queries
+## Querying the data
 
 A query is SQL, run by [DataFusion](https://datafusion.apache.org), and it sees only what the log releases.
 
@@ -80,7 +80,7 @@ A query is SQL, run by [DataFusion](https://datafusion.apache.org), and it sees 
 A table that lies in the folder without an event does not exist for SQL.
 What step 3 does not catch is a table with the same description, the same version number and other rows: no checksum of the rows is stored anywhere.
 
-## The catalog, today and intended
+## Current and planned catalog
 
 Today the catalog is a folder on the machine that runs ironstar.
 It is a Lance directory catalog of version 2: a table `__manifest` in the folder is the list of all tables, and says for each name in which subfolder it lies. A subfolder that is not on the list is no table, and no catalog server runs.

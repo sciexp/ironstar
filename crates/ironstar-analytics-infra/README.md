@@ -3,7 +3,7 @@
 This crate is the adapter for the two things in ironstar that are not events: the rows of tables, and the analysis program that computes a new table from them.
 Rows are kept as [Lance](https://github.com/lance-format/lance) tables in one folder, read with SQL through [DataFusion](https://datafusion.apache.org), and handed to the analysis program as an [Arrow IPC stream](https://arrow.apache.org/docs/format/Columnar.html#ipc-streaming-format) on its standard input.
 
-It exists to keep two promises that the [crates page](../README.md) makes for the whole application.
+It exists to keep two promises that the [crates README](../README.md) makes for the whole application.
 A result can be traced to what it was computed from, so a table is written once under a name and never changed, and a query reads only the tables and versions that its caller names.
 Anybody who may send a query can send any SQL, so a query cannot write and cannot read a file, and it is bounded in time and, for sorting, grouping and joining, in memory; [Limits](#limits) says what escapes.
 
@@ -42,7 +42,7 @@ Lance, DataFusion and Arrow types appear in no public signature; what goes in an
 
 The source and the pages of the program call the analysis program "the worker".
 
-### What is immutable, and by which means
+### Immutability
 
 `Tables` has no operation that changes a table: there is `create`, `keep`, `find`, `holds`, `put_aside` and the queries, and nothing that appends, updates or deletes.
 `create` writes the Lance dataset into a folder of its own, `{uuid}_{name}`, and then registers the name in the catalog, which is one commit to the table `__manifest`.
@@ -130,9 +130,9 @@ The child is created with `kill_on_drop`: dropping the future of `work` kills it
 The constants `MOST` (256 MiB, for standard output and for standard error) and `SAID` (2,000 bytes of standard error kept) are in `worker.rs`.
 `to_rows` and `from_rows` in `tables.rs` are the two directions between `NewColumn` and an Arrow record batch, used for the stream and for tables alike.
 
-### Evidence
+### Tests
 
-Everything here is Open in the sense of the [crates page](../README.md#how-the-rust-is-held-to-the-specification): the tests pass, and none was seen to fail on a planted fault.
+Everything here is Open in the sense of the [crates README](../README.md#conformance-to-the-specification): the tests pass, and none was seen to fail on a planted fault.
 They run against real Lance tables in a temporary folder and real child processes.
 `a_query_ends_at_a_limit` covers all three limits.
 The power-failure test described in [`modules/README.md`](../../modules/README.md#the-power-failure-test) did not cover Lance tables, and `ironstar copy` does not include them.

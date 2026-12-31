@@ -8,7 +8,7 @@ This guide first admits the ready example table, shows its page and chart, and s
 Then it admits a table of your own, daily readings of one weather station.
 It assumes the clone, the development shell and the built pages of [Getting started](getting-started.md).
 
-## The ready example
+## Loading the example table
 
 The table `days` has three rows, each a day of the month and a count.
 `crates/ironstar/tests/all/days.rs` describes it, and `crates/ironstar/examples/first_table.rs` admits it.
@@ -34,7 +34,7 @@ Start the server with `just rust serve` and open <http://127.0.0.1:3000/data>.
 All but one line of this page was stated when the table was admitted, and the table would have been refused without it; the SHA-256 of the program that read the file is computed by that program.
 **Chart of days** at the bottom opens <http://127.0.0.1:3000/charts/days>: a bar for each day, with the unit of `count` at the upright axis.
 
-### A run that survives a stop
+### Resuming a run after a restart
 
 Open <http://127.0.0.1:3000/runs>.
 The form counts the rows of a dataset and takes a number of seconds to do it, so that there is time to interrupt.
@@ -49,7 +49,7 @@ The run is still there and still says `runs`; some 20 seconds after the restart 
 The run is a durable workflow stored in the same database file as the event log, and started in the same transaction as the event that requested it.
 The new process finds it and makes the interrupted attempt again from its beginning, after a kill of the process as after a stop.
 
-## A table of your own
+## Loading your own table
 
 The program is one new file of about 170 lines, `crates/ironstar/examples/weather.rs`; the five Rust blocks below, in their order, are the whole of it.
 
@@ -286,7 +286,7 @@ async fn admit() -> Result<(), Box<dyn std::error::Error>> {
 
 `let_be_used` writes the rows as the Lance table `station_days-1` and then appends the event that publishes version 1.
 
-### Admit it and look
+### Load and view the table
 
 Stop the server, then:
 
@@ -306,7 +306,7 @@ just rust serve
 <http://127.0.0.1:3000/charts/station_days> draws temperature and precipitation for each date, with a gap where the temperature is missing.
 <http://127.0.0.1:3000/runs> offers the table for a run.
 
-## What is refused
+## Validation errors
 
 When the data or their description are at fault, the program prints one of these and admits nothing.
 
@@ -336,13 +336,13 @@ Admitting again decides by content:
 Version 1 stays, with every result that was computed from it.
 SQL and the chart read the newest version under the name `station_days`; `/data` lists every version, and a run is requested on one version and records it.
 
-## What fits
+## Limitations
 
 - An [analysis program](analysis-programs.md) is given at most 10,000 rows. A larger table is admitted and can be counted; a run that gives it to a program fails with "the data cannot be read".
 - Source files are read into memory whole, as UTF-8 text.
 - A table with a key of several columns is admitted and has no chart.
 
-## Where to go next
+## Next steps
 
 - [Analysis programs](analysis-programs.md): compute a new table from this one.
 - [`crates/ironstar-run/README.md`](../../crates/ironstar-run/README.md#describing-a-table-of-your-own): every type and every rule of `accept`, and what it leaves unchecked.
