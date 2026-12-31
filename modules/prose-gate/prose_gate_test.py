@@ -41,12 +41,14 @@ FAILS = {
     "Prose.ChangesNothing": "It changes nothing about the disk.",
     "Prose.Headers": "## Understanding the disk",
     "Prose.Hedging": "The disk is arguably full.",
+    "Prose.LinkTexts": "The backup is described [here](b.md).",
     "Prose.Metaphor": "The disk is load-bearing.",
     "Prose.NegativeParallelism": "The disk is not just slow, it is full.",
     "Prose.Overused": "It is a robust disk.",
     "Prose.PlainWords": "It stops in order to restart.",
     "Prose.SelfPraise": "The disk is named for clarity.",
     "Prose.Shorthand": "Stop and/or restart it.",
+    "Prose.Titles": "## Names on this page",
     "Prose.VagueReasons": "The disk is off for various reasons.",
     "STE.Ambiguity": "It reads logs, etc.",
     "STE.Articles": "Remove bolt.",
@@ -65,12 +67,16 @@ FAILS = {
 # The rules that are on in every other test, whatever the project has chosen.
 ON = [
     "Slop.Assistant", "Slop.Transitions", "Slop.Tricolon", "Slop.Vocabulary",
-    "Prose.Ceremony", "Prose.Headers", "Prose.Hedging", "Prose.Metaphor", "Prose.NegativeParallelism",
-    "Prose.Overused", "Prose.PlainWords", "Prose.SelfPraise", "Prose.VagueReasons",
+    "Prose.Ceremony", "Prose.Headers", "Prose.Hedging", "Prose.LinkTexts", "Prose.Metaphor", "Prose.NegativeParallelism",
+    "Prose.Overused", "Prose.PlainWords", "Prose.SelfPraise", "Prose.Titles", "Prose.VagueReasons",
 ]
 PASSES = [
     "In other words, it leaves a note that the backup ran effectively, as expected.",
     "## Best practices",
+    "## What is never sent",
+    "## The page of a question and the files beside it",
+    "## Making the pages",
+    "This page has the rules, and [the page on backups](b.md) the times.",
     "Consider whether the disk is full; in theory it cannot be.",
     "The provenance of a file, and the sentinel row that stands in for a host.",
     "The path is not absolute. It is relative.",

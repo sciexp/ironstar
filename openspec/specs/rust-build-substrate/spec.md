@@ -74,7 +74,7 @@ Each workspace member SHALL have the checks `<member>-tests`, `<member>-clippy` 
 A check MUST fail when a test program ends with an error or clippy says anything, and MUST need no network.
 There is no check that bundles those of all members, since `nix flake check` runs each.
 
-#### Scenario: a new member is checked without a line of ours
+#### Scenario: a new member is checked without further configuration
 
 - **WHEN** a member is added to `Cargo.toml` and `Cargo.nix` is regenerated
 - **THEN** its three checks are among those of the flake

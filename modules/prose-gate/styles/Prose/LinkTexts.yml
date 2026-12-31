@@ -1,0 +1,11 @@
+# Links are read in a list without the sentence around them. There `here` and `this page` say nothing.
+extends: existence
+message: "'%s' does not say where the link leads: use the title or the name of what it opens."
+level: error
+scope: link
+ignorecase: true
+nonword: true
+tokens:
+  - '^(?:here|this|link|more|read more|see here|click here)$'
+  - '^(?:this|that|the|its own|their own|a|an own) (?:page|link|document|file|section)(?: (?:here|behind (?:this|it)|of its own))?$'
+  - '\bthe page behind\b'

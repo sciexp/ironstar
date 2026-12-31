@@ -2,7 +2,7 @@
 
 `prose-gate` refuses a commit whose new or changed prose breaks one of the project's rules for writing.
 It reads Markdown, the comments in code and the commit's message, and judges only the lines that the commit adds or changes.
-[Vale](https://vale.sh) finds the phrases, with the rules `Slop` and `STE` of [vale-llm-slop](https://github.com/Syntaf/vale-llm-slop), those of [vale-ai-tells](https://github.com/tbhb/vale-ai-tells) and those in `styles/`: some of the first two in a changed form, and two more.
+[Vale](https://vale.sh) finds the phrases, with the rules `Slop` and `STE` of [vale-llm-slop](https://github.com/Syntaf/vale-llm-slop), those of [vale-ai-tells](https://github.com/tbhb/vale-ai-tells) and those in `styles/`: some of the first two in a changed form, and four more.
 Such rules find phrases; they do not find a text that is unclear.
 
 `rules.ini` is one list for every project that imports the module. It names each rule on a line of its own, as `error`, which stops the commit, as `warning`, which only shows the finding, or as `NO` with the reason above it; the check `prose-gate` fails when a rule is missing.

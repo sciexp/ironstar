@@ -1,0 +1,15 @@
+# A reader scans headings and searches them for a word that he already knows. One that
+# speaks of the page or of its writers has none: `Contents`, not `These pages`.
+extends: existence
+message: "'%s' names the page or its writers: use the word that readers look for, such as Contents, Glossary or Limitations."
+level: error
+scope: heading
+ignorecase: true
+nonword: true
+tokens:
+  - '\b(?:this|these) (?:pages?|documents?|files?|sections?|chapters?|readme)$'
+  - '^the (?:pages?|documents?|sections?|chapters?)$'
+  - '\b(?:on|of|in|behind|against) (?:this|these) (?:pages?|documents?|files?|sections?|chapters?|readme)\b'
+  - '^(?:this|these) (?:pages?|documents?|files?|sections?|chapters?|readme)\b'
+  - '\bthe page behind\b'
+  - '\bof ours\b'
