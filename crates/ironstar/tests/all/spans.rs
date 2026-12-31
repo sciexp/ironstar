@@ -221,6 +221,31 @@ async fn a_failure_is_an_error_with_a_word_for_it() {
     assert_eq!(answer["errorId"], says(&fields, "request_id"));
 }
 
+/// No route of ironstar waits like this, so the test brings its own.
+#[tokio::test]
+async fn who_has_waited_in_vain_is_told_apart_unless_something_was_refused() {
+    use axum::routing::get;
+    use ironstar_telemetry::{measure, tell};
+
+    let (asked, _guard) = Asked::begin().await;
+    let in_vain = async || tell::nothing_came();
+    let refused = async || {
+        tell::refused("AlreadyExists");
+        tell::nothing_came();
+    };
+    let routes = axum::Router::new()
+        .route("/vain", get(in_vain))
+        .route("/refused", get(refused));
+    let routes = routes.layer(axum::middleware::from_fn(measure));
+    for (path, became) in [("/vain", "nothing"), ("/refused", "refused")] {
+        let request = Request::get(path).body(Body::empty()).expect("a request");
+        let _ = routes.clone().oneshot(request).await.expect("an answer");
+        let kept = std::mem::take(&mut *asked.kept.0.lock().expect("the spans"));
+        let (_, fields) = kept.first().expect("a span");
+        assert_eq!(says(fields, "app.outcome"), became);
+    }
+}
+
 /// A stream has begun when its span ends. A method or a path that somebody made up is not in it.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stream_says_so_and_what_nobody_knows_is_not_repeated() {

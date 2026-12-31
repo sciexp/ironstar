@@ -16,6 +16,7 @@ pub(crate) struct Told {
     pub(crate) failed: Option<&'static str>,
     pub(crate) repeated: bool,
     pub(crate) wrote: i64,
+    pub(crate) nothing: bool,
 }
 
 tokio::task_local! {
@@ -63,4 +64,11 @@ pub fn repeated() {
 pub fn wrote(events: usize) {
     let events = i64::try_from(events).unwrap_or(i64::MAX);
     tell(|told| told.wrote = told.wrote.saturating_add(events));
+}
+
+/// Somebody has waited, and nothing came. Such a request is asked again at once, so there are many,
+/// and a collector can leave them out by this outcome. If the request was refused, failed or wrote
+/// something, this counts for nothing.
+pub fn nothing_came() {
+    tell(|told| told.nothing = true);
 }

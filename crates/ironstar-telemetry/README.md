@@ -17,7 +17,7 @@ if let Some(telemetry) = telemetry {
 
 - `Telemetry::start` takes the name and the version of the service. `OTEL_SERVICE_NAME` wins over the name.
 - `measure` records `http.server.request.duration` in seconds, with `http.request.method`, `http.route` and `http.response.status_code`, and makes one span for the request. Both end when the answer begins, so an open event stream does not count as a long request. It also gives the request a name and sends it back in the header `x-request-id`.
-- `tell` is for what only the program knows of a request: `tell::refused`, `tell::failed`, `tell::kind`, `tell::repeated` and `tell::wrote`. `tell::request_id` gives the name, for the number that a person is shown with an error.
+- `tell` is for what only the program knows of a request: `tell::refused`, `tell::failed`, `tell::kind`, `tell::repeated`, `tell::wrote` and `tell::nothing_came`. `tell::request_id` gives the name, for the number that a person is shown with an error.
 - `Telemetry::layer` is for `tracing_subscriber` and hands on the spans of the crates whose names begin with that of the program or with `ironstar`. A program that does not take it sends no spans. A filter for the log belongs on the layer of the log, `fmt::layer().with_filter(…)`, because one before all layers ends the spans too.
 - `LIMITS` are the bounds of the histogram's groups, for a measurement of the program's own that is also in seconds.
 
@@ -39,7 +39,7 @@ One span holds everything about a request, so that a question nobody has thought
 | `app.way` | how whoever asked was let in: `page`, `key` or `local`; from `ironstar-door` |
 | `app.command` | the command's name in the program's list; from `ironstar-door` |
 | `app.command.kind` | which command the body held, where one route takes several |
-| `app.outcome` | `done`, `repeated`, `refused` or `failed` |
+| `app.outcome` | `done`, `repeated`, `refused`, `failed`, or `nothing` when whoever asked has waited in vain |
 | `app.refused.by` | the word for the rule that refused |
 | `app.events.written` | how many events went into the log |
 

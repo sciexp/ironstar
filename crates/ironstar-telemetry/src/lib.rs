@@ -258,6 +258,7 @@ fn note(span: &Span, answer: &Response, told: &Told) {
         (true, ..) => "failed",
         (_, true, _) => "refused",
         (.., true) => "repeated",
+        _ if told.nothing && told.wrote == 0 => "nothing",
         _ => "done",
     };
     span.record("app.outcome", outcome);
