@@ -3,6 +3,7 @@
 //! Here the server is found, asked, and the signature of what it says is checked. What it
 //! says is then judged by `Token::check` and `SignedOut::ends`, and nowhere else.
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
@@ -11,7 +12,7 @@ use jsonwebtoken::{Algorithm, DecodingKey, Validation, jwk::Jwk};
 use reqwest::Url;
 use serde::{Deserialize, de::DeserializeOwned};
 use sha2::{Digest, Sha256};
-use tokio::sync::{Mutex, OnceCell};
+use tokio::sync::{Mutex, OnceCell, RwLock};
 
 use ironstar_session::{Asked, Purpose, SignedOut, Token, Trusted};
 
@@ -28,6 +29,9 @@ const SIGNATURES: [Algorithm; 5] = [
 /// Anybody can send a token with an unknown key, so the server is not asked for its keys
 /// more often than this.
 const KEYS_AT_MOST_EVERY: Duration = Duration::from_secs(60);
+
+/// The pause after a failed read of the keys: short, because people who sign in during it are refused.
+const AFTER_A_FAILURE: Duration = Duration::from_secs(5);
 
 const SIGNED_OUT: &str = "http://schemas.openid.net/event/backchannel-logout";
 
@@ -56,18 +60,26 @@ struct Found {
     end_session_endpoint: Option<Url>,
 }
 
-#[derive(Default)]
-struct Keys {
-    keys: Vec<Jwk>,
-    asked: Option<Instant>,
+#[derive(Clone, Copy)]
+struct NextRead {
+    at: Instant,
+    failed: bool,
 }
 
 pub struct SignInServer {
     trusted: Trusted,
     secret: String,
+    provider: Arc<Provider>,
+}
+
+/// What a task that reads the keys shares with the requests.
+struct Provider {
+    issuer: String,
     http: reqwest::Client,
     found: OnceCell<Found>,
-    keys: Mutex<Keys>,
+    keys: RwLock<Vec<Jwk>>,
+    /// Held while the keys are read, so that callers with an unknown key share one request.
+    next_read: Arc<Mutex<Option<NextRead>>>,
 }
 
 fn with_causes(error: &dyn std::error::Error) -> String {
@@ -88,12 +100,17 @@ impl SignInServer {
             .timeout(Duration::from_secs(10))
             .build()
             .map_err(|e| ServerError::NoEncryption(with_causes(&e)))?;
+        let provider = Provider {
+            issuer: trusted.issuer.clone(),
+            http,
+            found: OnceCell::new(),
+            keys: RwLock::default(),
+            next_read: Arc::default(),
+        };
         Ok(Self {
             trusted,
             secret,
-            http,
-            found: OnceCell::new(),
-            keys: Mutex::default(),
+            provider: Arc::new(provider),
         })
     }
 
@@ -102,49 +119,13 @@ impl SignInServer {
         &self.trusted
     }
 
-    /// Asked when it is first needed, so the program starts also while the server is away.
-    async fn found(&self) -> Result<&Found, ServerError> {
-        self.found
-            .get_or_try_init(|| async {
-                let issuer = &self.trusted.issuer;
-                let place = format!(
-                    "{}/.well-known/openid-configuration",
-                    issuer.trim_end_matches('/')
-                );
-                let answer = self.http.get(place).send().await?.error_for_status()?;
-                let found: Found = read(answer).await?;
-                if found.issuer != *issuer {
-                    return Err(ServerError::Unexpected(format!(
-                        "it calls itself {}, and the settings say {issuer}",
-                        found.issuer
-                    )));
-                }
-                let open = [
-                    Some(&found.authorization_endpoint),
-                    Some(&found.token_endpoint),
-                    Some(&found.jwks_uri),
-                    found.end_session_endpoint.as_ref(),
-                ]
-                .into_iter()
-                .flatten()
-                .any(|url| url.scheme() != "https");
-                if open && issuer.starts_with("https:") {
-                    return Err(ServerError::Unexpected(
-                        "it names an address without encryption".into(),
-                    ));
-                }
-                Ok(found)
-            })
-            .await
-    }
-
     /// Where the browser is sent.
     ///
     /// # Errors
     ///
     /// When the server cannot be asked.
     pub async fn sign_in_page(&self, asked: &Asked, back: &str) -> Result<Url, ServerError> {
-        let mut url = self.found().await?.authorization_endpoint.clone();
+        let mut url = self.provider.found().await?.authorization_endpoint.clone();
         let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(&asked.verifier));
         {
             let mut query = url.query_pairs_mut();
@@ -169,7 +150,12 @@ impl SignInServer {
 
     /// Where somebody signs out at the server too, if it has such a page.
     pub async fn sign_out_page(&self) -> Option<Url> {
-        self.found().await.ok()?.end_session_endpoint.clone()
+        self.provider
+            .found()
+            .await
+            .ok()?
+            .end_session_endpoint
+            .clone()
     }
 
     /// Exchanges the code for what the server says of the person.
@@ -191,8 +177,8 @@ impl SignInServer {
             ("client_id", &self.trusted.client),
             ("client_secret", &self.secret),
         ];
-        let place = self.found().await?.token_endpoint.clone();
-        let answer = self.http.post(place).form(&form).send().await?;
+        let place = self.provider.found().await?.token_endpoint.clone();
+        let answer = self.provider.http.post(place).form(&form).send().await?;
         if !answer.status().is_success() {
             return Err(ServerError::Unexpected(format!(
                 "{} for the code",
@@ -260,34 +246,108 @@ impl SignInServer {
             .map_err(wrong)
     }
 
-    /// The server's key of this name. It changes them now and then, so an unknown name makes
-    /// us ask again.
-    async fn key(&self, name: Option<&str>) -> Result<Jwk, ServerError> {
-        let mut known = self.keys.lock().await;
-        if let Some(key) = named(&known.keys, name) {
+    /// The provider's key with this ID. Providers rotate their keys, so an unknown ID makes us read the JWKS again.
+    async fn key(&self, id: Option<&str>) -> Result<Jwk, ServerError> {
+        let provider = &self.provider;
+        if let Some(key) = named(&provider.keys.read().await, id) {
             return Ok(key);
         }
-        if known
-            .asked
-            .is_none_or(|asked| asked.elapsed() >= KEYS_AT_MOST_EVERY)
-        {
-            #[derive(Deserialize)]
-            struct Answer {
-                keys: Vec<serde_json::Value>,
-            }
-            let place = self.found().await?.jwks_uri.clone();
-            let answer = self.http.get(place).send().await?.error_for_status()?;
-            let answer: Answer = read(answer).await?;
-            // A server can have keys of a kind that we do not know, beside those we do.
-            known.keys = answer
-                .keys
-                .into_iter()
-                .filter_map(|key| serde_json::from_value(key).ok())
-                .collect();
-            known.asked = Some(Instant::now());
+        let mut next_read = Arc::clone(&provider.next_read).lock_owned().await;
+        // Another caller can have read the keys while this one waited.
+        if let Some(key) = named(&provider.keys.read().await, id) {
+            return Ok(key);
         }
-        named(&known.keys, name)
+        match *next_read {
+            Some(next) if Instant::now() < next.at => {
+                if next.failed {
+                    return Err(ServerError::Unexpected(
+                        "its keys could not be read a few seconds ago".into(),
+                    ));
+                }
+            }
+            _ => {
+                // A task of its own, because a caller that disconnects drops this future. The read then still
+                // finishes, and the pause is recorded.
+                let provider = Arc::clone(provider);
+                tokio::spawn(async move { provider.renew_keys(&mut next_read).await })
+                    .await
+                    .map_err(|e| {
+                        ServerError::Unexpected(format!("reading its keys failed: {e}"))
+                    })??;
+            }
+        }
+        named(&provider.keys.read().await, id)
             .ok_or_else(|| ServerError::Signature("it was made with an unknown key".into()))
+    }
+}
+
+impl Provider {
+    /// Asked when it is first needed, so the program starts also while the server is away.
+    async fn found(&self) -> Result<&Found, ServerError> {
+        self.found
+            .get_or_try_init(|| async {
+                let issuer = &self.issuer;
+                let place = format!(
+                    "{}/.well-known/openid-configuration",
+                    issuer.trim_end_matches('/')
+                );
+                let answer = self.http.get(place).send().await?.error_for_status()?;
+                let found: Found = read(answer).await?;
+                if found.issuer != *issuer {
+                    return Err(ServerError::Unexpected(format!(
+                        "it calls itself {}, and the settings say {issuer}",
+                        found.issuer
+                    )));
+                }
+                let open = [
+                    Some(&found.authorization_endpoint),
+                    Some(&found.token_endpoint),
+                    Some(&found.jwks_uri),
+                    found.end_session_endpoint.as_ref(),
+                ]
+                .into_iter()
+                .flatten()
+                .any(|url| url.scheme() != "https");
+                if open && issuer.starts_with("https:") {
+                    return Err(ServerError::Unexpected(
+                        "it names an address without encryption".into(),
+                    ));
+                }
+                Ok(found)
+            })
+            .await
+    }
+
+    async fn read_keys(&self) -> Result<Vec<Jwk>, ServerError> {
+        #[derive(Deserialize)]
+        struct Answer {
+            keys: Vec<serde_json::Value>,
+        }
+        let place = self.found().await?.jwks_uri.clone();
+        let answer = self.http.get(place).send().await?.error_for_status()?;
+        let answer: Answer = read(answer).await?;
+        // A server can have keys of a kind that we do not know, beside those we do.
+        let keys = answer.keys.into_iter();
+        Ok(keys
+            .filter_map(|key| serde_json::from_value(key).ok())
+            .collect())
+    }
+
+    /// Reads the keys and records when they may be read next.
+    async fn renew_keys(&self, next_read: &mut Option<NextRead>) -> Result<(), ServerError> {
+        let read = self.read_keys().await;
+        let pause = if read.is_ok() {
+            KEYS_AT_MOST_EVERY
+        } else {
+            AFTER_A_FAILURE
+        };
+        // Counted from the end of the request, which itself can take longer than the pause.
+        *next_read = Some(NextRead {
+            at: Instant::now() + pause,
+            failed: read.is_err(),
+        });
+        *self.keys.write().await = read?;
+        Ok(())
     }
 }
 
@@ -341,5 +401,103 @@ impl From<Audience> for Vec<String> {
             Audience::One(one) => vec![one],
             Audience::Many(many) => many,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use axum::Json;
+    use axum::http::StatusCode;
+    use axum::routing::get;
+
+    use super::*;
+
+    /// A provider whose JWKS takes `slow` to answer and then has `keys`, or fails without them.
+    async fn provider(
+        slow: Duration,
+        keys: Option<serde_json::Value>,
+    ) -> (SignInServer, Arc<AtomicUsize>) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let issuer = format!("http://{}", listener.local_addr().unwrap());
+        let found = serde_json::json!({
+            "issuer": issuer,
+            "authorization_endpoint": format!("{issuer}/authorize"),
+            "token_endpoint": format!("{issuer}/token"),
+            "jwks_uri": format!("{issuer}/keys"),
+        });
+        let requests = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&requests);
+        let jwks = move || async move {
+            counted.fetch_add(1, Ordering::SeqCst);
+            tokio::time::sleep(slow).await;
+            keys.map(|keys| Json(serde_json::json!({ "keys": keys })))
+                .ok_or(StatusCode::SERVICE_UNAVAILABLE)
+        };
+        let routes = axum::Router::new()
+            .route(
+                "/.well-known/openid-configuration",
+                get(|| async { Json(found) }),
+            )
+            .route("/keys", get(jwks));
+        tokio::spawn(async move { axum::serve(listener, routes).await });
+        let trusted = Trusted {
+            issuer,
+            client: "test".into(),
+        };
+        (SignInServer::new(trusted, String::new()).unwrap(), requests)
+    }
+
+    fn rsa_key(id: &str) -> serde_json::Value {
+        serde_json::json!({ "kty": "RSA", "kid": id, "n": "AQAB", "e": "AQAB" })
+    }
+
+    #[tokio::test]
+    async fn a_failed_read_of_the_keys_is_not_repeated_for_every_token() {
+        let (server, requests) = provider(Duration::from_millis(50), None).await;
+        let (one, other) = tokio::join!(server.key(Some("forged-1")), server.key(Some("forged-2")));
+        assert!(one.is_err() && other.is_err());
+        assert!(server.key(Some("forged-3")).await.is_err());
+        assert_eq!(requests.load(Ordering::SeqCst), 1);
+
+        server.provider.next_read.lock().await.as_mut().unwrap().at = Instant::now();
+        assert!(server.key(Some("forged-4")).await.is_err());
+        assert_eq!(
+            requests.load(Ordering::SeqCst),
+            2,
+            "read again after the pause"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_known_key_does_not_wait_while_the_keys_are_read() {
+        let keys = serde_json::json!([rsa_key("known")]);
+        let (server, requests) = provider(Duration::ZERO, Some(keys)).await;
+        assert!(server.key(Some("known")).await.is_ok());
+        assert!(server.key(Some("forged")).await.is_err());
+        assert_eq!(requests.load(Ordering::SeqCst), 1);
+
+        let _reading = server.provider.next_read.lock().await;
+        let known = tokio::time::timeout(Duration::from_secs(5), server.key(Some("known"))).await;
+        assert!(matches!(known, Ok(Ok(_))), "it waited for the read");
+    }
+
+    #[tokio::test]
+    async fn a_caller_that_disconnects_does_not_cancel_the_read() {
+        let slow = Duration::from_millis(200);
+        let soon = Duration::from_millis(50);
+        let keys = serde_json::json!([rsa_key("known")]);
+        let (server, requests) = provider(slow, Some(keys)).await;
+        let dropped = tokio::time::timeout(soon, server.key(Some("forged"))).await;
+        assert!(dropped.is_err(), "the read was still in progress");
+        assert!(server.key(Some("known")).await.is_ok());
+        assert_eq!(requests.load(Ordering::SeqCst), 1);
+
+        let (server, requests) = provider(slow, None).await;
+        let dropped = tokio::time::timeout(soon, server.key(Some("forged-1"))).await;
+        assert!(dropped.is_err(), "the read was still in progress");
+        assert!(server.key(Some("forged-2")).await.is_err());
+        assert_eq!(requests.load(Ordering::SeqCst), 1);
     }
 }
