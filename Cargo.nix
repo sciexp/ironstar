@@ -25546,10 +25546,10 @@ let
       };
       "thiserror" = rec {
         crateName = "thiserror";
-        version = "2.0.24";
+        version = "2.0.26";
         edition = "2021";
         readme = "README.md";
-        sha256 = "1mnq2sqy2kn284drqy4ds25151cybsap6k1dih94aw435b5h04y2";
+        sha256 = "08mn3sw8nd6x8whd64cngmvaap1m88jmm7bj2330qp16xbkrgl7f";
         hasBuildScript = true;
         authors = [ "David Tolnay <dtolnay@gmail.com>" ];
         dependencies = [
@@ -25565,9 +25565,9 @@ let
       };
       "thiserror-impl" = rec {
         crateName = "thiserror-impl";
-        version = "2.0.24";
+        version = "2.0.26";
         edition = "2021";
-        sha256 = "18gjnfza1ghsbdhm820491fz159gacn970l65kd6hymlgbgfwkm3";
+        sha256 = "05lfz9bajr4a4cgq22gikhkv1vka43q9zv4grysab5yl6qakc8wi";
         procMacro = true;
         authors = [ "David Tolnay <dtolnay@gmail.com>" ];
         dependencies = [
