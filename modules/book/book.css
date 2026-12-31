@@ -176,3 +176,29 @@ html:root {
   margin-inline-end: 0.4em;
   vertical-align: -0.1em;
 }
+
+/* mdBook leaves out its own print.css while `[output.html.print]` in book.toml is off. */
+@media print {
+  #mdbook-sidebar,
+  #mdbook-menu-bar,
+  .nav-wrapper,
+  .nav-wide-wrapper,
+  pre > .buttons {
+    display: none;
+  }
+
+  .page-wrapper.page-wrapper.page-wrapper {
+    margin-inline-start: 0 !important;
+    transform: none !important;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  pre > code {
+    white-space: pre-wrap;
+  }
+}
