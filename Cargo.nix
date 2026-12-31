@@ -25546,10 +25546,10 @@ let
       };
       "thiserror" = rec {
         crateName = "thiserror";
-        version = "2.0.26";
+        version = "2.0.27";
         edition = "2021";
         readme = "README.md";
-        sha256 = "08mn3sw8nd6x8whd64cngmvaap1m88jmm7bj2330qp16xbkrgl7f";
+        sha256 = "1imprwbkljw3p5a29z17csyff8dxgydmki5qgbdg93licrr140pa";
         hasBuildScript = true;
         authors = [ "David Tolnay <dtolnay@gmail.com>" ];
         dependencies = [
@@ -25565,9 +25565,9 @@ let
       };
       "thiserror-impl" = rec {
         crateName = "thiserror-impl";
-        version = "2.0.26";
+        version = "2.0.27";
         edition = "2021";
-        sha256 = "05lfz9bajr4a4cgq22gikhkv1vka43q9zv4grysab5yl6qakc8wi";
+        sha256 = "07qfg9p2dc1l4jg8899jm39zzssj6q8cghjja08l484yrx3vizwa";
         procMacro = true;
         authors = [ "David Tolnay <dtolnay@gmail.com>" ];
         dependencies = [
@@ -25577,6 +25577,7 @@ let
             name = "syn";
             packageId = "syn 3.0.10";
           }
+          "unicode-ident"
         ];
 
       };
