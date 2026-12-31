@@ -7095,7 +7095,7 @@ let
           }
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            packageId = "windows-sys 0.52.0";
             target = { target, features }: (target."windows" or false);
             features = [
               "Win32_Foundation"
@@ -16857,7 +16857,7 @@ let
         dependencies = [
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            packageId = "windows-sys 0.59.0";
             rename = "windows";
             target = { target, features }: (target."windows" or false);
             features = [
@@ -19647,7 +19647,7 @@ let
           }
           {
             name = "socket2";
-            packageId = "socket2 0.6.7";
+            packageId = "socket2 0.5.10";
             target =
               { target, features }:
               (!((builtins.elem "wasm" target."family") && ("unknown" == target."os" or null)));
@@ -19893,7 +19893,7 @@ let
           }
           {
             name = "socket2";
-            packageId = "socket2 0.6.7";
+            packageId = "socket2 0.5.10";
             target =
               { target, features }:
               (!((builtins.elem "wasm" target."family") && ("unknown" == target."os" or null)));
@@ -19907,7 +19907,7 @@ let
           }
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            packageId = "windows-sys 0.52.0";
             target = { target, features }: (target."windows" or false);
             features = [
               "Win32_Foundation"
@@ -23221,7 +23221,7 @@ let
           }
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            packageId = "windows-sys 0.52.0";
             usesDefaultFeatures = false;
             target = { target, features }: (target."windows" or false);
             features = [
@@ -25527,7 +25527,7 @@ let
           }
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            packageId = "windows-sys 0.52.0";
             target = { target, features }: (target."windows" or false);
             features = [
               "Win32_Storage_FileSystem"
@@ -25928,10 +25928,10 @@ let
       };
       "tokio" = rec {
         crateName = "tokio";
-        version = "1.55.0";
+        version = "1.55.1";
         edition = "2021";
         readme = "README.md";
-        sha256 = "07mgw9ywb5z2gpp2gw969lka32j58cvp6jmws5yygnvvis2imcpc";
+        sha256 = "1v27qdain4fg604mz1rwmsf3rjbayhds7w1yh6a508mkbyccnkx2";
         authors = [ "Tokio Contributors <team@tokio.rs>" ];
         dependencies = [
           {
@@ -30962,7 +30962,7 @@ let
         dependencies = [
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            packageId = "windows-sys 0.52.0";
             target = { target, features }: (target."windows" or false);
             features = [
               "Win32_Foundation"
@@ -31687,8 +31687,16 @@ let
           "Win32_Foundation"
           "Win32_Networking"
           "Win32_Networking_WinSock"
+          "Win32_Security"
+          "Win32_Security_Cryptography"
+          "Win32_Storage"
+          "Win32_Storage_FileSystem"
           "Win32_System"
+          "Win32_System_Console"
+          "Win32_System_Diagnostics"
+          "Win32_System_Diagnostics_Debug"
           "Win32_System_IO"
+          "Win32_System_SystemInformation"
           "Win32_System_Threading"
           "Win32_System_WindowsProgramming"
           "default"
@@ -31955,7 +31963,11 @@ let
           "Win32_NetworkManagement_IpHelper"
           "Win32_Networking"
           "Win32_Networking_WinSock"
+          "Win32_Security"
+          "Win32_Storage"
+          "Win32_Storage_FileSystem"
           "Win32_System"
+          "Win32_System_Console"
           "Win32_System_Threading"
           "default"
         ];
@@ -32234,12 +32246,10 @@ let
           "Win32_Networking"
           "Win32_Networking_WinSock"
           "Win32_Security"
-          "Win32_Security_Cryptography"
           "Win32_Storage"
           "Win32_Storage_FileSystem"
           "Win32_System"
           "Win32_System_Com"
-          "Win32_System_Console"
           "Win32_System_Diagnostics"
           "Win32_System_Diagnostics_Debug"
           "Win32_System_IO"
