@@ -224,16 +224,20 @@ async fn a_run_that_the_server_never_survives_ends_as_failed() {
         .ask(json!({ "data": "days@1", "seconds": 600 }))
         .await;
     drop(server);
-    // Which kill is one too many depends on how soon the step begins again, so there are some more.
-    for _ in 0..14 {
+    // Only a kill during the step counts, and a slow machine begins the step later. So the wait
+    // before each kill grows until enough kills have counted.
+    let mut waits = [1, 2, 4, 8].into_iter().flat_map(|seconds| [seconds; 15]);
+    loop {
+        let seconds = waits.next();
+        let seconds = seconds.expect("the run was not given up after 60 starts");
         let server = folder.start();
         server.until("days, version 1").await;
-        tokio::time::sleep(Duration::from_secs(1)).await;
-        drop(server);
+        let given_up = server.until("it could not be carried on");
+        let wait = Duration::from_secs(seconds);
+        if tokio::time::timeout(wait, given_up).await.is_ok() {
+            break;
+        }
     }
-    let server = folder.start();
-    server.until("it could not be carried on").await;
-    drop(server);
 
     let database = folder.database().await;
     let sql = "SELECT event_type FROM events WHERE aggregate_id = ? ORDER BY id";

@@ -211,7 +211,7 @@ Until such a test exists, the safe upgrade is on a file in which every workflow 
 | Eleven stops during one step do not end the workflow, and the twelfth program finishes it | `a_stop_does_not_count_against_a_step` | Open |
 | A workflow whose program is killed ten times in its first step is given up, and an orderly stop between the kills takes none of them back: the program is killed five times, stopped once, killed five more times; the next program does not run the step, is told, answers `Err`, is told again five seconds later and answers `Ok`; the program after it is not told | `a_workflow_that_is_killed_again_and_again_is_given_up`, which starts and kills a second process | Open |
 | A write transaction held for twelve seconds, longer than duroxide's lock on an orchestration and than a connection's wait for the write lock, ends no workflow | `a_database_that_is_busy_for_long_ends_no_workflow` | Open |
-| A run whose attempt the server never survives ends as failed, with three events | `a_run_that_the_server_never_survives_ends_as_failed` in `ironstar`, which kills the built server fifteen times | Open |
+| A run whose attempt the server never survives ends as failed, with three events | `a_run_that_the_server_never_survives_ends_as_failed` in `ironstar`, which kills the built server again and again until the run is given up, at most 60 times | Open |
 
 "Open" is used as in [`../README.md`](../README.md#conformance-to-the-specification): the test passes, and no planted fault is kept that shows it can fail.
 The specification proves, for its own model of a file that holds a log and its workflows, that every append leaves exactly the workflows the events ask for (`File.append_complete` in `spec/Ironstar/Laws.lean`).
@@ -222,6 +222,6 @@ Not established:
 - No test kills the process between two chosen database writes of the provider.
 - The power-failure test of the event log did not include workflow state.
 - The six tries to write the result of a turn, and the renewal of a running step's lock, were read and not tried as such; the test with a busy database shows that twelve seconds of a held write lock do not reach that end.
-- Which kill is the fatal one is exact only when every kill falls inside the step. The test in `ironstar` kills fifteen times because, in its own words, "which kill is one too many depends on how soon the step begins again".
+- Which kill is the fatal one is exact only when every kill falls inside the step. The test in `ironstar` therefore counts no kills: it waits longer before each kill as time goes on, and stops when the run is given up.
 - A `given_up` that always answers `Err`, for example because `work` cannot be deserialized, is called every five seconds for as long as the program runs; the log says so once.
 - If the first event of a failed workflow's history cannot be read, the crate cannot recover its `work`, and `given_up` is not called. Only the log says so, once in a program, the instance stays, and in `ironstar` the run stays open.
