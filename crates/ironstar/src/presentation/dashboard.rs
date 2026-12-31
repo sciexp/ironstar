@@ -1,8 +1,8 @@
 //! `GET /dashboard`: figures and a table of the first dataset that comes with ironstar. The pages
 //! of the two others are in `pairs.rs` and `disturbed.rs`.
 //!
-//! Each is the answer of an SQL query on the dataset's table, asked when the page is opened. The
-//! figures stand whole in the page, because the version of a dataset never changes.
+//! The rows come from SQL queries on the dataset's table, run when the page is opened. The figures
+//! are part of the page's HTML, because the version of a dataset never changes.
 
 use std::collections::HashMap;
 
@@ -37,6 +37,32 @@ select experiment, count(*) as samples, max(day) as day,
 from chemostat
 group by experiment
 order by length(experiment), experiment";
+
+/// The columns of the figures, for the query that loads the rows and for those that the page shows.
+const COLUMNS: &str = "day, algae, rotifers, nitrogen";
+
+/// The query for the rows of all experiments, so that the table is read once for all figures.
+fn all_experiments_sql() -> String {
+    format!("select experiment, {COLUMNS} from {CHEMOSTAT} order by day")
+}
+
+/// The query shown below the figure of one experiment. It returns the rows of that figure.
+fn experiment_sql(experiment: &str) -> String {
+    format!("select {COLUMNS}\nfrom {CHEMOSTAT}\nwhere experiment = '{experiment}'\norder by day")
+}
+
+/// Selects the rows of one experiment from the result of `all_experiments_sql`, without the column
+/// `experiment`. Must equal the result of `experiment_sql`.
+fn experiment_rows(experiment: &str, all: &QueryResult) -> QueryResult {
+    let rows = all.rows.iter().filter_map(|row| {
+        let (name, values) = row.split_first()?;
+        (name == experiment).then(|| values.to_vec())
+    });
+    QueryResult::new(
+        all.columns.iter().skip(1).cloned().collect(),
+        rows.collect(),
+    )
+}
 
 pub fn list() -> List<AppState> {
     List::default()
@@ -88,18 +114,15 @@ fn supplied(experiment: &str, answer: &QueryResult, layout: &Layout) -> String {
 async fn drawn(there: There) -> Result<Raw<String>, String> {
     let There { may, what, at, .. } = &there;
     let layout = &what.description.layout;
-    let mut asked = Vec::new();
-    for experiment in experiments() {
-        let sql = format!(
-            "select day, algae, rotifers, nitrogen\nfrom {CHEMOSTAT}\nwhere experiment = '{experiment}'\norder by day"
-        );
-        let rows = may
-            .called("dashboard.experiment")
-            .rows(&sql)
-            .await
-            .map_err(|e| e.to_string())?;
-        asked.push((experiment, sql, QueryResult::new(rows.columns, rows.rows)));
-    }
+    let rows = may
+        .called("dashboard.experiments")
+        .rows(&all_experiments_sql())
+        .await
+        .map_err(|e| e.to_string())?;
+    let all = QueryResult::new(rows.columns, rows.rows);
+    let asked: Vec<_> = experiments()
+        .map(|name| (name, experiment_sql(name), experiment_rows(name, &all)))
+        .collect();
     let ends = common_ends(asked.iter().map(|(.., answer)| answer));
     let figures = |chart: &dyn ChartTransformer, config: &ChartConfig| {
         let figures = asked.iter().map(|(title, sql, answer)| {
@@ -249,6 +272,24 @@ mod tests {
             first.rows,
             [[serde_json::json!(1.5), serde_json::Value::Null]]
         );
+
+        // The query shown below each figure returns the rows that the figure is drawn from.
+        let rows = may.called("test").rows(&all_experiments_sql()).await;
+        let rows = rows.expect("the rows of all experiments");
+        let all = QueryResult::new(rows.columns, rows.rows);
+        let mut count = 0;
+        for name in experiments() {
+            let shown = may.called("test").rows(&experiment_sql(name)).await;
+            let shown = shown.expect(name);
+            let drawn = experiment_rows(name, &all);
+            count += drawn.rows.len();
+            assert_eq!(
+                (drawn.columns, drawn.rows),
+                (shown.columns, shown.rows),
+                "{name}"
+            );
+        }
+        assert_eq!(count, 1953);
 
         let page = drawn(there).await.expect("a page").render();
         let page = page.as_inner();

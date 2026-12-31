@@ -54,7 +54,7 @@ A file without a folder is in `crates/ironstar/src/presentation/`.
 | `/` | links to `/todos`, `/data` and `/runs`, and with sign-in to `/you` | `start.rs` | nothing; it does not change |
 | `/todos` | a to-do list, the example of a list that changes while it is open | `todo_templates.rs`, handlers in `todo.rs` | a feed |
 | `/data` | every admitted version of every dataset: origin, license, contact, columns | `data.rs` | a reload |
-| `/dashboard` | figures and tables of the first dataset that comes with ironstar, each from an SQL query that the page shows | `dashboard.rs`, `plot.rs` | a feed, while its dataset is being brought in or could not be; the figures stand in the page |
+| `/dashboard` | figures and tables of the first dataset that comes with ironstar, each with an SQL query on the page that returns its rows | `dashboard.rs`, `plot.rs` | a feed, while its dataset is being brought in or could not be; the figures stand in the page |
 | `/dashboard/pairs` | the second dataset: a small figure for each pair of eight algae, all from one SQL query | `pairs.rs`, `plot.rs` | a feed, while its dataset is being brought in or could not be; the figures stand in the page |
 | `/dashboard/disturbed` | the third dataset: bacteria and their predator, a figure for each of three treatments, and the correction with which the file was accepted | `disturbed.rs`, `plot.rs` | a feed, while its dataset is being brought in or could not be; the figures stand in the page |
 | `/charts/{data}` | a bar chart of the newest admitted version of one dataset | `chart.rs`, `chart_templates.rs` | one request for the values when the page loads |
@@ -737,7 +737,7 @@ What these pages share, such as the links between them and the way a range of nu
 - **A line to compare with.** `Bundles` can draw one more column as a pale line without points, one for each species, in its color and stroke. On `/dashboard/pairs` it is the median of the species alone, on `/dashboard/disturbed`, in the figure of the press, that of the undisturbed flasks.
 - **Shaded days.** `Bundles` can shade the days on which something was done. The heading of the figure says what it was, and so does the text alternative.
 - **Numbers in the text.** The sentence or the small table below the figures takes its numbers from a query, which stands below it, and a test compares them with values computed apart from the program.
-- **The query.** Below each figure stands the SQL it was drawn from; where one query answers for many figures, it stands once below them.
+- **The query.** Below each figure stands an SQL query that returns the rows it was drawn from; where one query answers for many figures, it stands once below them. `/dashboard` loads the rows of all ten experiments with one query of its own, and a test compares them with those of the queries shown.
 - **No signals.** The option stands in the attribute `option` of the element, because the version of a dataset never changes. So any number of figures can stand on one page.
 
 The rest of this section is about the bar chart.

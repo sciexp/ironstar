@@ -63,7 +63,7 @@ A column is treated as numeric if none of its values is text, whatever they look
 ## Page layout
 
 The page follows the order of the reader's questions: one experiment large, then all ten on one scale, then predator against prey, then the numbers, then the meaning of each column and the origin of the data.
-Below every figure and the summary table is the SQL query behind it, collapsed by default.
+Below every figure and the summary table is an SQL query that returns its rows, collapsed by default.
 Provenance is on the same page as the data: source, license, the SHA-256 of each file.
 The panels are laid out in a responsive grid that fills the width with columns of at least 18 rem and becomes one column on a narrow screen.
 

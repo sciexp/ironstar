@@ -137,13 +137,13 @@ After a change to a style sheet, reload the page yourself. Stop the development 
 
 **1. Plot the eggs too.**
 The files also contain counts of the rotifers' eggs, and the table stores them in the column `eggs`.
-In `dashboard.rs`, add the column to the query in `drawn`:
+In `dashboard.rs`, add the column to the constant `COLUMNS`, which all queries for the figures use:
 
 ```rust
-"select day, algae, rotifers, eggs, nitrogen\nfrom {CHEMOSTAT}\nwhere experiment = '{experiment}'\norder by day"
+const COLUMNS: &str = "day, algae, rotifers, eggs, nitrogen";
 ```
 
-and plot it, a few lines below:
+and plot it, further below in `drawn`:
 
 ```rust
 let over_time_config = config(ChartType::Line, "day", &["algae", "rotifers", "eggs"]);
