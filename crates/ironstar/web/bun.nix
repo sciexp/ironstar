@@ -569,9 +569,9 @@
     url = "https://registry.npmjs.org/cssdb/-/cssdb-8.12.1.tgz";
     hash = "sha512-PEs3M37NKHUDIyMHRv82LYKHudUhBSyDbK83yfZwtwxGauKuvE4Lvaf3e2IDu00PS91pX/QH37hEaTfZufFo5g==";
   };
-  "cssnano@10.2.0" = fetchurl {
-    url = "https://registry.npmjs.org/cssnano/-/cssnano-10.2.0.tgz";
-    hash = "sha512-iQ8qnfSw30+Yc1hVCgLHw90YFozZD9AQ4DsoIBhcPP94senvwNeBaBv2XcXytnlymE3h3ndUDP+jSI5r1VSVTw==";
+  "cssnano@10.3.0" = fetchurl {
+    url = "https://registry.npmjs.org/cssnano/-/cssnano-10.3.0.tgz";
+    hash = "sha512-6lLyKg6+Vd4+plJqEXzRWbmBcxGBrJa9TvmvZRM7Y/pMOsTRYZYCzmSVM1CpyJhVf7VMHRVTk0E0wDT6VweMTQ==";
   };
   "dependency-graph@1.0.0" = fetchurl {
     url = "https://registry.npmjs.org/dependency-graph/-/dependency-graph-1.0.0.tgz";
@@ -765,9 +765,9 @@
     url = "https://registry.npmjs.org/postcss-attribute-case-insensitive/-/postcss-attribute-case-insensitive-8.0.2.tgz";
     hash = "sha512-vziJbOnUBWOzSwDpXJSVmBKz2KPP51/QNNXTZ/Vg3md/7BHbWrXCayHWbf8ekJoJDusqfkZcUdfM/i5txlK2sw==";
   };
-  "postcss-calc@11.3.1" = fetchurl {
-    url = "https://registry.npmjs.org/postcss-calc/-/postcss-calc-11.3.1.tgz";
-    hash = "sha512-BxhFQ0tf9LaUBoVmRRAR1UIthn8FNyd6FO3Sw474Cx2oae/3iAZdBYdIWkFiRv0jIqkx5UCDPoHTfJHuAs/yxw==";
+  "postcss-calc@11.3.2" = fetchurl {
+    url = "https://registry.npmjs.org/postcss-calc/-/postcss-calc-11.3.2.tgz";
+    hash = "sha512-qwooNFA5aOoBR85H+crJPvY6E0U7e42m9HAPsJdsnbnBtM3lxFb/z2UPR8f/A34Ae7Lvt5pN5N50BZJ3eQIJyQ==";
   };
   "postcss-clamp@4.1.0" = fetchurl {
     url = "https://registry.npmjs.org/postcss-clamp/-/postcss-clamp-4.1.0.tgz";
