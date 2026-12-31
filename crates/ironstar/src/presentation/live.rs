@@ -27,17 +27,20 @@ where
     E: Error + Send + 'static,
 {
     let bus = bus.ok_or_else(|| {
-        tracing::warn!(?kinds, "A page wants to be told, and there is no event bus");
+        tracing::warn!(
+            ?kinds,
+            "An open page gets no updates: there is no event bus"
+        );
         StatusCode::SERVICE_UNAVAILABLE
     })?;
     let notices = bus.notices(kinds).await.map_err(|error| {
-        tracing::warn!(%error, ?kinds, "Could not listen for a page");
+        tracing::warn!(%error, ?kinds, "Could not subscribe to the event bus for an open page");
         StatusCode::INTERNAL_SERVER_ERROR
     })?;
     ironstar_live::feed(guest, notices, known, look)
         .await
         .map_err(|error| {
-            tracing::warn!(%error, ?kinds, "Could not read the log for a page");
+            tracing::warn!(%error, ?kinds, "Could not read the event log for an open page");
             StatusCode::INTERNAL_SERVER_ERROR
         })
 }

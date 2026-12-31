@@ -54,14 +54,14 @@ pub enum GiveError<W> {
     #[error("refused")]
     Refused(W),
     /// Somebody else has begun this stream.
-    #[error("this is somebody else's")]
+    #[error("the event stream belongs to another user")]
     NotYours,
     /// He came by something that has ended since he was let in.
-    #[error("what he came by has ended")]
+    #[error("the session or key has ended")]
     NoMore,
     /// Under its idempotency key something else was stored before: another request, or events of
     /// another kind.
-    #[error("under this key something else was stored before")]
+    #[error("this idempotency key was used before, for another request")]
     Another,
     #[error(transparent)]
     Store(#[from] EventStoreError),

@@ -726,7 +726,7 @@ pub(crate) fn from_rows(rows: &RecordBatch) -> Result<Vec<NewColumn>, AnalyticsI
                 }
                 other => {
                     return Err(AnalyticsInfraError::analytics(format!(
-                        "column {} of {other} cannot be used here",
+                        "column {} has the unsupported type {other}",
                         field.name()
                     )));
                 }
@@ -809,8 +809,8 @@ async fn carry_over(path: &Path, folder: &dyn LanceNamespace) -> Result<(), Data
             if later.contains(&name) {
                 tracing::warn!(
                     name,
-                    "Two folders have a table of this name, one of them {name}.lance. An older \
-                     ironstar has made that one after a newer one had been here; the other is read"
+                    "Two folders have a table of this name. {name}.lance was made by an older ironstar \
+                     after a newer one had run; the other folder is the one in use"
                 );
             }
             continue;
@@ -871,7 +871,7 @@ impl SchemaProvider for NamedTables {
             .map_err(outside)?;
         if !(named.is_meant)(&Schema::from(table.schema()).metadata) {
             return Err(DataFusionError::Plan(format!(
-                "the table {} is not the one that was let be used",
+                "the table {} is not the one that was accepted",
                 named.table
             )));
         }

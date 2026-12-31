@@ -61,7 +61,12 @@ fn refused(own_name: Option<&str>, request: &Request) -> Option<StatusCode> {
     }
     let own = request.method().is_safe() || host.is_some_and(|host| is_own(headers, host));
     if !(here && own) {
-        tracing::warn!(?host, origin = ?headers.get(ORIGIN), "Refused a request from another site");
+        tracing::warn!(
+            ?host,
+            origin = ?headers.get(ORIGIN),
+            site = ?headers.get("sec-fetch-site"),
+            "Refused a request: its Host, Origin or Sec-Fetch-Site is not that of this server's own pages"
+        );
         return Some(StatusCode::FORBIDDEN);
     }
     None

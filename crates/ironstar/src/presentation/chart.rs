@@ -83,13 +83,13 @@ async fn chart_option(
     data: &str,
     version: u64,
 ) -> Result<serde_json::Value, String> {
-    let tables = tables.ok_or("There is no folder with tables: IRONSTAR_DATA_DIR names it.")?;
+    let tables = tables.ok_or("There is no folder with tables. Set IRONSTAR_DATA_DIR to one.")?;
     let mut may = usable_data(log)
         .await
         .map_err(|e| e.to_string())?
         .into_iter();
     let asked = may.find(|(name, _)| name.data.0 == data && name.version == version);
-    let (name, what) = asked.ok_or_else(|| format!("The data {data} may not be used yet."))?;
+    let (name, what) = asked.ok_or_else(|| format!("The dataset {data} is not available yet."))?;
     let table = tables.only([found_at(what.clone())].into());
     let layout = &what.description.layout;
     let (key, numbers) =
@@ -315,7 +315,7 @@ mod tests {
         assert!(none.contains("IRONSTAR_DATA_DIR"), "{none}");
         let none = chart_option(Some(&tables), &log, DAYS, 1).await;
         let none = none.expect_err("no table");
-        assert!(none.contains("may not be used"), "{none}");
+        assert!(none.contains("is not available yet"), "{none}");
 
         // Not in the order of the days, and one was not counted.
         let columns = [("day", Kind::WholeNumber), ("count", Kind::Decimal)];

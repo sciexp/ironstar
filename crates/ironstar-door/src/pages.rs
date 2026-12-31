@@ -92,7 +92,7 @@ pub struct Local(());
 
 /// Other machines could reach the program, and nobody would be asked who he is.
 #[derive(Clone, Copy, Debug, thiserror::Error)]
-#[error("{0} lets other machines in, and nobody would be asked who he is")]
+#[error("other machines can reach {0}, and nobody would have to sign in")]
 pub struct NotLocal(IpAddr);
 
 impl Local {
@@ -544,11 +544,11 @@ pub enum DoorError {
     Refused(String),
     #[error("the account is his already")]
     HisAlready,
-    #[error("he has not the right for this")]
+    #[error("the user does not have the right for this")]
     NoRight,
-    #[error("the key that he asks for is not clear")]
+    #[error("the request for a key is incomplete or invalid")]
     KeyUnclear,
-    #[error("the key that he asks for would be of two kinds")]
+    #[error("the request for a key combines everything with single rights")]
     KeyOfBothKinds,
 }
 
@@ -560,18 +560,18 @@ impl From<NotTaken> for DoorError {
 
 impl IntoResponse for DoorError {
     fn into_response(self) -> Response {
-        tracing::warn!(error = %self, "Somebody was not let in");
+        tracing::warn!(error = %self, "Refused a request for sign-in, an account, a right or a key");
         let (status, says) = match &self {
             Self::People(PeopleError::NotTaken(NotTaken::NoProof)) => (
                 StatusCode::FORBIDDEN,
-                "This needs a new sign-in, by yourself and with an account that has a passkey. Nothing was changed.",
+                "This needs a new sign-in by yourself with a second factor, such as a passkey. Nothing was changed.",
             ),
             Self::People(PeopleError::NotTaken(NotTaken::TooLate)) => {
                 (StatusCode::BAD_REQUEST, "Signing in took too long.")
             }
             Self::People(PeopleError::NotTaken(_)) => (
                 StatusCode::BAD_REQUEST,
-                "This answer from the sign-in server does not belong to a question from this browser.",
+                "This answer from the sign-in server is not valid for a sign-in in this browser. Please sign in again.",
             ),
             Self::People(PeopleError::Link(LinkRefusal::SomeoneElses)) => (
                 StatusCode::CONFLICT,
@@ -595,7 +595,7 @@ impl IntoResponse for DoorError {
             ),
             Self::KeyOfBothKinds => (
                 StatusCode::BAD_REQUEST,
-                "“Everything that you may” leaves out what takes its own tick. For a key that has both, tick each right by itself. Nothing was made.",
+                "“Everything that you may” does not include every right: some have to be ticked separately. For a key that has both, tick each right by itself. Nothing was made.",
             ),
             Self::People(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
@@ -807,7 +807,7 @@ async fn signed_out_there(
         Ok(said) if said.is_for(door.server.trusted()) => said,
         Ok(_) => return (StatusCode::BAD_REQUEST, no_store).into_response(),
         Err(e) => {
-            tracing::warn!(error = %e, "A message about signing out was not taken");
+            tracing::warn!(error = %e, "Could not verify a logout token");
             return (StatusCode::BAD_REQUEST, no_store).into_response();
         }
     };
@@ -869,7 +869,7 @@ async fn you(Extension(door): Extension<Arc<Door>>, jar: CookieJar) -> Result<Re
                 }
             }
             (wish_button("/you", "link", "Add another account"))
-            p { "Both ask for your passkey first." }
+            p { "Both ask for your second factor first, such as a passkey." }
             (sign_out_button())
         }
     };
@@ -940,7 +940,7 @@ async fn people(
     let content = maud! {
         main class="center stack" {
             h1 { "Who may do what" }
-            p { "Everybody who has signed in at least once. Each change asks for your passkey." }
+            p { "Everybody who has signed in at least once. Each change asks for your second factor, such as a passkey." }
             @if has_keys { p { "Whoever loses the right to use " (name) " loses his keys for good. When he gets it back, he makes new ones." } }
             table {
                 thead { tr { th { "Number" } th { "Use " (name) } th { "Give rights" } } }

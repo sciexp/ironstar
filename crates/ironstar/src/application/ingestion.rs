@@ -137,9 +137,9 @@ pub enum IngestionError {
     Refused(#[from] IngestionRefusal),
     #[error(transparent)]
     Version(#[from] AllowRefusal),
-    #[error("nobody owns a dataset, and somebody has begun its stream")]
+    #[error("the event stream of a dataset was created by a user, but it must have no owner")]
     Owned,
-    #[error("the program cannot read its own file, so it does not know which one it is")]
+    #[error("the program cannot read its own file, so its checksum is not known")]
     NoProgram,
     #[error(transparent)]
     Log(#[from] EventStoreError),
@@ -349,7 +349,7 @@ impl Ingestions {
                 TableFor::InTheWay(table) => {
                     let put = self.put_aside(run, tables, &table, set.as_ref()).await;
                     if !put.map_err(|e| not_kept(name, &e))? {
-                        return Err(not_kept(name, &format!("{table} is in the way")));
+                        return Err(not_kept(name, &format!("a table {table} exists already")));
                     }
                 }
             }

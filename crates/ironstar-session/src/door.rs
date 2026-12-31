@@ -96,7 +96,7 @@ pub struct Token {
     pub expires: DateTime<Utc>,
     /// When he last signed in at the server, anywhere.
     pub signed_in_at: Option<DateTime<Utc>>,
-    /// How. The word "mfa" stands for a passkey. At some servers it says only that the account
+    /// How. The value "mfa" stands for a second factor of any kind. At some servers it says only that the account
     /// has one, not that he was asked for it this time.
     pub how: Vec<String>,
     /// The server's own session.
@@ -113,7 +113,7 @@ pub struct Trusted {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum NotTaken {
     /// Nobody has asked, he has asked in another browser, or the answer came twice.
-    #[error("nobody here has asked to sign in with this answer")]
+    #[error("the answer does not match a sign-in that was started in this browser")]
     NotAsked,
     #[error("signing in took too long")]
     TooLate,
@@ -122,12 +122,12 @@ pub enum NotTaken {
     /// It was made for another program, or for others besides.
     #[error("the answer was made for another program")]
     NotForUs,
-    #[error("the answer belongs to another question")]
+    #[error("the answer belongs to another sign-in: its nonce differs")]
     OtherNonce,
     #[error("the answer is too old")]
     Over,
-    /// For a proof: he last signed in before he was asked, or the account has no passkey.
-    #[error("this was no new sign-in, or the account has no passkey")]
+    /// For a proof: he last signed in before he was asked, or without a second factor.
+    #[error("this was no new sign-in, or it was without a second factor")]
     NoProof,
 }
 

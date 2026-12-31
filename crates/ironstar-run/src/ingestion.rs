@@ -34,7 +34,7 @@ pub enum NotIngested {
     Refused(String),
     #[error("another version of the program has asked for it")]
     OtherProgram,
-    #[error("its table or the log could not be written; the log of the program says why")]
+    #[error("its table or the event log could not be written; the server's log says why")]
     NotKept,
     #[error("the program ended in the middle of it again and again")]
     BrokenOff,
@@ -59,7 +59,7 @@ pub type IngestionCommand = RunCommand<Ingest, DataRef, NotIngested>;
 pub enum IngestionRefusal {
     #[error("the request {} for this dataset has no end yet", .0.0)]
     Another(RunId),
-    #[error("this version may not be used, or it is not what was asked for")]
+    #[error("this dataset version is not available, or it is not what was asked for")]
     OtherVersion,
     #[error(transparent)]
     Run(#[from] RunRefusal),

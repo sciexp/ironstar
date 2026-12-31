@@ -54,7 +54,7 @@ These are plain functions and methods, not deciders, because nothing of them is 
 | `may(person, way, command, needs)` | whether a command may be given by this `Way`. On a page every right of the program is granted, a proof counts only for the command it was given for, and only its owner ends a key. By a key only what its `Scope` has, and never what needs the page, a proof, or ends a key |
 
 `Token::check` does not verify a signature and does not look at `iat`, `azp` or `acr`.
-The meaning of `mfa` in `amr` differs between providers; the comment on `Token::how` says that at some it states only that the account has a passkey.
+The meaning of `mfa` in `amr` differs between providers; the comment on `Token::how` says that at some it states only that the account has a second factor.
 
 ## Storage format
 

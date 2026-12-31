@@ -147,7 +147,7 @@ impl<S: Clone + Send + Sync + 'static> List<S> {
             if let KeyNeeds::Right(right) = needs {
                 assert!(
                     entrance.may_give(right),
-                    "{path} needs the right \"{right}\", which this door does not know"
+                    "{path} needs the right \"{right}\", which is not defined"
                 );
             }
             router = router.route(&path, for_keys(entrance, needs, command, route));

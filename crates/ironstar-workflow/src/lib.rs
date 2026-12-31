@@ -189,7 +189,11 @@ where
                     .map_err(said)?;
             }
             Err(error) if first => {
-                tracing::warn!(workflow = name, error, "It is told again later");
+                tracing::warn!(
+                    workflow = name,
+                    error,
+                    "Could not handle the failure of a workflow, trying again later"
+                );
             }
             Err(_) => {}
         }

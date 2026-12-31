@@ -230,7 +230,7 @@ A run makes at most three attempts, and the program file is read anew for each, 
 | "no worker is configured" | the server was started without a valid `IRONSTAR_WORKER` | no |
 
 The page shows the message and never the reason.
-For a program that failed, the reason is in the server's log, as the warning "An attempt of a run failed" with the exit status and the last 2,000 bytes of the program's standard error, or with the refused column and its type, such as "column n of Int64 cannot be used here".
+For a program that failed, the reason is in the server's log, as the warning "An attempt of a run failed" with the exit status and the last 2,000 bytes of the program's standard error, or with the refused column and its type, such as "column n has the unsupported type Int64".
 So let an uncaught exception end the program: Python exits with status 1 and a traceback on standard error.
 Never catch an error and exit with 0; a wrong number returned with status 0 is stored as a success.
 

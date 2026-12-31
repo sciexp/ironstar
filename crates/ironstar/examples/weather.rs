@@ -156,7 +156,7 @@ async fn admit() -> Result<(), Box<dyn std::error::Error>> {
         .next()
         .ok_or("name somebody to ask about the data")?;
     let config = Config::from_env();
-    let folder = config.data_dir.ok_or("IRONSTAR_DATA_DIR names no folder")?;
+    let folder = config.data_dir.ok_or("IRONSTAR_DATA_DIR is not set")?;
     std::fs::create_dir_all(&folder)?;
     if let Some(beside) = config.database.parent() {
         std::fs::create_dir_all(beside)?;

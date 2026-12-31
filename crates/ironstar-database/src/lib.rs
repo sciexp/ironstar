@@ -33,7 +33,7 @@ pub enum DatabaseError {
     Missing(String),
     #[error("{0} exists already")]
     Exists(String),
-    #[error("{0} is not a name that the database can take")]
+    #[error("{0} is not a valid path for the database: it must be UTF-8")]
     Name(String),
     #[error("the copy is damaged: {0}")]
     Damaged(String),
@@ -62,7 +62,7 @@ impl From<turso::Error> for DatabaseError {
 ///
 /// When there is no such column, or it holds something else.
 pub fn get<T: Column>(row: &Row, column: usize) -> Result<T> {
-    let wrong = || turso::Error::ConversionFailure(format!("another kind in column {column}"));
+    let wrong = || turso::Error::ConversionFailure(format!("unexpected type in column {column}"));
     Ok(T::of(row.get_value(column)?).ok_or_else(wrong)?)
 }
 

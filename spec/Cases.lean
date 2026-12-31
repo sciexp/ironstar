@@ -55,7 +55,7 @@ def digest (text : String) : String := Id.run do
 end Sha256
 
 def fact : Lacking → String
-  | .owner => "owner" | .anyFile => "any file" | .anyColumn => "any column" | .key => "key"
+  | .owner => "owner" | .anyFile => "the source files" | .anyColumn => "the columns" | .key => "key"
   | .origin i => s!"origin of file {i}" | .checksum i => s!"checksum of file {i}"
   | .license i => s!"license of file {i}" | .downloaded i => s!"download day of file {i}"
   | .unit c => s!"unit of {c}" | .meaning c => s!"meaning of {c}" | .release c => s!"release of the codes in {c}"
@@ -65,7 +65,7 @@ def listed (items : List String) : String := ", ".intercalate items
 def answer {shape : Shape DayCount Nat} : Except (Refused Nat) (DataSet shape) → String
   | .ok set => "accepted: " ++ listed (set.rows.map fun r => s!"{r.day} {r.count}")
   | .error (.lacking facts) => "not known: " ++ listed (facts.map fact)
-  | .error .otherFiles => "not the files that were described"
+  | .error .otherFiles => "the files differ from the description in number, order or checksum"
   | .error (.unreadable (.noColumn name)) => s!"cannot be read, no column {name}"
   | .error (.unreadable (.cell line text)) => s!"cannot be read, line {line}: {text}"
   | .error (.twice keys) => "there twice: " ++ listed (keys.map toString)

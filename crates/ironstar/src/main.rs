@@ -146,7 +146,7 @@ async fn tables_here(config: &Config) -> Option<Tables> {
 async fn copy_log(config: &Config) -> Result<(), StartupError> {
     let mut words = std::env::args_os().skip(2);
     let (Some(place), None) = (words.next(), words.next()) else {
-        return Err(StartupError::Copy("ironstar copy <new file>".into()));
+        return Err(StartupError::Copy("usage: ironstar copy <new file>".into()));
     };
     let place = Path::new(&place);
     if place.exists() {
@@ -332,7 +332,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
         // What has not ended in the database is not carried on: that is work for the data that count.
         let answer = health::ready(State(health)).await.into_response();
         if !answer.status().is_success() {
-            return Err(StartupError::Try("the log cannot be read".into()));
+            return Err(StartupError::Try("the event log cannot be read".into()));
         }
         tracing::info!("This version works with these data");
         return Ok(());
@@ -367,7 +367,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
     let workflows = workflows::carry_on(runs, ingestions).await?;
 
     if let Err(e) = commands::remove_left_copies(&config.database) {
-        tracing::error!(error = %e, "Copies that nobody took are still there");
+        tracing::error!(error = %e, "Could not remove leftover copies of the database");
     }
 
     // The commands ask here. Without it only they fail.
@@ -377,7 +377,7 @@ async fn run(config: &Config) -> Result<(), StartupError> {
             async move { doing.do_it(command).await }
         }))),
         Err(e) => {
-            tracing::error!(error = %e, "Commands cannot ask this server");
+            tracing::error!(error = %e, "Commands such as `ironstar copy` cannot reach this server");
             None
         }
     };

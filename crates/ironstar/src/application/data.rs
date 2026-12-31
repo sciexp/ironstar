@@ -187,7 +187,7 @@ pub async fn this_program() -> Result<String, String> {
     let read = CHECKSUM.get_or_try_init(async || checksum_of(std::env::current_exe()?).await);
     let checksum = read
         .await
-        .map_err(|e| format!("this program's file: {e}"))?;
+        .map_err(|e| format!("cannot read this program's own file: {e}"))?;
     Ok(checksum.clone())
 }
 

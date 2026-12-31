@@ -120,12 +120,12 @@ impl fmt::Display for Lacking {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Owner => write!(f, "owner"),
-            Self::AnyFile => write!(f, "any file"),
+            Self::AnyFile => write!(f, "the source files"),
             Self::Origin(i) => write!(f, "origin of file {i}"),
             Self::Checksum(i) => write!(f, "checksum of file {i}"),
             Self::License(i) => write!(f, "license of file {i}"),
             Self::Downloaded(i) => write!(f, "download day of file {i}"),
-            Self::AnyColumn => write!(f, "any column"),
+            Self::AnyColumn => write!(f, "the columns"),
             Self::Key => write!(f, "key"),
             Self::Unit(c) => write!(f, "unit of {c}"),
             Self::Meaning(c) => write!(f, "meaning of {c}"),

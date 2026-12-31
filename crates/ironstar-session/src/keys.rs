@@ -104,9 +104,9 @@ pub enum KeyEvent {
 pub enum KeyRefusal {
     #[error("a key needs a name")]
     NoName,
-    #[error("the key could do nothing")]
+    #[error("the key has no rights")]
     MayNothing,
-    #[error("the key would be over already")]
+    #[error("the key would already have expired")]
     EndedBefore,
     #[error("there is such a key already")]
     Exists,

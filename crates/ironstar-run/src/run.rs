@@ -86,7 +86,7 @@ pub enum Run<I, T, F> {
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum RunRefusal {
     /// These versions are not in the log as usable.
-    #[error("these data may not be used: {}", names(.0))]
+    #[error("these data are not available: {}", names(.0))]
     DataNotUsable(Vec<DataRef>),
     #[error("there is no such run")]
     NoSuchRun,

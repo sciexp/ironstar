@@ -136,7 +136,7 @@ impl fmt::Display for InfrastructureError {
             InfrastructureErrorKind::NotFound { resource, id } => {
                 write!(f, "{resource} {id} not found")
             }
-            InfrastructureErrorKind::NoMore => write!(f, "what you came by has ended"),
+            InfrastructureErrorKind::NoMore => write!(f, "your session or key has ended"),
             InfrastructureErrorKind::KeyReused => write!(
                 f,
                 "this idempotency key was used before, for another request, and that one was stored"

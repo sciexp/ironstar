@@ -26,7 +26,7 @@ pub enum PeopleError {
     Right(#[from] RightRefusal),
     #[error(transparent)]
     Key(#[from] KeyRefusal),
-    #[error("this is not his to do, or not by this way")]
+    #[error("the user may not do this, or not with an API key or without a new sign-in")]
     NotAllowed,
     #[error("this is the only account by which he can come in")]
     OnlyAccount,
@@ -37,9 +37,9 @@ pub enum PeopleError {
     #[error(transparent)]
     Kept(#[from] SessionStoreError),
     /// Accounts, rights and sessions are begun by the program.
-    #[error("somebody has begun a stream that is the program's")]
+    #[error("an event stream that belongs to the program was created by a user")]
     NotOurs,
-    #[error("what was kept cannot be read: {0}")]
+    #[error("stored data cannot be read: {0}")]
     Unreadable(String),
 }
 

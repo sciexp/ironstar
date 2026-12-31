@@ -82,7 +82,10 @@ impl<Key: Display> Display for Refused<Key> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Lacking(facts) => write!(f, "not known: {}", listed(facts)),
-            Self::OtherFiles => write!(f, "not the files that were described"),
+            Self::OtherFiles => write!(
+                f,
+                "the files differ from the description in number, order or checksum"
+            ),
             Self::Unreadable(why) => write!(f, "cannot be read, {why}"),
             Self::Twice(keys) => write!(f, "there twice: {}", listed(keys)),
             Self::LeftOut(keys) => write!(f, "left out: {}", listed(keys)),

@@ -52,7 +52,7 @@ where
         match look(known).await {
             Ok((known, events)) => Some((Ok(events), Some((notices, look, known)))),
             Err(e) => {
-                tracing::warn!(error = %e, "Could not look into the log for a page");
+                tracing::warn!(error = %e, "Could not read the event log for an open page");
                 Some((Err(io::Error::other(e.to_string())), None))
             }
         }

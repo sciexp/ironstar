@@ -27,14 +27,14 @@ while read -r state path; do
   n=$((n + 1))
   case $state in
     exists|in-force) item "$path" || { echo "missing in the Rust: $path"; exit 1; } ;;
-    planned) if [[ $path != *::*::* ]] && item "$path"; then echo "exists already, move it: $path"; exit 1; fi ;;
+    planned) if [[ $path != *::*::* ]] && item "$path"; then echo "is listed as planned and exists already: $path"; exit 1; fi ;;
   esac
 done < <(.lake/build/bin/names)
 [ "$n" -gt 0 ] || { echo "no names were compared"; exit 1; }
 echo "$n Rust names compared"
 
 drawn=$(mktemp -d); .lake/build/bin/flows "$drawn"
-for f in "$drawn"/*.svg; do cmp -s "$f" "flows/${f##*/}" || { echo "a picture is not what the Lean plays: .lake/build/bin/flows flows"; exit 1; }; done
+for f in "$drawn"/*.svg; do cmp -s "$f" "flows/${f##*/}" || { echo "a picture is out of date, write it again with: .lake/build/bin/flows flows"; exit 1; }; done
 [ "$(ls flows | wc -l)" -eq "$(ls "$drawn" | wc -l)" ] || { echo "a picture has no flow"; exit 1; }; rm -rf "$drawn"
 echo "$(ls flows | wc -l | tr -d ' ') pictures of flows are as played"
 
@@ -55,7 +55,7 @@ for pair in run:run todo:todo session:session session:door session:key workspace
   echo "$(wc -l < "$file") $area cases are as the Lean prints them"
 done
 echo "$(wc -l < "$cases") cases for the Rust are as the Lean prints them"
-diff <(.lake/build/bin/crates now | LC_ALL=C sort) <(manifests | LC_ALL=C sort) || { echo "the crates of today are not as listed"; exit 1; }
+diff <(.lake/build/bin/crates now | LC_ALL=C sort) <(manifests | LC_ALL=C sort) || { echo "the dependencies between the crates differ from Crate.today"; exit 1; }
 if cmp -s <(.lake/build/bin/crates) <(.lake/build/bin/crates now); then echo "the change of the crates is complete: delete the list \`today\`"; exit 1; fi
 echo "the crates of today are as listed"
 
@@ -327,5 +327,5 @@ end Ironstar'
 while [ "$running" -gt 0 ]; do one_ended; done
 # And a change that changes nothing must not be noticed.
 change $L 'if a.life ≠ log.life ∨ log.versionOf a.stream < a.expected then' 'if log.versionOf a.stream < a.expected ∨ a.life ≠ log.life then'
-(cd "$copy" && lake build -q Ironstar.Tried) || { echo "a harmless change was noticed"; exit 1; }
+(cd "$copy" && lake build -q Ironstar.Tried) || { echo "self-test failed: a change without effect made the build fail"; exit 1; }
 echo "every fault was noticed, and a harmless change was not"

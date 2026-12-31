@@ -62,7 +62,7 @@ impl SignIn {
             .map_err(|e| format!("{begins}_ADDRESS: {e}"))?;
         if !safe(&address) || address.path() != "/" || address.query().is_some() {
             return Err(format!(
-                "{begins}_ADDRESS is not like https://ironstar.example.org"
+                "{begins}_ADDRESS must be an address like https://ironstar.example.org, without a path"
             ));
         }
         if !issuer.parse().is_ok_and(|url| safe(&url)) {
@@ -94,7 +94,7 @@ impl SignIn {
             .map_err(|e| format!("{}: {e}", self.secret_file.display()))?;
         if self.admin.is_none() {
             tracing::warn!(
-                "No account of an admin is named: only who has a right already comes in"
+                "No admin account is set: only people who already have a right can come in"
             );
         }
         let named = self

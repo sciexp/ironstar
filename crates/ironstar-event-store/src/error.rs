@@ -73,7 +73,7 @@ impl fmt::Display for EventStoreError {
             }
             EventStoreErrorKind::UnknownForm { form, known } => write!(
                 f,
-                "an event has the form {form}, and this program knows only {known}: is it an older release?"
+                "an event has format version {form}, and this program knows only {known}: is it an older release?"
             ),
         }
     }

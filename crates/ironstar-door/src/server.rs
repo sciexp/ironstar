@@ -181,7 +181,7 @@ impl SignInServer {
         let answer = self.provider.http.post(place).form(&form).send().await?;
         if !answer.status().is_success() {
             return Err(ServerError::Unexpected(format!(
-                "{} for the code",
+                "{} for the authorization code",
                 answer.status()
             )));
         }
@@ -370,7 +370,7 @@ async fn read<T: DeserializeOwned>(answer: reqwest::Response) -> Result<T, Serve
 
 fn time(seconds: i64) -> Result<DateTime<Utc>, ServerError> {
     DateTime::from_timestamp(seconds, 0)
-        .ok_or_else(|| ServerError::Unexpected(format!("{seconds} is no time")))
+        .ok_or_else(|| ServerError::Unexpected(format!("{seconds} is not a valid time")))
 }
 
 #[derive(Clone, Deserialize)]

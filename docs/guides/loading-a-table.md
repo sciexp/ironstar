@@ -268,7 +268,7 @@ async fn admit() -> Result<(), Box<dyn std::error::Error>> {
         .next()
         .ok_or("name somebody to ask about the data")?;
     let config = Config::from_env();
-    let folder = config.data_dir.ok_or("IRONSTAR_DATA_DIR names no folder")?;
+    let folder = config.data_dir.ok_or("IRONSTAR_DATA_DIR is not set")?;
     std::fs::create_dir_all(&folder)?;
     if let Some(beside) = config.database.parent() {
         std::fs::create_dir_all(beside)?;
@@ -314,13 +314,13 @@ When the data or their description are at fault, the program prints one of these
 | It prints | Because |
 |---|---|
 | `not known: license of file 0, unit of temperature` | A fact is missing. All missing facts are listed at once: the person to ask, a file's origin, checksum, license or download day, the key, a column's unit or meaning. |
-| `not the files that were described` | The SHA-256 of the text differs from the one stated in `SourceFile`. |
+| `the files differ from the description in number, order or checksum` | The program got another number of files than `SourceFile` entries, got them in another order, or the SHA-256 of a text differs from the one stated there. |
 | `cannot be read, line 4: 2026-07-03,n/a,12.6` | Your parser rejected a line. |
 | `there twice: 2026-07-04` | Two rows have the same key. |
 | `left out: 2026-07-05` | `expected` names a key that no row has. |
 | `not expected: 2026-08-01` | A row has a key that `expected` does not name. |
 
-To see one, add a second line for `2026-07-04` to `weather.csv` and run the program: it prints `not the files that were described`, because the file is no longer the one whose checksum the program states.
+To see one, add a second line for `2026-07-04` to `weather.csv` and run the program: it prints `the files differ from the description in number, order or checksum`, because the file is no longer the one whose checksum the program states.
 
 These refusals are why the page `/data` can be relied on.
 A table with an unnamed unit, a silently edited file or a duplicated day never gets a version, nor does a series with a gap where `expected` names its keys, so no run can be computed from one, and nobody has to check for them again downstream.

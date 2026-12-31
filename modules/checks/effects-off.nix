@@ -93,7 +93,7 @@ in
         pkgs.runCommand "effects-off" { found = effectsOf (config.flake.herculesCI or (_: { })); } ''
           if [ -n "$found" ]; then
             echo "a build server would run these effects: $found" >&2
-            echo "what follows a change is done from the monorepo; see modules/checks/effects-off.nix" >&2
+            echo "define no effects here, deployment runs from the monorepo; see modules/checks/effects-off.nix" >&2
             exit 1
           fi
           touch $out

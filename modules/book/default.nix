@@ -121,7 +121,7 @@ in
             }
             refuses() {
               if "$@" > said 2>&1; then
-                echo "this passed with a planted fault: $*" >&2
+                echo "self-test failed: this did not find an error in a test file: $*" >&2
                 exit 1
               fi
               grep planted said

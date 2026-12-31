@@ -179,7 +179,7 @@ impl Plan for FirstPlan {
 pub enum RunsError {
     #[error(transparent)]
     Refused(#[from] RunRefusal),
-    #[error("what you came by has ended")]
+    #[error("your session or key has ended")]
     NoMore,
     #[error("no worker is configured")]
     NoWorker,

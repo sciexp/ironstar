@@ -35,7 +35,7 @@ async fn bring_in() -> Result<(), Box<dyn std::error::Error>> {
     let whom = std::env::args().nth(1);
     let whom = whom.ok_or("name somebody to ask about the data")?;
     let config = Config::from_env();
-    let folder = config.data_dir.ok_or("IRONSTAR_DATA_DIR names no folder")?;
+    let folder = config.data_dir.ok_or("IRONSTAR_DATA_DIR is not set")?;
     std::fs::create_dir_all(&folder)?;
     if let Some(beside) = config.database.parent() {
         std::fs::create_dir_all(beside)?;

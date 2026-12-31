@@ -200,7 +200,7 @@ impl ChartTransformer for Points<'_> {
         let pairs = pairs(result, config, ChartType::Scatter)?;
         let ([name], [pairs]) = (config.value_columns.as_slice(), pairs.as_slice()) else {
             return Err(TransformError::TransformFailed(
-                "points need one column against another".to_owned(),
+                "a scatter chart needs exactly one value column".to_owned(),
             ));
         };
         let both: Vec<_> = pairs.iter().filter(|(_, y)| !y.is_null()).collect();
@@ -330,7 +330,7 @@ impl ChartTransformer for Bundles<'_> {
     ) -> Result<Value, TransformError> {
         if config.value_columns.len() != 1 {
             return Err(TransformError::TransformFailed(
-                "lines in bundles need one column".to_owned(),
+                "a chart of grouped lines needs exactly one value column".to_owned(),
             ));
         }
         // Asked first, because it says what is wrong with the answer as a whole.

@@ -62,13 +62,13 @@ def uncredited(credits, standard, workspace, crates):
             taken |= {name for name in from_outside(crate.get(table, {})) if name not in own}
     credited = re.findall(r"^\| \[`([^`]+)`\]\(https://[^)]+\) \| [^|]+ \| [^|]+ \|$", credits, re.MULTILINE)
     for name in sorted(taken - set(credited) - standard):
-        yield f"{name} is in a Cargo.toml, has no line in the credits and is not in STANDARD"
+        yield f"{name} is in a Cargo.toml, has no line in docs/reference/dependencies.md and is not in STANDARD"
     for name in sorted(set(credited) - taken):
-        yield f"{name} is in the credits and in no Cargo.toml"
+        yield f"{name} is in docs/reference/dependencies.md and in no Cargo.toml"
     for name in sorted(standard - taken):
         yield f"{name} is in STANDARD and in no Cargo.toml"
     for name in sorted(set(credited) & standard):
-        yield f"{name} is in the credits and in STANDARD"
+        yield f"{name} is in docs/reference/dependencies.md and in STANDARD"
 
 
 def disagreements(record, workspace, crates):
@@ -83,15 +83,15 @@ def disagreements(record, workspace, crates):
                 if not (isinstance(value, dict) and value.get("workspace")):
                     yield f"{name}: {package} is not taken from the workspace"
     for name in sorted(declared - set(used)):
-        yield f"{name} is in Cargo.toml and has no line in the record"
+        yield f"{name} is in Cargo.toml and has no line in docs/decisions.md"
     for name in sorted(set(used) - declared):
-        yield f"{name} is in the record and not in Cargo.toml"
+        yield f"{name} is in docs/decisions.md and not in Cargo.toml"
     for name in sorted(declared - taken):
         yield f"{name} is in the workspace and no crate takes it"
     for name in sorted(set(unused) & (declared | taken)):
         yield f"{name} is recorded as not used and is in Cargo.toml"
     for name in sorted({n for n in used if used.count(n) > 1}):
-        yield f"{name} stands in the record twice"
+        yield f"{name} stands in docs/decisions.md twice"
 
 
 def main():
@@ -104,7 +104,7 @@ def main():
         )
     )
     if len(planted) != 6:
-        sys.exit(f"decisions.py does not find what is planted: {planted}")
+        sys.exit(f"decisions.py self-test failed, it found in its test data: {planted}")
     planted = list(
         uncredited(
             "| [`gone`](https://a.example) | x | MIT |\n| [`both`](https://a.example) | x | MIT |\n",
@@ -114,7 +114,7 @@ def main():
         )
     )
     if len(planted) != 5:
-        sys.exit(f"decisions.py does not find what is planted in the credits: {planted}")
+        sys.exit(f"decisions.py self-test failed, it found in its test credits: {planted}")
     with open(record_path) as file:
         record = file.read()
     with open(credits_path) as file:
