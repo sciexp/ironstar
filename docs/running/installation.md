@@ -1,14 +1,14 @@
 # Installation
 
-How to build ironstar, start it as a service behind a web server, and update it later.
+How to build ironstar, run it as a service behind a reverse proxy, and update it later.
 
 ## Installing
 
-Everything under "Installing" is an example that was written from the source and never run as a whole.
-It uses the user `ironstar`, the folder `/var/lib/ironstar` for the state, `/etc/ironstar` for the settings and `/opt/ironstar` for the program.
+Everything under "Installing" is an example that was written from the source code and has never been run as a whole.
+It uses the user `ironstar`, the directory `/var/lib/ironstar` for the state, `/etc/ironstar` for the configuration and `/opt/ironstar` for the program.
 
 **The program.**
-There are no releases, so take a commit of `main` whose checks are green on GitHub, and write it down.
+There are no releases, so choose a commit of `main` whose checks pass on GitHub, and note its hash.
 
 ```sh
 nix --extra-experimental-features 'nix-command flakes' build \
@@ -16,10 +16,10 @@ nix --extra-experimental-features 'nix-command flakes' build \
 ln -sfn "/opt/ironstar/$COMMIT" /opt/ironstar/current
 ```
 
-The out-link keeps the build from being collected as garbage, and the earlier one stays beside it for the way back.
-Do not serve other people with the default package, which `nix run github:sciexp/ironstar` starts: it is the development build, in which every open page holds a second connection.
+The out-link protects the build from Nix's garbage collection, and the previous out-link stays next to it for a rollback.
+Do not deploy the default package, which `nix run github:sciexp/ironstar` starts, for other users: it is the development build, in which every open page holds a second connection for hot reloading.
 
-**User, folders, secret.**
+**User, directories and client secret.**
 
 ```sh
 useradd --system --home-dir /var/lib/ironstar ironstar
@@ -28,8 +28,8 @@ install -d -m 0755 /etc/ironstar
 install -o ironstar -m 0400 client-secret /etc/ironstar/client-secret
 ```
 
-The folder of tables must exist before the start.
-ironstar does not check the mode of the secret file, and cuts white space off both ends of its content.
+The directory of tables must exist before ironstar starts.
+ironstar does not check the file permissions of the secret file, and trims leading and trailing white space from its content.
 
 **Settings**, in `/etc/ironstar/env`:
 
@@ -44,8 +44,8 @@ IRONSTAR_SIGN_IN_ADMIN=<sub of the first administrator>
 RUST_LOG=ironstar=info
 ```
 
-systemd and the wrapper below both read this file, and `sh` reads it differently: put a value that has a space, `|`, `<` or `(` in single quotes, which both accept.
-[All settings](settings-and-limits.md#all-settings) explains each line and the ones left at their defaults.
+systemd and the wrapper below both read this file, but `sh` has different quoting rules: put a value that contains a space, `|`, `<` or `(` in single quotes, which both accept.
+[All settings](settings-and-limits.md#all-settings) explains each variable and those left at their defaults.
 
 **The service**, in `/etc/systemd/system/ironstar.service`:
 
@@ -73,12 +73,12 @@ NoNewPrivileges=true
 WantedBy=multi-user.target
 ```
 
-ironstar's own code writes only into the folder of its database and the folder of tables; the database library can also write large sorts into the temporary folder, which `PrivateTmp` gives it.
-An analysis program is a child of this service and runs under the same restrictions.
+ironstar's own code writes only into the directory of its database and the directory of tables; the database library can also spill large sorts into the temporary directory, which `PrivateTmp` provides.
+An analysis program is a child process of this service and runs under the same restrictions.
 
-**The proxy.**
-ironstar listens on `127.0.0.1:3000` and does not speak TLS.
-For nginx, with the certificate lines left out:
+**The reverse proxy.**
+ironstar listens on `127.0.0.1:3000` and does not support TLS.
+For nginx, with the certificate directives omitted:
 
 ```nginx
 server {
@@ -97,13 +97,13 @@ server {
 }
 ```
 
-Each line is there for a reason.
+The reasons for these directives:
 
-- `Host` must be the name in `IRONSTAR_ADDRESS`; nginx does not pass the browser's `Host` on by itself. Without this line pages open, and every button and form, "Sign in" first of all, is refused with 403.
-- `X-Forwarded-For` is a safeguard. If ironstar was started with `--local`, which means without sign-in, it refuses every request that carries `Forwarded`, `X-Forwarded-For` or `X-Forwarded-Host`, so the mistake shows as 403 on every page and opens nothing.
-- Every open page that updates itself, such as `/todos` and `/runs`, holds one response of the type `text/event-stream` open for as long as it is shown, so buffering must be off. ironstar writes to it at least every 15 seconds, which makes a read timeout of a minute safe.
-- HTTP/2 to the browser, because over HTTP/1.1 a browser opens about six connections to one host, each open page occupies one, and a further tab waits without a sign.
-- `/health` needs no sign-in and is not for the outside; a monitor asks `127.0.0.1:3000` directly.
+- `Host` must be the name in `IRONSTAR_ADDRESS`; nginx does not forward the browser's `Host` header by default. Without this line pages open, but every button and form, starting with "Sign in", is rejected with status 403.
+- `X-Forwarded-For` is a safeguard. If ironstar was started with `--local`, which means without sign-in, it rejects every request that carries `Forwarded`, `X-Forwarded-For` or `X-Forwarded-Host`, so this misconfiguration shows as 403 on every page and exposes nothing.
+- Every open page with live updates, such as `/todos` and `/runs`, keeps one server-sent events (SSE) connection, a response of the type `text/event-stream`, open while it is displayed, so buffering must be off. ironstar writes to it at least every 15 seconds, which makes a read timeout of a minute safe.
+- HTTP/2 to the browser is needed because over HTTP/1.1 a browser opens about six connections to one host, each open page occupies one, and an additional tab waits without an error message.
+- `/health` needs no sign-in and should not be public; a monitoring system queries `127.0.0.1:3000` directly.
 
 **First start.**
 
@@ -115,19 +115,19 @@ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -H 'Accept: text/html' 
 curl -s 127.0.0.1:3000/health              # "tables":"ok"
 ```
 
-Do the two `curl` checks after every start and every change of the settings.
+Run both `curl` checks after every start and every change of the settings.
 A 403 from the first means that ironstar runs without its sign-in settings.
-The lines `Starting ironstar` and `Listening` also stand in the log of a start that failed just after them.
-A value that ironstar cannot use is, for most settings, only a warning in the log, and ironstar goes on with the default.
+The lines `Starting ironstar` and `Listening` also appear in the application log of a start that failed just after them.
+For some settings, an invalid value is only logged as a warning, and ironstar uses the default; [All settings](settings-and-limits.md#all-settings) lists them.
 
 **Memory.**
-All SQL queries together are held to 1 GiB for sorting, grouping and joining, but one large value in a query, such as `repeat('x', 1000000000)`, is not counted and can also outlast the limit of 60 seconds.
-Without `MemoryMax` such a query can exhaust the machine.
-With it, the service is ended and started again for everybody, and runs that were under way are taken up again.
-Choose the limit for what the machine can spare, and give the right to use ironstar to people you would trust with that.
+All SQL queries together are limited to 1 GiB for sorting, grouping and joining, but one large value in a query, such as `repeat('x', 1000000000)`, is not counted and can also exceed the time limit of 60 seconds.
+Without `MemoryMax` such a query can exhaust the memory of the machine.
+With it, the service is killed and restarted, which interrupts it for all users, and unfinished runs resume.
+Set the limit to what the machine can spare, and grant permission to use ironstar only to users you would trust with that.
 
-**How to run a subcommand.**
-`ironstar copy`, `ironstar end-sessions` and `ironstar try` must run as the service's user with its settings and working directory.
+**Running a subcommand.**
+`ironstar copy` and `ironstar end-sessions` must run as the service's user with its settings and working directory.
 Save this as `/usr/local/bin/ironstar-as-service` and call it as root:
 
 ```sh
@@ -136,24 +136,42 @@ exec runuser -u ironstar -- sh -c \
   'set -a; . /etc/ironstar/env; set +a; cd /var/lib/ironstar; exec /opt/ironstar/current/bin/ironstar "$@"' sh "$@"
 ```
 
-`ironstar try` says whether this version can work with a database and its tables, before they are the ones that count.
-Point `IRONSTAR_DATABASE` and `IRONSTAR_DATA_DIR` at a copy of both, because the copy is brought up to date by it.
-It does what a start does, but opens no port and carries on no run; it ends with 0, or with 1 and the reason.
+`ironstar try` checks whether a new build works with a database and its tables, before you use it on the production data.
+Do not run it through this wrapper: the wrapper selects the production database, which `ironstar try` would migrate, and starts the current build, not the new one.
+Run the new build on a copy of the database and the tables instead.
+As root, set `COMMIT` to the commit of the new build and `BACKUP` to the directory of a complete backup, made by the script of [Backup and restore](backup-and-restore.md#nightly-backup), and run:
+
+```sh
+mkdir -m 0700 /var/lib/ironstar-try &&
+cp -a "$BACKUP/ironstar.db" "$BACKUP/tables" /var/lib/ironstar-try/ &&
+chown -R ironstar /var/lib/ironstar-try &&
+runuser -u ironstar -- sh -c 'set -a; . /etc/ironstar/env
+  IRONSTAR_DATABASE=/var/lib/ironstar-try/ironstar.db
+  IRONSTAR_DATA_DIR=/var/lib/ironstar-try/tables
+  set +a; cd /var/lib/ironstar-try; exec "$1" try' sh "/opt/ironstar/$COMMIT/bin/ironstar"
+```
+
+The command migrates the copy.
+It performs the steps of a normal start, but opens no port and resumes no run; it exits with status 0, or with 1 and an error message.
+Delete `/var/lib/ironstar-try` afterwards; the first line fails while it exists.
 
 ## Updating
 
-A newer ironstar migrates the database at its first start, and an older ironstar refuses a database that a newer one has migrated.
-A folder of tables from before ironstar kept a list of them gets one at the first start; the tables stay where they are, and an older ironstar does not see tables made after that.
-So whoever goes back to an older ironstar [restores the backup](backup-and-restore.md); otherwise two tables can get the same name.
+A newer ironstar migrates the database at its first start, and an older ironstar refuses to open a database that a newer one has migrated.
+If the directory of tables was created before ironstar kept a catalog (the table `__manifest`), the first start creates the catalog and registers the existing tables in it.
+The tables stay where they are, and an older ironstar does not see tables created after that.
+So a rollback to an older ironstar requires [restoring the backup](backup-and-restore.md); otherwise two tables can get the same name.
 
-1. `ironstar-backup keep-stopped`, the script of [Backup and restore](backup-and-restore.md), makes the copy with the old program, leaves the service stopped and keeps the nightly job out. A reboot would still start the service.
-2. Build the new commit into its own out-link, as under [Installing](#installing), and point `/opt/ironstar/current` at it. Leave the old out-link where it is. The code that loads your tables must be built from the same commit.
-3. `systemctl start ironstar`, and read the log: the migrations run before the line `Database is up to date`.
-4. Do the two `curl` checks, then open `/data`, a chart, `/runs` and `/todos` as a person who has entries there.
-5. `rm /run/ironstar-maintenance`
+1. Build the new commit into its own out-link, as under [Installing](#installing). Keep the old out-link, and do not change `/opt/ironstar/current` yet. The programs that load your datasets must be built from the same commit.
+2. `ironstar-backup keep-stopped`, the script of [Backup and restore](backup-and-restore.md), makes the backup with the old program, leaves the service stopped and blocks the nightly job. A reboot would still start the service. If the backup fails, run `systemctl start ironstar`, then `rm /run/ironstar-maintenance`.
+3. Test the new build on a copy of the backup from step 2, with the `ironstar try` command under [Installing](#installing). If it fails, do not switch: start the old build again with `systemctl start ironstar`, and then `rm /run/ironstar-maintenance`.
+4. Point `/opt/ironstar/current` at the new build, `systemctl start ironstar`, and read the application log: the migrations run before the line `Database is up to date`.
+5. Run both `curl` checks, then open `/data`, a chart, `/runs` and `/todos` as a user who has entries there.
+6. `rm /run/ironstar-maintenance`
 
-**If it failed:** point `/opt/ironstar/current` back at the old out-link, and then [restore the backup](backup-and-restore.md) of step 1. What was done since the update is lost.
+**Rolling back a failed update:** point `/opt/ironstar/current` back at the old out-link, and then [restore the backup](backup-and-restore.md) of step 2. Everything done since the update is lost.
 
-A start can succeed while older records are unreadable.
-ironstar does not convert stored records when their form changes between versions, and nothing announces such a change. The start does not fail on a record it cannot read: it reads only the SQL query records and those of unfinished runs, and a page reads the rest when it needs them. The log names an unreadable record only once something has read it, and `/health` never does.
-Step 4 is the only check there is, and it covers only what you open.
+A start can succeed although older events are unreadable.
+ironstar does not upcast stored events, that is, convert them when their schema version changes between ironstar versions, and nothing announces such a change. An unreadable event does not make the start fail: the start reads only the events of SQL queries and of unfinished runs and, if the bundled datasets are enabled, those of the datasets, and a page reads the others when it needs them. The application log reports an unreadable event only after something has read it, and `/health` never does.
+`ironstar try` in step 3 checks that the new build can migrate and open the data, but it does not read the stored events either.
+For the events that the start does not read, step 5 is the only check, and it covers only the pages you open.

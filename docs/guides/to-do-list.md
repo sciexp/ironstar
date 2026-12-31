@@ -1,18 +1,18 @@
-# Adding a button for a command
+# Tutorial: to-do list
 
-This guide follows ironstar's smallest aggregate, the to-do list, from its rules to its live page, and then gives an existing command a field on the page, which you see working in two browser windows.
-A command that does not exist yet begins in the specification: [Adding a command and its event](changing-the-rules.md).
-It assumes the development shell and the running server of [Getting started](getting-started.md), and some Rust and HTTP.
+This guide follows ironstar's smallest aggregate, the to-do list, from its rules to its live page, and then adds an input field to the page for an existing command and shows the result in two browser windows.
+A new command starts in the specification: [Adding commands and rules](adding-commands-and-rules.md).
+The guide assumes the development shell and the running server of [Getting started](getting-started.md), and some knowledge of Rust and HTTP.
 
 Open <http://127.0.0.1:3000/todos> in two windows.
-Add an entry in one: the other shows it without a reload.
-Tick it, delete it, stop the server with Ctrl-C and start it again: both windows reconnect by themselves and show the list as it was.
+Add an entry in one window: the other shows it without a reload.
+Mark it as complete, delete it, stop the server with Ctrl-C and start it again: both windows reconnect automatically and show the same list as before.
 
 ## Code walkthrough: the to-do list
 
-One entry of the list is one aggregate, and the whole feature is five pieces.
+Each entry of the list is one aggregate, and the whole feature has five parts.
 
-| Piece | Where |
+| Part | Where |
 |---|---|
 | Rules: commands, events, `decide`, `evolve`, the read model | `crates/ironstar-todo/src/` |
 | Tests of the rules | `crates/ironstar-todo/src/decider.rs`, `crates/ironstar-todo/tests/todo_cases.rs` |
@@ -45,7 +45,7 @@ pub enum TodoEvent {
 ```
 
 `todo_decider()` in `decider.rs` returns a `Decider`, a struct of `ironstar-core`: `decide`, `evolve` and the initial state `None`, the stream without events.
-`decide` matches on the command and the state and returns events or a refusal:
+`decide` matches on the command and the state and returns events or a rejection:
 
 ```rust
 fn decide(command: &TodoCommand, state: &Option<TodoState>) -> Result<Vec<TodoEvent>, TodoError> {
@@ -66,18 +66,18 @@ fn decide(command: &TodoCommand, state: &Option<TodoState>) -> Result<Vec<TodoEv
 }
 ```
 
-Two things in it matter for a command of your own.
-`TodoText::new` is a smart constructor: it trims the text and refuses an empty one or one of more than 500 characters, so an event holds only a valid text.
-Completing an entry that is already complete returns no events and no error, so a repeated request is harmless.
+Two details matter for a command of your own.
+`TodoText::new` is a smart constructor: it trims the text and rejects an empty text or one of more than 500 characters, so an event contains only valid text.
+Completing an entry that is already complete returns no events and no error, so the command is idempotent.
 
-`evolve` folds one event into the state, with an arm for every variant and no catch-all, so a new event does not compile until it is handled.
-The state is never stored: it is the fold of `evolve` over the events of the stream, computed anew for each command.
+`evolve` folds one event into the state, with an arm for every variant and no catch-all, so code with a new event does not compile until the event is handled.
+The state is never stored: it is the fold of `evolve` over the events of the stream, recomputed for each command.
 
-`view.rs` has the read model: `todo_view()` folds the events of all entries into `TodoViewState`, the list with its counts, which is what the page shows.
+`view.rs` contains the read model: `todo_view()` folds the events of all entries into `TodoViewState`, the list with its counts, which the page shows.
 
 ### The tests
 
-The unit tests in `decider.rs` are given-when-then: events so far, a command, the events expected.
+The unit tests in `decider.rs` have the given-when-then structure: the events so far, a command, the expected events.
 
 ```rust
 DeciderTestSpecification::default()
@@ -87,13 +87,15 @@ DeciderTestSpecification::default()
     .then(vec![TodoEvent::Created { id, text: sample_text(), created_at: ts }]);
 ```
 
-`tests/todo_cases.rs` holds the rules to the specification.
-`spec/Ironstar/Todo.lean` defines the same aggregate in Lean 4 and prints 3,602 cases, sequences of up to four commands with the expected events or refusal at each step, and sequences of events with the expected state; the test `answers_as_the_lean` replays them through `decide`, `evolve` and the view and requires the same answers.
+`tests/todo_cases.rs` checks the rules against the specification.
+`spec/Ironstar/Todo.lean` defines the same aggregate in Lean 4.
+From this definition 3,602 test vectors are generated: sequences of up to four commands with the expected events or rejection at each step, and sequences of events with the expected state.
+The test `answers_as_the_lean` replays them through `decide`, `evolve` and the view and requires the same results.
 
 ### The route and the handler
 
-`list()` in `presentation/todo.rs` is the route table of the feature, mounted below `/todos`.
-Each command has a name, a verb, a path, the right it needs, and a handler:
+`list()` in `presentation/todo.rs` is the route table of the feature, mounted at `/todos`.
+Each command has a name, an HTTP method, a path, the permission it requires, and a handler:
 
 ```rust
 List::default()
@@ -104,7 +106,7 @@ List::default()
     // and so on for the other routes
 ```
 
-A handler turns the request into a command, adds what the rules must not produce themselves, a new id and the time, and gives the command to the log:
+A handler converts the request into a command, adds the nondeterministic inputs, a new ID and the time, which the rules must not generate themselves, and executes the command against the event log:
 
 ```rust
 pub async fn create_todo(
@@ -120,10 +122,10 @@ pub async fn create_todo(
 
 `given` is the whole write path.
 In one write transaction it reads the events of the stream, folds them with `evolve`, calls `decide`, and appends the new events; then it publishes a notification that the aggregate type `Todo` has changed.
-`Mine` restricts the repository to the streams of the person who asks, and `Once` takes the request's idempotency key, under which a command that arrives twice is stored once.
+`Mine` restricts the repository to the streams of the requesting user, and `Once` extracts the request's idempotency key, so that a command that arrives twice with the same key is stored once.
 
-The handler answers `202 Accepted` and not the new list.
-The page that sent the command learns the result as every other open page does.
+The handler responds with `202 Accepted` and not with the new list.
+The page that sent the command receives the result through its live feed, as every other open page does.
 
 ### The page and its live feed
 
@@ -139,16 +141,16 @@ div id="todo-app" class="stack" "data-init"=(keep("/todos/api/feed")) {
 }
 ```
 
-`GET /todos/api/feed` is a server-sent event stream.
+`GET /todos/api/feed` is a stream of server-sent events.
 On each notification for `Todo`, `list_since` reads the log again, folds the view, and sends the list and the footer as HTML fragments.
 [Datastar](https://data-star.dev) in the browser replaces the elements that have the same `id`, here `todo-list` and `todo-footer`.
 The browser holds no application state: a control only sends a command, such as the checkbox with `data-on:change="@post('/todos/api/{id}/complete')"`.
 
 ### What is stored
 
-Events, and nothing else about the list.
-With the server stopped, any SQLite client reads them; never open the file while ironstar runs.
-The development shell has no `sqlite3`; `nix shell nixpkgs#sqlite` brings one.
+Only events are stored for the list.
+While the server is stopped, any SQLite client can read them; never open the file while ironstar runs.
+The development shell does not include `sqlite3`; `nix shell nixpkgs#sqlite` provides it.
 
 ```sh
 sqlite3 data/ironstar.db "select id, aggregate_type, event_type, payload from events where aggregate_type = 'Todo'"
@@ -158,27 +160,27 @@ sqlite3 data/ironstar.db "select id, aggregate_type, event_type, payload from ev
 13|Todo|Created|{"type":"Created","id":"1bb03618-52d2-4d1b-8e87-35141b3d686e","text":"Calibrate the thermometer","created_at":"2026-12-28T18:03:59.667580Z"}
 ```
 
-The first number is the event's place in the whole log; with `--local`, places 1 to 12 went to the bundled datasets, four events for each.
-The payload is the serde form of `TodoEvent`, so that enum is the stored format: a field added later has to be optional, because old events lack it.
-Nothing is ever removed from the log, and a deleted entry is a `Deleted` event after which the view leaves the entry out.
+The first number is the event's position in the whole log; with `--local`, positions 1 to 12 belong to the bundled datasets, four events for each.
+The payload is the serde serialization of `TodoEvent`, so that enum defines the storage format: a field added later must be optional, because old events do not contain it.
+Nothing is ever removed from the event log: deleting an entry appends a `Deleted` event, after which the view omits the entry.
 
 ## Exercise: rename an entry
 
-The rules already allow changing the text of an entry: `TodoCommand::UpdateText` is decided, folded, shown by the view, specified in Lean and covered by the 3,602 cases.
-The program has no route that gives the command, so a text cannot be changed in the browser.
+The rules already allow changing the text of an entry: `TodoCommand::UpdateText` is implemented in `decide`, `evolve` and the view, specified in Lean and covered by the 3,602 test vectors.
+ironstar has no route that issues the command, so a text cannot be changed in the browser.
 You add the route, the handler and the field on the page; the rules and the specification stay as they are.
 
-Start the edit loop in place of `just rust serve`:
+Start the development server with automatic rebuilds instead of `just rust serve`:
 
 ```sh
 just develop
 ```
 
 This is `nix run .#dev-platform -- up -t=false`: it runs the server under `cargo watch` and rebuilds the files under `web/` when they change, on the same address and the same database file.
-After each saved Rust file the server is rebuilt and restarted, which takes some 20 seconds, and the open pages reconnect.
+After each saved Rust file the server is rebuilt and restarted, which takes about 20 seconds, and the open pages reload automatically.
 Stop it with Ctrl-C.
 
-**1. The handler**, in `crates/ironstar/src/presentation/todo.rs`, beside `uncomplete_todo`:
+**1. The handler**, in `crates/ironstar/src/presentation/todo.rs`, next to `uncomplete_todo`:
 
 ```rust
 /// Request body for a new text of a todo.
@@ -225,14 +227,14 @@ pub async fn rename_todo(
         .command("todo rename", Post, "/api/{id}/text", CHANGE, rename_todo)
 ```
 
-**3. The test that has to change.**
-Every command in the program's route tables stands in `crates/ironstar/tests/all/commands.txt` with the right it needs, and a test compares that file with the route tables.
+**3. The expected command list.**
+Every command in ironstar's route tables is listed in `crates/ironstar/tests/all/commands.txt` with the permission it requires, and a test compares that file with the route tables.
 
 ```sh
 cargo nextest run -p ironstar every_command
 ```
 
-It fails and prints the list as the routes have it, with the new line.
+The test fails and prints the command list generated from the route tables, including the new line.
 Add that line to `commands.txt` after `todo uncomplete`, and the test passes:
 
 ```
@@ -240,7 +242,7 @@ todo rename: change, Post /todos/api/{id}/text
 ```
 
 **4. The field on the page**, in `todo_item` of `crates/ironstar/src/presentation/todo_templates.rs`.
-Above the `maud!` block, after `delete_attrs`:
+Insert this above the `maud!` block, after `delete_attrs`:
 
 ```rust
     // Sent when the field is left or Enter is pressed. A refused text gives way to the one shown.
@@ -248,7 +250,7 @@ Above the `maud!` block, after `delete_attrs`:
     let refused = "evt.detail.el === el && ['error', 'retries-failed'].includes(evt.detail.type) && (el.value = el.defaultValue)";
 ```
 
-In the block, the text of an open entry becomes a field; replace `span { (text) }` in the `@else` branch:
+In the block, the text of an active entry becomes an input field; replace `span { (text) }` in the `@else` branch:
 
 ```rust
                     input
@@ -260,22 +262,22 @@ In the block, the text of an open entry becomes a field; replace `span { (text) 
                         "data-indicator"=(indicator_signal);
 ```
 
-**5. See it.**
-When the server is up again, reload <http://127.0.0.1:3000/todos> in both windows.
+**5. Test the change.**
+When the server is running again, reload <http://127.0.0.1:3000/todos> in both windows.
 Change the text of an entry in one window and press Enter: the other window shows the new text.
-Empty the field and press Enter: the server answers 400, the page says "The server refused this, and nothing was changed.", and the field takes the stored text back, because `TodoText::new` refused the empty text inside `decide`.
-The log now holds a `TextUpdated` event after the `Created` one.
+Clear the field and press Enter: the server responds with status 400, the page says "The server refused this, and nothing was changed.", and the field is reset to the stored text, because `TodoText::new` rejected the empty text inside `decide`.
+The event log now contains a `TextUpdated` event after the `Created` event.
 
-`just rust check` runs formatting, lints and all tests before a commit.
+Before a commit, run `just rust check` for formatting, lints and all tests.
 
 ### Changing the specification
 
-This change needed no Lean because it added a way to give a command that the rules already had.
-A new command, a new event, a new field of either, or a changed rule begins in `spec/Ironstar/Todo.lean`: the case file is printed again from the specification, and the Rust is changed until `answers_as_the_lean` passes.
-[Adding a command and its event](changing-the-rules.md) has the steps for each kind of change and says what stops you when one is forgotten.
+This change needed no Lean because it only added a route and an input field for an existing command.
+A new command, a new event, a new field of either, or a changed rule starts in `spec/Ironstar/Todo.lean`: the test vectors are regenerated from the specification, and the Rust code is changed until `answers_as_the_lean` passes.
+[Adding commands and rules](adding-commands-and-rules.md) has the steps for each kind of change and says which check fails when a step is omitted.
 
 ## Next steps
 
-- [How a command is processed](../../crates/README.md#how-a-command-is-processed): the request you just added, step by step through the crates.
-- [Adding a command and its event](changing-the-rules.md): a new field, a new command, a new aggregate with a page.
-- [Building on single crates](your-own-application.md#building-on-single-crates): event store, sign-in, workflows and live pages in another axum program.
+- [How a command is processed](../../crates/README.md#how-a-command-is-processed): the path of a request like the one you just added, step by step through the crates.
+- [Adding commands and rules](adding-commands-and-rules.md): a new field, a new command, a new aggregate with a page.
+- [Depending on individual crates](your-own-application.md#depending-on-individual-crates): event store, sign-in, workflows and live pages in another axum program.

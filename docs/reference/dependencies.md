@@ -1,28 +1,28 @@
 # Dependencies
 
-These are the Rust crates that ironstar takes directly and that not every Rust program of its kind has, with our thanks to those who write them.
-Standard ones, such as serde, tokio or axum, are left out; `STANDARD` in [`modules/checks/decisions.py`](../../modules/checks/decisions.py) names each of them.
-[Design decisions](../decisions.md) says why each was chosen, and `Cargo.lock` has the versions.
+These are the direct Rust dependencies of ironstar, except those that are common to most Rust programs of its kind, with our thanks to their authors.
+Common ones, such as serde, tokio or axum, are omitted; `STANDARD` in [`modules/checks/decisions.py`](../../modules/checks/decisions.py) lists them.
+[Library choices](../decisions.md) says why each was chosen, and `Cargo.lock` has the versions.
 
 | Crate | What ironstar uses it for | License |
 |---|---|---|
-| [`aws-lc-rs`](https://github.com/aws/aws-lc-rs) | makes the signing keys of the sign-in tests | ISC AND (Apache-2.0 OR ISC) |
-| [`branches`](https://github.com/fereidani/branches) | is a dependency of Turso, named here to switch on a feature that newer compilers need | MIT |
-| [`datafusion`](https://github.com/apache/datafusion) | runs the read-only SQL over the tables | Apache-2.0 |
-| [`datastar`](https://github.com/starfederation/datastar-rust) | writes the server-sent events that change an open page | MIT |
-| [`duroxide`](https://github.com/microsoft/duroxide) | runs the durable workflows | MIT |
-| [`hypertext`](https://github.com/vidhanio/hypertext) | writes the HTML, checked at compile time | MIT |
-| [`jsonwebtoken`](https://github.com/Keats/jsonwebtoken) | checks the signed answer of the sign-in server | MIT |
+| [`aws-lc-rs`](https://github.com/aws/aws-lc-rs) | computes the SHA-256 checksums of program files, and generates the signing keys for the sign-in tests | ISC AND (Apache-2.0 OR ISC) |
+| [`branches`](https://github.com/fereidani/branches) | is a dependency of Turso, listed here to enable a feature that newer compilers need | MIT |
+| [`datafusion`](https://github.com/apache/datafusion) | executes the read-only SQL queries on the tables | Apache-2.0 |
+| [`datastar`](https://github.com/starfederation/datastar-rust) | writes the server-sent events that update an open page | MIT |
+| [`duroxide`](https://github.com/microsoft/duroxide) | executes the durable workflows | MIT |
+| [`hypertext`](https://github.com/vidhanio/hypertext) | renders the HTML, checked at compile time | MIT |
+| [`jsonwebtoken`](https://github.com/Keats/jsonwebtoken) | verifies the signed tokens of the identity provider | MIT |
 | [`lance`](https://github.com/lance-format/lance) | stores the tables and their versions | Apache-2.0 |
-| [`lance-namespace`](https://github.com/lance-format/lance) | names the tables of a catalog and finds them by name | Apache-2.0 |
-| [`lance-namespace-impls`](https://github.com/lance-format/lance) | is the catalog that is a folder | Apache-2.0 |
-| [`opentelemetry`](https://github.com/open-telemetry/opentelemetry-rust) | records traces and measurements | Apache-2.0 |
-| [`opentelemetry-otlp`](https://github.com/open-telemetry/opentelemetry-rust) | sends them to a collector, if one is named | Apache-2.0 |
-| [`opentelemetry_sdk`](https://github.com/open-telemetry/opentelemetry-rust) | collects them in the program until they are sent | Apache-2.0 |
-| [`rust-embed`](https://pyrossh.dev/repos/rust-embed) | puts the style sheet, the scripts and the typefaces into the program | MIT |
-| [`tracing-opentelemetry`](https://github.com/tokio-rs/tracing-opentelemetry) | turns the spans of `tracing` into traces | MIT |
-| [`turso`](https://github.com/tursodatabase/turso) | is the database in one file that holds the event log | MIT |
-| [`zenoh`](https://github.com/eclipse-zenoh/zenoh) | tells open pages inside the process that something has changed | EPL-2.0 OR Apache-2.0 |
+| [`lance-namespace`](https://github.com/lance-format/lance) | defines the catalog interface: names tables and finds them by name | Apache-2.0 |
+| [`lance-namespace-impls`](https://github.com/lance-format/lance) | implements the catalog as a directory | Apache-2.0 |
+| [`opentelemetry`](https://github.com/open-telemetry/opentelemetry-rust) | records traces and metrics | Apache-2.0 |
+| [`opentelemetry-otlp`](https://github.com/open-telemetry/opentelemetry-rust) | exports them to a collector, if one is configured | Apache-2.0 |
+| [`opentelemetry_sdk`](https://github.com/open-telemetry/opentelemetry-rust) | buffers them in the process until they are exported | Apache-2.0 |
+| [`rust-embed`](https://pyrossh.dev/repos/rust-embed) | embeds the style sheet, the scripts and the fonts in the binary | MIT |
+| [`tracing-opentelemetry`](https://github.com/tokio-rs/tracing-opentelemetry) | converts the spans of `tracing` to OpenTelemetry traces | MIT |
+| [`turso`](https://github.com/tursodatabase/turso) | is the embedded database that stores the event log in one file | MIT |
+| [`zenoh`](https://github.com/eclipse-zenoh/zenoh) | notifies open pages, within the process, that something has changed | EPL-2.0 OR Apache-2.0 |
 
-The check `decisions` fails when a crate that a `Cargo.toml` names is neither here nor in `STANDARD`, and when one stands here that ironstar no longer takes.
-[`THIRD-PARTY.md`](../../THIRD-PARTY.md) names the files that were copied into this repository.
+The check `decisions` fails when a crate that a `Cargo.toml` lists is neither here nor in `STANDARD`, and when a crate is listed here that ironstar no longer uses.
+[`THIRD-PARTY.md`](../../THIRD-PARTY.md) lists the files that were copied into this repository.

@@ -16,7 +16,8 @@ Three decisions shape it, and each answers a way in which such code usually fail
 The rules, including the validation of an ID token, are functions without I/O in [`ironstar-session`](../ironstar-session/README.md); the tables for what must not stay in a log are in [`ironstar-session-store`](../ironstar-session-store/README.md).
 [`../README.md`](../README.md) gives the established terms for `Principal` (whoever has signed in, or whose API key was accepted), `Mine<T>`, `List`, `KeyNeeds`, `Actor` and `CameBy`, and the toolchain a dependent needs.
 
-Sign-in works against a made-up provider in the tests and was never run on a public server or behind a reverse proxy.
+Sign-in works against a made-up provider in the tests, and `ironstar` uses it behind nginx and Caddy, with Rauthy as the provider, in a private network.
+It has not run on a server open to the internet.
 Nothing limits how often a sign-in can be started.
 
 ## Usage
@@ -34,6 +35,7 @@ database
     .bring_up_to_date(&[
         /* the scripts the program has run so far, in their order */
         EVENTS_MIGRATION_SQL,
+        NO_REPLACE_MIGRATION_SQL, // refuses INSERT OR REPLACE on the events
         ironstar_door::TABLES[0], // sessions and pending authorization requests
         ironstar_door::TABLES[1], // last use of API keys
     ])
@@ -216,7 +218,7 @@ The theorems about these rules are about the Lean definitions; see [`ironstar-se
 | A key revoked, expired, or orphaned during a command | Read again inside the write transaction. | Writes through a scoped `EventRepository` only: `give`, `write` and `decide`. | `what_was_under_way_is_not_written_after_the_end`, `whoever_loses_his_access_loses_his_keys_for_good` |
 | An open page after sign-out or loss of `Use` | `Principal::still` drops what was read once the principal is gone. | When the connection closes is in [`ironstar-live`](../ironstar-live/README.md). | `an_open_page_gets_nothing_more_after_he_has_signed_out`, `an_open_page_shows_only_what_is_his_and_only_while_he_may` |
 | A restored backup reopens ended sessions and keys | `People::end_all` ends every session and key; `ironstar` runs it as `ironstar end-sessions`. | Somebody has to run it. Rights and account links that were taken since the backup come back and nothing reverts them. | `after_an_older_copy_everybody_signs_in_again`, `a_key_ends_at_its_time_and_after_an_older_copy` |
-| A reader of the database file or of a backup | Session tokens and key texts are stored only as SHA-256. | In the clear: the provider's session id of each session, and for up to ten minutes `state`, nonce and PKCE verifier of pending requests; permanently, issuer and subject of each account, the id of each person and the name of each key. | `the_text_of_a_browser_is_not_in_the_database` in `ironstar-session-store` |
+| A reader of the database file or of a backup | Session tokens and key texts are stored only as SHA-256. | In the clear: the provider's session id of each session, and `state`, nonce and PKCE verifier of each pending request, until the browser returns or, if it never does, until the first sign-in after ten minutes; permanently, issuer and subject of each account, the id of each person and the name of each key. | `the_text_of_a_browser_is_not_in_the_database` in `ironstar-session-store` |
 
 Not handled:
 
@@ -249,7 +251,7 @@ Nothing guards these:
 - a right that should take its own tick and is declared with `Tick::Unset`: every key with `Scope::All` has it from the next start on;
 - a route beside the `List` whose handler does not take `Principal`: it answers everybody, and nothing tells an intended public route from a forgotten one;
 - a program that does not wrap its router in `own_pages_only`, or merges a route after that layer: the door's own forms then have no CSRF check beyond `SameSite=Lax`;
-- a handler that takes the unscoped repository from the program's state and not `Mine<T>`: it reads and writes without ownership, and a key is not checked again;
+- a handler that takes the unscoped repository from the program's state and not `Mine<T>`: it acts for no person, so it does not find the streams of people, and what it creates belongs to nobody and is shared by all; a key is not checked again;
 - a route with `KeyNeeds::AskedByTheRules` whose handler never reads `Principal::key()`: every valid key may use it;
 - a handler in `List::page` or `List::read` that changes something: `GET` is exempt from the `Origin` check;
 - a route of the program whose path begins with `/health`, such as `/health-records`: it is outside the DNS-rebinding check;

@@ -141,7 +141,7 @@ To see a page as a signed-in person without a provider, the tests in `tests/all/
 
 A table enters through Rust code; there is no upload page and no import command.
 Two files are the template: [`tests/all/days.rs`](tests/all/days.rs) describes a table of three rows, and [`examples/first_table.rs`](examples/first_table.rs) admits it.
-[Loading a table](../../docs/guides/loading-a-table.md) is the guide with a table of its own ([`examples/weather.rs`](examples/weather.rs)).
+[Loading data](../../docs/guides/loading-data.md) is the guide with a table of its own ([`examples/weather.rs`](examples/weather.rs)).
 A larger one is [`src/application/chemostat.rs`](src/application/chemostat.rs), the dataset of the page `/dashboard`: ten files in one table, with missing values and a key of two columns, which `ironstar --local` brings in.
 [`src/application/algae_pairs.rs`](src/application/algae_pairs.rs), the dataset of the page `/dashboard/pairs`, is the example for a file whose columns repeat their names, so that species and bottle follow from the place of a column.
 [`src/application/disturbances.rs`](src/application/disturbances.rs), the dataset of the page `/dashboard/disturbed`, is the example for a published file that is accepted with a correction: as published it is refused, because one label stands for two flasks, and the reader states how it reads the label.
@@ -254,7 +254,7 @@ Nothing guards these:
 
 - most of the settings. `a_setting_that_cannot_be_used_is_named_in_the_log` in `one_program.rs` holds the warnings; no test starts the binary behind a proxy or with a data folder that is missing.
 - the order of steps 7 to 9 of the start-up. Moving `end_interrupted_query` before the bind compiles and passes.
-- that a handler uses `Mine<T>`. A handler that takes a repository from `AppState` directly reads and writes without ownership.
+- that a handler uses `Mine<T>`. A handler that takes a repository from `AppState` directly acts for no person: it does not find the streams of people, and what it creates belongs to nobody and is shared by all.
 - that a handler that starts a query calls `start_query` and not `give`.
 - restore. `a_copy_that_is_put_back_is_what_it_was` in `ironstar-database` covers the database file; no test restores a database together with a folder of tables, or one without the other.
 - the pages against the specification. The browser tests under `../../e2e/` cover a few paths, and none is derived from the Lean.

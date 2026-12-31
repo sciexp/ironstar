@@ -444,7 +444,7 @@ Loss of power is tested only for the event log (see [`../modules/README.md`](../
 
 ## Conformance to the specification
 
-The method is refinement-driven development: the specification is the authority, the code is written by hand from it, and each clause of the specification is bound to a check that can fail.
+The method is refinement-driven development: a rule changes in the specification first, the code is written by hand from it, where the two differ you decide which of them is wrong, and each clause of the specification is bound to a check that can fail.
 Nothing generates the Rust from the Lean or the Lean from the Rust.
 
 Evidence is reported in three words.
@@ -494,11 +494,11 @@ By reading, today's graph differs from the planned one only in the three points 
 
 ## Making a change
 
-[Adding a command and its event](../docs/guides/changing-the-rules.md) has the steps for a new field, command, rule, aggregate or stored column, and says what stops you when one is forgotten.
+[Adding commands and rules](../docs/guides/adding-commands-and-rules.md) has the steps for a new field, command, rule, aggregate or stored column, and says what stops you when one is forgotten.
 
 ## Building your own program on these crates
 
-[Starting your own application](../docs/guides/your-own-application.md#building-on-single-crates) lists which crates to take for which need, and what each brings with it.
+[Building your own application](../docs/guides/your-own-application.md#depending-on-individual-crates) lists which crates to take for which need, and what each brings with it.
 
 ## Commands
 
@@ -507,7 +507,7 @@ The source is an ordinary Cargo workspace, but whether it builds without Nix was
 
 | Command | Does |
 |---|---|
-| `just rust test` | all Rust tests with cargo-nextest, including the comparison with the committed case files; `just rust test -p ironstar-todo` runs one crate |
+| `just rust test` | all Rust tests with cargo-nextest, including the comparison with the committed case files; `cargo nextest run -p ironstar-todo` runs those of one crate |
 | `just rust check` | formatting, lints and tests |
 | `just rust clippy` | lints on every target, warnings denied |
 | `just rust serve` | runs the program without sign-in on <http://localhost:3000> |

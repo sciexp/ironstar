@@ -1,18 +1,19 @@
 # Backup and restore
 
-A backup is a copy of two things made at the same time: the database file and the folder of tables.
-To get the data back, go to [Restore](#restore).
+A backup is a copy of two things made at the same time: the database file and the directory of tables.
+To restore the data, go to [Restore](#restore).
 
-The database file holds ironstar's record of everything that was done, with the sessions, the rights and the state of unfinished runs.
-The folder of tables holds the rows of every dataset version and every computed table.
-A backup that leaves one out is not a backup.
+The database file contains the event log, the sessions, the permissions and the state of unfinished runs.
+The directory of tables contains the rows of every dataset version and every computed table.
+A copy without one of them is not a valid backup.
 
-Never copy the database file itself while ironstar runs, and never open it with `sqlite3` or another program: nothing stops such a program, and both would write as if they were alone.
-Never delete, rename or edit anything under the folder of tables: the database names those tables, the list `__manifest` in the folder says where they lie, and nothing repairs it when one is gone.
+Never copy the database file itself while ironstar runs, and never open it with `sqlite3` or another program: no lock stops such a program, and both would write as if they had exclusive access.
+Never delete, rename or edit anything under the directory of tables: the database refers to those tables, the catalog `__manifest` in the directory records their locations, and a missing table is not restored.
+There is one exception: if the table of the newest version of a bundled dataset is missing, the next start with `IRONSTAR_BUNDLED_DATASETS` or `--local` ingests that dataset again as a new version.
 
-## Every night
+## Nightly backup
 
-As root; it costs a few minutes without the service:
+Run this script as root; the service is stopped for a few minutes:
 
 ```sh
 #!/bin/sh
@@ -38,24 +39,24 @@ cp /etc/ironstar/env "$to/env"
 touch "$to/COMPLETE"
 ```
 
-The script stops at the first step that fails and writes `COMPLETE` only when every step succeeded; watch for that file.
-It starts the service again however it ends, also after a failed stop or a signal, except when an update or a restore has begun meanwhile, and with `keep-stopped`, which leaves the service stopped and the file `/run/ironstar-maintenance` behind.
-While that file exists the script refuses to run, so a nightly job cannot start the service in the middle of an update or a restore. If `ironstar-backup keep-stopped` fails, the file is still there: remove it by hand before the next try.
-It was tried with stand-ins for `systemctl` and `ironstar-as-service`, under dash and bash, on these paths: all well, a failed copy, a failed stop, `keep-stopped`, the file present, the file appearing during the copy, and a signal. It was never run against a real service.
-`ironstar copy` checks the integrity of its copy and refuses a target that exists.
-Keep the analysis program and the code that loads your tables with the backups as well.
+The script exits at the first step that fails and creates `COMPLETE` only when every step succeeded; monitor that file.
+It restarts the service on every exit, even after a failed stop or a signal, with two exceptions: when an update or a restore has begun in the meantime, and with `keep-stopped`, which leaves the service stopped and the lock file `/run/ironstar-maintenance` in place.
+While the lock file exists the script exits with an error, so a nightly job cannot start the service in the middle of an update or a restore. If `ironstar-backup keep-stopped` fails, the lock file is still there and the service may be stopped: start the service with `systemctl start ironstar`, then remove the file.
+The script was tested with stubs for `systemctl` and `ironstar-as-service`, under dash and bash, on these paths: success, a failed copy, a failed stop, `keep-stopped`, the lock file present, the lock file appearing during the copy, and a signal. It was never run against a real service.
+`ironstar copy` checks the integrity of its copy and fails if the target file exists.
+Back up the analysis program and the code that loads your datasets as well.
 
-No test of the project restores a database together with a folder of tables, and the tables have no integrity check.
-Restore a backup once on another machine before you rely on it.
+No test of the project restores a database together with a directory of tables, and the tables have no integrity check.
+Test a restore once on another machine before you rely on your backups.
 
 ## Restore
 
 1. `touch /run/ironstar-maintenance`, then `systemctl stop ironstar`
-2. Move `ironstar.db`, `ironstar.db-wal` and `tables` out of `/var/lib/ironstar`. A `-wal` file left beside an older database would be applied to it.
-3. Copy `ironstar.db` and `tables` from the backup into place and give them to the user `ironstar`.
-4. `ironstar-as-service end-sessions`, with the program version you are going to run.
+2. Move `ironstar.db`, `ironstar.db-wal` and `tables` out of `/var/lib/ironstar`. A write-ahead log (`-wal`) left next to an older database would be applied to it.
+3. Copy `ironstar.db` and `tables` from the backup into place and make the user `ironstar` their owner.
+4. `ironstar-as-service end-sessions`, with the ironstar version you are going to run.
 5. `systemctl start ironstar`, then `rm /run/ironstar-maintenance`
 
-Step 4 ends every session, so everybody signs in again.
-It is needed because the copy is older than the present: a session that was ended since then is open again in it.
-Rights are as they were at the time of the backup, so take again what was taken since.
+Step 4 ends every session, so every user has to sign in again.
+It is needed because a session that was ended after the backup is valid again in the restored database.
+Permissions are as they were at the time of the backup, so revoke again those that were revoked since.

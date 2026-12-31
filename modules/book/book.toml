@@ -23,6 +23,22 @@ hash-files = false
 enable = true
 level = 0
 
+# Pages that had another name. Each file still leads to where its text is now.
+[output.html.redirect]
+"/concepts/commands-and-events.html" = "event-sourcing.html"
+"/concepts/data-presentation.html" = "charts-and-tables.html"
+"/concepts/from-file-to-figure.html" = "data-pipeline.html"
+"/concepts/log-and-catalog.html" = "data-storage.html"
+"/concepts/model-and-program.html" = "verification.html"
+"/concepts/one-contract.html" = "storage-formats.html"
+"/concepts/refinement.html" = "storage-formats.html"
+"/concepts/specification-and-tests.html" = "formal-specification.html"
+"/guides/adding-a-command.html" = "to-do-list.html"
+"/guides/changing-the-rules.html" = "adding-commands-and-rules.html"
+"/guides/loading-a-table.html" = "loading-data.html"
+"/reference/status.html" = "known-limitations.html"
+"/running/sign-in-and-people.html" = "sign-in-and-permissions.html"
+
 [output.html.playground]
 # The button would send the code to play.rust-lang.org.
 runnable = false
