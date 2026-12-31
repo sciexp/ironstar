@@ -41,7 +41,7 @@ use crate::presentation::rights::{CHANGE, READ};
 use crate::presentation::todo_templates::{todo_footer, todo_list, todo_page};
 use crate::state::AppState;
 use ironstar_door::Verb::{Delete, Post};
-use ironstar_door::{ForGuest, Guest, List, Mine};
+use ironstar_door::{ForPrincipal, List, Mine, Principal};
 use ironstar_event_bus::ZenohEventBus;
 use ironstar_event_store::{EventRepository, EventStoreError};
 use ironstar_live::{NOTHING_SENT, patch, patch_at};
@@ -62,10 +62,10 @@ pub struct TodoAppState {
     pub event_bus: Option<Arc<ZenohEventBus>>,
 }
 
-impl ForGuest for TodoAppState {
-    fn of(self, guest: &Guest) -> Self {
+impl ForPrincipal for TodoAppState {
+    fn of(self, principal: &Principal) -> Self {
         Self {
-            repo: Arc::new(self.repo.of(guest.actor())),
+            repo: Arc::new(self.repo.of(principal.actor())),
             ..self
         }
     }
@@ -145,12 +145,12 @@ async fn todo_page_handler(
 /// - `503 Service Unavailable` if event bus is not configured
 #[instrument(name = "handler.todo.feed", skip_all)]
 async fn todo_feed_handler(
-    guest: Guest,
+    principal: Principal,
     Mine(state): Mine<TodoAppState>,
 ) -> Result<impl IntoResponse, StatusCode> {
     let repo = state.repo;
     let bus = state.event_bus.as_deref();
-    live(guest, bus, &["Todo"], NOTHING_SENT, move |known| {
+    live(principal, bus, &["Todo"], NOTHING_SENT, move |known| {
         list_since(Arc::clone(&repo), known)
     })
     .await
@@ -512,7 +512,7 @@ mod tests {
         Router::new()
             .route("/api/todos", get(list_todos))
             .route("/api/todos/{id}", get(get_todo))
-            .layer(axum::Extension(Guest::local()))
+            .layer(axum::Extension(Principal::local()))
             .with_state(TodoAppState {
                 repo,
                 event_bus: None,

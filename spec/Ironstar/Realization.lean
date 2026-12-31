@@ -184,8 +184,8 @@ def realized : List (Lean.Name × String) :=
     (``View.resume, "ironstar_core::View::compute_new_state"),
     (``IsFinal, "ironstar_core::IsFinal"),
     (``Scope, "ironstar_session::Scope"), (``Scope.has, "ironstar_session::Scope::has"), (``Tick, "ironstar_session::Tick"), (``Scope.whatItHas, "ironstar_session::what_it_has"), (``KeyCommand, "ironstar_session::KeyCommand"), (``KeyEvent, "ironstar_session::KeyEvent"), (``KeyRefusal, "ironstar_session::KeyRefusal"), (``Key, "ironstar_session::Key"),
-    (``Key.evolve, "ironstar_session::key_decider"), (``Key.decide, "ironstar_session::key_decider"), (``keys, "ironstar_session::key_decider"), (``Way, "ironstar_session::Way"), (``Guest, "ironstar_door::Guest"), (``Key.guest, "ironstar_session::Key::guest"),
-    (``MayEnter, "ironstar_session::MayEnter"), (``Needs, "ironstar_session::Needs"), (``Guest.may, "ironstar_session::may"), (``KeyCommand.needs, "ironstar_session::KeyCommand::needs"), (``Key.takes, "ironstar_event_store::CameBy"), (``Guest.asksEvery, "ironstar_door::Guest::may_stay"),
+    (``Key.evolve, "ironstar_session::key_decider"), (``Key.decide, "ironstar_session::key_decider"), (``keys, "ironstar_session::key_decider"), (``Way, "ironstar_session::Way"), (``Principal, "ironstar_door::Principal"), (``Key.principal, "ironstar_session::Key::principal"),
+    (``MayEnter, "ironstar_session::MayEnter"), (``Needs, "ironstar_session::Needs"), (``Principal.may, "ironstar_session::may"), (``KeyCommand.needs, "ironstar_session::KeyCommand::needs"), (``Key.takes, "ironstar_event_store::CameBy"), (``Principal.asksEvery, "ironstar_door::Principal::may_stay"),
     (``Sent, "ironstar_event_store::Sent"), (``Log.before, "ironstar_event_store::EventRepository::decide_once") ]
 
 def planned : List (Lean.Name × String) :=
@@ -316,7 +316,7 @@ def specOnly : List (Lean.Name × String) :=
     (``Deed, flow), (``Course, flow), (``Done, flow), (``Area.play, flow),
     (``isBlank, "Rust's own `char::is_whitespace`"), (``trimBlanks, "Rust's own `str::trim`"),
     (``Act, flow), (``Act.actor, flow), (``Flow, flow), (``Moment, flow), (``Played, flow), (``Moment.play, flow), (``Flow.play, flow),
-    (``Guest.withWhatItHas, "the door puts what `Scope.whatItHas` gives into the guest where the key comes in"),
+    (``Principal.withWhatItHas, "the door puts what `Scope.whatItHas` gives into the principal where the key comes in"),
     (``KeyMoment, "what happens to one key, as a value"), (``writtenBy, "what the order in the log comes to; the Rust reads the key again in the step that writes"), (``endAll, "the program does it with one event for each key, by the command that ends sessions"),
     (``Kept, "the kept tables as a value; in Rust they are in the store of tables"),
     (``Plan.attempt, "one attempt with the store as a value; the Rust asks and awaits, and is compared by its answers"),

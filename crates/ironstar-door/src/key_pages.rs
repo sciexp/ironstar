@@ -16,7 +16,7 @@ use hypertext::prelude::*;
 use ironstar_session::{KeyHash, Purpose, Scope, Tick, UserId, Way};
 
 use crate::keys::{HisKey, KeyText, NewKey};
-use crate::pages::{Door, DoorError, Guest};
+use crate::pages::{Door, DoorError, Principal};
 
 /// A right of the program, for its keys.
 #[derive(Clone, Copy, Debug)]
@@ -95,10 +95,10 @@ fn rights(known: &[KeyRight], scope: &Scope) -> Vec<Cow<'static, str>> {
 
 pub(crate) async fn page(
     Extension(door): Extension<Arc<Door>>,
-    guest: Guest,
+    principal: Principal,
 ) -> Result<Response, DoorError> {
     let now = Utc::now();
-    let keys = door.people.keys_of(guest.person, now).await?;
+    let keys = door.people.keys_of(principal.person, now).await?;
     let known = door.rights;
     let many = keys.len();
     let unset = known.iter().filter(|right| right.tick == Tick::Unset);
@@ -215,7 +215,7 @@ fn new_key(door: &Door, form: &BTreeMap<String, String>, now: DateTime<Utc>) -> 
 
 pub(crate) async fn make(
     Extension(door): Extension<Arc<Door>>,
-    guest: Guest,
+    principal: Principal,
     jar: CookieJar,
     Form(form): Form<BTreeMap<String, String>>,
 ) -> Result<Response, DoorError> {
@@ -224,7 +224,7 @@ pub(crate) async fn make(
     }
     let new = new_key(&door, &form, Utc::now()).ok_or(DoorError::KeyUnclear)?;
     let wish = serde_json::to_string(&new).map_err(|_| DoorError::KeyUnclear)?;
-    let purpose = Purpose::Prove(guest.person, format!("{KEY}{wish}"));
+    let purpose = Purpose::Prove(principal.person, format!("{KEY}{wish}"));
     door.send_to_server(jar, purpose, "/keys").await
 }
 
@@ -268,19 +268,19 @@ pub(crate) struct Ends {
 
 pub(crate) async fn end(
     Extension(door): Extension<Arc<Door>>,
-    guest: Guest,
+    principal: Principal,
     Form(Ends { key }): Form<Ends>,
 ) -> Result<Response, DoorError> {
     let way = Way::Page { proved: None };
     let these = match key {
         Some(key) => vec![KeyHash(key)],
         None => {
-            let his = door.people.keys_of(guest.person, Utc::now()).await?;
+            let his = door.people.keys_of(principal.person, Utc::now()).await?;
             his.into_iter().map(|his| his.key).collect()
         }
     };
     for key in &these {
-        door.people.end_key(guest.person, &way, key).await?;
+        door.people.end_key(principal.person, &way, key).await?;
     }
     Ok(Redirect::to("/keys").into_response())
 }

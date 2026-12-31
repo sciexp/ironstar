@@ -6,7 +6,7 @@ use std::future::Future;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::response::sse::Event;
-use ironstar_door::Guest;
+use ironstar_door::Principal;
 
 use ironstar_event_bus::ZenohEventBus;
 
@@ -15,7 +15,7 @@ use ironstar_event_bus::ZenohEventBus;
 ///
 /// Without a bus nobody would tell the page when to look, so the answer is 503 then.
 pub async fn live<L, F, E>(
-    guest: Guest,
+    principal: Principal,
     bus: Option<&ZenohEventBus>,
     kinds: &[&str],
     known: i64,
@@ -37,7 +37,7 @@ where
         tracing::warn!(%error, ?kinds, "Could not subscribe to the event bus for an open page");
         StatusCode::INTERNAL_SERVER_ERROR
     })?;
-    ironstar_live::feed(guest, notices, known, look)
+    ironstar_live::feed(principal, notices, known, look)
         .await
         .map_err(|error| {
             tracing::warn!(%error, ?kinds, "Could not read the event log for an open page");

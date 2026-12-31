@@ -95,7 +95,7 @@ def keys : Area (KeyCommand ρ) (Key ρ) (KeyEvent ρ) KeyRefusal where
 
 /-! ## Who comes, and by which way -/
 
-/-- A guest is a person and the way he came. -/
+/-- A principal is a person and the way he came. -/
 inductive Way (ρ : Type) where
   /-- He is signed in, on the page. `proved` is the command for which he has just now proved
   anew that it is he. -/
@@ -104,7 +104,7 @@ inductive Way (ρ : Type) where
   | key (hash : String) (scope : Scope ρ) (alone : Bool)
   deriving DecidableEq, Repr
 
-structure Guest (ρ : Type) where
+structure Principal (ρ : Type) where
   person : UserId
   way : Way ρ
   deriving DecidableEq, Repr
@@ -120,7 +120,7 @@ structure MayEnter where
 /-- Whom a key lets in. Asked at every request: that it is not ended, that its time is not over,
 and that its person may still use the program himself. Whoever loses that loses his keys for good: if
 he gets it back, no key opens again that everybody has forgotten, and he makes new ones. -/
-def Key.guest (key : Key ρ) (hash : String) (now : Time) (standing : UserId → MayEnter) : Option (Guest ρ) :=
+def Key.principal (key : Key ρ) (hash : String) (now : Time) (standing : UserId → MayEnter) : Option (Principal ρ) :=
   match key with
   | .made person _ scope alone ends =>
     if ends.all (now.millis < ·.millis) ∧ (standing person).now ∧ !(standing person).lost then some ⟨person, .key hash scope alone⟩
@@ -151,25 +151,25 @@ def Scope.whatItHas [DecidableEq ρ] (declared : List (ρ × Tick)) : Scope ρ �
   | .all => .only ((declared.map (·.1)).filter fun right => (right, Tick.ownOnly) ∉ declared)
   | .only rights => .only rights
 
-/-- The same guest with what his key has now. -/
-def Guest.withWhatItHas [DecidableEq ρ] (declared : List (ρ × Tick)) (guest : Guest ρ) : Guest ρ :=
-  match guest.way with
-  | .page _ => guest
-  | .key hash scope alone => { guest with way := .key hash (scope.whatItHas declared) alone }
+/-- The same principal with what his key has now. -/
+def Principal.withWhatItHas [DecidableEq ρ] (declared : List (ρ × Tick)) (principal : Principal ρ) : Principal ρ :=
+  match principal.way with
+  | .page _ => principal
+  | .key hash scope alone => { principal with way := .key hash (scope.whatItHas declared) alone }
 
-/-- Whether a guest may give this command. -/
-def Guest.may [DecidableEq ρ] (guest : Guest ρ) (command : CommandId) : Needs ρ → Bool
-  | .right right => match guest.way with
+/-- Whether a principal may give this command. -/
+def Principal.may [DecidableEq ρ] (principal : Principal ρ) (command : CommandId) : Needs ρ → Bool
+  | .right right => match principal.way with
     | .page _ => true
     | .key _ scope _ => scope.has right
-  | .page => match guest.way with
+  | .page => match principal.way with
     | .page _ => true
     | .key .. => false
-  | .proof => match guest.way with
+  | .proof => match principal.way with
     | .page proved => proved = some command
     | .key .. => false
-  | .endKey person => match guest.way with
-    | .page _ => guest.person = person
+  | .endKey person => match principal.way with
+    | .page _ => principal.person = person
     | .key .. => false
 
 /-- What the commands about keys need. Making one asks for a proof: a minute at somebody's open
@@ -195,7 +195,7 @@ inductive KeyMoment (ρ : Type) where
 /-- Whether a command by this key is written, by a program that declares these rights. -/
 def Key.takes [DecidableEq ρ] (declared : List (ρ × Tick)) (key : Key ρ) (hash : String) (id : CommandId) (needs : Needs ρ)
     (now : Time) (standing : UserId → MayEnter) : Bool :=
-  (key.guest hash now standing).any fun guest => (guest.withWhatItHas declared).may id needs
+  (key.principal hash now standing).any fun principal => (principal.withWhatItHas declared).may id needs
 
 /-- What is written by a key from now on. -/
 def writtenBy [DecidableEq ρ] (declared : List (ρ × Tick)) (hash : String) : Key ρ → List (KeyMoment ρ) → List CommandId
@@ -206,7 +206,7 @@ def writtenBy [DecidableEq ρ] (declared : List (ρ × Tick)) (hash : String) : 
 
 /-- An open page or stream of events gets nothing by itself: it asks at least this often whether
 it still may. So after its key has ended it learns nothing for longer than that. -/
-def Guest.asksEvery : Nat := 30 * 1000
+def Principal.asksEvery : Nat := 30 * 1000
 
 /-- After an older copy was put back, a key that was ended since the copy would open again. So
 every key is ended then, like every session. -/

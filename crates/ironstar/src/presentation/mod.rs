@@ -47,13 +47,13 @@
 //!
 //! ```rust,ignore
 //! async fn todo_feed_handler(
-//!     guest: Guest,
+//!     principal: Principal,
 //!     Mine(state): Mine<TodoAppState>,
 //! ) -> Result<impl IntoResponse, StatusCode> {
 //!     let repo = state.repo;
 //!     let bus = state.event_bus.as_deref();
 //!     // Whenever a todo has changed, the page gets the whole list
-//!     live(guest, bus, &["Todo"], NOTHING_SENT, move |known| {
+//!     live(principal, bus, &["Todo"], NOTHING_SENT, move |known| {
 //!         list_since(Arc::clone(&repo), known)
 //!     })
 //!     .await
@@ -170,8 +170,8 @@ pub fn list() -> List<AppState> {
 /// Router composition follows a clear hierarchy:
 /// - Health endpoints at root (/health/*), for everybody
 /// - Signing in, for everybody
-/// - The door's own pages for guests, such as /people
-/// - The features that [`list`] names, for guests
+/// - The door's own pages for principals, such as /people
+/// - The features that [`list`] names, for principals
 /// - Static assets at /static, for everybody
 ///
 /// Each feature router uses `Router<AppState>` and handlers extract
@@ -182,14 +182,14 @@ pub fn list() -> List<AppState> {
 /// `measure` gives each request its name, its span and its measurement. What the door and the
 /// handlers know is added to that span.
 pub fn app_router(state: AppState, entrance: &Entrance) -> Router {
-    let guests = Router::new()
-        .merge(ironstar_door::guest_routes(entrance))
+    let principals = Router::new()
+        .merge(ironstar_door::principal_routes(entrance))
         .merge(list().router(entrance))
         .layer(Extension(entrance.clone()));
     let open = Router::new()
         .merge(health::routes())
         .merge(ironstar_door::open_routes(entrance));
-    let stateful = open.merge(guests).with_state(state);
+    let stateful = open.merge(principals).with_state(state);
 
     // Merge stateless routers after state is applied, then add
     // observability middleware. Layer order matters: layers added last

@@ -167,7 +167,7 @@ impl Reads<'_> {
 
     /// Whom this key lets in now. What came first is told by the place in the log: its times are
     /// exact to the second only.
-    async fn guest(
+    async fn principal(
         &self,
         named: Option<&Account>,
         hash: &KeyHash,
@@ -185,7 +185,7 @@ impl Reads<'_> {
                 now: true,
                 lost: false,
             };
-            return Ok(key.guest(hash, now, always));
+            return Ok(key.principal(hash, now, always));
         }
         let rights: Vec<(i64, RightEvent)> = self.events("Rights", &person.to_string()).await?;
         let taken = |(place, event): &(i64, RightEvent)| {
@@ -196,7 +196,7 @@ impl Reads<'_> {
             now: replay(&right_decider(), &rights).contains(&Right::Use),
             lost: rights.iter().any(taken),
         };
-        Ok(key.guest(hash, now, may_enter))
+        Ok(key.principal(hash, now, may_enter))
     }
 }
 
@@ -226,8 +226,8 @@ impl CameBy for StillOpen {
     ) -> Pin<Box<dyn Future<Output = Result<bool, EventStoreError>> + Send + 'a>> {
         Box::pin(async move {
             let reads = Reads::Writing(writing);
-            let guest = reads.guest(self.named.as_ref(), &self.key, Utc::now());
-            Ok(guest.await?.is_some())
+            let principal = reads.principal(self.named.as_ref(), &self.key, Utc::now());
+            Ok(principal.await?.is_some())
         })
     }
 }
@@ -244,7 +244,7 @@ impl People {
         now: DateTime<Utc>,
     ) -> Result<Option<(UserId, ByKey)>, PeopleError> {
         let reads = Reads::Database(&self.database);
-        Ok(reads.guest(self.named.as_ref(), key, now).await?)
+        Ok(reads.principal(self.named.as_ref(), key, now).await?)
     }
 
     /// Notes that a key was used, at most once a minute.

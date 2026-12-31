@@ -41,18 +41,18 @@ From the outside in, a request passes these layers; the first is added in `main`
 
 1. `own_pages_only` (`ironstar-door`): the `Host` and `Origin` check.
 2. `measure` (`ironstar-telemetry`): a new UUID v7 as the name of the request, one span for it, and the duration metric. An `x-request-id` that the client sent is not read.
-3. The route's guard, for every route built from the `List` and for `/people`: it finds the principal from the session cookie, or in local mode inserts `Guest::local()`, and puts a `Guest` into the request extensions.
+3. The route's guard, for every route built from the `List` and for `/people`: it finds the principal from the session cookie, or in local mode inserts `Principal::local()`, and puts a `Principal` into the request extensions.
 4. The handler. Which rule refused a command, what failed and how many events were written, it tells the span through `ironstar_telemetry::tell`.
 
 An error answer has the name of the request as its `errorId`, so the number that a person reports is in the log and on the span.
 
 Routes come from four places.
 `health::routes()` and the door's `open_routes` (sign-in, callback, sign-out, `/you`) are reachable without a session.
-The door's `guest_routes` add `/people` behind the guard; it is not in the list below, so the test of the commands does not cover `POST /people`.
+The door's `principal_routes` add `/people` behind the guard; it is not in the list below, so the test of the commands does not cover `POST /people`.
 Everything else is one `List<AppState>`, assembled in `presentation::list()` from the `list()` of each module: `/`, `/dashboard`, `/todos`, `/analytics`, `/charts`, `/data`, `/runs`, `/workspace`.
 Static files under `/static` and, in debug builds only, the hot-reload endpoint `/reload` are merged in beside them.
 
-A handler takes its state through `Mine<T>`, which builds `T` from `AppState` by `FromRef` and scopes its repositories to the principal (`ForGuest::of`).
+A handler takes its state through `Mine<T>`, which builds `T` from `AppState` by `FromRef` and scopes its repositories to the principal (`ForPrincipal::of`).
 A command handler builds the command, taking the time from `Utc::now()` and a new id where one is needed, and calls `application::give`, or `application::given` with the idempotency key of the request.
 Both look up the `Decider` for the command's type through the trait `Command`, which the macro `commands!` in `application/give.rs` implements for eight command types, call `EventRepository::write_once` and `Unsaved::save`, and publish the stored events on the Zenoh session.
 The handler answers 202 with the id and the number of events, or for the catalog commands with the number alone; the page learns the new state through its feed.

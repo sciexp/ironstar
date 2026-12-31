@@ -307,7 +307,7 @@ def print : IO Unit := do
     let now := events.foldl Key.evolve .none
     out "evolved" (events.map event) (state now)
     for at_ in [89, 90, 91] do for has in [true, false] do for lost in [true, false] do
-      out "guest" ([toString at_, yes has, yes lost] ++ events.map event) (match now.guest "h" ⟨at_⟩ (fun _ => ⟨has, lost⟩) with
+      out "principal" ([toString at_, yes has, yes lost] ++ events.map event) (match now.principal "h" ⟨at_⟩ (fun _ => ⟨has, lost⟩) with
         | some ⟨p, .key h s alone⟩ => "|".intercalate [p.val, h, scope s, yes alone]
         | _ => "-")
   let c : CommandId := .given ada "c"; let d : CommandId := .given ada "d"
@@ -316,7 +316,7 @@ def print : IO Unit := do
   let needs : List (String × Needs String) := [("read", .right "read"), ("answer", .right "answer"), ("page", .page), ("proof", .proof),
     ("end ada", .endKey ada), ("end bob", .endKey bob), ("make", (made "painter" .all false none).needs ada),
     ("end", (KeyCommand.end_ : KeyCommand String).needs ada), ("end his", (KeyCommand.end_ : KeyCommand String).needs bob)]
-  for (w, way) in ways do for (n, need) in needs do out "may" [w, n] (yes (Guest.may ⟨ada, way⟩ c need))
+  for (w, way) in ways do for (n, need) in needs do out "may" [w, n] (yes (Principal.may ⟨ada, way⟩ c need))
   -- What a key has: every list of up to two declared rights, also one right twice, and one of three. `old` is never declared.
   let ticks : List (String × Tick) := [("set", .set), ("unset", .unset), ("own", .ownOnly)]
   let pairs := ["read", "ask", "hear"].flatMap fun r => ticks.map fun (word, tick) => (r ++ "=" ++ word, r, tick)

@@ -20,7 +20,7 @@
 //!
 //! ```rust,ignore
 //! async fn list_todos(Mine(state): Mine<TodoAppState>) -> Result<impl IntoResponse, AppError> {
-//!     // Handler receives only Todo-related state, with the repository of the guest who asks
+//!     // Handler receives only Todo-related state, with the repository of the principal who asks
 //! }
 //! ```
 

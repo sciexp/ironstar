@@ -36,17 +36,17 @@ def make (name : String) (scope : Scope May) (ends : Option Time) : KeyCommand M
 #guard Key.decide .end_ (.none : Key May) matches .error .noKey
 
 -- Its time: until just before the end; one without an end stays.
-#guard [89, 90].map (fun t => (painters.guest "h" ⟨t⟩ all_).isSome) = [true, false]
-#guard (open_.guest "h" ⟨1000000⟩ all_).isSome
+#guard [89, 90].map (fun t => (painters.principal "h" ⟨t⟩ all_).isSome) = [true, false]
+#guard (open_.principal "h" ⟨1000000⟩ all_).isSome
 -- Ended, unknown, and one of a person who may not come in any more.
-#guard ((painters.evolve .ended).guest "h" ⟨1⟩ all_).isNone
-#guard ((Key.none : Key May).guest "h" ⟨1⟩ all_).isNone
-#guard (open_.guest "h" ⟨1⟩ nobody).isNone
+#guard ((painters.evolve .ended).principal "h" ⟨1⟩ all_).isNone
+#guard ((Key.none : Key May).principal "h" ⟨1⟩ all_).isNone
+#guard (open_.principal "h" ⟨1⟩ nobody).isNone
 -- He gets the right back, and his old keys stay closed.
-#guard (open_.guest "h" ⟨1⟩ again).isNone
--- A guest by a key brings along what it was made with.
-#guard open_.guest "h" ⟨1⟩ all_ = some ⟨ada, .key "h" .all true⟩
-#guard painters.guest "h" ⟨1⟩ all_ = some ⟨ada, .key "h" (.only [.read, .ask]) false⟩
+#guard (open_.principal "h" ⟨1⟩ again).isNone
+-- A principal by a key brings along what it was made with.
+#guard open_.principal "h" ⟨1⟩ all_ = some ⟨ada, .key "h" .all true⟩
+#guard painters.principal "h" ⟨1⟩ all_ = some ⟨ada, .key "h" (.only [.read, .ask]) false⟩
 
 -- What a key has of read, ask, answer and old: "everything" is not what takes its own tick, and not what is not declared.
 def has (scope : Scope May) : List Bool := [May.read, .ask, .answer, .old].map (scope.whatItHas declared).has
@@ -62,12 +62,12 @@ def by_ (key : Key May) (needs : Needs May) : Bool := key.takes declared "h" go 
 #guard [Needs.right .read, .right .ask, .right .answer, .page, .proof].map (by_ painters) = [true, true, false, false, false]
 #guard [Needs.right .read, .right .ask, .right .answer, .page, .proof].map (by_ open_) = [true, true, false, false, false]
 -- Whatever a key has, what belongs to the page is closed to it.
-#guard [Needs.page, .proof].map ((Guest.mk ada (.key "h" (.all : Scope May) true)).may go) = [false, false]
+#guard [Needs.page, .proof].map ((Principal.mk ada (.key "h" (.all : Scope May) true)).may go) = [false, false]
 -- A key ends none, also not itself.
 #guard [Needs.endKey ada, .endKey ben].map (by_ open_) = [false, false]
 
 -- On the page: a proof is for one command, and he ends his own keys only.
-def onPage (proved : Option CommandId) (needs : Needs May) : Bool := (Guest.mk ada (.page proved)).may go needs
+def onPage (proved : Option CommandId) (needs : Needs May) : Bool := (Principal.mk ada (.page proved)).may go needs
 #guard [none, some (.given ada "2"), some go].map (onPage · .proof) = [false, false, true]
 #guard [Needs.right .answer, .page, .endKey ada, .endKey ben].map (onPage none) = [true, true, true, false]
 #guard (make "painter" .all none).needs ada = .proof
@@ -76,7 +76,7 @@ def onPage (proved : Option CommandId) (needs : Needs May) : Bool := (Guest.mk a
 -- One command is written before the end and one after it, though both were asked for before.
 def underWay : List (KeyMoment May) := [.command (.given ada "1") (.right .ask) ⟨1⟩ all_, .ofKey .ended, .command (.given ada "2") (.right .ask) ⟨1⟩ all_]
 #guard writtenBy declared "h" painters underWay = [.given ada "1"]
-#guard (endAll [painters, open_, .none]).all fun key => (key.guest "h" ⟨1⟩ all_).isNone
-#guard Guest.asksEvery = 30000
+#guard (endAll [painters, open_, .none]).all fun key => (key.principal "h" ⟨1⟩ all_).isNone
+#guard Principal.asksEvery = 30000
 
 end Ironstar.TriedKeys

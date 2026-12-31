@@ -10,7 +10,7 @@ use datastar::prelude::ExecuteScript;
 use hypertext::Raw;
 use hypertext::prelude::*;
 use ironstar_analytics_infra::Readable;
-use ironstar_door::Guest;
+use ironstar_door::Principal;
 use ironstar_live::{NOTHING_SENT, patch};
 use ironstar_run::{Ingest, MayBeUsed, UsesData};
 
@@ -202,15 +202,19 @@ fn time(at: &DateTime<Utc>) -> String {
 /// `GET /dashboard/arriving/{data}/{version}`: the line of an open page. `version` is the one whose
 /// figures the page shows, or 0. When there is another one, the page is loaded anew.
 pub(super) async fn feed(
-    guest: Guest,
+    principal: Principal,
     State(ingestions): State<Ingestions>,
     Path((data, shown)): Path<(String, u64)>,
 ) -> Result<impl IntoResponse, StatusCode> {
     let bus = ingestions.event_bus.clone();
     let kinds = [Ingest::KIND];
-    live(guest, bus.as_deref(), &kinds, NOTHING_SENT, move |known| {
-        Box::pin(line_since(ingestions.clone(), data.clone(), shown, known))
-    })
+    live(
+        principal,
+        bus.as_deref(),
+        &kinds,
+        NOTHING_SENT,
+        move |known| Box::pin(line_since(ingestions.clone(), data.clone(), shown, known)),
+    )
     .await
 }
 

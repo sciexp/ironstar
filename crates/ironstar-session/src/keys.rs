@@ -149,7 +149,7 @@ impl Key {
     /// Whom the key lets in. Whoever loses the right to come in loses his keys too, and does not
     /// get them back with the right.
     #[must_use]
-    pub fn guest(
+    pub fn principal(
         &self,
         hash: &KeyHash,
         now: DateTime<Utc>,

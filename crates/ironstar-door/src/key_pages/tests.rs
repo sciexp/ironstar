@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use crate::{
-    Account, Door, Entrance, Guest, KeyNeeds, KeyRight, List, Name, NewKey, People, Scope,
-    SignInServer, TABLES, Tick, UserId, Way, guest_routes,
+    Account, Door, Entrance, KeyNeeds, KeyRight, List, Name, NewKey, People, Principal, Scope,
+    SignInServer, TABLES, Tick, UserId, Way, principal_routes,
 };
 use axum::Router;
 use axum::body::{Body, to_bytes};
@@ -68,12 +68,12 @@ async fn there() -> There {
         rights: &RIGHTS,
     };
     let entrance = Entrance::SignIn(Arc::new(door));
-    let known = async |guest: Guest| {
-        let known = guest.has_key_for("diary").await.expect("read");
+    let known = async |principal: Principal| {
+        let known = principal.has_key_for("diary").await.expect("read");
         format!("{known:?}")
     };
-    let has = async |guest: Guest| {
-        let scope = &guest.key().expect("a key").scope;
+    let has = async |principal: Principal| {
+        let scope = &principal.key().expect("a key").scope;
         format!("{:?}", RIGHTS.map(|right| scope.has(right.name)))
     };
     let app = List::default()
@@ -81,7 +81,7 @@ async fn there() -> There {
         .read("/has", KeyNeeds::AskedByTheRules, has)
         .read("/diary", KeyNeeds::Right("diary"), async || "Dear diary")
         .router(&entrance)
-        .merge(guest_routes(&entrance));
+        .merge(principal_routes(&entrance));
     There {
         app,
         people,
@@ -185,7 +185,7 @@ async fn a_program_can_ask_whether_a_key_that_opens_has_a_right() {
     there.key(own(), None).await;
     assert_eq!(there.page("/known").await, "Some(true)");
     assert_eq!(
-        Guest::local().has_key_for("diary").await.expect("read"),
+        Principal::local().has_key_for("diary").await.expect("read"),
         None
     );
 }

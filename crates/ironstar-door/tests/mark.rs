@@ -13,7 +13,7 @@ use chrono::Utc;
 use hypertext::prelude::*;
 use ironstar_database::Database;
 use ironstar_door::{
-    Account, Door, Entrance, Guest, KeyNeeds, KeyRight, List, Name, NewKey, People, Scope,
+    Account, Door, Entrance, KeyNeeds, KeyRight, List, Name, NewKey, People, Principal, Scope,
     SignInServer, TABLES, Tick, Way,
 };
 use ironstar_event_store::EVENTS_MIGRATION_SQL;
@@ -77,9 +77,11 @@ async fn each_sign_in_and_each_key_has_a_mark_of_its_own_that_opens_nothing() {
         rights: &[READ],
     };
     let app = List::default()
-        .read("/mark", KeyNeeds::Right(READ.name), async |guest: Guest| {
-            guest.mark()
-        })
+        .read(
+            "/mark",
+            KeyNeeds::Right(READ.name),
+            async |principal: Principal| principal.mark(),
+        )
         .router(&Entrance::SignIn(Arc::new(door)));
 
     let cookie = |text: &str| format!("example-session={text}");

@@ -15,7 +15,7 @@ use axum::response::sse::Event;
 use axum::response::{IntoResponse, Response};
 use hypertext::prelude::*;
 use ironstar_door::Verb::Post;
-use ironstar_door::{ForGuest, Guest, List, Mine};
+use ironstar_door::{ForPrincipal, List, Mine, Principal};
 use ironstar_live::{NOTHING_SENT, patch_at};
 use ironstar_run::{Analysis, DataRef, DataSetId, Outcome, Run, RunId, RunRefusal};
 use serde::Deserialize;
@@ -34,9 +34,9 @@ use crate::presentation::rights::{COMPUTE, READ};
 use crate::state::AppState;
 use ironstar_analytics_infra::Rows;
 
-impl ForGuest for Runs {
-    fn of(self, guest: &Guest) -> Self {
-        self.of(guest.actor())
+impl ForPrincipal for Runs {
+    fn of(self, principal: &Principal) -> Self {
+        self.of(principal.actor())
     }
 }
 
@@ -353,10 +353,13 @@ async fn cancel(
     Ok(StatusCode::ACCEPTED)
 }
 
-async fn feed(guest: Guest, Mine(runs): Mine<Runs>) -> Result<impl IntoResponse, StatusCode> {
+async fn feed(
+    principal: Principal,
+    Mine(runs): Mine<Runs>,
+) -> Result<impl IntoResponse, StatusCode> {
     let bus = runs.event_bus.clone();
     live(
-        guest,
+        principal,
         bus.as_deref(),
         &["Run"],
         NOTHING_SENT,

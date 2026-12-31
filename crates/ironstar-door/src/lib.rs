@@ -2,7 +2,7 @@
 //!
 //! [`Door`] holds everything for signing in with a sign-in server. What the program answers stands
 //! in one [`List`], from which its routes are made, each behind the entrance. [`open_routes`] and
-//! [`guest_routes`] are the door's own pages. What the program gives is its [`Name`] and how a page [`Look`]s.
+//! [`principal_routes`] are the door's own pages. What the program gives is its [`Name`] and how a page [`Look`]s.
 //!
 //! [`own_pages_only`] belongs around the whole program: it refuses what a page of another site
 //! asks for in the name of whoever looks at it.
@@ -27,8 +27,8 @@ pub use keys::{HisKey, KeyText, NewKey};
 pub use list::{Command, List, Verb};
 pub use own_pages::own_pages_only;
 pub use pages::{
-    Door, DoorError, Entrance, ForGuest, Guest, KeyNeeds, Local, Look, Mine, Name, NoMore,
-    NotLocal, guest_routes, open_routes,
+    Door, DoorError, Entrance, ForPrincipal, KeyNeeds, Local, Look, Mine, Name, NoMore, NotLocal,
+    Principal, open_routes, principal_routes,
 };
 pub use people::{Known, People, PeopleError};
 pub use server::{ServerError, SignInServer};

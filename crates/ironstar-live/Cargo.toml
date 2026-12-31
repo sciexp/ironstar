@@ -2,7 +2,7 @@
 name = "ironstar-live"
 version.workspace = true
 edition.workspace = true
-description = "The stream of an open page: when it looks, what it is sent, and whether its guest may still see it"
+description = "The stream of an open page: when it looks, what it is sent, and whether its principal may still see it"
 license.workspace = true
 publish.workspace = true
 

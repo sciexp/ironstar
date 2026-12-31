@@ -186,7 +186,7 @@ Limits:
 
 - No read model is stored. At each look, the feed of `/todos` reads all to-do events in the principal's streams, compares the position, and folds them with `todo_view`, a `View` of `ironstar-core`, only when it has changed; the feed of `/runs` folds first and compares then. The cost grows with the log and was not measured on a large one.
 - Without the event bus (`IRONSTAR_ENABLE_ZENOH=false`) a feed answers 503. The page stays as it was first rendered, goes on asking, and says all the time that the server does not answer.
-- At each look, also one that sends nothing, `Guest::still` asks whether the principal may still be here, and the feed ends when not.
+- At each look, also one that sends nothing, `Principal::still` asks whether the principal may still be here, and the feed ends when not.
 - The chart page has no feed. It asks for its values once.
 
 ### Morphing whole elements
@@ -249,7 +249,7 @@ It is `/todos` and `/runs` with the names changed.
 How a sample gets into the list is left out; `create_todo` and `add_todo_form` show it.
 
 The aggregate `Sample`, with its commands, events, view and query, is assumed to exist as its to-do counterpart does.
-`SampleAppState` stands in this file, with its `ForGuest`, as `TodoAppState` does in `todo.rs`, and needs `ForGuest` and `ZenohEventBus` imported besides.
+`SampleAppState` stands in this file, with its `ForPrincipal`, as `TodoAppState` does in `todo.rs`, and needs `ForPrincipal` and `ZenohEventBus` imported besides.
 The type of a refusal needs a variant and a `From` in `CommandPipelineError` (`application/error.rs`) and an arm in `presentation/error.rs`, which gives it its HTTP status.
 
 The fragment, with its `id`, in one function that the page and the feed both call:
@@ -267,7 +267,7 @@ use hypertext::prelude::*;
 use uuid::Uuid;
 
 use ironstar_door::Verb::Post;
-use ironstar_door::{Guest, List, Mine};
+use ironstar_door::{List, Mine, Principal};
 use ironstar_event_store::{EventRepository, EventStoreError};
 use ironstar_live::{NOTHING_SENT, patch_at};
 
@@ -342,12 +342,12 @@ The feed, whose `look` function is `list_since`:
 
 ```rust
 async fn samples_feed(
-    guest: Guest,
+    principal: Principal,
     Mine(state): Mine<SampleAppState>,
 ) -> Result<impl IntoResponse, StatusCode> {
     let repo = state.repo;
     let bus = state.event_bus.as_deref();
-    live(guest, bus, &["Sample"], NOTHING_SENT, move |known| {
+    live(principal, bus, &["Sample"], NOTHING_SENT, move |known| {
         list_since(Arc::clone(&repo), known)
     })
     .await
@@ -422,7 +422,7 @@ For rows of a dataset or of a computed table, the log says only which tables exi
 ### Glossary
 
 The identifiers are everyday English words.
-[`crates/README.md`](crates/README.md#glossary) has the list for the crates, with `feed`, `follow`, `known`, `give`, `Guest` and `Mine<T>`; these are the ones of the pages.
+[`crates/README.md`](crates/README.md#glossary) has the list for the crates, with `feed`, `follow`, `known`, `give`, `Principal` and `Mine<T>`; these are the ones of the pages.
 
 | Identifier | Established term |
 |---|---|

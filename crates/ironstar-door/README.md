@@ -14,7 +14,7 @@ Three decisions shape it, and each answers a way in which such code usually fail
   So changing a right, linking or unlinking an account, and making an API key each need a new login at the provider, in which the provider must state multi-factor authentication.
 
 The rules, including the validation of an ID token, are functions without I/O in [`ironstar-session`](../ironstar-session/README.md); the tables for what must not stay in a log are in [`ironstar-session-store`](../ironstar-session-store/README.md).
-[`../README.md`](../README.md) gives the established terms for `Guest` (the authenticated principal), `Mine<T>`, `List`, `KeyNeeds`, `Actor` and `CameBy`, and the toolchain a dependent needs.
+[`../README.md`](../README.md) gives the established terms for `Principal` (whoever has signed in, or whose API key was accepted), `Mine<T>`, `List`, `KeyNeeds`, `Actor` and `CameBy`, and the toolchain a dependent needs.
 
 Sign-in works against a made-up provider in the tests and was never run on a public server or behind a reverse proxy.
 Nothing limits how often a sign-in can be started.
@@ -58,7 +58,7 @@ let list = List::default()
 let app = Router::new()
     .route("/about", get(about))                             // deliberately public
     .merge(ironstar_door::open_routes(&entrance))
-    .merge(ironstar_door::guest_routes(&entrance))
+    .merge(ironstar_door::principal_routes(&entrance))
     .merge(list.router(&entrance))
     .with_state(state)
     .layer(axum::middleware::from_fn_with_state(own_name, own_pages_only));
@@ -75,23 +75,23 @@ What the sketch does not show:
 - **The door's paths are taken:** `/sign-in`, `/callback`, `/sign-out`, `/sign-out/server`, `/you`, `/people`, `/keys`, `/keys/end`. A program links to `/you`, the person's own page, and signs out with a form that posts to `/sign-out`; a page request without a session is redirected to `/sign-in` by the guard.
 - **The kinds `Account`, `Rights`, `Session` and `Key`** are the door's streams. A program must not use these names for its own.
 
-A handler takes `Guest`, or `Mine<T>` for a part of the state that implements `ForGuest`:
+A handler takes `Principal`, or `Mine<T>` for a part of the state that implements `ForPrincipal`:
 
 ```rust
-pub trait ForGuest { fn of(self, guest: &Guest) -> Self; }
+pub trait ForPrincipal { fn of(self, principal: &Principal) -> Self; }
 
-impl ForGuest for Notes {
-    fn of(self, guest: &Guest) -> Self {
-        Self { repo: Arc::new(self.repo.of(guest.actor())), ..self }
+impl ForPrincipal for Notes {
+    fn of(self, principal: &Principal) -> Self {
+        Self { repo: Arc::new(self.repo.of(principal.actor())), ..self }
     }
 }
 ```
 
-`guest.actor()` scopes an `EventRepository` to the principal's streams, which is stream ownership as [`../README.md`](../README.md) describes it.
-A program that keeps data in tables of its own reads the person from the public field `Guest::person` (a `UserId`), and `Guest::key()` tells whether the request came by a key.
+`principal.actor()` scopes an `EventRepository` to the principal's streams, which is stream ownership as [`../README.md`](../README.md) describes it.
+A program that keeps data in tables of its own reads the person from the public field `Principal::person` (a `UserId`), and `Principal::key()` tells whether the request came by a key.
 The re-check of a key inside the write transaction belongs to the event store and cannot be called on a transaction of the program's own.
 A program gets it for its own tables by writing them on the transaction that `EventRepository::write` returns (`Unsaved::writing`) before `save`.
-Otherwise the only re-check is `Guest::may_stay()`, outside any transaction.
+Otherwise the only re-check is `Principal::may_stay()`, outside any transaction.
 
 ### Settings
 
@@ -106,7 +106,7 @@ Otherwise the only re-check is `Guest::may_stay()`, outside any transaction.
 | `{PREFIX}_SIGN_IN_ADMIN` | the subject at that issuer whose owner always has both rights. Optional for the code; without it nobody ever gets a first right. A new person's subject is shown on the page that says he has no right yet. |
 
 A partial set of the four required variables is an error at startup.
-**With none of them the program runs without authentication**, as `Entrance::Local`: everybody who reaches the program is the same principal, `Guest::local()`, with the nil UUID and the right `Use`, the door's own routes are absent, and no person is written to the log.
+**With none of them the program runs without authentication**, as `Entrance::Local`: everybody who reaches the program is the same principal, `Principal::local()`, with the nil UUID and the right `Use`, the door's own routes are absent, and no person is written to the log.
 This mode is meant for the machine the program runs on, and `Local::at` accepts it only on a loopback address.
 Behind a reverse proxy it must never happen; the first row of [Threats](#threats) says what guards against it and what an operator does.
 
@@ -149,9 +149,9 @@ flowchart TD
   B -->|no| C["People::entry<br/>hash of the cookie finds a session id;<br/>the session's stream says active and not past expires_at;<br/>the person's rights contain Use"]
   C -->|"no session"| R303["303 to /sign-in for a page, else 401"]
   C -->|"session, no Use"| R403c["403 page for a page, else 401"]
-  N --> H["handler, with Guest in the request extensions"]
+  N --> H["handler, with Principal in the request extensions"]
   C --> H
-  H --> W["a write through a repository scoped by Guest::actor:<br/>StillOpen::still_holds reads the key again inside the write transaction.<br/>A session is not read again."]
+  H --> W["a write through a repository scoped by Principal::actor:<br/>StillOpen::still_holds reads the key again inside the write transaction.<br/>A session is not read again."]
 ```
 
 Under `Entrance::Local` the second and third rows do not exist: every request that passes `own_pages_only` reaches the handler, and `own_pages_only` also refuses a request that carries a forwarding header (see [Threats](#threats)).
@@ -184,13 +184,13 @@ This relies on the database letting one writer wait for the other.
 A key's text is `{name}_key_` and 64 hexadecimal digits; it is shown once and only its SHA-256 is stored, as the id of a stream of kind `Key`.
 Its scope, its end (the form proposes 90 days) and its name cannot be changed.
 The keys of a person who loses `Use` end, and do not work again when the right is given back; the keys of the administrator named in the settings are exempt from that.
-`Guest::has_key_for` tells a program whether a key of this person that lets in now has a certain right, so that a page can say when none has.
+`Principal::has_key_for` tells a program whether a key of this person that lets in now has a certain right, so that a page can say when none has.
 `KeyNeeds::AskedByTheRules` lets every valid key pass the guard and leaves the decision to the handler.
-A key can be marked `alone`, which the form explains as "one agent uses it, one run at a time"; the door passes the mark to the handler in `Guest::key()` and attaches no rule to it.
+A key can be marked `alone`, which the form explains as "one agent uses it, one run at a time"; the door passes the mark to the handler in `Principal::key()` and attaches no rule to it.
 The program `ironstar` passes no rights, so it has no API keys: every bearer is answered 401 and `/keys` is absent.
 
 **Why a session is not read again at the write.**
-For a key, `Guest::actor()` attaches the re-check that `EventRepository::decide` runs after `BEGIN IMMEDIATE`; a key that no longer lets in ends the command with `GiveError::NoMore`, and with one writer at a time no revocation can fall between that read and the commit.
+For a key, `Principal::actor()` attaches the re-check that `EventRepository::decide` runs after `BEGIN IMMEDIATE`; a key that no longer lets in ends the command with `GiveError::NoMore`, and with one writer at a time no revocation can fall between that read and the commit.
 For a session it attaches nothing, on purpose: what a signed-in person typed is not lost because the session ran out in that moment.
 The guard runs before the request body is read, so this window has no bound of the door's own; the program's timeouts bound it.
 
@@ -214,7 +214,7 @@ The theorems about these rules are about the Lean definitions; see [`ironstar-se
 | A stolen session cookie | It cannot change a right, link or unlink an account, or make a key without a new login at the provider. | It is good for everything else until the session ends, at most 12 hours after sign-in, plus a write that was already past the guard. A session is not bound to an address or a browser, and a person has no page that lists or ends his other sessions. | `a_key_is_made_only_after_he_has_proved_that_it_is_he` |
 | An open session left unattended | The same new login; the change is bound to the person and to its content, and a linked account is accepted only while the browser is still signed in as the person who proved. | The check rests on what the provider states. The request for a new login passes through the browser, so what counts in the end is `auth_time`: a login of the same person anywhere at the provider within the two minutes satisfies it (comment on `Token::check`). The code takes `mfa` to mean that a second factor was used, and some providers send it whenever the account has one (comment on `Token::how`). The second round of linking asks for a login with the new account and not for `mfa`. Choose a provider that reports `amr` for the login at hand. | `a_minute_at_an_open_session_does_not_make_him_somebody_else_for_ever`, `another_account_is_linked_only_on_purpose` |
 | A key revoked, expired, or orphaned during a command | Read again inside the write transaction. | Writes through a scoped `EventRepository` only: `give`, `write` and `decide`. | `what_was_under_way_is_not_written_after_the_end`, `whoever_loses_his_access_loses_his_keys_for_good` |
-| An open page after sign-out or loss of `Use` | `Guest::still` drops what was read once the principal is gone. | When the connection closes is in [`ironstar-live`](../ironstar-live/README.md). | `an_open_page_gets_nothing_more_after_he_has_signed_out`, `an_open_page_shows_only_what_is_his_and_only_while_he_may` |
+| An open page after sign-out or loss of `Use` | `Principal::still` drops what was read once the principal is gone. | When the connection closes is in [`ironstar-live`](../ironstar-live/README.md). | `an_open_page_gets_nothing_more_after_he_has_signed_out`, `an_open_page_shows_only_what_is_his_and_only_while_he_may` |
 | A restored backup reopens ended sessions and keys | `People::end_all` ends every session and key; `ironstar` runs it as `ironstar end-sessions`. | Somebody has to run it. Rights and account links that were taken since the backup come back and nothing reverts them. | `after_an_older_copy_everybody_signs_in_again`, `a_key_ends_at_its_time_and_after_an_older_copy` |
 | A reader of the database file or of a backup | Session tokens and key texts are stored only as SHA-256. | In the clear: the provider's session id of each session, and for up to ten minutes `state`, nonce and PKCE verifier of pending requests; permanently, issuer and subject of each account, the id of each person and the name of each key. | `the_text_of_a_browser_is_not_in_the_database` in `ironstar-session-store` |
 
@@ -239,7 +239,7 @@ Not handled:
 | a `Name` that browsers would not keep as a cookie name | an assertion in the `const fn Name::new`: a compile error in a `const`, a panic otherwise |
 | two commands with one name; with sign-in on, a route that needs a right the door does not give out | a panic in `List::router`, at startup |
 | sign-in settings that are incomplete, or an address that is not `https` | an error from `SignIn::read`, at startup |
-| a handler that takes `Guest` on a route outside the `List` | at the first request: 401 |
+| a handler that takes `Principal` on a route outside the `List` | at the first request: 401 |
 | a program that did not put `TABLES` into its migrations | at the first sign-in: a database error |
 | a command added to `ironstar` without its line in `tests/all/commands.txt` | the test `every_command_stands_here_with_its_right` in `ironstar` |
 | a stored `Account`, `Rights` or `Session` event of an earlier version that this one cannot read | `a_kept_log_says_who_may_do_what` in `tests/kept_log.rs`; it holds no `Key` event |
@@ -247,12 +247,12 @@ Not handled:
 Nothing guards these:
 
 - a right that should take its own tick and is declared with `Tick::Unset`: every key with `Scope::All` has it from the next start on;
-- a route beside the `List` whose handler does not take `Guest`: it answers everybody, and nothing tells an intended public route from a forgotten one;
+- a route beside the `List` whose handler does not take `Principal`: it answers everybody, and nothing tells an intended public route from a forgotten one;
 - a program that does not wrap its router in `own_pages_only`, or merges a route after that layer: the door's own forms then have no CSRF check beyond `SameSite=Lax`;
 - a handler that takes the unscoped repository from the program's state and not `Mine<T>`: it reads and writes without ownership, and a key is not checked again;
-- a route with `KeyNeeds::AskedByTheRules` whose handler never reads `Guest::key()`: every valid key may use it;
+- a route with `KeyNeeds::AskedByTheRules` whose handler never reads `Principal::key()`: every valid key may use it;
 - a handler in `List::page` or `List::read` that changes something: `GET` is exempt from the `Origin` check;
 - a route of the program whose path begins with `/health`, such as `/health-records`: it is outside the DNS-rebinding check;
 - a `Door` built by hand, as the tests do, with an `http` address: the `https` rule is in `SignIn::read` only;
-- a read passed to `Guest::still` that has an effect: it runs before the check;
+- a read passed to `Principal::still` that has an effect: it runs before the check;
 - a misspelled right in `KeyNeeds::Right` while the program runs in local mode.

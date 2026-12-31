@@ -17,8 +17,8 @@ use ironstar::state::AppState;
 use ironstar_core::{EventType, Identifier, IsFinal};
 use ironstar_database::Database;
 use ironstar_door::{
-    Door, Entrance, Guest, KeyNeeds, KeyRight, KeyText, List, Local, Name, People, SignInServer,
-    Tick, Verb, own_pages_only,
+    Door, Entrance, KeyNeeds, KeyRight, KeyText, List, Local, Name, People, Principal,
+    SignInServer, Tick, Verb, own_pages_only,
 };
 use ironstar_event_bus::{ZenohEventBus, open_embedded_session};
 use ironstar_event_store::{EVENTS_MIGRATION_SQL, EventRepository, GiveError};
@@ -899,8 +899,8 @@ async fn notes(ironstar: &Ironstar) -> (String, Database, Entrance) {
     let go = Arc::new(tokio::sync::Notify::new());
     let see = {
         let log = log.clone();
-        async move |guest: Guest| {
-            let log = log.of(guest.actor());
+        async move |principal: Principal| {
+            let log = log.of(principal.actor());
             let all = log.fetch_all_events_by_type("Note");
             let all: Vec<_> = all
                 .await
@@ -908,16 +908,16 @@ async fn notes(ironstar: &Ironstar) -> (String, Database, Entrance) {
                 .into_iter()
                 .map(|(n, _)| n.0)
                 .collect();
-            Ok::<_, StatusCode>(format!("{}: {all:?}", guest.name().expect("a person")))
+            Ok::<_, StatusCode>(format!("{}: {all:?}", principal.name().expect("a person")))
         }
     };
     let add = {
         let go = Arc::clone(&go);
-        async move |guest: Guest, note: String| {
+        async move |principal: Principal, note: String| {
             if note.starts_with("slow") {
                 go.notified().await;
             }
-            let log = log.of(guest.actor());
+            let log = log.of(principal.actor());
             let stream = uuid::Uuid::new_v4().to_string();
             let written = log.decide("Note", &stream, None, |_| Ok::<_, ()>(vec![Note(note)]));
             match written.await {
@@ -932,8 +932,8 @@ async fn notes(ironstar: &Ironstar) -> (String, Database, Entrance) {
         }
     };
     // It says nothing, and ends when he may not stay any more.
-    let open = async move |guest: Guest| {
-        while guest.may_stay().await {
+    let open = async move |principal: Principal| {
+        while principal.may_stay().await {
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
         Ok::<_, StatusCode>("over")
@@ -941,21 +941,21 @@ async fn notes(ironstar: &Ironstar) -> (String, Database, Entrance) {
     // It has read something, and is slow to tell it.
     let late = {
         let go = Arc::clone(&go);
-        async move |guest: Guest| {
+        async move |principal: Principal| {
             let read = async {
                 go.notified().await;
                 Ok::<_, std::convert::Infallible>("what was read")
             };
-            guest
+            principal
                 .still(read)
                 .await
                 .map_err(|_| StatusCode::UNAUTHORIZED)
         }
     };
     // For people only.
-    let own = async move |guest: Guest| guest.name().expect("a person").to_string();
+    let own = async move |principal: Principal| principal.name().expect("a person").to_string();
     let (read, write) = (KeyNeeds::Right("read"), KeyNeeds::Right("write"));
-    let has = async |guest: Guest| format!("{:?}", guest.key().map(|key| &key.scope));
+    let has = async |principal: Principal| format!("{:?}", principal.key().map(|key| &key.scope));
     let list = List::default()
         .page("/own", own)
         .page("/nobody", async || "whoever forgets to ask who it is")
@@ -967,7 +967,7 @@ async fn notes(ironstar: &Ironstar) -> (String, Database, Entrance) {
         .read("/late", read, late)
         .command("add", Verb::Post, "/", write, add);
     let app = ironstar_door::open_routes(&entrance)
-        .merge(ironstar_door::guest_routes(&entrance))
+        .merge(ironstar_door::principal_routes(&entrance))
         .merge(list.router(&entrance));
     tokio::spawn(async move { axum::serve(listener, app).await });
     (address, database, entrance)
@@ -1359,8 +1359,8 @@ async fn a_key_ends_at_its_time_and_after_an_older_copy() {
     let key = KeyText::shown(NOTES, &text).expect("a key").hash();
     for (hours, opens) in [(23, true), (25, false)] {
         let then = Utc::now() + chrono::TimeDelta::hours(hours);
-        let guest = people.by_key(&key, then).await.expect("the log");
-        assert_eq!(guest.is_some(), opens, "after {hours} hours");
+        let principal = people.by_key(&key, then).await.expect("the log");
+        assert_eq!(principal.is_some(), opens, "after {hours} hours");
     }
     assert_eq!(mine.reads().await, StatusCode::OK);
     assert_eq!(

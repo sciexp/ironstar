@@ -142,12 +142,12 @@ fn answer(kind: &str, facts: &[String]) -> String {
             said.join("; ")
         }
         ("evolved", events) => state(&replay(events)),
-        ("guest", [now, has, lost, events @ ..]) => {
+        ("principal", [now, has, lost, events @ ..]) => {
             let may_enter = MayEnter {
                 now: has == "yes",
                 lost: lost == "yes",
             };
-            match replay(events).guest(&hash(), time(now), may_enter) {
+            match replay(events).principal(&hash(), time(now), may_enter) {
                 Some((person, by)) => {
                     assert_eq!(person, ada());
                     ["ada", &by.key.0, &say_scope(&by.scope), yes(by.alone)].join("|")

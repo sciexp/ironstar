@@ -54,7 +54,7 @@ use crate::presentation::rights::{CHANGE, READ};
 use crate::state::AppState;
 use ironstar_analytics::{DatasetRef, SqlQuery};
 use ironstar_door::Verb::Post;
-use ironstar_door::{ForGuest, Guest, List, Mine};
+use ironstar_door::{ForPrincipal, List, Mine, Principal};
 use ironstar_event_bus::ZenohEventBus;
 use ironstar_event_store::EventRepository;
 use ironstar_session::UserId;
@@ -104,14 +104,16 @@ fn find(among: &WorkspaceListViewState, id: Uuid) -> Option<WorkspaceId> {
     is_there.then_some(id)
 }
 
-impl ForGuest for WorkspaceAppState {
-    fn of(self, guest: &Guest) -> Self {
+impl ForPrincipal for WorkspaceAppState {
+    fn of(self, principal: &Principal) -> Self {
         Self {
-            workspace_repo: Arc::new(self.workspace_repo.of(guest.actor())),
-            dashboard_repo: Arc::new(self.dashboard_repo.of(guest.actor())),
-            saved_query_repo: Arc::new(self.saved_query_repo.of(guest.actor())),
-            user_preferences_repo: Arc::new(self.user_preferences_repo.of(guest.actor())),
-            workspace_preferences_repo: Arc::new(self.workspace_preferences_repo.of(guest.actor())),
+            workspace_repo: Arc::new(self.workspace_repo.of(principal.actor())),
+            dashboard_repo: Arc::new(self.dashboard_repo.of(principal.actor())),
+            saved_query_repo: Arc::new(self.saved_query_repo.of(principal.actor())),
+            user_preferences_repo: Arc::new(self.user_preferences_repo.of(principal.actor())),
+            workspace_preferences_repo: Arc::new(
+                self.workspace_preferences_repo.of(principal.actor()),
+            ),
             ..self
         }
     }
@@ -350,11 +352,11 @@ pub async fn list_saved_queries(
 #[instrument(name = "handler.user_preferences.get", skip_all)]
 pub async fn get_user_preferences(
     Mine(state): Mine<WorkspaceAppState>,
-    guest: Guest,
+    principal: Principal,
 ) -> Result<impl IntoResponse, AppError> {
     let view_state = query_user_preferences::<UserPreferencesCommand>(
         &state.user_preferences_repo,
-        &guest.person,
+        &principal.person,
     )
     .await?;
 
@@ -443,14 +445,14 @@ pub struct SetLocaleRequest {
 #[instrument(name = "handler.workspace.create", skip_all)]
 pub async fn create_workspace(
     Mine(state): Mine<WorkspaceAppState>,
-    guest: Guest,
+    principal: Principal,
     Once(sent, Json(request)): Once<Json<CreateWorkspaceRequest>>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
     let id = WorkspaceId::new();
     let command = WorkspaceCommand::Create {
         workspace_id: id,
         name: request.name,
-        owner_id: guest.person,
+        owner_id: principal.person,
         visibility: request.visibility,
         created_at: Utc::now(),
     };
@@ -725,10 +727,10 @@ pub async fn clear_default_catalog(
 #[instrument(name = "handler.user_preferences.set_theme", skip_all)]
 pub async fn set_theme(
     Mine(state): Mine<WorkspaceAppState>,
-    guest: Guest,
+    principal: Principal,
     Once(sent, Json(request)): Once<Json<SetThemeRequest>>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
-    let user_id = guest.person;
+    let user_id = principal.person;
     let prefs_id = PreferencesId::new();
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
@@ -769,10 +771,10 @@ pub async fn set_theme(
 #[instrument(name = "handler.user_preferences.set_locale", skip_all)]
 pub async fn set_locale(
     Mine(state): Mine<WorkspaceAppState>,
-    guest: Guest,
+    principal: Principal,
     Once(sent, Json(request)): Once<Json<SetLocaleRequest>>,
 ) -> Result<(StatusCode, Json<CommandResponse>), AppError> {
-    let user_id = guest.person;
+    let user_id = principal.person;
     let prefs_id = PreferencesId::new();
 
     let event_bus_ref: Option<&ZenohEventBus> = state.event_bus.as_deref();
@@ -848,7 +850,7 @@ mod tests {
             .route("/api", post(create_workspace))
             .route("/api/{id}/rename", post(rename_workspace))
             .route("/api/{id}/visibility", post(set_visibility))
-            .layer(axum::Extension(Guest::local()))
+            .layer(axum::Extension(Principal::local()))
             .with_state(state)
     }
 
@@ -937,7 +939,7 @@ mod tests {
         Router::new()
             .route("/{id}/catalog", post(set_default_catalog))
             .route("/", post(create_workspace))
-            .layer(axum::Extension(Guest::local()))
+            .layer(axum::Extension(Principal::local()))
             .with_state(WorkspaceAppState {
                 workspace_repo: Arc::new(EventRepository::new(database.clone())),
                 dashboard_repo: Arc::new(EventRepository::new(database.clone())),

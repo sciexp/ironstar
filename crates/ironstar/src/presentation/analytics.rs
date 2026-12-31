@@ -51,7 +51,7 @@ use ironstar_analytics::views::query_session::{QueryHistoryEntry, QuerySessionVi
 use ironstar_analytics::{QueryId, SqlQuery};
 use ironstar_analytics_infra::Tables;
 use ironstar_door::Verb::{Delete, Post};
-use ironstar_door::{ForGuest, Guest, List, Mine};
+use ironstar_door::{ForPrincipal, List, Mine, Principal};
 use ironstar_event_bus::ZenohEventBus;
 use ironstar_event_store::{EventRepository, EventStoreError};
 
@@ -72,11 +72,11 @@ pub struct AnalyticsAppState {
     pub running_query: RunningQuery,
 }
 
-impl ForGuest for AnalyticsAppState {
-    fn of(self, guest: &Guest) -> Self {
+impl ForPrincipal for AnalyticsAppState {
+    fn of(self, principal: &Principal) -> Self {
         Self {
-            catalog_repo: Arc::new(self.catalog_repo.of(guest.actor())),
-            query_session_repo: Arc::new(self.query_session_repo.of(guest.actor())),
+            catalog_repo: Arc::new(self.catalog_repo.of(principal.actor())),
+            query_session_repo: Arc::new(self.query_session_repo.of(principal.actor())),
             ..self
         }
     }
@@ -135,7 +135,7 @@ const KINDS: [&str; 2] = ["Catalog", "QuerySession"];
 /// - `503 Service Unavailable` if event bus is not configured
 #[instrument(name = "handler.analytics.feed", skip_all)]
 async fn analytics_feed_handler(
-    guest: Guest,
+    principal: Principal,
     Mine(state): Mine<AnalyticsAppState>,
     headers: HeaderMap,
 ) -> Result<impl IntoResponse, StatusCode> {
@@ -145,9 +145,10 @@ async fn analytics_feed_handler(
         .and_then(|s| s.parse().ok())
         .unwrap_or(0);
 
-    let log = EventRepository::new(state.query_session_repo.database().clone()).of(guest.actor());
+    let log =
+        EventRepository::new(state.query_session_repo.database().clone()).of(principal.actor());
     let bus = state.event_bus.as_deref();
-    live(guest, bus, &KINDS, last_event_id, move |known| {
+    live(principal, bus, &KINDS, last_event_id, move |known| {
         events_since(log.clone(), known)
     })
     .await
@@ -555,7 +556,7 @@ mod tests {
             .route("/api/catalog", get(get_catalog))
             .route("/api/queries", get(list_query_history).post(start_query))
             .route("/api/queries/{id}", get(get_query).delete(cancel_query))
-            .layer(axum::Extension(Guest::local()))
+            .layer(axum::Extension(Principal::local()))
             .with_state(state)
     }
 

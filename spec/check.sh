@@ -254,7 +254,7 @@ broken "everything has a right that takes its own tick" KeysTried $K 'fun right 
 broken "a right that is declared twice escapes its own tick" KeysTried $K '((declared.map (·.1)).filter fun right => (right, Tick.ownOnly) ∉ declared)' '((declared.filter (·.2 ≠ .ownOnly)).map (·.1))'
 broken "everything leaves out what is not ticked in the form" KeysTried $K 'fun right => (right, Tick.ownOnly) ∉ declared)' 'fun right => (right, Tick.set) ∈ declared ∧ (right, Tick.ownOnly) ∉ declared)'
 broken "everything has a right that the program does not declare" KeysTried $K '  | .all => .only ((declared' '  | .all => if (declared.map (·.2)).contains .ownOnly = false then .all else .only ((declared'
-broken "a key is judged by what was stored" KeysTried $K 'fun guest => (guest.withWhatItHas declared).may id needs' 'fun guest => (guest.withWhatItHas declared).may id needs || guest.may id needs'
+broken "a key is judged by what was stored" KeysTried $K 'fun principal => (principal.withWhatItHas declared).may id needs' 'fun principal => (principal.withWhatItHas declared).may id needs || principal.may id needs'
 broken "a key with everything makes keys" KeysTried $K '    | .page proved => proved = some command
     | .key .. => false' '    | .page proved => proved = some command
     | .key _ scope _ => match scope with | .all => true | _ => false'
@@ -262,10 +262,10 @@ broken "a key does what belongs to the page" KeysTried $K '    | .page _ => true
     | .key .. => false' '    | .page _ => true
     | .key _ scope _ => match scope with | .all => true | _ => false'
 broken "a proof for one command serves for another" KeysTried $K 'proved = some command' 'proved.isSome ∧ command = command'
-broken "somebody ends the keys of another" KeysTried $K '| .page _ => guest.person = person' '| .page _ => guest.person = person ∨ person = person'
-broken "a key ends keys" KeysTried $K '    | .page _ => guest.person = person
-    | .key .. => false' '    | .page _ => guest.person = person
-    | .key .. => guest.person = person'
+broken "somebody ends the keys of another" KeysTried $K '| .page _ => principal.person = person' '| .page _ => principal.person = person ∨ person = person'
+broken "a key ends keys" KeysTried $K '    | .page _ => principal.person = person
+    | .key .. => false' '    | .page _ => principal.person = person
+    | .key .. => principal.person = person'
 broken "a key is made without a proof" KeysTried $K '  | .make .. => .proof' '  | .make .. => .page'
 broken "a key without any right is made" KeysTried $K '| .only [] => true' '| .only [] => false'
 broken "a key is made that is over already" KeysTried $K '(·.millis ≤ now.millis)' '(·.millis < now.millis)'

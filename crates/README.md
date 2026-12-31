@@ -117,7 +117,7 @@ This table is for looking up: pass over it now, and come back when an identifier
 | `Actor` | the principal a repository reads and writes for; the owner of the streams it may see |
 | `CameBy`, `GiveError::NoMore` | a credential that is checked again inside the write transaction (an API key); the refusal when it was revoked meanwhile |
 | `GiveError::Refused`, `GiveError::NotYours` | domain error from `decide`; the stream belongs to another principal |
-| `Guest`, `Mine<T>` (`ironstar-door`) | authenticated principal; axum extractor that gives a handler its state scoped to that principal |
+| `Principal`, `Mine<T>` (`ironstar-door`) | whoever has signed in, or whose API key was accepted; axum extractor that gives a handler its state scoped to that principal |
 | `List`, `KeyNeeds` | the route table from which all guarded routes are built; the permission an API key needs for a route |
 | `feed`, `follow`, `look`, `known` (`ironstar-live`) | the SSE stream with and without a re-check of the principal; the function that reads the log; the last global position the page has seen |
 | `accept`, `DataSet`, `Description`, `Shape` (`ironstar-run`) | smart constructor of a dataset; the validated dataset; its provenance metadata; the trait by which an application describes one kind of table |

@@ -18,7 +18,7 @@ where
     W: Display + Send + 'static,
 
 // lib.rs; the same bounds, with E: std::error::Error in the place of W
-pub async fn feed<N, L, F, E>(guest: Guest, notices: N, known: i64, look: L)
+pub async fn feed<N, L, F, E>(principal: Principal, notices: N, known: i64, look: L)
     -> Result<Sse<...>, NoMore<E>>
 ```
 
@@ -32,7 +32,7 @@ After that it looks when a notification arrives and when none arrived for 15 sec
 Notifications that are waiting together, up to 256, are answered by one look.
 A keep-alive comment is sent after 15 seconds in which no event was sent, because proxies close a connection that is silent for 30 to 60 seconds.
 
-`feed` is `follow` with each look wrapped in `Guest::still`: the look runs, then the door is asked whether the principal may still be here, and only then is the result sent.
+`feed` is `follow` with each look wrapped in `Principal::still`: the look runs, then the door is asked whether the principal may still be here, and only then is the result sent.
 Once the session has ended, the key has been revoked, or the right to use the program has been taken, the result is dropped and the stream ends with an error; a database error during that check counts the same and is reported as `NoMore::Gone`.
 Keep-alive comments are outside the check.
 The first look is wrapped too, so a principal that is gone gets `NoMore::Gone` and no stream.
@@ -45,13 +45,13 @@ The first look is wrapped too, so a principal that is gone gets `NoMore::Gone` a
 A feed handler after the one for the to-do list in `ironstar`, which goes through a helper that also answers 503 when there is no bus, and what its page needs:
 
 ```rust
-async fn feed_handler(guest: Guest, Mine(state): Mine<TodoAppState>)
+async fn feed_handler(principal: Principal, Mine(state): Mine<TodoAppState>)
     -> Result<impl IntoResponse, StatusCode>
 {
     let repo = state.repo;                                    // scoped to the principal by Mine
     let notices = state.bus.notices(&["Todo"]).await          // subscribe first
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    feed(guest, notices, NOTHING_SENT, move |known| list_since(Arc::clone(&repo), known))
+    feed(principal, notices, NOTHING_SENT, move |known| list_since(Arc::clone(&repo), known))
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
 }

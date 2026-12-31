@@ -70,7 +70,7 @@ impl Name {
 #[derive(Clone)]
 pub enum Entrance {
     SignIn(Arc<Door>),
-    /// Nobody is asked: whoever reaches the program is [`Guest::local`].
+    /// Nobody is asked: whoever reaches the program is [`Principal::local`].
     Local(Local),
 }
 
@@ -188,7 +188,7 @@ const ASKED: &str = "asked";
 ///
 /// Whoever comes by a key gets no further than to what a [`List`](crate::List) has for keys.
 #[derive(Clone)]
-pub struct Guest {
+pub struct Principal {
     pub person: UserId,
     pub rights: Vec<Right>,
     seen: Option<(Arc<Door>, Seen)>,
@@ -202,7 +202,7 @@ enum Seen {
     Key(ByKey),
 }
 
-impl Guest {
+impl Principal {
     /// The one person there is when nobody signs in.
     #[must_use]
     pub fn local() -> Self {
@@ -327,34 +327,34 @@ pub enum NoMore<E> {
 }
 
 /// A route that nobody guards answers nobody.
-impl<S: Send + Sync> FromRequestParts<S> for Guest {
+impl<S: Send + Sync> FromRequestParts<S> for Principal {
     type Rejection = StatusCode;
 
     async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, StatusCode> {
-        let guest = parts.extensions.get::<Self>().cloned();
-        guest.ok_or(StatusCode::UNAUTHORIZED)
+        let principal = parts.extensions.get::<Self>().cloned();
+        principal.ok_or(StatusCode::UNAUTHORIZED)
     }
 }
 
 /// Something that reads and writes the log for a person.
-pub trait ForGuest {
+pub trait ForPrincipal {
     #[must_use]
-    fn of(self, guest: &Guest) -> Self;
+    fn of(self, principal: &Principal) -> Self;
 }
 
-/// A part of the state that sees what the guest owns, and nothing else.
+/// A part of the state that sees what the principal owns, and nothing else.
 pub struct Mine<T>(pub T);
 
 impl<S, T> FromRequestParts<S> for Mine<T>
 where
     S: Send + Sync,
-    T: ForGuest + FromRef<S>,
+    T: ForPrincipal + FromRef<S>,
 {
     type Rejection = StatusCode;
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, StatusCode> {
-        let guest = Guest::from_request_parts(parts, state).await?;
-        Ok(Self(T::from_ref(state).of(&guest)))
+        let principal = Principal::from_request_parts(parts, state).await?;
+        Ok(Self(T::from_ref(state).of(&principal)))
     }
 }
 
@@ -375,7 +375,7 @@ pub(crate) async fn guard(
 pub enum KeyNeeds {
     /// This right.
     Right(&'static str),
-    /// It is not known before the command is read. The program's own rules ask [`Guest::key`]
+    /// It is not known before the command is read. The program's own rules ask [`Principal::key`]
     /// what he may do.
     AskedByTheRules,
     /// No key gets in, whatever it has: this belongs to a page, or is for his own hand.
@@ -416,7 +416,7 @@ async fn guarded(
         Entrance::SignIn(door) => door,
         Entrance::Local(_) => {
             Span::current().record("app.way", "local");
-            request.extensions_mut().insert(Guest::local());
+            request.extensions_mut().insert(Principal::local());
             return next.run(request).await;
         }
     };
@@ -444,12 +444,12 @@ async fn let_in(
         Entry::In(person, rights) => {
             Span::current().record("app.way", "page");
             let seen = token.map(|token| (door, Seen::Browser(token)));
-            let guest = Guest {
+            let principal = Principal {
                 person,
                 rights,
                 seen,
             };
-            request.extensions_mut().insert(guest);
+            request.extensions_mut().insert(principal);
             Ok(not_kept(next.run(request).await))
         }
         _ if !wants_a_page(&request) => Ok(StatusCode::UNAUTHORIZED.into_response()),
@@ -513,12 +513,12 @@ async fn by_key(
         tracing::warn!(error = %e, "Could not note that a key was used");
     }
     // Whatever rights he has to change the rights of others, a key of his has none of them.
-    let guest = Guest {
+    let principal = Principal {
         person,
         rights: vec![Right::Use],
         seen: Some((door, Seen::Key(by))),
     };
-    request.extensions_mut().insert(guest);
+    request.extensions_mut().insert(principal);
     Ok(not_kept(next.run(request).await))
 }
 
@@ -649,8 +649,8 @@ pub fn open_routes<S: Clone + Send + Sync + 'static>(entrance: &Entrance) -> Rou
     with(entrance, routes)
 }
 
-/// The door's own routes for guests. They are guarded already.
-pub fn guest_routes<S: Clone + Send + Sync + 'static>(entrance: &Entrance) -> Router<S> {
+/// The door's own routes for principals. They are guarded already.
+pub fn principal_routes<S: Clone + Send + Sync + 'static>(entrance: &Entrance) -> Router<S> {
     let mut routes = Router::new().route("/people", get(people).post(change_right));
     if let Entrance::SignIn(door) = entrance
         && !door.rights.is_empty()
@@ -929,9 +929,9 @@ async fn change_accounts(
 
 async fn people(
     Extension(door): Extension<Arc<Door>>,
-    guest: Guest,
+    principal: Principal,
 ) -> Result<Response, DoorError> {
-    if !guest.rights.contains(&Right::GiveRights) {
+    if !principal.rights.contains(&Right::GiveRights) {
         return Err(DoorError::NoRight);
     }
     let everybody = door.people.everybody().await?;
@@ -949,7 +949,7 @@ async fn people(
                         tr {
                             td {
                                 code { (known.person.to_string()) }
-                                @if known.person == guest.person { " (you)" }
+                                @if known.person == principal.person { " (you)" }
                             }
                             td { (right_button(known, Right::Use)) }
                             td { (right_button(known, Right::GiveRights)) }
@@ -1030,13 +1030,13 @@ struct Wanted {
 
 async fn change_right(
     Extension(door): Extension<Arc<Door>>,
-    guest: Guest,
+    principal: Principal,
     jar: CookieJar,
     Form(Wanted { wish }): Form<Wanted>,
 ) -> Result<Response, DoorError> {
-    match Wish::of(&wish, guest.person, &guest.rights) {
+    match Wish::of(&wish, principal.person, &principal.rights) {
         Some(Wish::Right(_)) => {
-            door.send_to_server(jar, Purpose::Prove(guest.person, wish), "/people")
+            door.send_to_server(jar, Purpose::Prove(principal.person, wish), "/people")
                 .await
         }
         _ => Err(DoorError::NoRight),
