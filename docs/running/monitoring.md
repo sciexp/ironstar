@@ -17,6 +17,20 @@ Neither notices: the analysis program, the provider, a single missing or damaged
 Ask for a page through the proxy as well, since `/health` does not pass through the checks that a page does.
 
 The log goes to the journal.
+
+**Finding one error.**
+An answer, a page too, has a number for its request in the header `x-request-id`; only a request with a wrong `Host` or `Origin` is refused before it gets one.
+An error answer in JSON repeats it as `errorId`.
+Search the log for it:
+
+```sh
+journalctl -u ironstar | grep 550e8400-e29b-41d4-a716-446655440000
+```
+
+A failure of ironstar, status 500 and above, is logged at the level `error`.
+A refused command is logged at `debug`, so with `RUST_LOG=ironstar=info` its line is not there.
+With an OpenTelemetry collector, the span of the request has the number as `request_id`.
+
 Warnings can hold the `Host` and `Origin` of a refused request, the error text of the provider, and the last 2000 bytes that a failed analysis program wrote to standard error.
 
 **Stopping.**
