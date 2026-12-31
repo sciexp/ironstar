@@ -1,4 +1,4 @@
-# Datasets
+# Included datasets
 
 The example application shows published time series of interacting species: a predator and its prey, or two competitors.
 Three datasets are bundled today, and the two of hare and lynx you fetch yourself.

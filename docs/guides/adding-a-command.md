@@ -1,6 +1,7 @@
-# Adding a command
+# Adding a button for a command
 
-This guide follows ironstar's smallest aggregate, the to-do list, from its rules to its live page, and then adds a command route of your own that you see working in two browser windows.
+This guide follows ironstar's smallest aggregate, the to-do list, from its rules to its live page, and then gives an existing command a field on the page, which you see working in two browser windows.
+A command that does not exist yet begins in the specification: [Adding a command and its event](changing-the-rules.md).
 It assumes the development shell and the running server of [Getting started](getting-started.md), and some Rust and HTTP.
 
 Open <http://127.0.0.1:3000/todos> in two windows.
@@ -271,10 +272,10 @@ The log now holds a `TextUpdated` event after the `Created` one.
 
 This change needed no Lean because it added a way to give a command that the rules already had.
 A new command, a new event, a new field of either, or a changed rule begins in `spec/Ironstar/Todo.lean`: the case file is printed again from the specification, and the Rust is changed until `answers_as_the_lean` passes.
-[Making a change](../../crates/README.md#making-a-change) has the steps for each kind of change and says what stops you when one is forgotten.
+[Adding a command and its event](changing-the-rules.md) has the steps for each kind of change and says what stops you when one is forgotten.
 
 ## Next steps
 
 - [How a command is processed](../../crates/README.md#how-a-command-is-processed): the request you just added, step by step through the crates.
-- [Making a change](../../crates/README.md#making-a-change): a new field, a new command, a new aggregate with a page.
-- [Building your own program on these crates](../../crates/README.md#building-your-own-program-on-these-crates): event store, sign-in, workflows and live pages in another axum program.
+- [Adding a command and its event](changing-the-rules.md): a new field, a new command, a new aggregate with a page.
+- [Building on single crates](your-own-application.md#building-on-single-crates): event store, sign-in, workflows and live pages in another axum program.

@@ -1,4 +1,4 @@
-# Durability under power loss
+# Power loss and crashes
 
 Every command that ironstar answers with success is in the event log after a loss of power.
 A test cuts power at 100 points of a recorded write stream, and at every one of them every acknowledged command is present and a copy of the database passes the integrity check.
@@ -66,4 +66,4 @@ The bundled datasets are brought in by workflows too: after kills at different p
 
 `ironstar copy <new file>` writes a consistent snapshot of the database while the server runs, checks its integrity, and calls `fsync` on it before it appears under its final name.
 A file under that name is therefore always a complete copy.
-It contains the database only; [Backup and restore](../running-ironstar.md#backup-and-restore) has the procedure that includes the tables, and the restore.
+It contains the database only; [Backup and restore](../running/backup-and-restore.md) has the procedure that includes the tables, and the restore.

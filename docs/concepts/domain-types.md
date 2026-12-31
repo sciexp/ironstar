@@ -5,7 +5,7 @@ A value with alternatives is a sum type with one variant for each, so that the c
 A value that must satisfy a rule is made only by a constructor that checks the rule.
 A rule of the application is a pure function: it reads no clock and no database, so it can be run on any input, by a test and by a proof.
 
-The same types are written in the Lean model and in the Rust program; [Model and program](model-and-program.md) says how the two are compared.
+The same types are written in the Lean model and in the Rust program; [Lean model and Rust program](model-and-program.md) says how the two are compared.
 The examples here are from the ingestion of a dataset.
 
 ## A sum type: the unit of a column
@@ -73,7 +73,7 @@ structure Decider (Command State Event Refusal : Type) where
 The state is never stored: it is `evolve` folded over the stream's events, starting from `initial`.
 A refusal is not an event, because nothing happened.
 
-The decider that rules on a new version of a dataset, which the front page shows as a table, is this in the model; its state is the number of versions so far:
+The decider that rules on a new version of a dataset, which the [README](../../README.md#principles) shows as a table, is this in the model; its state is the number of versions so far:
 
 ```lean
 def Allow.decider (shape : Shape Row Key) : Decider (Allow shape) Nat MayBeUsed AllowRefusal where

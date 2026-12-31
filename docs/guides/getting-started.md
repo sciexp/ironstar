@@ -15,7 +15,7 @@ It assumes some Rust and SQL.
   ```
 
 Nix builds everything, compilers included, from the versions the repository pins.
-It asks whether to use two binary caches, `nix-community.cachix.org` and `cache.scientistexperience.net`; answer yes, and if the Nix daemon trusts your account, as it does after a yes to the first question of `scripts/bootstrap.sh`, it downloads finished builds from them instead of compiling.
+It asks whether to use two binary caches, `nix-community.cachix.org` and `cache.scientistexperience.net`, which is this project's own; answer yes, and if the Nix daemon trusts your account, as it does after a yes to the first question of `scripts/bootstrap.sh`, it downloads finished builds from them instead of compiling.
 Without the caches, a first build on a 4-core Linux machine takes 28 minutes and 23 GB of disk.
 
 ## Build and start it
@@ -102,7 +102,7 @@ Data|disturbances|MayBeUsed
 
 The three come in beside each other, so their order can differ.
 
-`ironstar --local` asks for the datasets at its first start, and again when the program has changed: it then compares the rows with those of the table, and makes a new version only if they differ.
+`ironstar --local` asks for the datasets at its first start, and again when the program has changed: it then compares the rows and the description with those of the newest version, and makes a new one only if they differ.
 A start of the same program asks for nothing.
 ### From a query to a figure
 
@@ -161,7 +161,7 @@ Put the unit back when you are done.
 
 - [Loading a table](loading-a-table.md): a dataset of your own, from a CSV file.
 - [Analysis programs](analysis-programs.md): a durable run that passes a table to a program and stores the table it returns.
-- [Adding a command](adding-a-command.md): the other half of ironstar, on the to-do list: rules, events and a live page.
+- [Adding a button for a command](adding-a-command.md): the other half of ironstar, on the to-do list: rules, events and a live page.
 - [Architecture](../concepts/architecture.md): the patterns by their names, and how the log, the workflows and the pages fit together.
 
 To remove everything again, leave the shell, delete the clone, and run `nix-collect-garbage`.

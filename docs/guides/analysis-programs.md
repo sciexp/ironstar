@@ -236,7 +236,7 @@ Never catch an error and exit with 0; a wrong number returned with status 0 is s
 
 Execution is at least once.
 When the server stops or is killed during an attempt, the next server process makes that attempt again from the beginning; after a kill, the interrupted copy of the program may still be computing beside the new one.
-Neither counts against the run's three attempts; a run whose attempt is killed with the server ten times ends as failed with "it could not be carried on; ask for it again".
+Such an attempt is not one of the run's three. Kills have a limit of their own: after the tenth during one attempt the run ends as failed with "it could not be carried on; ask for it again".
 The program therefore has to be a pure function of its input: a program that writes files or calls a service makes that safe to repeat itself, and it is not told the id of its run.
 
 **Stop** on the runs page cancels a run before its next attempt; it does not interrupt an attempt, and a table that the attempt makes still counts.
@@ -254,5 +254,5 @@ The Python program on this page is the one that ran under ironstar; check a prog
 ## Next steps
 
 - [Loading a table](loading-a-table.md): admit the table your program is meant for.
-- [Running ironstar](../running-ironstar.md#tables-analysis-programs-and-sql): the setting and the limits on an installed server, where at most five attempts compute at a time.
+- [Settings and limits](../running/settings-and-limits.md#tables-analysis-programs-and-sql): the setting and the limits on an installed server, where at most five attempts compute at a time.
 - [`crates/README.md`](../../crates/README.md#crash-recovery): one run followed through a kill of the server, event by event.

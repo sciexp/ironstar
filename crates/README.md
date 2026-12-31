@@ -460,7 +460,7 @@ Evidence is reported in three words.
 | The case files are what the specification prints | `../spec/check.sh source` compares each file with the output of the Lean program `cases` | Open | the committed files |
 | Every declaration of the specification has a named Rust counterpart, or is listed as planned or as specification only | `../spec/Ironstar/Realization.lean` does not compile otherwise; `check.sh source` then looks for a public item of each name in the crate's source | Open for the search | names only: the search is a `grep` and compares no signature |
 | Which crate may depend on which | theorems in `../spec/Ironstar/CrateGraph.lean` about the list `Crate.today`, which `../spec/check.sh source` compares with the manifests; see below | Proved for the list; Open for the comparison | the `[dependencies]` tables of the manifests |
-| A command that was answered with success is in the log after loss of power | a test in a virtual machine, described in [Durability](../docs/reference/durability.md) | Tested, for creating to-do entries, on the code it names | `ironstar-database` and `ironstar-event-store` |
+| A command that was answered with success is in the log after loss of power | a test in a virtual machine, described in [Power loss and crashes](../docs/reference/durability.md) | Tested, for creating to-do entries, on the code it names | `ironstar-database` and `ironstar-event-store` |
 | Of many commands at once for one free seat, exactly one writes (`of_many_at_once_one_gets_the_seat`); twenty identical requests over HTTP store one event (`the_same_wish_twenty_times_is_written_once`); a workflow whose request was rolled back never starts (`a_workflow_begins_only_with_what_asked_for_it`) | these Rust tests, in `ironstar-event-store`, `ironstar` and `ironstar-workflow` | Open | the adapters |
 | Events stored by an earlier version are still read as they were written | `kept_file.rs` in `ironstar` and `kept_log.rs` in `ironstar-door` load a recorded database | Open | the event kinds `Account`, `Data`, `Rights`, `Run`, `Session`, `Todo`; no recording has an event `Ingestion` yet |
 
@@ -494,113 +494,11 @@ By reading, today's graph differs from the planned one only in the three points 
 
 ## Making a change
 
-The dependency direction gives the order: specification, domain crate, then `ironstar`.
-When the Rust and the specification differ, decide which is wrong; never regenerate one from the other to make them agree.
-Every recipe ends the same way: `just rust test -p <crate>` for the crate you changed (the arguments go to cargo-nextest), `just spec check source`, which is quick, then `just rust check` and `just spec check faults`, which takes minutes and does not read the Rust.
-
-### A new field in an existing command and event
-
-The example is an optional due date on a to-do entry.
-
-1. Add the field in the Lean definition of the command and of the event, and to their printers in `../spec/Cases.lean`, with at least one command in the alphabet that sets it. `Realization.lean` needs no entry: it lists types and functions, not fields.
-2. Print the case file again and add the field to the Rust types, to the parser and the printers in the crate's `*_cases.rs`, and to `decide`, `evolve` and each `View` that should show it.
-3. In the stored event the field must be absent-tolerant: old events do not have it. Use an `Option` that is left out of the JSON when empty; the form number stays.
-4. In `ironstar`, take the field in the request type of the handler and show it in the template.
-
-The test in `ironstar/tests/all/kept_file.rs` reads recorded events of an earlier version through today's types, so it fails if the new field is required or if an absent field is written back as `null`.
-[`ironstar`](ironstar/README.md) says how a recording is extended to cover events with the new field.
-
-Nothing guards what the absence of the field means: that rule is in `evolve` and the views, and changing it later changes what old events fold to.
-
-### A new command or a new rule in an existing aggregate
-
-1. Change the definition in the aggregate's file under `../spec/Ironstar/`, and state what must hold as an example in its `*Tried.lean`, or as a theorem in its `*Laws.lean` where the area has one.
-2. A new declaration must be entered in one of the lists in `Realization.lean`, with the Rust path it will have.
-3. If the command or event is new, add it to the alphabet and the JSON printer of its area in `../spec/Cases.lean`, and print the case file again; `check.sh` names the command to run when a file differs.
-4. Change the Rust until the crate's `*_cases.rs` test passes. That test has a parser for commands and events and printers for events and refusals (`say_event`, `say_refusal` in `todo_cases.rs`), and each needs the new case. A new event also needs its arm in `EventType::event_type`, in `IsFinal`, in `evolve` and in every `View`.
-5. Add a `broken` line to `../spec/check.sh` with the fault that would undo your rule.
-6. In `ironstar`, write the handler: it takes `Mine<…>` of its state, builds the command with the time and any new id, and calls `application::give`. Add its route to the `list()` of its module in `presentation`, with a name and the right an API key would need, and the line to `tests/all/commands.txt`.
-7. A new kind of refusal gets its HTTP status and its words in `From<CommandPipelineError> for AppError` in `ironstar/src/presentation/error.rs`, where each kind of refusal is matched by name.
-
-The compiler or a check stops you at step 2 (the specification does not compile), at step 3 if you forget to print the file (the comparison fails), at step 4 (the Rust test fails, if the cases reach the rule), at a new event variant where a `match` is exhaustive, and at step 6 for the list of commands (the test `every_command_stands_here_with_its_right`).
-
-Nothing guards these:
-
-- a theorem or example you did not write;
-- an alphabet in `Cases.lean` that never produces the new command, in which case every comparison passes without having tested it;
-- a new event variant in an aggregate whose `evolve` ends in a catch-all arm: it compiles and changes no state;
-- a fault you did not add to `check.sh`, without which the new rule is not known to be tested even in the specification;
-- the Rust side of the comparison as such: no fault is ever planted there;
-- a rule that depends on a concurrent or outdated request, since a command carries no expected version.
-
-### A new aggregate with a page
-
-Take `ironstar-todo` and the modules `todo` of `ironstar` as the template.
-Together they are about 3,900 lines, tests and comments included: 2,500 in the crate, and 1,400 in `application/todo/queries.rs`, `presentation/todo.rs` and `presentation/todo_templates.rs`.
-
-A new crate pays when the rules have a specification file and a case file of their own, or when another program may take them; it costs step 3.
-Otherwise add a module to an existing domain crate, as `ironstar-workspace` holds five aggregates.
-No SQL migration is needed either way: the table `events` takes events of any aggregate type.
-
-1. Specify it in a new file under `../spec/Ironstar/` with its examples, import it in `Realization.lean` and list its declarations; add its cases to `Cases.lean` and the pair of area and crate to the loop in `check.sh`.
-2. Write the rules in an existing domain crate or a new one: commands, events, state, the `Decider`, and a `View` for each read model. The event type implements `EventType`, `DeciderType`, `IsFinal` and `Identifier`; `Identifier::identifier` of a command is the id of the stream it goes to.
-3. A new crate needs an entry in the workspace `Cargo.toml`, a case in the type `Crate` of `CrateGraph.lean` with its name, layer, `uses` and `rank` (the lists in `Realization.lean` accept only paths that begin with a crate named there), an entry in `Crate.today`, a regenerated `Cargo.nix` (`just nix cargo-nix`), and for a new external package a line in `../docs/decisions.md`.
-4. In `ironstar`: one line in the `commands!` macro in `application/give.rs`, the type of its refusals in `application/error.rs` and `presentation/error.rs`, a repository in `AppState` with a `FromRef` for the handler's state, the query functions in `application`, and handlers, templates and a `list()` in `presentation`, mounted in `presentation::list()`.
-5. For a live page, add a feed route that calls `live` in `ironstar/src/presentation/live.rs` with the aggregate type and a `look` function that returns the fragments, and open it from the template with `data-init`. `live` subscribes to the notifications of that aggregate type and hands them to `ironstar_live::feed`.
-6. Publishing is done by `application::give` after the commit, for every command registered in `commands!`. Code that calls `EventRepository::give` or `write` itself must publish itself, as `Runs::tell` does.
-
-Checks stop you at: a declaration in no list, manifests that differ from `Crate.today`, a stale `Cargo.nix`, a package missing from `decisions.md`, a command missing from `commands.txt` or standing there in another order than the routes, two commands with one name (a panic at startup), and an unclosed tag in a template (hypertext checks at compile time).
-
-Nothing guards these:
-
-- whether the handler uses `Mine<T>`. A handler that takes the unscoped repository from `AppState` reads and writes without ownership.
-- whether the aggregate type string of the command equals the one the queries and the feed use. A mismatch stores events that no query finds.
-- whether the page shows what the view computes; the pages have tests of their own and a few browser tests under `../e2e/`, and none is derived from the specification.
-- whether the new crate keeps to its layer, beyond the edges between these crates.
-- the stored form of the new events: `kept_file.rs` covers only the six kinds named above.
-- a missing publication. The page then still updates, up to 15 seconds late, at the look that `follow` makes without a notification, so a test or a glance can pass.
-
-### A new stored column
-
-Three different things are stored in columns, and each has its own rule.
-
-| What | Where | Rule | What nothing guards |
-|---|---|---|---|
-| A field of a stored event | the event type in its domain crate | There is no upcasting. A new field must be optional with a default for old events, or the type's `EventType::FORM` is raised, after which the program refuses every older event of that type until a conversion is written in `event_from`. Never rename or remove a stored field. | For kinds other than the six in `kept_file.rs`, a rename compiles and old events then fail to deserialize at the first read. What the absence of an optional field means is decided in code and not recorded. |
-| A column or table in the database file | a new SQL script in the owning crate | Append the script to `MIGRATIONS` in `ironstar/src/infrastructure/mod.rs` and its hash to the test below it. Never edit a script that exists. The table `events` rejects `UPDATE`, so existing rows cannot be backfilled. | The order and content of scripts for a program other than `ironstar` that assembles its own list. |
-| A column of a dataset | the `Shape`, its `Layout` and the `Stored` implementation of the row type in the program that admits the data | Changed rows or a changed description make a new version of the dataset with a table of its own; older versions and the tables computed from them stay as they are. `accept` refuses a column that says nothing about its unit or its meaning; "no unit" is an accepted statement. | Whether the unit and meaning stated are true. |
-
-### A change of a page only
-
-HTML is in `ironstar/src/presentation/*_templates.rs` and beside the handlers, the style sheets and the browser script in `ironstar/web/`, built with `bun run build` in that directory.
-Neither the specification nor a domain crate is involved.
-A fragment sent over SSE replaces the element with the same `id`, so an element that a feed patches must exist in the first rendering of the page with that `id`; the footer of the to-do list is always rendered for this reason.
-Nothing compares a page with the specification.
-The pictures under `../spec/flows/` are generated from the specification and show what a page is meant to show at each moment, and `check.sh` compares them only with the Lean that draws them.
+[Adding a command and its event](../docs/guides/changing-the-rules.md) has the steps for a new field, command, rule, aggregate or stored column, and says what stops you when one is forgotten.
 
 ## Building your own program on these crates
 
-A dependent names a commit of the repository as a git dependency.
-As git dependencies the crates were not tried yet.
-It also takes over the nightly toolchain pinned in `../rust-toolchain.toml`, the Turso commit named in the workspace `Cargo.toml`, and `#![recursion_limit = "256"]` at the root of its own crate, for the reason [`ironstar-database`](ironstar-database/README.md) gives.
-
-| You need | Take | You also get | Note |
-|---|---|---|---|
-| An event log in one file | `ironstar-event-store`, `ironstar-database`, `ironstar-core` | Turso | Run `EVENTS_MIGRATION_SQL` and, after it, `NO_REPLACE_MIGRATION_SQL` as two of your scripts through `Database::bring_up_to_date`. Use `give` with a `Decider`, or `decide` with a closure and free metadata (`beside`) when your rules have another shape; `ironstar` itself does not use the second. Without the door, `EventRepository::new` gives a repository that belongs to nobody, and `.of(Actor::person(name))` one for a principal you name. |
-| Sign-in, rights and API keys for an axum program | `ironstar-door` | `ironstar-session`, `ironstar-session-store`, `ironstar-shared-kernel`, and the three above | Build every route from a `List`. Run `EVENTS_MIGRATION_SQL` and the scripts in `ironstar_door::TABLES` among your migrations. The door writes streams of the kinds `Account`, `Rights`, `Session` and `Key` into your log; do not use these names. Keys exist only if you pass rights to `SignIn::door`. |
-| Pages that update themselves | `ironstar-live` | `ironstar-door` and all it brings | `follow` and `patch` need only a stream of `()` and a function that reads, and a `tokio` channel can stand in for Zenoh. The crate depends on the door for `feed` alone, which takes a `Guest` and stops the stream when the principal may no longer see it. If you never build a `Door`, you need none of its tables: `Guest::local()` is the principal of a program without sign-in. |
-| Measurements of every request at a collector | `ironstar-telemetry` | OpenTelemetry | Call `Telemetry::start` with the name and version of your program, put `measure` around your routes, and call `stop` at the end from a thread that may wait. |
-| Notifications between parts of one process | `ironstar-event-bus` | Zenoh | Inside one process a channel does the same; `../docs/decisions.md` says why Zenoh is kept. |
-| Work that survives a restart | `ironstar-workflow`, `ironstar-database` | duroxide at one exact version | Run `WORKFLOWS_MIGRATION_SQL`. Your step function must be safe to repeat. |
-| Runs with states, retries and cancellation | `ironstar-run` | `ironstar-core` | Implement `Plan` for your input and result types; the wiring to the log and the workflow is `Runs` in `ironstar`, which you would copy and adapt. |
-| Versioned tables with provenance and read-only SQL | `ironstar-analytics-infra`, `ironstar-run` | Lance, DataFusion | `let_be_used`, the use case that joins the two, is in `ironstar`. |
-
-The specification's theorem `shared_knows_no_program` says, of the planned graph, that `ironstar-door`, `ironstar-live` and `ironstar-telemetry` use no domain crate other than `ironstar-session`.
-For these three crates today's manifests name exactly what the planned graph names; `ironstar-session` additionally brings `ironstar-shared-kernel`.
-`ironstar-todo`, `ironstar-workspace` and `ironstar-analytics` belong to this application and are useful to another program only as examples.
-
-A program built this way inherits the constraint from the top of this page: one process per database file.
-`Database::open` refuses a file that another process has open through Turso, not one that another tool such as `sqlite3` has open, and `ironstar_database::commands` is the way a second process, such as a command-line tool, asks the running one to act for it.
+[Starting your own application](../docs/guides/your-own-application.md#building-on-single-crates) lists which crates to take for which need, and what each brings with it.
 
 ## Commands
 

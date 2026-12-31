@@ -1,8 +1,9 @@
 # Loading a table
 
-A table enters ironstar through a short Rust program that states what the table is: the type of a row, the unit and meaning of every column, the key, the parser of the source file, and where the file comes from.
+There is no page to upload a file.
+A table enters ironstar through a Rust program that states what the table is: the type of a row, the unit and meaning of every column, the key, the parser of the source file, and where the file comes from.
 ironstar admits the table only when all of that is stated and the file is the one described.
-From then on the version is an immutable [Lance](https://github.com/lancedb/lance) table with a page, a chart and a name in SQL, and every result computed from it names that version.
+From then on the version is an immutable [Lance](https://github.com/lance-format/lance) table with a page and a name in SQL, with a chart if one column is its key, and every result computed from it names that version.
 
 This guide first admits the ready example table, shows its page and chart, and starts a run on it that survives a stop of the server.
 Then it admits a table of your own, daily readings of one weather station.
@@ -32,7 +33,7 @@ Start the server with `just rust serve` and open <http://127.0.0.1:3000/data>.
 ![The page /data for the table days, version 1: its origin, the day it was fetched, its license, the SHA-256 of the source file, whom to ask, the SHA-256 of the program that read it, and the unit and meaning of both columns.](../images/data.png)
 
 All but one line of this page was stated when the table was admitted, and the table would have been refused without it; the SHA-256 of the program that read the file is computed by that program.
-**Chart of days** at the bottom opens <http://127.0.0.1:3000/charts/days>: a bar for each day, with the unit of `count` at the upright axis.
+**Chart of days** at the bottom opens <http://127.0.0.1:3000/charts/days>: a bar for each day, with the unit of `count` at the y-axis.
 
 ### Resuming a run after a restart
 
@@ -339,12 +340,12 @@ SQL and the chart read the newest version under the name `station_days`; `/data`
 ## Limitations
 
 - An [analysis program](analysis-programs.md) is given at most 10,000 rows. A larger table is admitted and can be counted; a run that gives it to a program fails with "the data cannot be read".
-- Source files are read into memory whole, as UTF-8 text.
+- Source files are read into memory whole, as UTF-8 text. Write a Parquet or Excel file out as CSV first.
 - A table with a key of several columns is admitted and has no chart.
 
 ## Next steps
 
 - [Analysis programs](analysis-programs.md): compute a new table from this one.
 - [`crates/ironstar-run/README.md`](../../crates/ironstar-run/README.md#describing-a-table-of-your-own): every type and every rule of `accept`, and what it leaves unchecked.
-- [`crates/README.md`](../../crates/README.md#building-your-own-program-on-these-crates): keep the description in a program of your own that depends on ironstar's crates, outside a clone.
-- [Running ironstar](../running-ironstar.md#tables-analysis-programs-and-sql): loading tables into an installed server.
+- [Building on single crates](your-own-application.md#building-on-single-crates): keep the description in a program of your own that depends on ironstar's crates, outside a clone.
+- [Settings and limits](../running/settings-and-limits.md#tables-analysis-programs-and-sql): loading tables into an installed server.

@@ -1,4 +1,4 @@
-# Log and catalog
+# Event log and data catalog
 
 ironstar keeps its state in two stores that grow for different reasons.
 The event log records decisions, and grows with what users and programs do.
@@ -13,7 +13,7 @@ Neither is a copy of the other: a row is never in the log, and the catalog alone
 | Tool today | [Turso](https://github.com/tursodatabase/turso), in SQLite's file format | [Lance](https://github.com/lance-format/lance) tables in a [Lance directory catalog](https://lance.org/format/catalog/dir/) |
 | Code | [`ironstar-event-store`](../../crates/ironstar-event-store/README.md) | [`ironstar-analytics-infra`](../../crates/ironstar-analytics-infra/README.md), `src/tables.rs` |
 
-The database file also holds the state of durable workflows and the sign-in sessions ([Durability](../reference/durability.md)).
+The database file also holds the state of durable workflows and the sign-in sessions ([Power loss and crashes](../reference/durability.md)).
 
 ## What the event of a dataset holds
 
@@ -30,7 +30,7 @@ pub struct MayBeUsed {
 }
 ```
 
-The description names whom to ask about the data, the origin, SHA-256, license and download day of each source file, and the kind, unit and meaning of every column ([Example: the dataset description](one-contract.md)).
+The description names whom to ask about the data, the origin, SHA-256, license and download day of each source file, and the kind, unit and meaning of every column ([Example: one type from model to table](one-contract.md)).
 `table` is a name and the version number that Lance gave the table when it was written, not a path.
 The event has no rows and no count of them.
 For the dataset `chemostat` it describes ten files and eight columns, and the table it names has 1,953 rows; were there a billion, the event would be the same size.
@@ -62,7 +62,7 @@ The rules are in [`spec/Ironstar/Ingestion.lean`](../../spec/Ironstar/Ingestion.
 3. A request that has failed has added none (`failed_added_none`).
 
 The laws are about these definitions.
-[`ingestion.rs`](../../crates/ironstar/src/application/ingestion.rs) is compared with them on 1,224 printed cases, each on a database of its own.
+[`ingestion.rs`](../../crates/ironstar/src/application/ingestion.rs) is compared with them on 1,224 test vectors, each on a database of its own.
 
 - **One at a time.** A dataset has at most one request without an end, and each step reads inside its write transaction whether its request still has none. Whatever comes after the end saves nothing.
 - **Which program.** A request names the program that asked, by the SHA-256 of its file. A server ends the open requests of other programs before it asks for its own, since another program may read the same files in another way. It does not ask when the newest version is the one with which a request of the same program finished and its table is there.
@@ -94,10 +94,10 @@ What has to change:
 - **One writer for a name.** In object storage Lance commits with a conditional write, which R2 documents; nobody has tried the two together here.
 - **Reading and passing on.** Ingestion reads each source file into memory whole, and an analysis program is given at most 10,000 rows.
 
-So the front page's "a version with a billion rows" is a statement about what the log holds, and not a measurement of ironstar.
+So "a version with a billion rows" in the [README](../../README.md#principles) is a statement about what the log holds, and not a measurement of ironstar.
 
 ## What is never removed
 
 Triggers refuse every statement that would change, remove or replace a row of `events`, and ironstar removes no table.
 A folder that was moved aside, or whose table was not yet on the list when the server was killed, stays too, and nothing reads it.
-Both stores only grow; [Running ironstar](../running-ironstar.md) says what to do when the disk fills.
+Both stores only grow; [Running a server](../running-ironstar.md) says what to do when the disk fills.

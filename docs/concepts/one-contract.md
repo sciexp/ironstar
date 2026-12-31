@@ -1,9 +1,9 @@
-# Example: the dataset description
+# Example: one type from model to table
 
 The model states each type once, and every other form of that type is held to it.
 This page follows one type, the description of a dataset, through its four forms: the Lean model, the Rust type, an event in the log and the metadata of a table.
 At each step it names the check that would show a difference, and says where that check is still missing.
-[Refinement](refinement.md) has the definitions this page uses; of the stored types, `Description` is the only one that goes the whole way today.
+[Checking storage formats](refinement.md) has the definitions this page uses; of the stored types, `Description` is the only one that goes the whole way today.
 
 One column is enough to follow: `algae` of the bundled dataset `chemostat`, a decimal number in 10⁶ cells/ml.
 
@@ -70,11 +70,11 @@ pub struct Column {
 
 **Check.** The model exports 1,026 test vectors with the answer to each, and [`tests/data_cases.rs`](../../crates/ironstar-run/tests/data_cases.rs) requires the same answers of the Rust.
 A fault planted in the model is noticed by its examples.
-No fault has been planted in the Rust to see this test fail, so the project counts the comparison as open ([Model and program](model-and-program.md)).
+No fault has been planted in the Rust to see this test fail, so the project counts the comparison as open ([Lean model and Rust program](model-and-program.md)).
 
 ## 3. The event
 
-Publishing appends one event, `MayBeUsed`, whose JSON holds the description ([Log and catalog](log-and-catalog.md)).
+Publishing appends one event, `MayBeUsed`, whose JSON holds the description ([Event log and data catalog](log-and-catalog.md)).
 Serialized, the column is:
 
 ```json
@@ -92,7 +92,7 @@ And the reader trusts no row: `usable` calls `lacks()` on every description it r
 | A stored event round-trips | A recorded database of 15 events is read, and each event, serialized again, equals what was stored ([`kept_file.rs`](../../crates/ironstar/tests/all/kept_file.rs)). Generated values through the real store are not tried. |
 | The reader accepts no more than the type | It refuses what its type cannot parse and leaves out what is incomplete. No test gives it every combination. |
 | `usable` computes what the model computes | Compared on the test vectors of step 2. |
-| Events of an older form keep their meaning | Every event carries the number of its form, and another number is refused. No conversion exists; every type has form 1. |
+| Events of an older form keep their meaning | Every event carries its schema version, called form in the code, and another one is refused. No conversion exists; every type has version 1. |
 
 ## 4. The table
 

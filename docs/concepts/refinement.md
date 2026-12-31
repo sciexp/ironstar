@@ -1,8 +1,8 @@
-# Refinement
+# Checking storage formats
 
 To refine a specification is to write something more concrete that keeps what the specification promises.
 A program refines a specification when, for every input that the specification allows, the program gives a result, and the result is one that the specification permits.
-[Model and program](model-and-program.md) shows how ironstar tests this for its rules.
+[Lean model and Rust program](model-and-program.md) shows how ironstar tests this for its rules.
 This page is about the same relation for stored data.
 
 ## Data refinement
@@ -35,18 +35,18 @@ This is how data engineering comes under the same algebraic, type-safe, function
 
 In the model a cell of a table is a value or is missing with the reason why, so that "not measured" and "cannot exist" stay apart.
 A nullable column holds one mark for both.
-The front page gives the same case for a column's unit; this one is ironstar's own, today: its tables store a missing value as null, and the reason does not survive ingestion.
+The [README](../../README.md#principles) gives the same case for a column's unit; this one is ironstar's own, today: its tables store a missing value as null, and the reason does not survive ingestion.
 The type for it exists in the program and no table uses it yet.
 
 ## What is checked today
 
-The description of a dataset is the one type that is followed from the model to the table; [Example: the dataset description](one-contract.md) walks through it.
+The description of a dataset is the one type that is followed from the model to the table; [Example: one type from model to table](one-contract.md) walks through it.
 For the rest, by the four questions above:
 
 | Check | Events in the log | Rows in tables |
 |---|---|---|
 | Round trip | chosen values of some event types, and a recorded database of earlier events read through today's types | when the same data are ingested again, columns, types, order and every value are compared with the table |
-| Reader and store accept the same | the reader rejects an event of another form number or one that its type cannot read; one function writes the table | a query rejects a missing table, another version, and a table whose description differs from the log's |
+| Reader and store accept the same | the reader rejects an event of another schema version or one that its type cannot read; one function writes the table | a query rejects a missing table, another version, and a table whose description differs from the log's |
 | Operation in the store agrees with the model | the SQL search for a command that was sent before, on 584 test vectors | none: the dashboard's SQL queries, which average and count, have no counterpart in the model |
 | Older data keep their meaning | an event of another form is refused, not guessed; no type has changed its form yet | a version is never rewritten; conversion between layouts is in the model only |
 

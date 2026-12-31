@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 1142 516" width="1142" height="516"><style>:root{color-scheme:light dark;color:light-dark(#1c2027,#d9dde3);font-family:Helvetica,Arial,sans-serif;--color-surface:light-dark(#fdfdfc,#12161c);--color-text-muted:light-dark(#565c66,#9aa3af)}.opens{display:none}text{font-size:20px;fill:currentColor}.name{font-weight:700}.muted{fill:var(--color-text-muted,#565c66)}a{color:inherit;text-decoration:none}rect{stroke:currentColor;stroke-width:1.25;fill:var(--color-surface,#fdfdfc)}.card{stroke:var(--color-separator,#d9dadc)}.region,.net{fill:var(--color-surface-alt,#f2f2f2);stroke:var(--color-separator,#d9dadc)}.net{stroke:var(--color-text-muted,#565c66);stroke-dasharray:2 5}.off{fill:none;stroke-dasharray:6 5;stroke:var(--color-text-muted,#565c66)}.frame{fill:none}.focus{stroke-width:2.5}.plain,.band,.clear{stroke:none}.clear{fill:none;pointer-events:all}.band{fill:currentColor}.opens{color:var(--color-link,#0056c3)}.quiet{color:var(--color-text-muted,#565c66)}.line path{fill:none;stroke:currentColor;stroke-width:1.75}.line.hand path{stroke-dasharray:4 4}.line.thick path{stroke-width:3}.hidden,.says{visibility:hidden}.b{outline:none}a.b:is(:hover,:focus-visible)>rect{stroke:var(--color-link-mark,#4188f5);stroke-width:2.5}g.b:is(:hover,:focus-visible)>rect{stroke:currentColor;stroke-width:2.5}svg:has(.b:hover, .b:focus-visible) .hint{visibility:hidden}svg:has(.b1:hover, .b1:focus-visible) .s1{visibility:visible}svg:has(.b1:hover, .b1:focus-visible) .line:not(.of-b1){opacity:.15}svg:has(.b1:hover, .b1:focus-visible) .line.of-b1{visibility:visible}svg:has(.b1:hover, .b1:focus-visible) .b3>rect{stroke:currentColor;stroke-width:2.25}svg:has(.b2:hover, .b2:focus-visible) .s2{visibility:visible}svg:has(.b2:hover, .b2:focus-visible) .line:not(.of-b2){opacity:.15}svg:has(.b2:hover, .b2:focus-visible) .line.of-b2{visibility:visible}svg:has(.b2:hover, .b2:focus-visible) .b3>rect{stroke:currentColor;stroke-width:2.25}svg:has(.b3:hover, .b3:focus-visible) .s3{visibility:visible}svg:has(.b3:hover, .b3:focus-visible) .line:not(.of-b3){opacity:.15}svg:has(.b3:hover, .b3:focus-visible) .line.of-b3{visibility:visible}svg:has(.b3:hover, .b3:focus-visible) .b1>rect{stroke:currentColor;stroke-width:2.25}svg:has(.b3:hover, .b3:focus-visible) .b2>rect{stroke:currentColor;stroke-width:2.25}svg:has(.b3:hover, .b3:focus-visible) .b4>rect{stroke:currentColor;stroke-width:2.25}svg:has(.b3:hover, .b3:focus-visible) .b5>rect{stroke:currentColor;stroke-width:2.25}svg:has(.b4:hover, .b4:focus-visible) .s4{visibility:visible}svg:has(.b4:hover, .b4:focus-visible) .line:not(.of-b4){opacity:.15}svg:has(.b4:hover, .b4:focus-visible) .line.of-b4{visibility:visible}svg:has(.b4:hover, .b4:focus-visible) .b3>rect{stroke:currentColor;stroke-width:2.25}svg:has(.b5:hover, .b5:focus-visible) .s5{visibility:visible}svg:has(.b5:hover, .b5:focus-visible) .line:not(.of-b5){opacity:.15}svg:has(.b5:hover, .b5:focus-visible) .line.of-b5{visibility:visible}svg:has(.b5:hover, .b5:focus-visible) .b3>rect{stroke:currentColor;stroke-width:2.25}svg:has(.b6:hover, .b6:focus-visible) .s6{visibility:visible}svg:has(.b6:hover, .b6:focus-visible) .line:not(.of-b6){opacity:.15}svg:has(.b6:hover, .b6:focus-visible) .line.of-b6{visibility:visible}svg:has(.b7:hover, .b7:focus-visible) .s7{visibility:visible}svg:has(.b7:hover, .b7:focus-visible) .line:not(.of-b7){opacity:.15}svg:has(.b7:hover, .b7:focus-visible) .line.of-b7{visibility:visible}svg:has(.b8:hover, .b8:focus-visible) .s8{visibility:visible}svg:has(.b8:hover, .b8:focus-visible) .line:not(.of-b8){opacity:.15}svg:has(.b8:hover, .b8:focus-visible) .line.of-b8{visibility:visible}svg:has(.b9:hover, .b9:focus-visible) .s9{visibility:visible}svg:has(.b9:hover, .b9:focus-visible) .line:not(.of-b9){opacity:.15}svg:has(.b9:hover, .b9:focus-visible) .line.of-b9{visibility:visible}svg:has(.b10:hover, .b10:focus-visible) .s10{visibility:visible}svg:has(.b10:hover, .b10:focus-visible) .line:not(.of-b10){opacity:.15}svg:has(.b10:hover, .b10:focus-visible) .line.of-b10{visibility:visible}</style><defs><marker id="head" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="12" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 4L0 8Z" fill="currentColor"/></marker></defs><g>
+<rect class="box" x="0" y="0" width="285" height="120" rx="8"/>
+<g class="quiet"><g transform="translate(24 26) scale(0.8333) translate(-12 -12)"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10 9H8m8 4H8m8 4H8"/></g></g></g>
+<text class="name" x="44" y="33">From file to figure</text>
+<text class="muted" x="16" y="62">data files, as published</text>
+<g class="opens"><g transform="translate(269 26) scale(0.8333) translate(-12 -12)"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100" d="m9 18l6-6l-6-6"/></g></g>
+</g>
+<g>
+<rect class="box" x="0" y="150" width="285" height="120" rx="8"/>
+<g class="quiet"><g transform="translate(24 176) scale(0.8333) translate(-12 -12)"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100" d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04zM20.7 3.3L9.34 14.66"/></g></g>
+<text class="name" x="44" y="183">Commands and events</text>
+<text class="muted" x="16" y="212">what people and programs</text>
+<text class="muted" x="16" y="235">decide</text>
+<g class="opens"><g transform="translate(269 176) scale(0.8333) translate(-12 -12)"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100" d="m9 18l6-6l-6-6"/></g></g>
+</g>
+<g>
+<rect class="box" x="420" y="0" width="300" height="270" rx="8"/>
+<g class="quiet"><g transform="translate(444 26) scale(0.8333) translate(-12 -12)"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></g></g>
+<text class="name" x="464" y="33">Data storage</text>
+<text class="muted" x="436" y="62">a log of decisions, and tables</text>
+<text class="muted" x="436" y="85">that never change</text>
+<g class="opens"><g transform="translate(704 26) scale(0.8333) translate(-12 -12)"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100" d="m9 18l6-6l-6-6"/></g></g>
+</g>
+<g>
+<rect class="box" x="870" y="0" width="270" height="120" rx="8"/>
+<g class="quiet"><g transform="translate(894 26) scale(0.8333) translate(-12 -12)"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9l-5 5l-4-4l-3 3"/></g></g></g>
+<text class="name" x="914" y="33">Charts and tables</text>
+<text class="muted" x="886" y="62">with units and origin</text>
+<g class="opens"><g transform="translate(1124 26) scale(0.8333) translate(-12 -12)"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100" d="m9 18l6-6l-6-6"/></g></g>
+</g>
+<g>
+<rect class="box" x="870" y="150" width="270" height="120" rx="8"/>
+<g class="quiet"><g transform="translate(894 176) scale(0.8333) translate(-12 -12)"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100"><path d="M12 20v2m0-20v2m5 16v2m0-20v2M2 12h2m-2 5h2M2 7h2m16 5h2m-2 5h2M20 7h2M7 20v2M7 2v2"/><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="8" height="8" x="8" y="8" rx="1"/></g></g></g>
+<text class="name" x="914" y="183">Analysis programs</text>
+<text class="muted" x="886" y="212">read a table, return one</text>
+<g class="opens"><g transform="translate(1124 176) scale(0.8333) translate(-12 -12)"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100" d="m9 18l6-6l-6-6"/></g></g>
+</g>
+<g>
+<rect class="box" x="0" y="306" width="1140" height="76" rx="8"/>
+<g class="quiet"><g transform="translate(24 332) scale(0.8333) translate(-12 -12)"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100"><path d="M12 3v18m7-13l3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2a17 17 0 0 0 8 2h1M5 8l3 8a5 5 0 0 1-6 0zV7m2 14h10"/></g></g></g>
+<text class="name" x="44" y="339">Specification and tests</text>
+<text class="muted" x="16" y="368">the rules in Lean and in Rust, and tests that compare the two</text>
+<g class="opens"><g transform="translate(1124 332) scale(0.8333) translate(-12 -12)"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100" d="m9 18l6-6l-6-6"/></g></g>
+</g>
+<g>
+<rect class="box" x="0" y="410" width="267" height="62" rx="8"/>
+<g class="quiet"><g transform="translate(24 436) scale(0.8333) translate(-12 -12)"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100" d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></g></g>
+<text class="name" x="44" y="443">Getting started</text>
+<g class="opens"><g transform="translate(251 436) scale(0.8333) translate(-12 -12)"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100" d="m9 18l6-6l-6-6"/></g></g>
+</g>
+<g>
+<rect class="box" x="291" y="410" width="267" height="62" rx="8"/>
+<g class="quiet"><g transform="translate(315 436) scale(0.8333) translate(-12 -12)"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></g></g></g>
+<text class="name" x="335" y="443">Architecture</text>
+<g class="opens"><g transform="translate(542 436) scale(0.8333) translate(-12 -12)"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100" d="m9 18l6-6l-6-6"/></g></g>
+</g>
+<g>
+<rect class="box" x="582" y="410" width="267" height="62" rx="8"/>
+<g class="quiet"><g transform="translate(606 436) scale(0.8333) translate(-12 -12)"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><path d="M6 6h.01M6 18h.01"/></g></g></g>
+<text class="name" x="626" y="443">Running a server</text>
+<g class="opens"><g transform="translate(833 436) scale(0.8333) translate(-12 -12)"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100" d="m9 18l6-6l-6-6"/></g></g>
+</g>
+<g>
+<rect class="box" x="873" y="410" width="267" height="62" rx="8"/>
+<g class="quiet"><g transform="translate(897 436) scale(0.8333) translate(-12 -12)"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100"><circle cx="12" cy="12" r="10"/><path d="m15 9l-6 6m0-6l6 6"/></g></g></g>
+<text class="name" x="917" y="443">Known limitations</text>
+<g class="opens"><g transform="translate(1124 436) scale(0.8333) translate(-12 -12)"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.100" d="m9 18l6-6l-6-6"/></g></g>
+</g>
+<g class="line of-b1 of-b3 "><path d="M288 60L416 60" marker-end="url(#head)"/><text class="muted" x="321.72" y="51">dataset</text></g>
+<g class="line of-b2 of-b3 "><path d="M288 210L416 210" marker-end="url(#head)"/><text class="muted" x="325.9" y="201">events</text></g>
+<g class="line of-b3 of-b4 "><path d="M723 60L866 60" marker-end="url(#head)"/><text class="muted" x="775.7" y="51">rows</text></g>
+<g class="line of-b3 of-b5 "><path d="M723 210L866 210" marker-end="url(#head)" marker-start="url(#head)"/><text class="muted" x="770.25" y="201">tables</text></g></svg>

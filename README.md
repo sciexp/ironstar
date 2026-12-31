@@ -5,7 +5,7 @@
   <img alt="ironstar" src="crates/ironstar/web/mark/name.light.svg" width="320">
 </picture>
 
-[Getting started](docs/guides/getting-started.md) • [Architecture](docs/concepts/architecture.md#specification-and-implementation) • [Decisions](docs/decisions.md) • [Status](docs/reference/status.md)
+[Getting started](docs/guides/getting-started.md) • [Architecture](docs/concepts/architecture.md) • [Design decisions](docs/decisions.md) • [Known limitations](docs/reference/status.md)
 
 </div>
 
@@ -22,12 +22,12 @@ Today ironstar is a reference implementation, to run, to read and to fork.
 Its example application is a data dashboard.
 It is applied first to published time series of interacting species, the kind of system that Lotka-Volterra equations describe, and any other public dataset can pass through the same ingestion; datasets about two further kinds of phenomena are to be added, to exercise every part of the workflow.
 The first dataset is algae and rotifers counted about daily in ten chemostats [[2]](#references): it is ingested with its units and provenance, stored as versioned tables, queried in SQL, and shown as figures and tables on one page.
-Two more have passed through the same ingestion, each with a page of its own: green algae competing in pairs [[3]](#references), and bacteria and their predator under disturbance [[4]](#references), whose published file ironstar refuses until a label in it is corrected; [Datasets](docs/reference/datasets.md) lists them with their primary sources and terms.
+Two more have passed through the same ingestion, each with a page of its own: green algae competing in pairs [[3]](#references), and bacteria and their predator under disturbance [[4]](#references), whose published file ironstar refuses until a label in it is corrected; [Included datasets](docs/reference/datasets.md) lists them with their primary sources and terms.
 
 The architecture is systematic so that an application can grow without being rebuilt.
 The rules are pure functions that know nothing of storage, so the tables can move to other storage without changing the rules, and so can the recorded events together with the state of long-running jobs, which share one database.
 The model holds the parts together: where one rule is implemented in several places, such as the program, an SQL query and a storage format, each can be tested against it, its expected answers do not come from the code under test, and invariants can be proved about it for every input.
-[Specification and implementation](docs/concepts/architecture.md#specification-and-implementation) shows the modules of the model and the crates of the program side by side, with the check that joins each pair.
+[Specification and implementation](docs/concepts/specification-and-tests.md#specification-and-implementation) shows the modules of the model and the crates of the program side by side, with the check that joins each pair.
 
 ## Quick start
 
@@ -52,14 +52,14 @@ Below them is the dataset's provenance: source, license, SHA-256 of each file, a
 On first start the dataset is validated and ingested by the same schema and metadata checks that any other dataset ingested by a system like this should be required to pass, so that its provenance can be stated, a result can be reproduced from a named version, and no value is shown without its unit.
 
 `--local` disables sign-in, so use it on your own machine only.
-Accept the binary caches of the flake when Nix asks; Nix uses them only if its daemon trusts your account, as it does after a yes to the script's first question, and without them the first run builds from source, about half an hour on a four-core Linux machine ([Running ironstar](docs/running-ironstar.md)).
+Accept the binary caches of the flake when Nix asks; Nix uses them only if its daemon trusts your account, as it does after a yes to the script's first question, and without them the first run builds from source, about half an hour on a four-core Linux machine ([Running a server](docs/running-ironstar.md)).
 
 [Getting started](docs/guides/getting-started.md) follows the bundled dataset through the code, from ingestion to a figure.
 To begin an application of your own, fork the repository.
 
 ## Principles
 
-Each principle comes first and the tool that serves it at present second; a tool may be exchanged for another that serves the same principle, and [Decisions](docs/decisions.md) records each choice.
+Each principle comes first and the tool that serves it at present second; a tool may be exchanged for another that serves the same principle, and [Design decisions](docs/decisions.md) records each choice.
 
 **Begin with an event model [[5]](#references).**
 Before any code, you lay out on a timeline each screen, the command a user gives from it, the event that is recorded, and the read model that the next screen shows.
@@ -92,7 +92,7 @@ Neither a database nor a clock takes part, so each row is a deterministic test, 
 **Write the rules twice, and test one against the other.**
 You write the rules of the application as a model in a dependently typed functional language (Lean 4 at present), and then translate them by hand into a program in a systems programming language that supports a functional style, for performance and for its ecosystem (Rust at present).
 The model exports test vectors that the Rust test suite replays, and invariants are proved on the model; neither side is generated from the other, so their agreement is evidence.
-[Model and program](docs/concepts/model-and-program.md) has a worked example.
+[Lean model and Rust program](docs/concepts/model-and-program.md) has a worked example.
 
 **Refine stored data as code is refined [[9,10,11]](#references).**
 To refine a specification is to write something more concrete that keeps what it promises.
@@ -101,7 +101,7 @@ A nullable text column that is null whenever there is no unit, for example, lose
 Through this approach to data refinement, data engineering is brought under the same algebraic, type-safe, functional umbrella as domain modeling.
 Where the program or a store disagrees with the model, you decide which side is wrong, correct it, and add a check that would have caught the difference; we call this refinement-driven development.
 The model is then a contract, and each of its types and rules is to have a check bound to it that can show a violation; we call this regulated contract refinement, after the concept of a regulator in control theory (historically "cybernetics").
-[Refinement](docs/concepts/refinement.md)
+[Checking storage formats](docs/concepts/refinement.md)
 
 **Derive state from an append-only event log.**
 This is the storage half of event sourcing, and the decider above is its other half: the application appends each event that a decider returns and folds the log into the current state with `evolve`.
@@ -120,12 +120,12 @@ Ingestion validates a dataset's schema and provenance (the unit and meaning of e
 The published table of the bacteria and their predator [[4]](#references), for example, is rejected as it stands: 18 of its keys occur twice.
 A catalog maps the name of each table to its files and schema, and the log decides which versions may be used: a user's query cannot read a table that no event has released.
 The tables are [Lance](https://github.com/lance-format/lance) tables in a [Lance directory catalog](https://lance.org/format/catalog/dir/), queried in SQL through [DataFusion](https://datafusion.apache.org).
-[Log and catalog](docs/concepts/log-and-catalog.md)
+[Event log and data catalog](docs/concepts/log-and-catalog.md)
 
 **Make long-running work durable.**
 A workflow checkpoints after each step and resumes after a restart of the server, and its start is committed in the same transaction as the event that requests it.
 The engine is [duroxide](https://github.com/microsoft/duroxide), with its state in the same database file as the log.
-[Durability](docs/reference/durability.md)
+[Power loss and crashes](docs/reference/durability.md)
 
 **Serve hypermedia.**
 Pages are server-rendered HTML, updated over server-sent events with [Datastar](https://data-star.dev).
@@ -141,7 +141,7 @@ The intention is to render on the GPU, with shaders in [WGSL](https://www.w3.org
 
 </details>
 
-[Data presentation](docs/concepts/data-presentation.md)
+[Charts and tables](docs/concepts/data-presentation.md)
 
 ## Status
 
@@ -150,21 +150,20 @@ The server is one process on one machine, and an analysis program runs beside it
 Not there yet: the HTML pages are not checked against the event model; of the stored types only the description of a dataset is checked all the way from the model to the table, and some of those checks are missing; ingestion cannot set single faulty records aside and accept the rest; and a user cannot arrange a dashboard.
 The catalog is a folder on that machine; the same catalog in object storage ([Cloudflare R2](https://developers.cloudflare.com/r2/) first) is intended, so that the tables can outgrow one machine.
 Beside ingested datasets, ironstar stores tables computed by analysis programs. With each it records the dataset version it was computed from and the SHA-256 of the program, but it does not yet recognize a computation that has been done: the same analysis requested twice runs twice.
-[Status](docs/reference/status.md) lists what works and the known limits; [the crates' README](crates/README.md) says for each check what it covers and whether it is a proof, a test or open.
+[Known limitations](docs/reference/status.md) lists what works and the known limits; [the crates' README](crates/README.md) says for each check what it covers and whether it is a proof, a test or open.
 
 ## Documentation
 
 **Start here:**
-[Getting started](docs/guides/getting-started.md) • [Running ironstar](docs/running-ironstar.md)
+[Getting started](docs/guides/getting-started.md) • [From file to figure](docs/concepts/from-file-to-figure.md) • [Known limitations](docs/reference/status.md)
 
-**Concepts:**
-[Event model](docs/concepts/event-model.md) • [Domain types](docs/concepts/domain-types.md) • [Model and program](docs/concepts/model-and-program.md) • [Refinement](docs/concepts/refinement.md) • [Example: the dataset description](docs/concepts/one-contract.md) • [Log and catalog](docs/concepts/log-and-catalog.md) • [Data presentation](docs/concepts/data-presentation.md) • [Architecture](docs/concepts/architecture.md)
+**How it works:**
+[Data storage](docs/concepts/data-storage.md) • [Commands and events](docs/concepts/commands-and-events.md) • [Specification and tests](docs/concepts/specification-and-tests.md) • [Architecture](docs/concepts/architecture.md)
 
-**Guides:**
-[Loading a table](docs/guides/loading-a-table.md) • [Adding a command](docs/guides/adding-a-command.md) • [Analysis programs](docs/guides/analysis-programs.md)
+**How to:**
+[Loading a table](docs/guides/loading-a-table.md) • [Analysis programs](docs/guides/analysis-programs.md) • [Adding a button for a command](docs/guides/adding-a-command.md) • [Running a server](docs/running-ironstar.md)
 
-**Reference:**
-[Status](docs/reference/status.md) • [Datasets](docs/reference/datasets.md) • [Durability](docs/reference/durability.md) • [Decisions](docs/decisions.md)
+The [contents](docs/SUMMARY.md) list every page.
 
 **Repository:**
 [`spec/`](spec/README.md), the Lean 4 model • [`crates/`](crates/README.md), the Rust workspace • [`modules/`](modules/README.md), Nix flake modules and checks • [`DESIGN.md`](DESIGN.md), the pages and their design

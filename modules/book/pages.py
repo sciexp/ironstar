@@ -1,8 +1,8 @@
-"""Lay out ironstar's README and docs/ as the source of an mdBook.
+"""Lay out ironstar's docs/ as the source of an mdBook.
 
     pages.py <directory of ironstar> <directory to write>
 
-The README becomes the front page. A link to a page of the book stays a link in
+A link to a page of the book stays a link in
 the book, a picture from elsewhere comes along, and any other file is linked
 where it stands on GitHub.
 """
@@ -21,8 +21,6 @@ ELSEWHERE = re.compile(r"[a-z]+:|#")
 
 def in_book(file: str) -> str:
     """Where a file of the repository stands in the book."""
-    if file == "README.md":
-        return "index.md"
     return file.removeprefix("docs/") if file.startswith("docs/") else f"files/{file}"
 
 
@@ -40,9 +38,7 @@ def target_of(page: str, link: str) -> str:
 def lay_out(root: Path, out: Path) -> None:
     contents = (root / CONTENTS).read_text()
     listed = [target_of(CONTENTS, link) for _, link in LINK.findall(contents)]
-    there = {"README.md"} | {
-        path.relative_to(root).as_posix() for path in (root / "docs").rglob("*.md")
-    }
+    there = {path.relative_to(root).as_posix() for path in (root / "docs").rglob("*.md")}
     there = {page for page in there if page != CONTENTS and not page.startswith("docs/notes/")}
     faults = [f"{page} is not in {CONTENTS}" for page in sorted(there - set(listed))]
     faults += [f"{CONTENTS} names {page}, which is not there" for page in listed if page not in there]

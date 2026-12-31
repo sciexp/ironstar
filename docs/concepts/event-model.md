@@ -52,7 +52,7 @@ The diagrams of all flows are in [`spec/flows/`](../../spec/flows/).
 
 A command's fields come from the form, and the server adds what a user cannot supply: the id of a new stream and the time.
 The handler builds the command, the decider answers it, and a page shows the stored events through its read model; the pages `/todos` and `/runs` do so while they stay open.
-[Adding a command](../guides/adding-a-command.md) goes through these steps in the code.
+[Adding a button for a command](../guides/adding-a-command.md) goes through these steps in the code.
 
 The HTML of a page is written by hand from what the model says it shows.
 The model has a type for a live page and what it may show, but no check compares the HTML with it.

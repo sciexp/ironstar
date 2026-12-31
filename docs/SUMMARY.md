@@ -1,31 +1,33 @@
 # Contents
 
-[ironstar](../README.md)
+[ironstar](index.md)
 
 - [Getting started](guides/getting-started.md)
-- [Running ironstar](running-ironstar.md)
-
-# Concepts
-
-- [Event model](concepts/event-model.md)
-- [Domain types](concepts/domain-types.md)
-- [Model and program](concepts/model-and-program.md)
-- [Refinement](concepts/refinement.md)
-- [Example: the dataset description](concepts/one-contract.md)
-- [Log and catalog](concepts/log-and-catalog.md)
-- [Data presentation](concepts/data-presentation.md)
+- [Starting your own application](guides/your-own-application.md)
+- [From file to figure](concepts/from-file-to-figure.md)
+  - [Loading a table](guides/loading-a-table.md)
+  - [Analysis programs](guides/analysis-programs.md)
+  - [Charts and tables](concepts/data-presentation.md)
+  - [Included datasets](reference/datasets.md)
+- [Data storage](concepts/data-storage.md)
+  - [Event log and data catalog](concepts/log-and-catalog.md)
+  - [Power loss and crashes](reference/durability.md)
+- [Commands and events](concepts/commands-and-events.md)
+  - [Event model](concepts/event-model.md)
+  - [Domain types](concepts/domain-types.md)
+  - [Adding a button for a command](guides/adding-a-command.md)
+  - [Adding a command and its event](guides/changing-the-rules.md)
+- [Specification and tests](concepts/specification-and-tests.md)
+  - [Lean model and Rust program](concepts/model-and-program.md)
+  - [Checking storage formats](concepts/refinement.md)
+  - [Example: one type from model to table](concepts/one-contract.md)
 - [Architecture](concepts/architecture.md)
-
-# Guides
-
-- [Loading a table](guides/loading-a-table.md)
-- [Adding a command](guides/adding-a-command.md)
-- [Analysis programs](guides/analysis-programs.md)
-
-# Reference
-
-- [Status](reference/status.md)
-- [Datasets](reference/datasets.md)
-- [Durability](reference/durability.md)
-- [Decisions](decisions.md)
-- [Dependencies](reference/dependencies.md)
+  - [Design decisions](decisions.md)
+  - [Dependencies](reference/dependencies.md)
+- [Running a server](running-ironstar.md)
+  - [Installation](running/installation.md)
+  - [Sign-in and people](running/sign-in-and-people.md)
+  - [Backup and restore](running/backup-and-restore.md)
+  - [Monitoring](running/monitoring.md)
+  - [Settings and limits](running/settings-and-limits.md)
+- [Known limitations](reference/status.md)

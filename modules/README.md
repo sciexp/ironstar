@@ -219,7 +219,7 @@ The Markdown of a page lies beside it, with `.md` in place of `.html`.
 
 ## The power-failure test
 
-[Durability under power loss](../docs/reference/durability.md) says what the test ([`database/power-cut.nix`](database/power-cut.nix)) does and what its result covers.
+[Power loss and crashes](../docs/reference/durability.md) says what the test ([`database/power-cut.nix`](database/power-cut.nix)) does and what its result covers.
 
 Last run: 30 December 2026, with Turso 0.9.0-pre.10 at its commit `c1021adcf0f9` and Tokio 1.55.1: 100 cuts, 89 of them between two answers, and nothing that had been answered was lost.
 The result holds for the code it ran on.

@@ -1,4 +1,4 @@
-# Model and program
+# Lean model and Rust program
 
 The rules of the application are written twice: as a model in a dependently typed functional language, and by hand as a program in a systems programming language.
 At present these are Lean 4 and Rust.

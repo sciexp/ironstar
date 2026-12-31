@@ -2,7 +2,7 @@
 
 These are the Rust crates that ironstar takes directly and that not every Rust program of its kind has, with our thanks to those who write them.
 Standard ones, such as serde, tokio or axum, are left out; `STANDARD` in [`modules/checks/decisions.py`](../../modules/checks/decisions.py) names each of them.
-[Decisions](../decisions.md) says why each was chosen, and `Cargo.lock` has the versions.
+[Design decisions](../decisions.md) says why each was chosen, and `Cargo.lock` has the versions.
 
 | Crate | What ironstar uses it for | License |
 |---|---|---|

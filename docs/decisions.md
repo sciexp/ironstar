@@ -1,6 +1,6 @@
-# Decisions
+# Design decisions
 
-What ironstar is made of today, and why. The reasons are an account of December 2026, written from the code and the old notes. This is the only record of it. A decision that is replaced leaves this page; the history of the file keeps it.
+What ironstar is made of today, and why. A decision that no longer holds is taken out.
 
 The check `decisions` compares this page with `Cargo.toml`. It fails if a package from outside is missing from the first table, or if no crate uses a package that stands there. It also fails if a package from the second table has come in. Whoever adds a package adds its line here.
 
@@ -22,7 +22,7 @@ The check `decisions` compares this page with `Cargo.toml`. It fails if a packag
 | Running at once | `async-trait`, `futures`, `tokio` | |
 | Common ground | `chrono`, `serde`, `serde_json`, `thiserror`, `uuid` | |
 
-Outside of Rust: what a run computes comes from a program of its own, in any language that reads and writes Arrow. So whoever computes is free in what he uses, and none of it has to be in ironstar. Styles are plain CSS with Open Props, because Tailwind has to scan every template and cannot see a class name that the server puts together. The frontend is bundled with Rolldown. Everything is built with Nix, each crate on its own through crate2nix, so a changed line does not build the dependencies again.
+Outside of Rust: what a run computes comes from a program of its own, in any language that reads and writes Arrow. So the tools of a computation are free to choose, and none of them has to be in ironstar. Styles are plain CSS with Open Props, because Tailwind has to scan every template and cannot see a class name that the server puts together. The frontend is bundled with Rolldown. Everything is built with Nix, each crate on its own through crate2nix, so a changed line does not build the dependencies again.
 
 ## What is not used
 
@@ -48,4 +48,4 @@ Finished answers would not have to be emptied by a message: a changed table has 
 
 ## Archived notes
 
-`docs/notes` holds plans, comparisons and guides, most of them from the winter of 2025. Many describe what was planned and never built, or built and replaced. Where they differ from this page, this page holds.
+`docs/notes` in the repository holds older plans and comparisons. Many describe what was never built or has been replaced; where they differ from this page, this page holds.

@@ -1,4 +1,4 @@
-# Data presentation
+# Charts and tables
 
 A reader of a page compares: this vessel with that one, prey with predator, a value with its neighbor.
 Human vision makes some comparisons exactly and others badly, and which is which has been measured [[1,2]](#references).
@@ -6,7 +6,7 @@ Position along a common scale is judged most exactly; length, slope, area, light
 So the design of a figure, a table or a whole page begins with the one comparison the reader has to make, and gives it the best channel that is free.
 
 The dashboard at `/dashboard` is the worked example.
-It shows one of the three bundled datasets, algae and the rotifers that eat them in ten chemostats ([Datasets](../reference/datasets.md)), and most rules below name the function that keeps them.
+It shows one of the three bundled datasets, algae and the rotifers that eat them in ten chemostats ([Included datasets](../reference/datasets.md)), and most rules below name the function that keeps them.
 The files are [`dashboard.rs`](../../crates/ironstar/src/presentation/dashboard.rs) and [`plot.rs`](../../crates/ironstar/src/presentation/plot.rs) in `crates/ironstar/src/presentation/`.
 
 ## Figures
@@ -48,7 +48,7 @@ A line that runs straight across a gap states measurements that nobody made.
 The large figure of `/dashboard/pairs` and those of `/dashboard/disturbed` name their axes in words, "Cells per ml"; there a test compares the words with the units of the description.
 
 **Color is never the only cue.**
-The two line colors differ also for readers who confuse red and green, and keep a contrast of 3 to 1 on a light and on a dark page; the name of each upright axis says the same without color.
+The two line colors differ also for readers who confuse red and green, and keep a contrast of 3 to 1 on a light and on a dark page; the name of each y-axis says the same without color.
 The points of the third section, rotifers against algae, are gray and half transparent, so that where samples lie on each other the cloud is darker.
 
 **A figure has words.**
@@ -78,16 +78,7 @@ Nothing links two figures, selects a range or filters, and the reader cannot arr
 Today a Rust function builds the drawing instructions of [Apache ECharts](https://echarts.apache.org) from the answer of an SQL query, and the web component `ds-echarts`, in [`web/components/ds-echarts.ts`](../../crates/ironstar/web/components/ds-echarts.ts), draws them as SVG.
 The rules above are therefore ordinary Rust, written for lines and for points.
 
-A declarative grammar such as [Vega-Lite](https://vega.github.io/vega-lite/) would state them as data.
-A figure there is a mark with a mapping of columns to channels, and "ten panels, one for each experiment, on a shared scale" is one declaration, where ironstar now has `common_ends` and a loop.
-
-Linked views such as those of [Mosaic](https://github.com/uwdata/mosaic) would give the interaction: a range brushed in one figure becomes a condition in the queries of the others.
-For this dashboard that means marking forty days in one experiment and seeing the same samples light up among the points.
-
-Rendering on the GPU is for the case that the bundled data are not.
-SVG keeps an element for every mark, which is comfortable for the few thousand rows here and fails for millions.
-A shader, written in [WGSL](https://www.w3.org/TR/WGSL/) and run through [wgpu](https://github.com/gfx-rs/wgpu), computes the position and color of each mark on the graphics card, so a large table can be drawn, and drawn again while the reader brushes, without a pause that breaks the comparison.
-All three are intended; no line of ironstar uses them yet.
+Three things are intended, and no line of ironstar uses them yet: figures stated as data in a grammar such as [Vega-Lite](https://vega.github.io/vega-lite/), selections that link one figure with the others as in [Mosaic](https://github.com/uwdata/mosaic), and rendering on the graphics card for tables of millions of rows, for which SVG is too slow.
 
 [`DESIGN.md`](../../DESIGN.md) has the rules for every page, the places where the pages break them, and what no test checks.
 

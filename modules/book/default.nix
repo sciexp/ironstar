@@ -1,12 +1,9 @@
-# ironstar's README and docs/ as a site of static files, made with mdBook.
+# ironstar's docs/ as a site of static files, made with mdBook.
 { lib, ... }:
 let
   root = ../..;
   names = map (file: lib.removePrefix "${toString root}/" (toString file)) (lib.fileset.toList root);
-  pages = lib.fileset.unions [
-    (root + "/README.md")
-    (lib.fileset.difference (root + "/docs") (root + "/docs/notes"))
-  ];
+  pages = lib.fileset.difference (root + "/docs") (root + "/docs/notes");
 in
 {
   perSystem =
@@ -74,11 +71,11 @@ in
                 trap 'kill 0' EXIT
                 cp -R --no-preserve=mode ${frame}/. "$book"
                 ${layOut} . "$book/src"
-                watchexec --quiet --postpone --watch docs --watch README.md -- ${layOut} . "$book/src" &
+                watchexec --quiet --postpone --watch docs -- ${layOut} . "$book/src" &
                 mdbook serve "$book" --port "''${1:-3001}"
               '';
             };
-            meta.description = "ironstar's README and docs/ as a site of static files";
+            meta.description = "ironstar's docs/ as a site of static files";
           }
           ''
             cp -R --no-preserve=mode ${frame} book
@@ -137,7 +134,7 @@ in
             xargs -0 touch < ../names
             popd
             cp -R --no-preserve=mode $markdown/. tree/
-            sources=(tree/README.md tree/docs/*.md tree/docs/{concepts,guides,reference}/*.md)
+            sources=(tree/README.md tree/docs/*.md tree/docs/{concepts,guides,reference,running}/*.md)
             links $PWD/tree "''${sources[@]}"
             links $book "$book/**/*.html"
 
