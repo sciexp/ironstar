@@ -139,8 +139,7 @@ class Gate(unittest.TestCase):
     def test_every_rule_stands_in_the_list_once_and_fails_its_text(self):
         styles = pathlib.Path(CONFIG).parent / "styles"
         shipped = {f"{p.parent.name}.{p.stem}" for p in styles.glob("*/*.yml")}
-        # The spelling holds for texts and for messages, which have lists of their own.
-        self.assertEqual(sorted(RULE.findall(pathlib.Path(CONFIG).read_text())), sorted([*shipped, "Prose.AmericanSpelling"]))
+        self.assertEqual(sorted(RULE.findall(pathlib.Path(CONFIG).read_text())), sorted(shipped))
         self.assertEqual({r for r in shipped if r.split(".")[0] in ("Slop", "STE", "Prose")}, set(FAILS) - {"ai-tells.EmDashUsage"})
         self.configure(shipped)
         self.commit(**{"a.md": "\n\n".join(FAILS.values()) + "\n"})
@@ -186,11 +185,19 @@ class Gate(unittest.TestCase):
         self.commit(**{"a.md": "\n\n".join(british) + "\n", "b.md": american})
         self.assert_findings(self.gate(), [("a.md", 2 * i + 1, "Prose.AmericanSpelling") for i in range(len(british))])
 
-    def test_british_spelling_in_a_message_is_refused(self):
-        self.configure(["Prose.AmericanSpelling"])
+    def test_a_message_is_checked_by_the_rules_for_texts_and_by_its_own(self):
+        self.env["PROSE_GATE_CONFIG"] = str(CONFIG)
         message = self.root / "COMMIT_EDITMSG"
-        message.write_text("fix: a colour\n")
-        self.assertIn("Prose.AmericanSpelling", self.gate("--message", str(message)).stdout)
+        message.write_text("fix: a colour\n\nThis is a robust dashboard.\n\nIt is worth noting that we utilize it.\n\nThis commit adds a line.\n")
+        found = {(int(line), rule) for _, line, rule in FINDING.findall(self.gate("--message", str(message)).stdout)}
+        expected = {
+            (1, "Prose.AmericanSpelling"),
+            (3, "Prose.Overused"),
+            (5, "Prose.Ceremony"),
+            (5, "Prose.PlainWords"),
+            (7, "ai-tells-commits.CommitSelfReference"),
+        }
+        self.assertEqual(expected - found, set())
 
     def test_blast_radius_is_refused(self):
         self.commit(**{"a.md": "It limits the blast radius.\n"})
@@ -453,7 +460,8 @@ class Gate(unittest.TestCase):
         (self.root / "mine/crates/mine").mkdir(parents=True)
         message = self.root / "message"
         message.write_text("feat: a robust parser\n\nThis commit adds one.\n\n# This commit adds a comment.\n")
-        for name, expected in (("other.txt", []), ("mine/a.txt", [("COMMIT_EDITMSG", 3, "ai-tells-commits.CommitSelfReference")])):
+        inside = [("COMMIT_EDITMSG", 1, "Prose.Overused"), ("COMMIT_EDITMSG", 3, "ai-tells-commits.CommitSelfReference")]
+        for name, expected in (("other.txt", []), ("mine/a.txt", inside)):
             with self.subTest(name):
                 (self.root / name).write_text("x\n")
                 self.git("add", name)
