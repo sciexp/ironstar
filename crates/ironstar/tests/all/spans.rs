@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Debug;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Once};
 
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode};
@@ -65,6 +65,16 @@ impl<S: tracing::Subscriber> Layer<S> for Kept {
     }
 }
 
+/// `tracing` decides once for the whole program whether a span is of use to anybody.
+/// While only one subscriber is registered, it asks the thread that comes by first, and
+/// a test without one would answer no for all. With this second one it asks both.
+fn listen_on_every_thread() {
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| {
+        tracing::subscriber::set_global_default(registry()).expect("the first for all threads");
+    });
+}
+
 struct Asked {
     kept: Kept,
     state: AppState,
@@ -79,6 +89,7 @@ impl Asked {
     }
 
     fn on(database: Database) -> (Self, tracing::subscriber::DefaultGuard) {
+        listen_on_every_thread();
         let kept = Kept::default();
         let guard = tracing::subscriber::set_default(registry().with(kept.clone()));
         let state = AppState::new(database, AssetManifest::default());

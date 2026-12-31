@@ -615,6 +615,10 @@ mod tests {
             }
         }
 
+        // While only one subscriber is registered, `tracing` asks the thread that reaches a
+        // log line first and keeps its answer. A test beside this one would say that nobody
+        // listens. With a second one, for all threads, it asks both.
+        tracing::subscriber::set_global_default(tracing_subscriber::registry()).unwrap();
         for (error, level) in [
             (AppError::not_found("Todo", "123"), "DEBUG"),
             (InfrastructureError::database("disk full").into(), "ERROR"),
