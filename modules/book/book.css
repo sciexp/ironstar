@@ -163,3 +163,16 @@ html:root {
 .diagram {
   margin-block: 2rem;
 }
+
+/* The site's mark before its name, in the page header and in the contents.
+   The address holds only while `hash-files` in book.toml is off. */
+.menu-title::before,
+.chapter > :first-child > .chapter-link-wrapper > a::before {
+  background: url("../favicon.svg") center / contain no-repeat;
+  block-size: 0.9em;
+  content: "";
+  display: inline-block;
+  inline-size: 0.9em;
+  margin-inline-end: 0.4em;
+  vertical-align: -0.1em;
+}
