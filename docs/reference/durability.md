@@ -42,7 +42,7 @@ The first fault states the assumption: a disk, a controller or a hypervisor that
 
 - **Commands.** The test sends one kind, creating a to-do entry. Other commands commit through the same write transaction of the database layer and were not sent.
 - **File system.** ext4. No other was tested.
-- **Code.** The result holds for the database layer, the event store and the dependencies it ran on. [The power-failure test](../../modules/README.md#the-power-failure-test) records the date of the last run and the hashes of that code, and has the command that compares a checkout with them and the command that runs the test again.
+- **Code.** The result holds for the database layer, the event store and the dependencies it ran on. [The power-failure test](../../modules/README.md#the-power-failure-test) records the last run with the hashes of that code and the versions of Turso and Tokio, and has the commands that compare a checkout with them and the command that runs the test again.
 
 ## The tables
 
