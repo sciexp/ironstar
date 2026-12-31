@@ -426,5 +426,5 @@ The 10% uncertainty accounts for:
 - [Rust Web Frameworks Comparison 2025](https://markaicode.com/rust-web-frameworks-performance-benchmark-2025/)
 - [axum SSE documentation](https://docs.rs/axum/latest/axum/response/sse/index.html)
 - [Rocket v0.5 release notes](https://rocket.rs/news/2023-11-17-version-0.5/)
-- [datastar SDK specification](~/projects/lakescope-workspace/datastar/sdk/ADR.md)
+- [datastar SDK specification](https://github.com/starfederation/datastar/blob/develop/sdk/ADR.md)
 - Local source analysis: axum, Rocket, actix-web, datastar-rust repositories

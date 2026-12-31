@@ -233,7 +233,7 @@ This validation pipeline runs synchronously before any I/O, returning 400 Bad Re
 
 Ironstar uses fmodel-rust's Decider pattern as the minimal algebraic interface for functional event sourcing.
 The Decider enforces pure decision logic with no async or side effects through its type signature.
-This implementation realizes the theoretical foundations from `~/.claude/commands/preferences/domain-modeling.md` and directly addresses ironstar's explicit rejection of mutable aggregate patterns.
+This implementation realizes the theoretical foundations from [domain modeling](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-domain-driven-architecture/.apm/skills/preferences-domain-modeling/SKILL.md) and directly addresses ironstar's explicit rejection of mutable aggregate patterns.
 
 See `../decisions/fmodel-rust-adoption-evaluation.md` for the complete evaluation and migration path.
 
@@ -483,7 +483,7 @@ The test DSL provides three primary assertion methods:
 - `.then_error(error)`: Assert the command produced a domain error (not failure event)
 
 Note: ironstar's Decider pattern emits failure events rather than returning errors for business rule violations.
-This preserves event log completeness (see Hoffman's Laws in `~/.claude/commands/preferences/event-sourcing.md`).
+This preserves event log completeness (see Hoffman's Laws in [event sourcing](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-event-driven-systems/.apm/skills/preferences-event-sourcing/SKILL.md)).
 Use `.then(vec![FailureEvent])` for business rule violations, `.then_error()` only for programmer errors.
 
 This pattern tests Decider logic in isolation without persistence or I/O.

@@ -337,7 +337,7 @@ Issues within the same tier can be worked in parallel.
 - ~~Promote `nix-based-ci.yaml` to `ci.yaml`; archive old pipeline~~ (done: promoted 2026-04-05, old artifacts archived to `.github/deprecated/`)
 
 **Cross-reference:**
-- sciexp/planning issue documenting evaluation findings for sciexp monorepo architecture
+- An issue in a planning repository that is not public, documenting evaluation findings for sciexp monorepo architecture
 
 ## Relationship to sciexp monorepo architecture
 
@@ -349,4 +349,4 @@ Key evaluation criteria:
 - Is `pkgs-by-name-for-flake-parts` a viable convention for monorepo-scale package management?
 - What is the developer experience of `nix flake check` as the primary local validation command?
 
-Findings feed into the sciexp monorepo architecture document at `~/projects/sciexp/planning/docs/notes/research/sciexp-monorepo-architecture.md`.
+Findings feed into the sciexp monorepo architecture document, which is not public.

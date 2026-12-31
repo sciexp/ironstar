@@ -14,7 +14,7 @@ The workflow ensures that collaborative discovery artifacts trace directly to ty
 ## The 8-step DDD Starter Modelling Process
 
 Ironstar follows an adapted version of the DDD Starter Modelling Process with algebraic interpretations at each step.
-This process is detailed in `~/.claude/commands/preferences/discovery-process.md`.
+This process is detailed in [discovery process](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-domain-driven-architecture/.apm/skills/preferences-discovery-process/SKILL.md).
 
 | Step | Activity | Algebraic Interpretation | Ironstar Output |
 |------|----------|-------------------------|-----------------|
@@ -241,7 +241,7 @@ The Core/Supporting/Generic classification guides implementation rigor.
 - **Supporting domains**: Use smart constructors and ADTs, standard validation patterns, integration testing
 - **Generic domains**: Use library wrappers, simple types, minimal custom logic
 
-For complete classification methodology, see `~/.claude/commands/preferences/strategic-domain-analysis.md`.
+For complete classification methodology, see [strategic domain analysis](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-domain-driven-architecture/.apm/skills/preferences-discovery-process/SKILL.md).
 
 ## Linking discovery to implementation
 
@@ -286,7 +286,7 @@ This links the ticket graph to the domain model evolution.
 ```
 
 Use `bd create` to create the issue with this template, then wire dependencies with `bd dep add`.
-See `~/.claude/commands/issues/beads-prime.md` for command reference.
+See the beads documentation for command reference.
 
 ## Discovery-driven type evolution
 
@@ -398,9 +398,9 @@ For complete categorical grounding, see `semantic-model.md`.
 
 ### Discovery methodology
 
-- `~/.claude/commands/preferences/discovery-process.md` — Complete 8-step DDD process
-- `~/.claude/commands/preferences/collaborative-modeling.md` — EventStorming facilitation patterns
-- `~/.claude/commands/preferences/strategic-domain-analysis.md` — Core/Supporting/Generic classification
+- [discovery process](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-domain-driven-architecture/.apm/skills/preferences-discovery-process/SKILL.md) — Complete 8-step DDD process
+- [collaborative modeling](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-domain-driven-architecture/.apm/skills/preferences-collaborative-modeling/SKILL.md) — EventStorming facilitation patterns
+- [strategic domain analysis](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-domain-driven-architecture/.apm/skills/preferences-discovery-process/SKILL.md) — Core/Supporting/Generic classification
 
 ### Ironstar architecture
 
@@ -411,7 +411,7 @@ For complete categorical grounding, see `semantic-model.md`.
 
 ### Domain implementation
 
-- `~/.claude/commands/preferences/domain-modeling.md` — Smart constructors, aggregates, value objects
-- `~/.claude/commands/preferences/event-sourcing.md` — Hoffman's Laws, theoretical synthesis
+- [domain modeling](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-domain-driven-architecture/.apm/skills/preferences-domain-modeling/SKILL.md) — Smart constructors, aggregates, value objects
+- [event sourcing](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-event-driven-systems/.apm/skills/preferences-event-sourcing/SKILL.md) — Hoffman's Laws, theoretical synthesis
 - `../cqrs/event-sourcing-core.md` — Event store schema, aggregate patterns
 - `../cqrs/command-write-patterns.md` — Command validation, optimistic locking

@@ -2,16 +2,16 @@
 
 > A note from March 2026. What holds today is in [decisions](../../../decisions.md).
 
-Architectural comparison and selection guide for the two charting engines available in `~/projects/lakescope-workspace/`.
+Architectural comparison and selection guide for the two charting engines.
 For ECharts integration patterns within ironstar, see `ds-echarts-integration-guide.md` and `integration-patterns-visualizations.md`.
-For the high-performance visualization tooling evaluation covering Deck.gl, Three.js, and Lyr.jl, see `~/projects/sciexp/planning/docs/notes/research/high-performance-visualization-tooling.md`.
+The high-performance visualization tooling evaluation covering Deck.gl, Three.js, and Lyr.jl is a separate research note that is not public.
 
 ## Source repositories
 
-| Library | Path | Version | License |
+| Library | Source | Version | License |
 |---------|------|---------|---------|
-| Apache ECharts | `~/projects/lakescope-workspace/echarts` | 6.0.0 | Apache 2.0 |
-| ChartGPU | `~/projects/lakescope-workspace/ChartGPU` | 0.3.2 | MIT |
+| Apache ECharts | [`apache/echarts`](https://github.com/apache/echarts) | 6.0.0 | Apache 2.0 |
+| ChartGPU | [`ChartGPU/ChartGPU`](https://github.com/ChartGPU/ChartGPU) | 0.3.2 | MIT |
 
 ## Rendering architecture
 
@@ -100,7 +100,7 @@ There is no compatibility or interop layer between the two libraries.
 ChartGPU's API shows ECharts influence (OHLC tuple ordering matches ECharts convention, option structure follows ECharts naming patterns) but it is not a drop-in replacement.
 There is no option translation layer, adapter pattern, or shared type system.
 
-## Selection guide for ironstar and lakescope
+## Selection guide for ironstar
 
 Use ECharts when the visualization needs breadth: diverse chart types (treemap, sankey, radar, gauge, geo), rich interaction patterns (brush selection, visual map, data zoom), progressive rendering for graceful degradation on constrained devices, or SVG output for print/export.
 ECharts is already integrated via ds-echarts Lit web components and is the right choice for general dashboards and exploratory analytics.
@@ -109,7 +109,7 @@ Use ChartGPU when the visualization needs throughput: millions of points in scat
 ChartGPU's 6 chart types cover the core needs of scientific data at scale.
 
 The two are complementary, not competing.
-An ironstar instance like lakescope would use ECharts for general dashboard panels and ChartGPU for the high-density scatter and time series views where Canvas2D hits its ceiling.
+An ironstar instance for scientific data would use ECharts for general dashboard panels and ChartGPU for the high-density scatter and time series views where Canvas2D hits its ceiling.
 Both can coexist as Lit or vanilla web components within the same Datastar-driven page; the integration pattern (Light DOM for Open Props token inheritance, `data-ignore-morph` for DOM ownership) is identical regardless of which rendering engine backs the component.
 
 For rendering needs beyond 2D charts (3D vector fields, volumetric rendering, large-scale WebGPU point clouds), see the high-performance visualization tooling evaluation referenced at the top of this document.

@@ -5,7 +5,7 @@
 This document describes the unified theoretical model of ironstar's data flow, grounding each architectural layer in algebraic structures from category theory.
 The model serves as both a reference for implementation decisions and a pedagogical guide to how abstract mathematical concepts manifest in production systems.
 
-For the theoretical foundations underlying these patterns, see the preference documents at `~/.claude/commands/preferences/theoretical-foundations.md`.
+For the theoretical foundations underlying these patterns, see the preference documents at [theoretical foundations](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-functional-programming-theory/.apm/skills/preferences-theoretical-foundations/SKILL.md).
 
 ## Mathematical rigor
 
@@ -532,7 +532,7 @@ This is crucial for deterministic replay:
 - `ds-echarts-integration-guide.md` — web component patterns
 - `analytics-cache-architecture.md` — DuckDB and moka caching
 
-### Preference documents (via ~/.claude/commands/preferences/)
+### Preference documents
 
 - `theoretical-foundations.md` — category theory foundations (comonads, coalgebras, Galois connections)
 - `distributed-systems.md` — event sourcing, CQRS, idempotency

@@ -11,7 +11,7 @@ Detailed implementation patterns are split into focused documents linked below.
 Ironstar's event sourcing implementation depends on four fundamental invariants that must never be violated.
 Understanding these invariants is essential before implementing any CQRS component.
 
-These invariants derive from Kevin Hoffman's "Ten Laws of Event Sourcing" (see `~/.claude/commands/preferences/event-sourcing.md` for complete Law definitions):
+These invariants derive from Kevin Hoffman's "Ten Laws of Event Sourcing" (see [event sourcing](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-event-driven-systems/.apm/skills/preferences-event-sourcing/SKILL.md) for complete Law definitions):
 - Subscribe-before-replay relates to event ordering semantics
 - Pure Decider invariant embodies **Law 7** (work is a side effect)
 - Monotonic sequence invariant supports **Law 1** (events are immutable)
@@ -619,7 +619,7 @@ For the SQLite EventRepository implementation, see the fmodel-rust adoption eval
 
 For a concrete example of the Decider pattern applied to analytics workloads, see the northstar tracer bullet specification, which ironstar adapts to use fmodel-rust's Decider:
 
-**Original specification (custom Aggregate trait):** `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/docs/notes/architecture/rust-cqrs-es-datastar/domain-layer.md`
+**Original specification (custom Aggregate trait):** a domain layer note in a fork of Northstar that is not public
 
 **ironstar implementation:** QuerySession as a Decider function with the following characteristics:
 - Session-scoped analytics with query lifecycle states (Pending → Executing → Completed/Failed)
@@ -807,23 +807,23 @@ Ironstar v1 uses single-aggregate Deciders with direct command handling.
 Saga-based coordination is available when multi-aggregate workflows are needed.
 
 **Alternative (deferred):** Free monad layer for advanced command composition and simulation.
-See `~/.claude/commands/preferences/event-sourcing.md` lines 494-636 for free monad implementation patterns.
+See an earlier version of [event sourcing](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-event-driven-systems/.apm/skills/preferences-event-sourcing/SKILL.md) for free monad implementation patterns.
 
 ## References
 
 ### Datastar and SSE
 
-- Datastar SDK ADR: `/Users/crs58/projects/lakescope-workspace/datastar/sdk/ADR.md`
-- Tao of Datastar: `/Users/crs58/projects/lakescope-workspace/datastar-doc/guide_the_tao_of_datastar.md`
-- Northstar Go template: `/Users/crs58/projects/lakescope-workspace/datastar-go-nats-template-northstar/`
-- Lince Rust example: `/Users/crs58/projects/rust-workspace/datastar-rust-lince/`
+- Datastar SDK ADR: [`datastar/sdk/ADR.md`](https://github.com/starfederation/datastar/blob/develop/sdk/ADR.md)
+- Tao of Datastar: [data-star.dev: The Tao of Datastar](https://data-star.dev/guide/the_tao_of_datastar)
+- Northstar Go template: [`zangster300/northstar`](https://github.com/zangster300/northstar)
+- Lince Rust example: [`lince-social/lince`](https://github.com/lince-social/lince)
 - SSE spec: https://html.spec.whatwg.org/multipage/server-sent-events.html
 
 ### Primary references
 
 - Kevin Hoffman, *Real World Event Sourcing* — Ten Laws of Event Sourcing, process managers, injectors/notifiers
 - Scott Wlaschin, *Domain Modeling Made Functional* — Aggregates as consistency boundaries, workflows as pipelines
-- `~/.claude/commands/preferences/event-sourcing.md` — Theoretical synthesis and decision frameworks
+- [event sourcing](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-event-driven-systems/.apm/skills/preferences-event-sourcing/SKILL.md) — Theoretical synthesis and decision frameworks
 
 ### CQRS and event sourcing frameworks
 
@@ -833,12 +833,12 @@ See `~/.claude/commands/preferences/event-sourcing.md` lines 494-636 for free mo
 |---------|------|----------|
 | fmodel-rust | Decider pattern, EventRepository trait, Saga coordination, DeciderTestSpecification | Production |
 
-Local paths:
+Sources:
 
-- fmodel-rust library: `/Users/crs58/projects/rust-workspace/fmodel-rust/`
-- fmodel-rust demo (Order + Restaurant): `/Users/crs58/projects/rust-workspace/fmodel-rust-demo/`
-- fmodel-rust PostgreSQL adapter: `/Users/crs58/projects/rust-workspace/fmodel-rust-postgres/` (reference for SQLite port)
-- fmodel (Kotlin original): `/Users/crs58/projects/rust-workspace/fmodel/` (canonical reference)
+- fmodel-rust library: [`fraktalio/fmodel-rust`](https://github.com/fraktalio/fmodel-rust)
+- fmodel-rust demo (Order + Restaurant): [`fraktalio/fmodel-rust-demo`](https://github.com/fraktalio/fmodel-rust-demo)
+- fmodel-rust PostgreSQL adapter: [`fraktalio/fmodel-rust-postgres`](https://github.com/fraktalio/fmodel-rust-postgres) (reference for SQLite port)
+- fmodel (Kotlin original): [`fraktalio/fmodel`](https://github.com/fraktalio/fmodel) (canonical reference)
 
 See `../decisions/fmodel-rust-adoption-evaluation.md` for complete evaluation and adoption rationale.
 
@@ -852,15 +852,15 @@ See `../decisions/fmodel-rust-adoption-evaluation.md` for complete evaluation an
 | kameo_es | Actor + ES composition, causation tracking, projection backends | Alpha maturity |
 | SierraDB | Distributed event store design, partition-based sharding | Pre-production; overkill for single-node |
 
-Local paths for pattern study:
+Sources for pattern study:
 
-- cqrs-es TestFramework: `/Users/crs58/projects/rust-workspace/cqrs-es/src/test/framework.rs`
-- cqrs-es TestExecutor: `/Users/crs58/projects/rust-workspace/cqrs-es/src/test/executor.rs`
-- cqrs-es TestValidator: `/Users/crs58/projects/rust-workspace/cqrs-es/src/test/validator.rs`
-- esrs pure Aggregate trait: `/Users/crs58/projects/rust-workspace/event_sourcing.rs/src/aggregate.rs`
-- sqlite-es event repository: `/Users/crs58/projects/rust-workspace/sqlite-es/src/event_repository.rs`
-- kameo_es Entity trait: `/Users/crs58/projects/rust-workspace/kameo_es/` (Alpha — actor patterns)
-- SierraDB event store: `/Users/crs58/projects/rust-workspace/sierradb/` (Pre-production — distributed design reference)
+- cqrs-es TestFramework: [`cqrs/src/test/framework.rs`](https://github.com/serverlesstechnology/cqrs/blob/main/src/test/framework.rs)
+- cqrs-es TestExecutor: [`cqrs/src/test/executor.rs`](https://github.com/serverlesstechnology/cqrs/blob/main/src/test/executor.rs)
+- cqrs-es TestValidator: [`cqrs/src/test/validator.rs`](https://github.com/serverlesstechnology/cqrs/blob/main/src/test/validator.rs)
+- esrs pure Aggregate trait: [`event_sourcing.rs/src/aggregate.rs`](https://github.com/primait/event_sourcing.rs/blob/master/src/aggregate.rs)
+- sqlite-es event repository: [`sqlite-es/src/event_repository.rs`](https://github.com/johnbcodes/sqlite-es/blob/main/src/event_repository.rs)
+- kameo_es Entity trait: [`sierra-db/kameo_es`](https://github.com/sierra-db/kameo_es) (Alpha — actor patterns)
+- SierraDB event store: [`sierra-db/sierradb`](https://github.com/sierra-db/sierradb) (Pre-production — distributed design reference)
 - CQRS pattern: https://martinfowler.com/bliki/CQRS.html
 
 ### Analytics caching

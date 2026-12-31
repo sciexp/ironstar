@@ -79,7 +79,7 @@ This approach uses esbuild for Lit components while maintaining Rolldown for CSS
 - Zero configuration needed for decorators
 - Acceptable to include Go binary in toolchain per project decision
 
-**Reference implementation**: `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/cmd/web/build/main.go`
+**Reference implementation**: [`northstar/cmd/web/build/main.go`](https://github.com/zangster300/northstar/blob/main/cmd/web/build/main.go)
 
 ```go
 // cmd/web/build/main.go (adapted from Northstar pattern)
@@ -172,10 +172,10 @@ For new ironstar projects, prefer Rolldown to maintain a unified Rust-native too
 
 ### Source code references
 
-- **Northstar esbuild config**: `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/cmd/web/build/main.go`
-- **Northstar Lit components**: `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/web/libs/lit/`
-- **esbuild source**: `~/projects/lakescope-workspace/esbuild/`
-- **Lit framework**: `~/projects/lakescope-workspace/lit-web-components/`
+- **Northstar esbuild config**: [`northstar/cmd/web/build/main.go`](https://github.com/zangster300/northstar/blob/main/cmd/web/build/main.go)
+- **Northstar Lit components**: [`northstar/web/libs/lit`](https://github.com/zangster300/northstar/tree/main/web/libs/lit)
+- **esbuild source**: [`evanw/esbuild`](https://github.com/evanw/esbuild)
+- **Lit framework**: [`lit/lit`](https://github.com/lit/lit)
 
 ---
 
@@ -233,4 +233,4 @@ The SVGRenderer is recommended over CanvasRenderer for better accessibility and 
 - CSS architecture: `css-architecture.md` (Light DOM requirement details, Open Props token inheritance)
 - Integration patterns: `integration-patterns.md` (Pattern 1.5: Lit components for complex state)
 - ds-echarts integration guide: `ds-echarts-integration-guide.md` (Complete ECharts Lit component implementation)
-- Northstar reference: `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/` (esbuild + Lit pattern)
+- Northstar reference: [`zangster300/northstar`](https://github.com/zangster300/northstar) (esbuild + Lit pattern)

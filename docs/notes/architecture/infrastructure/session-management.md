@@ -170,6 +170,6 @@ This ensures idempotent schema initialization across deployments.
 ## References
 
 - [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
-- Northstar session pattern: `/Users/crs58/projects/lakescope-workspace/datastar-go-nats-template-northstar/features/index/services/todo_service.go` (lines 165-182)
-- Northstar SSE subscription: `/Users/crs58/projects/lakescope-workspace/datastar-go-nats-template-northstar/features/index/handlers.go` (lines 32-71)
+- Northstar session pattern: [`northstar/features/index/services/todo_service.go`](https://github.com/zangster300/northstar/blob/main/features/index/services/todo_service.go) (lines 165-182)
+- Northstar SSE subscription: [`northstar/features/index/handlers.go`](https://github.com/zangster300/northstar/blob/main/features/index/handlers.go) (lines 32-71)
 - axum cookie handling: `axum-extra` crate documentation

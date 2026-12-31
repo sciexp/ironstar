@@ -23,7 +23,7 @@ This translates to concrete requirements:
 
 ## Error categories
 
-Following Scott Wlaschin's classification from "Domain Modeling Made Functional" (see `~/.claude/commands/preferences/railway-oriented-programming.md`), ironstar recognizes three error categories:
+Following Scott Wlaschin's classification from "Domain Modeling Made Functional" (see [railway-oriented programming](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-functional-programming-theory/.apm/skills/preferences-railway-oriented-programming/SKILL.md)), ironstar recognizes three error categories:
 
 ### 1. Domain errors
 
@@ -361,7 +361,7 @@ impl From<CommandError> for crate::error::AppError {
 
 ## Railway-oriented programming integration
 
-Ironstar's error handling integrates with railway-oriented programming patterns (see `~/.claude/commands/preferences/railway-oriented-programming.md`).
+Ironstar's error handling integrates with railway-oriented programming patterns (see [railway-oriented programming](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-functional-programming-theory/.apm/skills/preferences-railway-oriented-programming/SKILL.md)).
 
 ### Monadic bind for sequential operations
 
@@ -711,7 +711,7 @@ use ironstar_domain::error::ValidationError;
 
 - **Error type definitions**: `error-types.md` — Complete error type hierarchy with code examples
 - **Design principles**: `../core/design-principles.md` — Algebraic foundations, effect boundaries
-- **Railway-oriented programming**: `~/.claude/commands/preferences/railway-oriented-programming.md` — Result types, bind, apply patterns
+- **Railway-oriented programming**: [railway-oriented programming](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-functional-programming-theory/.apm/skills/preferences-railway-oriented-programming/SKILL.md) — Result types, bind, apply patterns
 - **Command write patterns**: `../cqrs/command-write-patterns.md` — Aggregate error handling in CQRS
 - **Crate architecture**: `../core/crate-architecture.md` — Multi-crate decomposition plan
-- **Rust error handling**: `~/.claude/commands/preferences/rust-development/02-error-handling.md` — Language-specific patterns
+- **Rust error handling**: [Rust development](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-programming-languages/.apm/skills/preferences-rust-development/SKILL.md) — Language-specific patterns

@@ -165,6 +165,6 @@ After running the script:
 ## References
 
 - fmodel-rust adoption evaluation: `docs/notes/architecture/decisions/fmodel-rust-adoption-evaluation.md`
-- fmodel-rust repository: `~/projects/rust-workspace/fmodel-rust/`
-- fmodel-rust-demo (reference implementation): `~/projects/rust-workspace/fmodel-rust-demo/`
-- fstore-sql pattern (PostgreSQL): `~/projects/rust-workspace/fstore-sql/`
+- fmodel-rust repository: [`fraktalio/fmodel-rust`](https://github.com/fraktalio/fmodel-rust)
+- fmodel-rust-demo (reference implementation): [`fraktalio/fmodel-rust-demo`](https://github.com/fraktalio/fmodel-rust-demo)
+- fstore-sql pattern (PostgreSQL): [`fraktalio/fstore-sql`](https://github.com/fraktalio/fstore-sql)

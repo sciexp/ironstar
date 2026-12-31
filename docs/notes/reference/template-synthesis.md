@@ -8,10 +8,10 @@ Ironstar is instantiated as a deliberate synthesis of patterns from multiple tem
 
 | Source Repository | Patterns Extracted |
 |-------------------|-------------------|
-| `~/projects/nix-workspace/typescript-nix-template` | Flake structure with `import-tree`, deferred module composition, category-based CI with content-addressed caching, custom devShell helper scripts |
-| `~/projects/rust-workspace/rust-nix-template` | rust-flake integration (crane + rust-overlay), `rust-toolchain.toml` pattern, per-crate `crane.args` configuration, layered devShell composition |
-| `~/projects/rust-workspace/rustlings-workspace` | Cargo workspace organization with `resolver = "2"`, `workspace.dependencies` for DRY, `crates/` subdirectory structure, per-crate `crate.nix` files |
-| `~/projects/lakescope-workspace/datastar-go-nats-template-northstar` | Datastar SSE architecture, web component integration, single-binary asset embedding, dev/prod mode separation, three-stage build pipeline |
+| [`sciexp/typescript-nix-template`](https://github.com/sciexp/typescript-nix-template) | Flake structure with `import-tree`, deferred module composition, category-based CI with content-addressed caching, custom devShell helper scripts |
+| [`srid/rust-nix-template`](https://github.com/srid/rust-nix-template) | rust-flake integration (crane + rust-overlay), `rust-toolchain.toml` pattern, per-crate `crane.args` configuration, layered devShell composition |
+| A Cargo workspace that is not public | Cargo workspace organization with `resolver = "2"`, `workspace.dependencies` for DRY, `crates/` subdirectory structure, per-crate `crate.nix` files |
+| [`zangster300/northstar`](https://github.com/zangster300/northstar) | Datastar SSE architecture, web component integration, single-binary asset embedding, dev/prod mode separation, three-stage build pipeline |
 
 ## Single-binary asset embedding
 

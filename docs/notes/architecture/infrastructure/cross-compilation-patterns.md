@@ -15,7 +15,7 @@ Until these requirements materialize, the current single-arch release build with
 
 ## Local references
 
-The `nix-cargo-crane` repository at `~/projects/nix-workspace/nix-cargo-crane/examples/` contains four cross-compilation examples that demonstrate progressively complex patterns.
+The `nix-cargo-crane` repository at [`crane/examples`](https://github.com/ipetkov/crane/tree/master/examples) contains four cross-compilation examples that demonstrate progressively complex patterns.
 
 ### Static musl linking
 
@@ -210,10 +210,10 @@ Evaluate against the raw crane patterns before adopting the higher-level wrapper
 ## References
 
 Local examples:
-- `~/projects/nix-workspace/nix-cargo-crane/examples/cross-musl/flake.nix`
-- `~/projects/nix-workspace/nix-cargo-crane/examples/cross-rust-overlay/flake.nix`
-- `~/projects/nix-workspace/nix-cargo-crane/examples/cross-windows/flake.nix`
-- `~/projects/nix-workspace/nix-cargo-crane/examples/build-std/flake.nix`
+- [`crane/examples/cross-musl/flake.nix`](https://github.com/ipetkov/crane/blob/master/examples/cross-musl/flake.nix)
+- [`crane/examples/cross-rust-overlay/flake.nix`](https://github.com/ipetkov/crane/blob/master/examples/cross-rust-overlay/flake.nix)
+- [`crane/examples/cross-windows/flake.nix`](https://github.com/ipetkov/crane/blob/master/examples/cross-windows/flake.nix)
+- [`crane/examples/build-std/flake.nix`](https://github.com/ipetkov/crane/blob/master/examples/build-std/flake.nix)
 
 External repositories:
 - [rustshop/flakebox](https://github.com/rustshop/flakebox)

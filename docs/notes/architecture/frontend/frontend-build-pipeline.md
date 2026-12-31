@@ -33,8 +33,8 @@ static/dist/              # Build output
 
 ### Local repository references
 
-- **Open Props**: `~/projects/lakescope-workspace/open-props` - CSS design tokens and custom properties
-- **Open Props UI**: `~/projects/lakescope-workspace/open-props-ui` - Pure CSS component library (copy-paste ownership model)
+- **Open Props**: [`argyleink/open-props`](https://github.com/argyleink/open-props) - CSS design tokens and custom properties
+- **Open Props UI**: [Open Props UI](https://open-props-ui.netlify.app) - Pure CSS component library (copy-paste ownership model)
 
 ## Build architecture diagram
 
@@ -348,7 +348,7 @@ build: gen-types build-frontend
 ```
 
 **Note**: `open-props-ui` is NOT an npm dependency.
-Component CSS is copied directly into your project from the local repository at `~/projects/lakescope-workspace/open-props-ui`.
+Component CSS is copied directly into your project from [Open Props UI](https://open-props-ui.netlify.app).
 This follows the copy-paste ownership model where you own and customize the component styles.
 
 ### Process-compose integration
@@ -546,6 +546,6 @@ Common frontend build and development issues with diagnostic steps.
 - Open Props UI components: see the Open Props UI section in `../core/architecture-decisions.md`
 - Rolldown bundler: see the Rolldown section in `../core/architecture-decisions.md`
 - Lucide icons: see the Lucide section in `../core/architecture-decisions.md`
-- Northstar reference (Tailwind approach): `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/`
-- Open Props repository: `~/projects/lakescope-workspace/open-props`
-- Open Props UI repository: `~/projects/lakescope-workspace/open-props-ui`
+- Northstar reference (Tailwind approach): [`zangster300/northstar`](https://github.com/zangster300/northstar)
+- Open Props repository: [`argyleink/open-props`](https://github.com/argyleink/open-props)
+- Open Props UI repository: [Open Props UI](https://open-props-ui.netlify.app)

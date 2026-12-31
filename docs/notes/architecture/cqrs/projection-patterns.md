@@ -7,7 +7,7 @@ Projections are read models derived from event streams, optimized for specific q
 
 ## Hoffman's projection Laws
 
-Projections in ironstar adhere to Kevin Hoffman's Laws governing read model behavior (see `~/.claude/commands/preferences/event-sourcing.md` for complete definitions):
+Projections in ironstar adhere to Kevin Hoffman's Laws governing read model behavior (see [event sourcing](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-event-driven-systems/.apm/skills/preferences-event-sourcing/SKILL.md) for complete definitions):
 
 | Law | Constraint | Ironstar Implementation |
 |-----|-----------|------------------------|

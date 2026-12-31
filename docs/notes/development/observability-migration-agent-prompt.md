@@ -3,7 +3,7 @@
 > A note from April 2026. What holds today is in [decisions](../../decisions.md).
 
 Agent prompt for an independent Claude Code session working inside
-`~/projects/rust-workspace/ironstar/` to research, map blast radius, and plan
+a checkout of [`sciexp/ironstar`](https://github.com/sciexp/ironstar) to research, map blast radius, and plan
 a beads epic for migrating to an OpenTelemetry-forward observability stack
 integrating SigNoz, Sentry, and PostHog.
 
@@ -26,51 +26,51 @@ Do NOT implement anything. Produce a blast radius map of current state, an analy
 
 # Working directory
 
-~/projects/rust-workspace/ironstar/
+The root of a checkout of https://github.com/sciexp/ironstar
 
 Confirm your working directory as your first action.
 
 # Source repositories available for reference
 
-All paths are absolute. Read source code, examples, READMEs, and Cargo.toml files from these repos as needed for complete context.
+Read source code, examples, READMEs, and Cargo.toml files from these repos as needed for complete context.
 
 ## Ironstar (the target application)
-- ~/projects/rust-workspace/ironstar/
+- https://github.com/sciexp/ironstar
 
 ## OpenTelemetry Rust SDK (monorepo: opentelemetry, opentelemetry_sdk, opentelemetry-otlp)
-- ~/projects/rust-workspace/opentelemetry-rust/
+- https://github.com/open-telemetry/opentelemetry-rust
 
 ## gRPC transport for OTLP export
-- ~/projects/rust-workspace/tonic/
+- https://github.com/grpc/grpc-rust
 
 ## Tracing-to-OpenTelemetry bridge
-- ~/projects/rust-workspace/tracing-opentelemetry/
+- https://github.com/tokio-rs/tracing-opentelemetry
 
 ## Axum OTel instrumentation (monorepo: axum-tracing-opentelemetry, init-tracing-opentelemetry, fake-opentelemetry-collector)
-- ~/projects/rust-workspace/tracing-opentelemetry-instrumentation-sdk/
+- https://github.com/davidB/tracing-opentelemetry-instrumentation-sdk
 
 ## SigNoz application source
-- ~/projects/lakescope-workspace/signoz/
+- https://github.com/SigNoz/signoz
 
 ## SigNoz documentation site (contains Rust integration guides)
-- ~/projects/lakescope-workspace/signoz.io/
+- https://signoz.io/docs/
 
 Key docs within:
-- ~/projects/lakescope-workspace/signoz.io/data/docs/instrumentation/opentelemetry-rust.mdx
+- https://signoz.io/docs/instrumentation/opentelemetry-rust/
   (tracer provider setup, axum/actix/reqwest/tonic framework integrations, tracing bridge)
-- ~/projects/lakescope-workspace/signoz.io/data/docs/instrumentation/rust/manual-instrumentation.mdx
+- https://signoz.io/docs/instrumentation/rust/manual-instrumentation/
   (manual span creation, attributes, events, error recording)
-- ~/projects/lakescope-workspace/signoz.io/data/docs/metrics-management/send-metrics/applications/opentelemetry-rust.mdx
+- https://signoz.io/docs/metrics-management/send-metrics/applications/opentelemetry-rust/
   (OTel metrics: MeterProvider setup, counters, histograms, gauges, observable instruments)
 
 ## Sentry platform source
-- ~/projects/lakescope-workspace/sentry/
+- https://github.com/getsentry/sentry
 
 ## Sentry Rust SDK (monorepo: sentry, sentry-core, sentry-tracing, sentry-tower, sentry-contexts, etc.)
-- ~/projects/rust-workspace/sentry-rust/
+- https://github.com/getsentry/sentry-rust
 
 ## PostHog platform source (SDKs, API docs, feature flag evaluation)
-- ~/projects/lakescope-workspace/posthog/
+- https://github.com/PostHog/posthog
 
 # Known context from prior analysis
 
@@ -108,7 +108,7 @@ Also inventory the current tracing setup: how tracing-subscriber is initialized,
 
 ## 2. Sentry integration analysis
 
-Examine ~/projects/rust-workspace/sentry-rust/ to understand:
+Examine https://github.com/getsentry/sentry-rust to understand:
 - Which subcrates are relevant for an axum + tracing app (likely: sentry, sentry-tracing, sentry-tower)
 - How sentry-tracing interacts with the tracing ecosystem — does it conflict with or complement tracing-opentelemetry?
 - Whether Sentry can ingest via OTel (Sentry has experimental OTel support) or requires its own SDK transport
@@ -117,7 +117,7 @@ Examine ~/projects/rust-workspace/sentry-rust/ to understand:
 
 ## 3. PostHog integration analysis
 
-Examine ~/projects/lakescope-workspace/posthog/ to understand:
+Examine https://github.com/PostHog/posthog to understand:
 - Whether a Rust SDK exists or if integration is HTTP API-based
 - What PostHog needs from the app: product analytics events, feature flag evaluation, user identification
 - Whether PostHog events should flow through the OTel pipeline (via OTel events/logs) or through a separate PostHog client

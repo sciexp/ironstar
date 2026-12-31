@@ -443,7 +443,7 @@ TypeScript tools use `web-components/` configuration:
 ## Environment configuration
 
 Ironstar uses environment variables for development configuration.
-Production deployments use Nix-managed secrets (see `~/.claude/commands/preferences/secrets.md`).
+Production deployments use Nix-managed secrets (see [secrets management](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-nix-and-secrets/.apm/skills/preferences-secrets/SKILL.md)).
 
 ### Development environment file
 
@@ -526,7 +526,7 @@ Use Nix-managed secrets with sops-nix or similar:
 }
 ```
 
-See `~/.claude/commands/preferences/secrets.md` for detailed secrets management patterns.
+See [secrets management](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-nix-and-secrets/.apm/skills/preferences-secrets/SKILL.md) for detailed secrets management patterns.
 
 ---
 

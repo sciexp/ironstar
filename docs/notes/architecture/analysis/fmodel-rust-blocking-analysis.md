@@ -397,8 +397,8 @@ Completing a9b.4 (Todo Decider) will unblock:
 
 ## References
 
-- fmodel-rust adoption evaluation: `/Users/crs58/projects/rust-workspace/ironstar/docs/notes/architecture/decisions/fmodel-rust-adoption-evaluation.md`
-- fmodel-rust: `~/projects/rust-workspace/fmodel-rust/`
-- fmodel-rust-demo: `~/projects/rust-workspace/fmodel-rust-demo/`
-- fmodel-rust-postgres: `~/projects/rust-workspace/fmodel-rust-postgres/`
-- fstore-sql: `~/projects/rust-workspace/fstore-sql/`
+- fmodel-rust adoption evaluation: [`ironstar/docs/notes/architecture/decisions/fmodel-rust-adoption-evaluation.md`](https://github.com/sciexp/ironstar/blob/main/docs/notes/architecture/decisions/fmodel-rust-adoption-evaluation.md)
+- fmodel-rust: [`fraktalio/fmodel-rust`](https://github.com/fraktalio/fmodel-rust)
+- fmodel-rust-demo: [`fraktalio/fmodel-rust-demo`](https://github.com/fraktalio/fmodel-rust-demo)
+- fmodel-rust-postgres: [`fraktalio/fmodel-rust-postgres`](https://github.com/fraktalio/fmodel-rust-postgres)
+- fstore-sql: [`fraktalio/fstore-sql`](https://github.com/fraktalio/fstore-sql)

@@ -3,7 +3,7 @@
 > A note from January 2026. What holds today is in [decisions](../../decisions.md).
 
 **Date:** 2026-01-05
-**Working directory:** `~/projects/rust-workspace/ironstar/`
+**Working directory:** the root of the ironstar repository
 
 ## Executive Summary
 
@@ -144,7 +144,7 @@ Leave reference issues disconnected from the main graph.
 **Adopt Option A** for maximum traceability:
 
 ```bash
-cd ~/projects/rust-workspace/ironstar
+cd ironstar
 
 # Link architectural reference issues to their parent epics
 bd dep add ironstar-53t ironstar-nyp --type documents

@@ -173,4 +173,4 @@ async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::
 ## References
 
 - [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
-- Zenoh key expressions: `~/projects/rust-workspace/zenoh` documentation
+- Zenoh key expressions: [`eclipse-zenoh/zenoh`](https://github.com/eclipse-zenoh/zenoh) documentation

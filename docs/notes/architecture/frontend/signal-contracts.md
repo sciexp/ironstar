@@ -593,6 +593,6 @@ The component receives option updates via `$chartOption` and reports selections 
 
 ## Related documentation
 
-- datastar-rust ReadSignals: `~/projects/rust-workspace/datastar-rust/src/axum.rs`
-- ts-rs documentation: `~/projects/rust-workspace/ts-rs/`
+- datastar-rust ReadSignals: [`datastar-rust/src/axum.rs`](https://github.com/starfederation/datastar-rust/blob/main/src/axum.rs)
+- ts-rs documentation: [`Aleph-Alpha/ts-rs`](https://github.com/Aleph-Alpha/ts-rs)
 - Signal extraction patterns: see the "datastar-rust — frontend as signal algebra" section in `../core/architecture-decisions.md`

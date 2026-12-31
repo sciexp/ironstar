@@ -27,7 +27,7 @@ The View object becomes disconnected from the DOM, causing memory leaks and brok
 
 ### The View class API
 
-From `/Users/crs58/projects/lakescope-workspace/vega-embed/src/embed.ts`, the vega-embed `Result` interface exposes:
+From [`vega-embed/src/embed.ts`](https://github.com/vega/vega-embed/blob/main/src/embed.ts), the vega-embed `Result` interface exposes:
 
 ```typescript
 export interface Result {
@@ -252,9 +252,9 @@ For detailed implementation including:
 See: `ds-echarts-integration-guide.md`
 
 **Source code references**:
-- **ds-echarts component**: `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/web/libs/lit/src/components/ds-echarts/ds-echarts.ts`
-- **ECharts library**: `~/projects/lakescope-workspace/echarts/`
-- **Lit framework**: `~/projects/lakescope-workspace/lit-web-components/`
+- **ds-echarts component**: `web/libs/lit/src/components/ds-echarts/ds-echarts.ts` in a fork of Northstar that is not public
+- **ECharts library**: [`apache/echarts`](https://github.com/apache/echarts)
+- **Lit framework**: [`lit/lit`](https://github.com/lit/lit)
 
 ### ds-echarts documentation reference table
 
@@ -308,17 +308,17 @@ ECharts integrates more tightly with Datastar's signal system, making it preferr
 
 ## Considerations for Mosaic integration (TBD)
 
-Mosaic (`/Users/crs58/projects/lakescope-workspace/mosaic`) provides a higher-level grammar of graphics built on DuckDB and Observable Plot.
+Mosaic ([`uwdata/mosaic`](https://github.com/uwdata/mosaic)) provides a higher-level grammar of graphics built on DuckDB and Observable Plot.
 It manages coordinated views through params and selections, with query optimization for large datasets.
 
 Mosaic is architecturally different from Vega-Lite in ways that affect Datastar integration:
 
-From `/Users/crs58/projects/lakescope-workspace/mosaic/docs/what-is-mosaic/index.md`:
+From [`mosaic/docs/what-is-mosaic/index.md`](https://github.com/uwdata/mosaic/blob/main/docs/what-is-mosaic/index.md):
 
 > A key idea is that interface components — Mosaic *clients* — publish their data needs as queries that are managed by a central *coordinator*. The coordinator may further optimize queries before issuing them to a backing *data source* such as DuckDB.
 
 Mosaic clients already have their own lifecycle and state management.
-The `makeClient` API documented in `/Users/crs58/projects/lakescope-workspace/mosaic/docs/web-clients/index.md` shows how Mosaic expects to manage component updates:
+The `makeClient` API documented in [`mosaic/docs/web-clients/index.md`](https://github.com/uwdata/mosaic/blob/main/docs/web-clients/index.md) shows how Mosaic expects to manage component updates:
 
 ```typescript
 let client = makeClient({
@@ -351,9 +351,9 @@ Ironstar uses Open Props for design tokens and Open Props UI for component styli
 
 The styling system has three layers:
 
-1. **Open Props** (`~/projects/lakescope-workspace/open-props`): provides design tokens as CSS custom properties (size scales, color palettes, easing functions, shadows, etc.)
+1. **Open Props** ([`argyleink/open-props`](https://github.com/argyleink/open-props)): provides design tokens as CSS custom properties (size scales, color palettes, easing functions, shadows, etc.)
 
-2. **Open Props UI** (`~/projects/lakescope-workspace/open-props-ui`): provides semantic component classes (`.button`, `.card`, etc.) which are copied into the project's `web-components/styles/components/` directory
+2. **Open Props UI** ([Open Props UI](https://open-props-ui.netlify.app)): provides semantic component classes (`.button`, `.card`, etc.) which are copied into the project's `web-components/styles/components/` directory
 
 3. **Theme layer** (`theme.css`): derives app-specific tokens from Open Props primitives, enabling theming via CSS custom properties without JavaScript
 
@@ -478,14 +478,14 @@ For complete SSE streaming patterns including event replay and projection update
 
 ### External source code references
 
-- **Datastar framework**: `~/projects/lakescope-workspace/datastar/`
-- **Datastar documentation**: `~/projects/lakescope-workspace/datastar-doc/`
-- **Datastar Go SDK**: `~/projects/lakescope-workspace/datastar-go/`
-- **Datastar Rust SDK**: `~/projects/rust-workspace/datastar-rust/`
-- **Northstar template** (Go + Datastar): `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/`
-- **Lit framework**: `~/projects/lakescope-workspace/lit-web-components/`
-- **ECharts**: `~/projects/lakescope-workspace/echarts/`
-- **Vega-embed**: `~/projects/lakescope-workspace/vega-embed/`
-- **Mosaic**: `~/projects/lakescope-workspace/mosaic/`
-- **esbuild**: `~/projects/lakescope-workspace/esbuild/`
-- **hypertext**: `~/projects/rust-workspace/hypertext/`
+- **Datastar framework**: [`starfederation/datastar`](https://github.com/starfederation/datastar)
+- **Datastar documentation**: [data-star.dev/docs](https://data-star.dev/docs)
+- **Datastar Go SDK**: [`starfederation/datastar-go`](https://github.com/starfederation/datastar-go)
+- **Datastar Rust SDK**: [`starfederation/datastar-rust`](https://github.com/starfederation/datastar-rust)
+- **Northstar template** (Go + Datastar): [`zangster300/northstar`](https://github.com/zangster300/northstar)
+- **Lit framework**: [`lit/lit`](https://github.com/lit/lit)
+- **ECharts**: [`apache/echarts`](https://github.com/apache/echarts)
+- **Vega-embed**: [`vega/vega-embed`](https://github.com/vega/vega-embed)
+- **Mosaic**: [`uwdata/mosaic`](https://github.com/uwdata/mosaic)
+- **esbuild**: [`evanw/esbuild`](https://github.com/evanw/esbuild)
+- **hypertext**: [`vidhanio/hypertext`](https://github.com/vidhanio/hypertext)

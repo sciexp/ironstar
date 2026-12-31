@@ -518,7 +518,7 @@ Consider process managers when:
 
 ### Reference
 
-See `~/.claude/commands/preferences/event-sourcing.md` for:
+See [event sourcing](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-event-driven-systems/.apm/skills/preferences-event-sourcing/SKILL.md) for:
 - Law 8: Never manage more than one flow per process manager
 - Law 9: Process managers consume events and emit commands
 - Saga implementation patterns with compensation
@@ -538,7 +538,7 @@ The fmodel-rust adoption decision was informed by both theoretical principles an
 | Kevin Hoffman, *Real World Event Sourcing* | Laws 7, 2, 10 directly inform pure Deciders, schema immutability, and testing patterns |
 | Scott Wlaschin, *Domain Modeling Made Functional* | Aggregates as consistency boundaries, smart constructor pattern |
 | Debasish Ghosh, *Functional and Reactive Domain Modeling* | Module algebra (Signature → Algebra → Interpreter), theoretical grounding for Decider pattern |
-| `~/.claude/commands/preferences/event-sourcing.md` | Theoretical synthesis and decision frameworks |
+| [event sourcing](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-event-driven-systems/.apm/skills/preferences-event-sourcing/SKILL.md) | Theoretical synthesis and decision frameworks |
 
 Hoffman's **Law 7** (work is a side effect) is the central principle: Deciders contain no I/O, enabling pure functional domain logic.
 **Law 2** (event schemas are immutable) drives the upcaster pattern for schema evolution.

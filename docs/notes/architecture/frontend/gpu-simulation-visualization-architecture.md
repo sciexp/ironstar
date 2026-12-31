@@ -51,7 +51,7 @@ Three categories of computation exist in this architecture, each with a natural 
 Computation that produces persisted, shared, or decision-driving results.
 The server is the source of truth per the Tao of Datastar.
 
-- Bayesian parameter inference (Hodosome.jl posteriors)
+- Bayesian parameter inference (posteriors from an offline Julia package)
 - Pre-computed posterior predictive check ensembles
 - DuckDB OLAP queries over stored simulation results
 - Model selection and comparison statistics
@@ -75,9 +75,9 @@ Results are ephemeral — they exist only for the current visualization session.
 
 Large-scale pre-computed results stored in Parquet, queryable via DuckDB.
 
-- PPC tier 3 ensembles (5M trajectories) from Hodosome.jl
+- PPC tier 3 ensembles (5M trajectories) from the offline Julia package
 - Summary statistics across parameter sweeps
-- Stored in omicslakehouse Parquet tables
+- Stored in Parquet tables of the data lakehouse
 - Served via DuckDB httpfs or DuckDB-WASM client-side querying
 
 ---
@@ -269,9 +269,9 @@ Forward simulation from server-provided parameters is "how to show it" — a pre
 ## Data flow architecture
 
 ```
-Hodosome.jl (offline)
+Julia package (offline)
   -> Bayesian inference -> posterior samples
-  -> Store in omicslakehouse Parquet via DuckDB
+  -> Store in data lakehouse Parquet via DuckDB
 
 Ironstar server (request time)
   -> DuckDB queries posterior samples
@@ -305,10 +305,10 @@ Internal ironstar architecture:
 
 External source code references:
 
-- `~/projects/lakescope-workspace/three.js/` — three.js source (WebGPURenderer, TSL, StorageBufferAttribute)
-- `~/projects/lakescope-workspace/TypeGPU/` — type-safe WebGPU toolkit (`@typegpu/three` interop)
-- `~/projects/lakescope-workspace/ChartGPU/` — WebGPU-native 2D streaming charts
-- `~/projects/rust-workspace/wgsl-rs/` — Rust to WGSL transpiler (watch list)
-- `~/projects/hodosome-workspace/Hodosome.jl/` — Gillespie SSA and FSP simulation (Catalyst.jl, JumpProcesses.jl)
-- `~/projects/hodosome-workspace/hodosome/` — methodology specification and data pipeline architecture
-- `~/projects/omicslake-workspace/omicslakehouse/` — pre-computed simulation data in Parquet (SCOO star schema)
+- [`mrdoob/three.js`](https://github.com/mrdoob/three.js) — three.js source (WebGPURenderer, TSL, StorageBufferAttribute)
+- [`software-mansion/TypeGPU`](https://github.com/software-mansion/TypeGPU) — type-safe WebGPU toolkit (`@typegpu/three` interop)
+- [`ChartGPU/ChartGPU`](https://github.com/ChartGPU/ChartGPU) — WebGPU-native 2D streaming charts
+- [`schell/wgsl-rs`](https://github.com/schell/wgsl-rs) — Rust to WGSL transpiler (watch list)
+- A Julia package that is not public — Gillespie SSA and FSP simulation (Catalyst.jl, JumpProcesses.jl)
+- A repository that is not public — methodology specification and data pipeline architecture
+- A data lakehouse that is not public — pre-computed simulation data in Parquet (SCOO star schema)

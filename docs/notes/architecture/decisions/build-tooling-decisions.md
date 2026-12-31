@@ -84,7 +84,7 @@ No class extraction or template scanning is required—Open Props tokens are ref
 
 **Local repository:**
 
-- `rolldown` at `~/projects/rust-workspace/rolldown` - Rust-native JavaScript/CSS bundler
+- `rolldown` at [`rolldown/rolldown`](https://github.com/rolldown/rolldown) - Rust-native JavaScript/CSS bundler
 
 ---
 

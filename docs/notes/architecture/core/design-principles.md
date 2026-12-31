@@ -36,7 +36,7 @@ The following Laws are explicitly embodied in our architecture:
 | **Law 2**: Event schemas are immutable | Schema evolution via versioned event types with upcasters, not mutations |
 | **Law 10**: Aggregates own event streams | TestFramework DSL asserts events, not aggregate internals |
 
-For complete Law definitions and theoretical synthesis, see `~/.claude/commands/preferences/event-sourcing.md`.
+For complete Law definitions and theoretical synthesis, see [event sourcing](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-event-driven-systems/.apm/skills/preferences-event-sourcing/SKILL.md).
 For implementation details, see `../decisions/cqrs-implementation-decisions.md`.
 
 ---

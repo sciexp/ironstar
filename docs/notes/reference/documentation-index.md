@@ -78,9 +78,9 @@ Read these when working with pub/sub, event distribution, or scaling beyond sing
 
 ## External references
 
-- Datastar SDK specification: `~/projects/lakescope-workspace/datastar/sdk/ADR.md`
-- Datastar documentation: `~/projects/lakescope-workspace/datastar-doc/`
-- Tao of Datastar: `~/projects/lakescope-workspace/datastar-doc/guide_the_tao_of_datastar.md`
-- Northstar (Go template): `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/`
-- Open Props design tokens: `~/projects/lakescope-workspace/open-props/`
-- Open Props UI components: `~/projects/lakescope-workspace/open-props-ui/`
+- Datastar SDK specification: [`datastar/sdk/ADR.md`](https://github.com/starfederation/datastar/blob/develop/sdk/ADR.md)
+- Datastar documentation: [data-star.dev/docs](https://data-star.dev/docs)
+- Tao of Datastar: [data-star.dev: The Tao of Datastar](https://data-star.dev/guide/the_tao_of_datastar)
+- Northstar (Go template): [`zangster300/northstar`](https://github.com/zangster300/northstar)
+- Open Props design tokens: [`argyleink/open-props`](https://github.com/argyleink/open-props)
+- Open Props UI components: [Open Props UI](https://open-props-ui.netlify.app)

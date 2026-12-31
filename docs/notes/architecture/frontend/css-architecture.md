@@ -28,7 +28,7 @@ Open Props provides comprehensive design tokens across multiple categories:
 
 Unlike utility-first frameworks, Open Props UI follows a copy-paste ownership model:
 
-1. **Browse components** at Open Props UI repository (`~/projects/lakescope-workspace/open-props-ui`)
+1. **Browse components** at Open Props UI repository ([Open Props UI](https://open-props-ui.netlify.app))
 2. **Copy CSS** for needed components into `web-components/styles/components/`
 3. **Customize freely** - you own the CSS, modify as needed
 4. **No npm dependency** - component CSS is not installed via npm
@@ -185,7 +185,7 @@ With layers, the layer order determines precedence.
 ### Open Props UI layer structure
 
 Open Props UI uses a specific layer structure for organizing styles with sublayers for component organization.
-Reference implementation at `~/projects/lakescope-workspace/open-props-ui` uses:
+Reference implementation at [Open Props UI](https://open-props-ui.netlify.app) uses:
 
 ```css
 @layer openprops, normalize, theme, components.root, components.extended, utils;
@@ -357,7 +357,7 @@ Components may contain composition classes, but compositions remain layout-agnos
 7. **Cover**: Full-height container with centered principal element
 8. **Grid**: Auto-filling responsive grid
 
-For complete CSS patterns and custom property reference, see `~/.claude/commands/preferences/hypermedia-development/04-css-architecture.md`.
+For complete CSS patterns and custom property reference, see [CSS architecture](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-web-platform-and-deployment/.apm/skills/preferences-hypermedia-development/04-css-architecture.md).
 The "Composition primitives" section below provides detailed documentation of each primitive with examples.
 
 **Integration with hypertext templates**:
@@ -618,5 +618,5 @@ The main CSS entry point imports Open Props tokens, theme customizations, and co
 - Integration patterns: `integration-patterns.md` (Lit components, web components, third-party libraries)
 - Architecture decisions: `../core/architecture-decisions.md` (Open Props rationale, design philosophy)
 - Local repositories:
-  - Open Props: `~/projects/lakescope-workspace/open-props`
-  - Open Props UI: `~/projects/lakescope-workspace/open-props-ui`
+  - Open Props: [`argyleink/open-props`](https://github.com/argyleink/open-props)
+  - Open Props UI: [Open Props UI](https://open-props-ui.netlify.app)

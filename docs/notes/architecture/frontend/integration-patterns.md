@@ -152,7 +152,7 @@ Use Lit instead of vanilla web components when ALL of these conditions apply:
 
 The ds-echarts component from northstar demonstrates this pattern perfectly:
 
-**Source**: `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/web/libs/lit/src/components/ds-echarts/ds-echarts.ts`
+**Source**: `web/libs/lit/src/components/ds-echarts/ds-echarts.ts` in a fork of Northstar that is not public
 
 **Ironstar implementation**: See `ds-echarts-integration-guide.md` for the complete ironstar adaptation.
 
@@ -227,7 +227,7 @@ See `frontend-build-pipeline.md` for configuration options including the proven 
 
 ### Complete implementation reference
 
-See `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/docs/notes/echarts/datastar-lit-echarts-component-guide.md` for complete implementation details including:
+A component guide in a fork of Northstar that is not public has complete implementation details including:
 - Component property reference
 - Event system design
 - Hypertext template patterns
@@ -235,10 +235,10 @@ See `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/docs/not
 
 ### Source code references
 
-- **Lit framework**: `~/projects/lakescope-workspace/lit-web-components/` (core library source)
-- **Northstar examples**: `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/web/libs/lit/src/components/`
-- **Datastar integration**: `~/projects/lakescope-workspace/datastar/` (SSE protocol, `data-attr:*` binding semantics)
-- **esbuild bundler**: `~/projects/lakescope-workspace/esbuild/` (Go-based bundler used in Northstar)
+- **Lit framework**: [`lit/lit`](https://github.com/lit/lit) (core library source)
+- **Northstar examples**: [`northstar/web/libs/lit/src/components`](https://github.com/zangster300/northstar/tree/main/web/libs/lit/src/components)
+- **Datastar integration**: [`starfederation/datastar`](https://github.com/starfederation/datastar) (SSE protocol, `data-attr:*` binding semantics)
+- **esbuild bundler**: [`evanw/esbuild`](https://github.com/evanw/esbuild) (Go-based bundler used in Northstar)
 
 ---
 
@@ -304,7 +304,7 @@ The `DatastarRequest` extractor detects these headers and extracts Some(Datastar
 
 This pattern is demonstrated in the northstar Go template using the `ssr.IsDatastar(r)` helper:
 
-**Source**: `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/internal/ssr/`
+**Source**: the `internal/ssr` package of a local version of [Northstar](https://github.com/zangster300/northstar)
 
 The Rust equivalent uses axum's type-safe extractors:
 
@@ -423,9 +423,9 @@ hypertext's lazy evaluation ensures no work is wasted.
 
 ### Related patterns
 
-- **Northstar reference**: `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/internal/ssr/datastar.go`
-- **datastar-rust SDK**: `~/projects/rust-workspace/datastar-rust/src/axum.rs` (DatastarRequest extractor implementation)
-- **Canonical SDK spec**: `~/projects/lakescope-workspace/datastar/sdk/ADR.md` (Datastar request detection semantics)
+- **Northstar reference**: `internal/ssr/datastar.go` in a local version of [Northstar](https://github.com/zangster300/northstar)
+- **datastar-rust SDK**: [`datastar-rust/src/axum.rs`](https://github.com/starfederation/datastar-rust/blob/main/src/axum.rs) (DatastarRequest extractor implementation)
+- **Canonical SDK spec**: [`datastar/sdk/ADR.md`](https://github.com/starfederation/datastar/blob/develop/sdk/ADR.md) (Datastar request detection semantics)
 
 ---
 
@@ -527,14 +527,14 @@ For specific visualization library implementations (Vega-Lite, ECharts, Mosaic),
 
 ### External source code references
 
-- **Datastar framework**: `~/projects/lakescope-workspace/datastar/`
-- **Datastar documentation**: `~/projects/lakescope-workspace/datastar-doc/`
-- **Datastar Go SDK**: `~/projects/lakescope-workspace/datastar-go/`
-- **Datastar Rust SDK**: `~/projects/rust-workspace/datastar-rust/`
-- **Northstar template** (Go + Datastar): `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/`
-- **Lit framework**: `~/projects/lakescope-workspace/lit-web-components/`
-- **ECharts**: `~/projects/lakescope-workspace/echarts/`
-- **Vega-embed**: `~/projects/lakescope-workspace/vega-embed/`
-- **Mosaic**: `~/projects/lakescope-workspace/mosaic/`
-- **esbuild**: `~/projects/lakescope-workspace/esbuild/`
-- **hypertext**: `~/projects/rust-workspace/hypertext/`
+- **Datastar framework**: [`starfederation/datastar`](https://github.com/starfederation/datastar)
+- **Datastar documentation**: [data-star.dev/docs](https://data-star.dev/docs)
+- **Datastar Go SDK**: [`starfederation/datastar-go`](https://github.com/starfederation/datastar-go)
+- **Datastar Rust SDK**: [`starfederation/datastar-rust`](https://github.com/starfederation/datastar-rust)
+- **Northstar template** (Go + Datastar): [`zangster300/northstar`](https://github.com/zangster300/northstar)
+- **Lit framework**: [`lit/lit`](https://github.com/lit/lit)
+- **ECharts**: [`apache/echarts`](https://github.com/apache/echarts)
+- **Vega-embed**: [`vega/vega-embed`](https://github.com/vega/vega-embed)
+- **Mosaic**: [`uwdata/mosaic`](https://github.com/uwdata/mosaic)
+- **esbuild**: [`evanw/esbuild`](https://github.com/evanw/esbuild)
+- **hypertext**: [`vidhanio/hypertext`](https://github.com/vidhanio/hypertext)

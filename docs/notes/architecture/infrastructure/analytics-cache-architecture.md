@@ -290,7 +290,7 @@ For implementation patterns and Zenoh-based invalidation, see `analytics-cache-p
 - [moka GitHub](https://github.com/moka-rs/moka)
 - [rkyv benchmark](https://david.kolo.ski/blog/rkyv-is-faster-than/)
 - [rust serialization benchmark](https://github.com/djkoloski/rust_serialization_benchmark)
-- [redb design.md](/Users/crs58/projects/rust-workspace/redb/docs/design.md)
+- [redb design.md](https://github.com/cberner/redb/blob/master/docs/design.md)
 - [redb 1.0 release](https://www.redb.org/post/2023/06/16/1-0-stable-release/)
 - [Arrow IPC in DuckDB](https://duckdb.org/2025/05/23/arrow-ipc-support-in-duckdb)
 - [sled GitHub](https://github.com/spacejam/sled)

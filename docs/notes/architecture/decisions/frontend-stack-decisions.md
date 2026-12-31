@@ -320,7 +320,7 @@ There's no need for a JIT compiler to watch template files and generate utility 
 
 **Local repository:**
 
-- `open-props` at `~/projects/lakescope-workspace/open-props` - CSS design tokens library
+- `open-props` at [`argyleink/open-props`](https://github.com/argyleink/open-props) - CSS design tokens library
 
 **Integration pattern:**
 
@@ -472,7 +472,7 @@ When Datastar already provides reactivity, adding React for UI components introd
 
 **Local repository:**
 
-- `open-props-ui` at `~/projects/lakescope-workspace/open-props-ui` - Pure CSS component library
+- `open-props-ui` at [Open Props UI](https://open-props-ui.netlify.app) - Pure CSS component library
 
 **Integration pattern:**
 

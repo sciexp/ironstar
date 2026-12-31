@@ -555,5 +555,5 @@ impl IntoResponse for AppError {
 ## Related documentation
 
 - **Error handling decisions**: `error-handling-decisions.md` — Design principles, CQRS propagation patterns, migration strategy
-- **Railway-oriented programming**: `~/.claude/commands/preferences/railway-oriented-programming.md` — Result types, bind, apply patterns
-- **Rust error handling**: `~/.claude/commands/preferences/rust-development/02-error-handling.md` — Language-specific patterns
+- **Railway-oriented programming**: [railway-oriented programming](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-functional-programming-theory/.apm/skills/preferences-railway-oriented-programming/SKILL.md) — Result types, bind, apply patterns
+- **Rust error handling**: [Rust development](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-programming-languages/.apm/skills/preferences-rust-development/SKILL.md) — Language-specific patterns

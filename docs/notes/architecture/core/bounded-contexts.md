@@ -822,5 +822,5 @@ These patterns enable:
 - `architecture-decisions.md` - Strategic classification driving context boundaries
 - `crate-architecture.md` - Multi-crate decomposition plan with HasXxx traits
 - `crate-services-composition.md` - Service layer patterns and composition root
-- `~/.claude/commands/preferences/bounded-context-design.md` - Full DDD pattern catalog
-- `~/.claude/commands/preferences/strategic-domain-analysis.md` - Core/Supporting/Generic classification
+- [bounded context design](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-domain-driven-architecture/.apm/skills/preferences-bounded-context-design/SKILL.md) - Full DDD pattern catalog
+- [strategic domain analysis](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-domain-driven-architecture/.apm/skills/preferences-discovery-process/SKILL.md) - Core/Supporting/Generic classification

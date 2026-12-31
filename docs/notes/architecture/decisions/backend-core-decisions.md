@@ -406,9 +406,9 @@ let results: Vec<Row> = pool.conn(|conn| {
 This pattern separates concerns: visualization components (ECharts, Vega-Lite) handle rendering, while DuckDB handles data access regardless of whether the source is local event projections or remote datasets.
 
 **Local references:**
-- `~/projects/rust-workspace/rust-duckdb-huggingface-ducklake-query` — reference implementation demonstrating hf:// queries
-- `~/projects/omicslake-workspace/marhar-frozen` — DuckLake fixture data creation
-- `~/projects/omicslake-workspace/marhar-duckdb-tools` — DuckDB tooling for data lake operations
+- An example repository that is not public — reference implementation demonstrating hf:// queries
+- [`marhar/frozen`](https://github.com/marhar/frozen) — DuckLake fixture data creation
+- [`marhar/duckdb_tools`](https://github.com/marhar/duckdb_tools) — DuckDB tooling for data lake operations
 
 ---
 

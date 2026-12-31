@@ -6,19 +6,19 @@ All dependencies with local source code available for reference.
 
 ## Core Rust dependencies
 
-| Dependency | Local Path | Description |
+| Dependency | Source | Description |
 |------------|------------|-------------|
-| axum | `~/projects/rust-workspace/axum` | Web framework with SSE support |
-| tokio | `~/projects/rust-workspace/tokio` | Async runtime |
-| hypertext | `~/projects/rust-workspace/hypertext` | Lazy HTML templating (maud-compatible syntax) |
-| sqlx | `~/projects/rust-workspace/sqlx` | Async SQL with compile-time validation |
-| moka | `~/projects/rust-workspace/moka-caching` | Async in-memory cache with TTL for analytics |
-| rkyv | `~/projects/rust-workspace/rkyv-deserialization` | Zero-copy deserialization for cache serialization |
-| async-duckdb | `~/projects/rust-workspace/async-duckdb` | Async DuckDB wrapper with connection pooling |
-| duckdb-rs | `~/projects/omicslake-workspace/duckdb-rs` | DuckDB Rust bindings (wrapped by async-duckdb) |
-| ts-rs | `~/projects/rust-workspace/ts-rs` | TypeScript type generation from Rust structs |
-| rust-embed | `~/projects/rust-workspace/rust-embed` | Static asset embedding at compile time |
-| fmodel-rust | `~/projects/rust-workspace/fmodel-rust` | Functional domain modeling with Decider pattern (primary ES abstraction) |
+| axum | [`tokio-rs/axum`](https://github.com/tokio-rs/axum) | Web framework with SSE support |
+| tokio | [`tokio-rs/tokio`](https://github.com/tokio-rs/tokio) | Async runtime |
+| hypertext | [`vidhanio/hypertext`](https://github.com/vidhanio/hypertext) | Lazy HTML templating (maud-compatible syntax) |
+| sqlx | [`transact-rs/sqlx`](https://github.com/transact-rs/sqlx) | Async SQL with compile-time validation |
+| moka | [`moka-rs/moka`](https://github.com/moka-rs/moka) | Async in-memory cache with TTL for analytics |
+| rkyv | [`rkyv/rkyv`](https://github.com/rkyv/rkyv) | Zero-copy deserialization for cache serialization |
+| async-duckdb | [`jessekrubin/async-duckdb`](https://github.com/jessekrubin/async-duckdb) | Async DuckDB wrapper with connection pooling |
+| duckdb-rs | [`duckdb/duckdb-rs`](https://github.com/duckdb/duckdb-rs) | DuckDB Rust bindings (wrapped by async-duckdb) |
+| ts-rs | [`Aleph-Alpha/ts-rs`](https://github.com/Aleph-Alpha/ts-rs) | TypeScript type generation from Rust structs |
+| rust-embed | [rust-embed](https://pyrossh.dev/repos/rust-embed) | Static asset embedding at compile time |
+| fmodel-rust | [`fraktalio/fmodel-rust`](https://github.com/fraktalio/fmodel-rust) | Functional domain modeling with Decider pattern (primary ES abstraction) |
 
 ## fmodel ecosystem
 
@@ -27,13 +27,13 @@ The Decider pattern enforces near-pure functional semantics: `decide(command, st
 Fraktalio maintains implementations across languages (Kotlin, Rust, TypeScript) and the fstore-sql persistence layer, all sharing this foundational pattern.
 ironstar adopts fmodel-rust as its primary event sourcing abstraction based on the evaluation in `docs/notes/architecture/decisions/fmodel-rust-adoption-evaluation.md`.
 
-| Repository | Local Path | Description |
+| Repository | Source | Description |
 |------------|------------|-------------|
-| fmodel-rust | `~/projects/rust-workspace/fmodel-rust` | Core library: Decider, View, Saga, EventSourcedAggregate |
-| fmodel-rust-demo | `~/projects/rust-workspace/fmodel-rust-demo` | Working example implementing fstore-sql pattern with sqlx (Order + Restaurant domains) |
-| fmodel-rust-postgres | `~/projects/rust-workspace/fmodel-rust-postgres` | PostgreSQL EventRepository implementing fstore-sql pattern via pgrx |
-| fstore-sql | `~/projects/rust-workspace/fstore-sql` | Canonical PostgreSQL event store schema (SQL functions API, not Rust); reference for all EventRepository implementations |
-| fmodel (Kotlin) | `~/projects/rust-workspace/fmodel` | Original Kotlin implementation (canonical reference) |
+| fmodel-rust | [`fraktalio/fmodel-rust`](https://github.com/fraktalio/fmodel-rust) | Core library: Decider, View, Saga, EventSourcedAggregate |
+| fmodel-rust-demo | [`fraktalio/fmodel-rust-demo`](https://github.com/fraktalio/fmodel-rust-demo) | Working example implementing fstore-sql pattern with sqlx (Order + Restaurant domains) |
+| fmodel-rust-postgres | [`fraktalio/fmodel-rust-postgres`](https://github.com/fraktalio/fmodel-rust-postgres) | PostgreSQL EventRepository implementing fstore-sql pattern via pgrx |
+| fstore-sql | [`fraktalio/fstore-sql`](https://github.com/fraktalio/fstore-sql) | Canonical PostgreSQL event store schema (SQL functions API, not Rust); reference for all EventRepository implementations |
+| fmodel (Kotlin) | [`fraktalio/fmodel`](https://github.com/fraktalio/fmodel) | Original Kotlin implementation (canonical reference) |
 
 ### fstore-sql pattern
 
@@ -47,7 +47,7 @@ The pattern provides:
 - `stream_events()` function with partition locking for concurrent consumers
 
 ironstar's SQLite schema (in the evaluation document, lines 135-198) adapts this pattern for SQLite.
-Key files: `~/projects/rust-workspace/fstore-sql/schema.sql` (468 lines), `~/projects/rust-workspace/fstore-sql/README.md`.
+Key files: [`fstore-sql/schema.sql`](https://github.com/fraktalio/fstore-sql/blob/main/schema.sql) (468 lines), [`fstore-sql/README.md`](https://github.com/fraktalio/fstore-sql/blob/main/README.md).
 
 ### Key abstractions
 
@@ -61,7 +61,7 @@ Key files: `~/projects/rust-workspace/fstore-sql/schema.sql` (468 lines), `~/pro
 - `combine()`: Merge independent Deciders (different command/event types)
 - `merge()`: Merge Deciders/Views with same event type
 
-See `~/projects/rust-workspace/fmodel-rust/README.md` for complete API documentation.
+See [`fmodel-rust/README.md`](https://github.com/fraktalio/fmodel-rust/blob/main/README.md) for complete API documentation.
 
 ## CQRS/Event sourcing references (historical)
 
@@ -69,16 +69,16 @@ These libraries were evaluated during ironstar's architecture design phase.
 fmodel-rust was selected over cqrs-es/esrs due to its pure function enforcement and algebraic composition model.
 See `docs/notes/architecture/decisions/fmodel-rust-adoption-evaluation.md` for the complete evaluation.
 
-For theoretical foundations and cross-cutting event sourcing principles, see `~/.claude/commands/preferences/event-sourcing.md`.
+For theoretical foundations and cross-cutting event sourcing principles, see [event sourcing](https://github.com/sciexp/vanixiets/blob/main/modules/home/ai/plugins/preferences-event-driven-systems/.apm/skills/preferences-event-sourcing/SKILL.md).
 That document synthesizes Hoffman's Laws with category-theoretic grounding and provides decision frameworks for when to use event sourcing.
 
 ### Primary source materials
 
-| Source | Local Path | Key Patterns |
+| Source | Form | Key Patterns |
 |--------|------------|--------------|
-| Kevin Hoffman, *Real World Event Sourcing* (2024) | `~/projects/functional-programming-workspace/real-world-event-sourcing/` | Ten Laws of Event Sourcing, process managers, injectors/notifiers, event schema evolution |
-| Debasish Ghosh, *Functional and Reactive Domain Modeling* (2016) | `~/projects/functional-programming-workspace/functional-and-reactive-domain-modeling/` | Module algebra (signatures/algebras/interpreters), algebraic laws, free monads, reactive streams |
-| Scott Wlaschin, *Domain Modeling Made Functional* (2018) | `~/projects/functional-programming-workspace/domain-modeling-made-functional/` | Aggregates as consistency boundaries, workflows as pipelines, railway-oriented programming |
+| Kevin Hoffman, *Real World Event Sourcing* (2024) | the book | Ten Laws of Event Sourcing, process managers, injectors/notifiers, event schema evolution |
+| Debasish Ghosh, *Functional and Reactive Domain Modeling* (2016) | the book | Module algebra (signatures/algebras/interpreters), algebraic laws, free monads, reactive streams |
+| Scott Wlaschin, *Domain Modeling Made Functional* (2018) | the book | Aggregates as consistency boundaries, workflows as pipelines, railway-oriented programming |
 
 The preference documents synthesize all three approaches:
 - Wlaschin provides practical patterns (smart constructors, workflows as pipelines, making illegal states unrepresentable)
@@ -87,13 +87,13 @@ The preference documents synthesize all three approaches:
 
 ### Rust pattern libraries (evaluated, not adopted as dependencies)
 
-| Reference | Local Path | Patterns Studied | Why Not Adopted |
+| Reference | Source | Patterns Studied | Why Not Adopted |
 |-----------|------------|------------------|-----------------|
-| cqrs-es | `~/projects/rust-workspace/cqrs-es` | Aggregate trait, EventStore abstraction, TestFramework DSL | Mutable `apply(&mut self)` violates purity |
-| sqlite-es | `~/projects/rust-workspace/sqlite-es` | SQLite event schema, optimistic locking | Thin adapter; value in patterns, not library |
-| esrs | `~/projects/rust-workspace/event_sourcing.rs` | Pure sync aggregates, Upcaster pattern | PostgreSQL-only; no SQLite backend |
-| kameo_es | `~/projects/rust-workspace/kameo_es` | Actor + ES composition | Alpha maturity |
-| SierraDB | `~/projects/rust-workspace/sierradb` | Distributed event store design | Pre-production; overkill for single-node |
+| cqrs-es | [`serverlesstechnology/cqrs`](https://github.com/serverlesstechnology/cqrs) | Aggregate trait, EventStore abstraction, TestFramework DSL | Mutable `apply(&mut self)` violates purity |
+| sqlite-es | [`johnbcodes/sqlite-es`](https://github.com/johnbcodes/sqlite-es) | SQLite event schema, optimistic locking | Thin adapter; value in patterns, not library |
+| esrs | [`primait/event_sourcing.rs`](https://github.com/primait/event_sourcing.rs) | Pure sync aggregates, Upcaster pattern | PostgreSQL-only; no SQLite backend |
+| kameo_es | [`sierra-db/kameo_es`](https://github.com/sierra-db/kameo_es) | Actor + ES composition | Alpha maturity |
+| SierraDB | [`sierra-db/sierradb`](https://github.com/sierra-db/sierradb) | Distributed event store design | Pre-production; overkill for single-node |
 
 ### Patterns retained from these references (now implemented via fmodel-rust)
 
@@ -108,78 +108,78 @@ The Datastar core developers are primarily Go developers, so the Go SDK and temp
 When implementing ironstar, study the Go examples (especially northstar) as primary references for patterns like web component integration and SSE streaming architecture, then adapt them for Rust's type system and functional idioms.
 Note: northstar uses Tailwind+DaisyUI while ironstar uses Open Props + Open Props UI, so CSS styling patterns will differ.
 
-| Dependency | Local Path | Description |
+| Dependency | Source | Description |
 |------------|------------|-------------|
-| datastar | `~/projects/lakescope-workspace/datastar` | Main datastar repository (frontend JS + SDK specs) |
-| datastar-doc | `~/projects/lakescope-workspace/datastar-doc` | Local markdown copy of datastar documentation |
-| datastar-rust | `~/projects/rust-workspace/datastar-rust` | Rust SDK for SSE generation |
-| datastar-rust-lince | `~/projects/rust-workspace/datastar-rust-lince` | Real-world usage example |
-| datastar-go | `~/projects/lakescope-workspace/datastar-go` | Go SDK (reference implementation) |
-| datastar-go-template-minimal | `~/projects/lakescope-workspace/datastar-go-template-minimal` | Minimal Go template (SSE basics without NATS) |
-| northstar | `~/projects/lakescope-workspace/datastar-go-nats-template-northstar` | Full-featured Go template with NATS, Templ, web components |
+| datastar | [`starfederation/datastar`](https://github.com/starfederation/datastar) | Main datastar repository (frontend JS + SDK specs) |
+| datastar documentation | [data-star.dev/docs](https://data-star.dev/docs) | Datastar guide and reference |
+| datastar-rust | [`starfederation/datastar-rust`](https://github.com/starfederation/datastar-rust) | Rust SDK for SSE generation |
+| datastar-rust-lince | [`lince-social/lince`](https://github.com/lince-social/lince) | Real-world usage example |
+| datastar-go | [`starfederation/datastar-go`](https://github.com/starfederation/datastar-go) | Go SDK (reference implementation) |
+| datastar-go-template-minimal | a local template, public source not known | Minimal Go template (SSE basics without NATS) |
+| northstar | [`zangster300/northstar`](https://github.com/zangster300/northstar) | Full-featured Go template with NATS, Templ, web components |
 
-**Canonical SDK specification**: `~/projects/lakescope-workspace/datastar/sdk/ADR.md`
+**Canonical SDK specification**: [`datastar/sdk/ADR.md`](https://github.com/starfederation/datastar/blob/develop/sdk/ADR.md)
 
 All ironstar SSE implementations must conform to this specification.
 Key types: `PatchElements`, `PatchSignals`, `ReadSignals<T>`.
 
 ## Alternative Datastar implementations (reference)
 
-| Implementation | Local Path | Description |
+| Implementation | Source | Description |
 |----------------|------------|-------------|
-| http-nu | `~/projects/rust-workspace/http-nu` | Nushell-scriptable HTTP server with Datastar SDK |
-| xs | `~/projects/rust-workspace/xs` | Event store with http-nu + Datastar examples |
+| http-nu | [`cablehead/http-nu`](https://github.com/cablehead/http-nu) | Nushell-scriptable HTTP server with Datastar SDK |
+| xs | [`cablehead/xs`](https://github.com/cablehead/xs) | Event store with http-nu + Datastar examples |
 
 These projects take a different architectural approach (Nushell scripting vs compiled Rust) but contain useful Datastar integration patterns and edge case handling.
 See their TodoMVC implementations for SSE formatting and signal parsing patterns.
 
 ## Infrastructure and tooling
 
-| Dependency | Local Path | Description |
+| Dependency | Source | Description |
 |------------|------------|-------------|
-| nix-cargo-crane | `~/projects/nix-workspace/nix-cargo-crane` | Crane library for Nix-based Rust builds (cargoNextest, cargoTest, cargoDocTest) |
-| rust-flake | `~/projects/rust-workspace/rust-flake` | Flake module abstraction over crane with rust-overlay integration |
-| cargo-nextest | `~/projects/rust-workspace/nextest` | Fast test runner with partitioning, JUnit output, retries |
-| process-compose | `~/projects/nix-workspace/process-compose` | Process orchestration |
-| process-compose-flake | `~/projects/nix-workspace/process-compose-flake` | Nix flake integration |
-| rolldown | `~/projects/rust-workspace/rolldown` | Rust-native JS/CSS bundler |
-| rollup-plugin-output-manifest | `~/projects/rust-workspace/rollup-plugin-output-manifest` | Rolldown manifest.json generation (maps entry names to hashed filenames) |
-| zenoh | `~/projects/rust-workspace/zenoh` | Distributed pub/sub + storage (future) |
+| nix-cargo-crane | [`ipetkov/crane`](https://github.com/ipetkov/crane) | Crane library for Nix-based Rust builds (cargoNextest, cargoTest, cargoDocTest) |
+| rust-flake | [`juspay/rust-flake`](https://github.com/juspay/rust-flake) | Flake module abstraction over crane with rust-overlay integration |
+| cargo-nextest | [`nextest-rs/nextest`](https://github.com/nextest-rs/nextest) | Fast test runner with partitioning, JUnit output, retries |
+| process-compose | [`F1bonacc1/process-compose`](https://github.com/F1bonacc1/process-compose) | Process orchestration |
+| process-compose-flake | [`Platonic-Systems/process-compose-flake`](https://github.com/Platonic-Systems/process-compose-flake) | Nix flake integration |
+| rolldown | [`rolldown/rolldown`](https://github.com/rolldown/rolldown) | Rust-native JS/CSS bundler |
+| rollup-plugin-output-manifest | [`shuizhongyueming/rollup-plugin-output-manifest`](https://github.com/shuizhongyueming/rollup-plugin-output-manifest) | Rolldown manifest.json generation (maps entry names to hashed filenames) |
+| zenoh | [`eclipse-zenoh/zenoh`](https://github.com/eclipse-zenoh/zenoh) | Distributed pub/sub + storage (future) |
 
 ## CSS and styling
 
-| Dependency | Local Path | Description |
+| Dependency | Source | Description |
 |------------|------------|-------------|
-| open-props | `~/projects/lakescope-workspace/open-props` | CSS design tokens library |
-| open-props-ui | `~/projects/lakescope-workspace/open-props-ui` | Pure CSS component library (copy-paste model) |
+| open-props | [`argyleink/open-props`](https://github.com/argyleink/open-props) | CSS design tokens library |
+| open-props-ui | [Open Props UI](https://open-props-ui.netlify.app) | Pure CSS component library (copy-paste model) |
 
 ## Reference implementations (alternative approaches)
 
-| Dependency | Local Path | Description |
+| Dependency | Source | Description |
 |------------|------------|-------------|
-| maud | `~/projects/rust-workspace/maud` | Alternative HTML templating (eager evaluation) |
-| askama | `~/projects/rust-workspace/askama` | Alternative HTML templating (file-based) |
-| nats.rs | `~/projects/rust-workspace/nats.rs` | NATS Rust client (for reference, not used) |
-| nats-server | `~/projects/lakescope-workspace/nats-server` | NATS server (Go, for reference) |
+| maud | [`lambda-fairy/maud`](https://github.com/lambda-fairy/maud) | Alternative HTML templating (eager evaluation) |
+| askama | [`askama-rs/askama`](https://github.com/askama-rs/askama) | Alternative HTML templating (file-based) |
+| nats.rs | [`nats-io/nats.rs`](https://github.com/nats-io/nats.rs) | NATS Rust client (for reference, not used) |
+| nats-server | [`nats-io/nats-server`](https://github.com/nats-io/nats-server) | NATS server (Go, for reference) |
 
 ## Template references
 
-| Template | Local Path | Description |
+| Template | Source | Description |
 |----------|------------|-------------|
-| rust-nix-template | `~/projects/rust-workspace/rust-nix-template` | Rust + Nix template pattern |
-| typescript-nix-template | `~/projects/nix-workspace/typescript-nix-template` | TypeScript + Nix template pattern |
-| python-nix-template | `~/projects/nix-workspace/python-nix-template` | Python + Nix template pattern |
-| hypertext-typst-nix-youwen5-web | `~/projects/rust-workspace/hypertext-typst-nix-youwen5-web` | Hypertext + Nix pattern (uses Tailwind, not datastar) |
+| rust-nix-template | [`srid/rust-nix-template`](https://github.com/srid/rust-nix-template) | Rust + Nix template pattern |
+| typescript-nix-template | [`sciexp/typescript-nix-template`](https://github.com/sciexp/typescript-nix-template) | TypeScript + Nix template pattern |
+| python-nix-template | [`sciexp/python-nix-template`](https://github.com/sciexp/python-nix-template) | Python + Nix template pattern |
+| hypertext-typst-nix-youwen5-web | [`youwen5/web`](https://github.com/youwen5/web) | Hypertext + Nix pattern (uses Tailwind, not datastar) |
 
 ## Integration pattern references
 
-| Pattern | Local Path | Description |
+| Pattern | Source | Description |
 |---------|------------|-------------|
-| rust-duckdb-huggingface-ducklake-query | `~/projects/rust-workspace/rust-duckdb-huggingface-ducklake-query` | DuckDB + DuckLake + HuggingFace query pattern (hf:// protocol) |
-| marhar-frozen | `~/projects/omicslake-workspace/marhar-frozen` | DuckLake fixture data creation tools |
-| marhar-duckdb-tools | `~/projects/omicslake-workspace/marhar-duckdb-tools` | DuckDB tooling for data lake operations |
-| ducklake | `~/projects/lakescope-workspace/ducklake` | DuckDB extension for versioned data lake catalogs |
-| sciexp-fixtures | `~/projects/omicslake-workspace/sciexp-fixtures` | DuckLake test fixtures on HuggingFace (`hf://datasets/sciexp/fixtures`) |
+| Remote DuckLake query example | an example repository that is not public | DuckDB + DuckLake + HuggingFace query pattern (hf:// protocol) |
+| marhar-frozen | [`marhar/frozen`](https://github.com/marhar/frozen) | DuckLake fixture data creation tools |
+| marhar-duckdb-tools | [`marhar/duckdb_tools`](https://github.com/marhar/duckdb_tools) | DuckDB tooling for data lake operations |
+| ducklake | [`duckdb/ducklake`](https://github.com/duckdb/ducklake) | DuckDB extension for versioned data lake catalogs |
+| sciexp-fixtures | [sciexp/fixtures](https://huggingface.co/datasets/sciexp/fixtures) | DuckLake test fixtures on HuggingFace (`hf://datasets/sciexp/fixtures`) |
 
 These patterns enable the axum backend to query remote datasets (HuggingFace Hub, S3-compatible storage) via DuckDB's httpfs extension, serving data for ECharts/Vega visualizations without local data ingestion.
 See "Remote data sources via httpfs" in `docs/notes/architecture/core/architecture-decisions.md` section 6 for implementation details.
@@ -190,7 +190,6 @@ The `sciexp-fixtures` repository provides the canonical DuckLake catalog for iro
 
 | Property | Value |
 |----------|-------|
-| Local path | `~/projects/omicslake-workspace/sciexp-fixtures` |
 | HuggingFace URL | `hf://datasets/sciexp/fixtures` |
 | Catalog file | `lakes/frozen/space.db` (git-lfs, Xet-backed) |
 | Query examples | `queries/space.sql` |
@@ -210,8 +209,8 @@ Use this dataset for validating 9b1 (httpfs extension), c7z (DuckLake/hf:// inte
 
 ## Visualization libraries
 
-| Library | Local Path | Description |
+| Library | Source | Description |
 |---------|------------|-------------|
-| echarts | `~/projects/lakescope-workspace/echarts` | Apache ECharts (see northstar ds-echarts Lit component for reference) |
-| vega-embed | `~/projects/lakescope-workspace/vega-embed` | Vega-Lite chart embedding (wrap in web component) |
-| mosaic | `~/projects/lakescope-workspace/mosaic` | Grammar of graphics for large datasets (candidate for integration) |
+| echarts | [`apache/echarts`](https://github.com/apache/echarts) | Apache ECharts (see northstar ds-echarts Lit component for reference) |
+| vega-embed | [`vega/vega-embed`](https://github.com/vega/vega-embed) | Vega-Lite chart embedding (wrap in web component) |
+| mosaic | [`uwdata/mosaic`](https://github.com/uwdata/mosaic) | Grammar of graphics for large datasets (candidate for integration) |

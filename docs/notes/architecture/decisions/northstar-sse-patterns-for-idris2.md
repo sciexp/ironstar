@@ -6,7 +6,7 @@
 
 **Status**: Extracted from northstar Go template for Task .14
 **Purpose**: Identify effect boundaries and type signatures for Idris2 formal specification
-**Source**: `~/projects/lakescope-workspace/datastar-go-nats-template-northstar/`
+**Source**: [`zangster300/northstar`](https://github.com/zangster300/northstar)
 
 ## Type signatures (language-agnostic)
 
