@@ -433,7 +433,7 @@ The workflow sees it because it reads the stream before each step; an attempt th
 The test `a_killed_server_takes_its_runs_up_again` in `ironstar/tests/all/runs.rs` starts the built program, kills it during an attempt, starts it again and requires three events per run and exactly one computed table.
 It does not kill at a chosen point between two database writes, and neither do the two other tests that kill a process: `a_run_that_the_server_never_survives_ends_as_failed` beside it, which kills the server until the engine gives the run's workflow up, and `a_workflow_that_is_killed_again_and_again_is_given_up` in `ironstar-workflow/tests/carry.rs`.
 `the_next_program_goes_on_with_the_step_that_was_broken_off` in `ironstar-workflow/tests/carry.rs` kills nothing: it stops one `Workflows` in an orderly way and starts a second in the same process.
-Loss of power is tested only for the event log (see [`../modules/README.md`](../modules/README.md#the-power-failure-test)).
+Loss of power is tested for the event log and for published dataset versions, and not for runs (see [`../modules/README.md`](../modules/README.md#the-power-failure-test)).
 
 | Part | Page |
 |---|---|
@@ -461,6 +461,7 @@ Evidence is reported in three words.
 | Every declaration of the specification has a named Rust counterpart, or is listed as planned or as specification only | `../spec/Ironstar/Realization.lean` does not compile otherwise; `check.sh source` then looks for a public item of each name in the crate's source | Open for the search | names only: the search is a `grep` and compares no signature |
 | Which crate may depend on which | theorems in `../spec/Ironstar/CrateGraph.lean` about the list `Crate.today`, which `../spec/check.sh source` compares with the manifests; see below | Proved for the list; Open for the comparison | the `[dependencies]` tables of the manifests |
 | A command that was answered with success is in the log after loss of power | a test in a virtual machine, described in [Power loss and crashes](../docs/reference/durability.md) | Tested, for creating to-do entries, on the code it names | `ironstar-database` and `ironstar-event-store` |
+| A dataset version that the log names has its rows after loss of power | the same test | Tested, for versions published one after the other, on the code it names | `ironstar-analytics-infra` and `let_be_used` in `ironstar` |
 | Of many commands at once for one free seat, exactly one writes (`of_many_at_once_one_gets_the_seat`); twenty identical requests over HTTP store one event (`the_same_wish_twenty_times_is_written_once`); a workflow whose request was rolled back never starts (`a_workflow_begins_only_with_what_asked_for_it`) | these Rust tests, in `ironstar-event-store`, `ironstar` and `ironstar-workflow` | Open | the adapters |
 | Events stored by an earlier version are still read as they were written | `kept_file.rs` in `ironstar` and `kept_log.rs` in `ironstar-door` load a recorded database | Open | the event kinds `Account`, `Data`, `Rights`, `Run`, `Session`, `Todo`; no recording has an event `Ingestion` yet |
 

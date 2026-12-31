@@ -132,10 +132,16 @@ The constants `MOST` (256 MiB, for standard output and for standard error) and `
 
 ### Tests
 
-Everything here is Open in the sense of the [crates README](../README.md#conformance-to-the-specification): the tests pass, and none was seen to fail on a planted fault.
+Everything here is Open in the sense of the [crates README](../README.md#conformance-to-the-specification): the tests pass, and none was seen to fail on a planted fault, except the one on loss of power below.
 They run against real Lance tables in a temporary folder and real child processes.
 `a_query_ends_at_a_limit` covers all three limits.
-The power-failure test described in [`modules/README.md`](../../modules/README.md#the-power-failure-test) did not cover Lance tables, and `ironstar copy` does not include them.
+When `create`, `keep` or `flush` has answered, the table is on disk with its rows and its name, so it survives a loss of power.
+Lance flushes nothing on a local disk by itself, so `tables.rs` sets its option `local_fsync` in one function, `waiting`, which `write` (new tables), `list_of` (the catalog) and `opened` (existing tables) use; `clippy.toml` refuses the functions of Lance that would write without it.
+`create` then flushes the directories of the new versions once more, because Lance does flush them, but when that fails after the new version has got its name, it finds the version and reports success.
+`flush` is for a table that was found and not made: a caller calls it before it records the table anywhere.
+Tested is that ironstar asks for it: `a_table_that_the_disk_does_not_take_is_not_made` was seen to fail when the option was left out for new tables, when it was left out for the catalog, and when `create` did not flush the directories again.
+That the rows are there after a loss of power is Tested, for published dataset versions on ext4, by the power-failure test described in [`modules/README.md`](../../modules/README.md#the-power-failure-test), which lost rows when the option was left out for the tables or for the catalog.
+`ironstar copy` does not include the tables.
 
 ### Making a change
 

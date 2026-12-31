@@ -221,17 +221,22 @@ The Markdown of a page lies beside it, with `.md` in place of `.html`.
 
 [Power loss and crashes](../docs/reference/durability.md) says what the test ([`database/power-cut.nix`](database/power-cut.nix)) does and what its result covers.
 
-Last run: December 31, 2026, with Turso 0.9.0-pre.10 at its commit `c1021adcf0f9` and Tokio 1.55.1: 100 cuts, 94 of them between two answers, and nothing that had been answered was lost.
+Last run: December 31, 2026, with Turso 0.9.0-pre.10 at its commit `c1021adcf0f9`, Lance 15.0.0 and Tokio 1.55.1.
+At 100 cuts while commands were sent, 96 of them between two answers, nothing that had been answered was lost.
+At 100 cuts while 40 versions of a dataset were published, 97 of them between two versions, every version that the log named had its rows.
 The result holds for the code it ran on.
 Compare your checkout with it:
 
 ```sh
-git rev-parse HEAD:./crates/ironstar-database/src HEAD:./crates/ironstar-event-store/src
-grep -A2 -E '^name = "(tokio|turso_core)"' Cargo.lock
+git rev-parse HEAD:./crates/ironstar-database/src HEAD:./crates/ironstar-event-store/src \
+  HEAD:./crates/ironstar-analytics-infra/src HEAD:./crates/ironstar-analytics-infra/Cargo.toml \
+  HEAD:./crates/ironstar/src/application/data.rs
+grep -A2 -E '^name = "(tokio|turso_core|lance)"' Cargo.lock
 ```
 
-The two hashes of the tested code begin with `16f4af72a5e2` and `02d030c8aeaf`.
-If one of yours differs, or one of the two versions, the result above does not cover your code until the test is run again.
+The five hashes of the tested code begin with `eac026ad212e`, `dbdc59c82220`, `b54ce04057b7`, `e3378ab4d6a2` and `80d9007ed122`.
+If one of yours differs, or one of the three versions, the result above does not cover your code until the test is run again.
+The versions are published by [`../crates/ironstar/examples/power_cut.rs`](../crates/ironstar/examples/power_cut.rs), which also compares the rows after each cut.
 The other crates of `Cargo.lock` change every few days and are not compared, so this result does not cover a change in one of them.
 It needs an x86_64 Linux machine with KVM, and it is no check of the flake, so nothing runs it by itself:
 

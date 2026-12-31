@@ -415,7 +415,12 @@ impl Runs {
             }
             Question::Compute => {
                 let (there, by) = match kept(tables, run, input).await? {
-                    Some(there) => there,
+                    Some(there) => {
+                        // Whoever made it can have ended before the disk had it.
+                        let flushed = tables.flush(&kept_as(run)).await;
+                        flushed.map_err(|e| said(&e, Failure::NotKept))?;
+                        there
+                    }
                     None => {
                         let made = self.compute(tables, &input.data).await?;
                         if let Made::Table { columns, by } = FirstPlan.check(input, made)? {

@@ -1,4 +1,4 @@
-71d8180e0dee73a48d178faf45528df389604cb748408bd6590bad39c409289d  Cargo.nix
+ed6b551da9da7102cbfdefe7538e27f7746ea39d3b336baaf8f59e6194cf9faa  Cargo.nix
 5dce1dd35cda0008a898d5dc514275769de5abef5918ef8124a63689236b010b  Cargo.lock
 ebfd77d08bed3f959a1396ef284663a9f003a8f5b61cb23939b7852493670a4a  Cargo.toml
 af0d3777fcdf288f1d722603c1c478ecbc8d27244c17f78f9ff3184f3c76cdfc  crates/ironstar-analytics-infra/Cargo.toml
@@ -23,6 +23,7 @@ place  crates/ironstar/src/lib.rs
 place  crates/ironstar/src/main.rs
 place  crates/ironstar/tests/all/main.rs
 place  crates/ironstar/examples/first_table.rs
+place  crates/ironstar/examples/power_cut.rs
 place  crates/ironstar/examples/sign_in_server.rs
 place  crates/ironstar/examples/weather.rs
 place  crates/ironstar-analytics/README.md

@@ -41,7 +41,7 @@ use ironstar::presentation::health::{self, HealthState};
 use ironstar::presentation::layout::{look, say_on_every_page};
 use ironstar::state::AppState;
 use ironstar_analytics_infra::{Limits, Tables, Worker};
-use ironstar_database::{Database, DatabaseError, commands};
+use ironstar_database::{Database, DatabaseError, commands, keep_name};
 use ironstar_door::{Entrance, Local, Name, People, SignIn, own_pages_only};
 use ironstar_event_bus::{ZenohEventBus, open_embedded_session};
 use ironstar_telemetry::Telemetry;
@@ -106,13 +106,22 @@ async fn copy_beside(config: &Config) -> Result<String, StartupError> {
     made.map_err(StartupError::Copy)
 }
 
+/// Makes a folder with those that lead to it, and waits until the disk has their names. Without them
+/// it would not have what is put into the folder later, however long that waits.
+fn make_folder(folder: &Path) -> std::io::Result<()> {
+    let is_new = |f: &&Path| !f.as_os_str().is_empty() && !f.exists();
+    let new: Vec<_> = folder.ancestors().filter(is_new).collect();
+    std::fs::create_dir_all(folder)?;
+    new.into_iter().try_for_each(keep_name)
+}
+
 /// Opens the database, makes it if there is none, and brings its tables up to date.
 async fn open_database(config: &Config) -> Result<Database, StartupError> {
     if let Some(dir) = config.database.parent()
         && !dir.exists()
     {
         tracing::info!(path = %dir.display(), "Creating database directory");
-        std::fs::create_dir_all(dir)?;
+        make_folder(dir)?;
     }
     let database = Database::open(&config.database).await?;
     database.bring_up_to_date(&MIGRATIONS).await?;
@@ -136,7 +145,7 @@ async fn open_tables(folder: Option<&Path>) -> Option<Tables> {
 async fn tables_here(config: &Config) -> Option<Tables> {
     let beside = || config.database.with_file_name("tables");
     let folder = config.data_dir.clone().unwrap_or_else(beside);
-    if let Err(e) = std::fs::create_dir_all(&folder) {
+    if let Err(e) = make_folder(&folder) {
         tracing::warn!(error = %e, path = %folder.display(), "Could not make the folder for tables");
     }
     open_tables(Some(&folder)).await

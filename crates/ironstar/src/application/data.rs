@@ -148,7 +148,7 @@ pub(super) async fn table_for(
 }
 
 /// The version of a table and the program that read its rows, if it is there and has the
-/// description and the rows of this set.
+/// description and the rows of this set. The disk has it then, so the log may name it.
 pub(super) async fn holds(
     tables: &Tables,
     table: &str,
@@ -166,7 +166,11 @@ pub(super) async fn holds(
     // What it says of itself does not show that it holds the rows that were accepted.
     let same = tables.holds(table, there.version, set.columns()?).await;
     let same = same.map_err(|e| e.to_string())?;
-    Ok(same.then(|| (there.version, read_by.clone())))
+    if !same {
+        return Ok(None);
+    }
+    tables.flush(table).await.map_err(|e| e.to_string())?;
+    Ok(Some((there.version, read_by.clone())))
 }
 
 /// Whether a table says of itself what is known of the data.
@@ -524,6 +528,28 @@ pub mod tests {
         std::fs::rename(first, second).expect("renamed");
         let why = count().await.expect_err("another table");
         assert!(why.to_string().contains("days-2 is not the one"), "{why}");
+        std::fs::remove_dir_all(&folder).expect("clean");
+    }
+
+    /// Whoever made it ended before the disk had it. A folder that may be written and not read stands
+    /// for a disk that does not take what is in it.
+    #[tokio::test]
+    async fn a_table_that_was_found_is_let_be_used_only_when_the_disk_has_it() {
+        use std::os::unix::fs::PermissionsExt;
+        let (folder, tables, log) = empty("found").await;
+        let set = days("ada").expect("a set");
+        let made = about(&set, "the program before").expect("words");
+        let made = tables.create("days-1", made, columns(&set).expect("columns"));
+        made.await.expect("a table");
+        let place = tables.place("days-1").await.expect("the list");
+        let rows = place.expect("a folder").join("data");
+        for (mode, versions) in [(0o300, 0), (0o755, 1)] {
+            let may = std::fs::Permissions::from_mode(mode);
+            std::fs::set_permissions(&rows, may).expect("set");
+            let used = let_be_used(&tables, &log, DAYS, &set).await;
+            assert_eq!(used.is_ok(), versions == 1, "{used:?}");
+            assert_eq!(usable_data(&log).await.expect("the log").len(), versions);
+        }
         std::fs::remove_dir_all(&folder).expect("clean");
     }
 

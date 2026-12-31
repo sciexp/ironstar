@@ -193,4 +193,5 @@ It needs an x86_64 Linux machine with KVM, and continuous integration does not r
 nix build .#legacyPackages.x86_64-linux.power-cut
 ```
 
-It does not cover a file system other than ext4, a disk that reports a flush it did not perform, commands that arrive at the same moment, or the Lance tables.
+It does not cover a file system other than ext4, a disk that reports a flush it did not perform, or commands that arrive at the same moment.
+The Lance tables are not written through this crate; the same test has a part for them.

@@ -47,7 +47,7 @@ Events are stored with [Turso](https://github.com/tursodatabase/turso) in one fi
 - **One machine:** one process, one database file and one directory of tables. No separate database server is needed.
 - **Memory:** about 80 MB with the three example datasets, for the release build on Linux after each page was opened a few dozen times. A large query or an analysis program needs more, and [Settings and limits](running/settings-and-limits.md#tables-analysis-programs-and-sql) says how much.
 - **The first build:** about half an hour on a machine with four cores, and 23 GB of disk, unless Nix can download it from a binary cache.
-- **After a stop or a power failure:** no command that the server has acknowledged with success is lost, and unfinished runs and ingestions resume at the next start; an SQL query that was running is recorded as failed. [Power loss and crashes](reference/durability.md) says what is tested and what is not.
+- **After a stop or a power failure:** no command that the server has acknowledged with success is lost, every published dataset still has its rows, and unfinished runs and ingestions resume at the next start; an SQL query that was running is recorded as failed. [Power loss and crashes](reference/durability.md) says what is tested and what is not.
 
 ## Where to begin
 

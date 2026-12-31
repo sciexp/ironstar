@@ -10996,6 +10996,11 @@ let
             requiredFeatures = [ ];
           }
           {
+            name = "power_cut";
+            path = "examples/power_cut.rs";
+            requiredFeatures = [ ];
+          }
+          {
             name = "sign_in_server";
             path = "examples/sign_in_server.rs";
             requiredFeatures = [ ];
@@ -11009,6 +11014,7 @@ let
         benches = [ ];
         sourceRoots = [
           "examples/first_table.rs"
+          "examples/power_cut.rs"
           "examples/sign_in_server.rs"
           "examples/weather.rs"
           "src/lib.rs"

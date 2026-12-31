@@ -36,13 +36,15 @@ ironstar-as-service copy "$to/ironstar.db"
 cp -a /var/lib/ironstar/tables "$to/tables"
 readlink /opt/ironstar/current > "$to/program"
 cp /etc/ironstar/env "$to/env"
+sync -f "$to"
 touch "$to/COMPLETE"
 ```
 
 The script exits at the first step that fails and creates `COMPLETE` only when every step succeeded; monitor that file.
+`cp` does not wait until the disk has its copy, so `sync -f` flushes the file system of the backup before `COMPLETE` is created. Without it, a power failure could leave a file `COMPLETE` beside incomplete tables. If you wrote your own script after an earlier version of this page, add that line.
 It restarts the service on every exit, even after a failed stop or a signal, with two exceptions: when an update or a restore has begun in the meantime, and with `keep-stopped`, which leaves the service stopped and the lock file `/run/ironstar-maintenance` in place.
 While the lock file exists the script exits with an error, so a nightly job cannot start the service in the middle of an update or a restore. If `ironstar-backup keep-stopped` fails, the lock file is still there and the service may be stopped: start the service with `systemctl start ironstar`, then remove the file.
-The script was tested with stubs for `systemctl` and `ironstar-as-service`, under dash and bash, on these paths: success, a failed copy, a failed stop, `keep-stopped`, the lock file present, the lock file appearing during the copy, and a signal. It was never run against a real service.
+The script was tested with stubs for `systemctl` and `ironstar-as-service`, under dash and bash, on these paths: success, a failed copy, a failed `sync`, a failed stop, `keep-stopped`, the lock file present, the lock file appearing during the copy, and a signal. It was never run against a real service, and no power failure was simulated during a backup.
 `ironstar copy` checks the integrity of its copy and fails if the target file exists.
 Back up the analysis program and the code that loads your datasets as well.
 
@@ -53,7 +55,7 @@ Test a restore once on another machine before you rely on your backups.
 
 1. `touch /run/ironstar-maintenance`, then `systemctl stop ironstar`
 2. Move `ironstar.db`, `ironstar.db-wal` and `tables` out of `/var/lib/ironstar`. A write-ahead log (`-wal`) left next to an older database would be applied to it.
-3. Copy `ironstar.db` and `tables` from the backup into place and make the user `ironstar` their owner.
+3. Copy `ironstar.db` and `tables` from the backup into place, make the user `ironstar` their owner, and run `sync -f /var/lib/ironstar`.
 4. `ironstar-as-service end-sessions`, with the ironstar version you are going to run.
 5. `systemctl start ironstar`, then `rm /run/ironstar-maintenance`
 

@@ -32,6 +32,7 @@ use lance::datafusion::LanceTableProvider;
 use lance::dataset::builder::DatasetBuilder;
 use lance::dataset::cleanup::CleanupPolicyBuilder;
 use lance::dataset::{WriteMode, WriteParams};
+use lance::io::{ObjectStoreParams, StorageOptionsAccessor};
 use lance_namespace::models::{
     DeregisterTableRequest, DescribeTableRequest, ListTablesRequest, RegisterTableRequest,
 };
@@ -92,6 +93,10 @@ const LIST: &str = "__manifest";
 const OLD_LISTS: u64 = 100;
 /// Somebody can still be reading one of these.
 const KEPT_LISTS: usize = 20;
+
+/// In the folder of every table, the list among them: the files that say what is in each of its
+/// versions. A new one is what makes a write count.
+const VERSIONS: &str = "_versions";
 
 /// What a table has to say of itself.
 type Meant = dyn Fn(&HashMap<String, String>) -> bool + Send + Sync;
@@ -263,10 +268,7 @@ impl Tables {
             )
             .build_arc()
             .map_err(refused)?;
-        // Without the second one, a name would be looked for among the folders and not on the list.
-        let folder = DirectoryNamespaceBuilder::new(path.display().to_string())
-            .manifest_enabled(true)
-            .dir_listing_enabled(false)
+        let folder = list_of(&path)
             .build()
             .await
             .map_err(|e| AnalyticsInfraError::analytics(e.to_string()))?;
@@ -333,11 +335,12 @@ impl Tables {
     /// Takes the folder of a table out of its place by one rename, so that its name is free again, and
     /// says where it is then. Nothing is changed when there is no such folder.
     ///
-    /// The list still has the name, as when somebody has removed the folder.
+    /// The list still has the name, as when somebody has removed the folder. The disk has the rename
+    /// when this answers.
     ///
     /// # Errors
     ///
-    /// When the list cannot be read or the folder cannot be renamed.
+    /// When the list cannot be read, or the folder cannot be renamed or the disk does not take it.
     pub async fn put_aside(&self, name: &str) -> Result<Option<PathBuf>, AnalyticsInfraError> {
         let Some(place) = self.place(name).await? else {
             return Ok(None);
@@ -346,21 +349,22 @@ impl Tables {
         let aside = format!("{}.aside", uuid::Uuid::new_v4().simple());
         let aside = place.with_added_extension(aside);
         match tokio::fs::rename(&place, &aside).await {
-            Ok(()) => Ok(Some(aside)),
+            Ok(()) => {
+                flush_folder(&self.path).await?;
+                Ok(Some(aside))
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(AnalyticsInfraError::analytics(format!(
-                "{}: {e}",
-                place.display()
-            ))),
+            Err(e) => Err(failed_at(&place, &e)),
         }
     }
 
-    /// A table that is on the list and in its folder.
+    /// A table that is on the list and in its folder. Whatever is written with it waits for the disk.
     async fn opened(&self, name: &str) -> lance::Result<Option<Dataset>> {
         let folder = Arc::clone(&self.folder);
         let table = async {
             let table = DatasetBuilder::from_namespace(folder, vec![name.to_owned()]);
-            table.await?.load().await
+            let table = table.await?;
+            table.with_storage_options(waiting()).load().await
         };
         match table.await {
             Ok(table) => Ok(Some(table)),
@@ -381,13 +385,17 @@ impl Tables {
     /// The files come first and the name second. The name is given in one step, and only to one: of
     /// two who make the same table at once, the other gets an error. If the program ends between
     /// the two steps, the files lie there and are no table, and nothing removes them.
+    /// When it answers, the disk has the files, the name, and the folders that lead to them. So
+    /// whoever writes into the log afterwards that the table is there is right also after a loss of
+    /// power.
     ///
     /// A name whose folder somebody has removed is free again.
     ///
     /// # Errors
     ///
     /// When a table of this name exists, the name is not of small letters, digits, `_` and `-`, or
-    /// the columns do not have the same length.
+    /// the columns do not have the same length. When the disk does not take all of it, the table can
+    /// be there nevertheless; [`Self::flush`] tries that again.
     pub async fn create(
         &self,
         name: &str,
@@ -401,19 +409,11 @@ impl Tables {
         }
         self.take_off_if_gone(name).await?;
         let rows = to_rows(about, columns)?;
-        let schema = rows.schema();
-        let how = WriteParams {
-            mode: WriteMode::Create,
-            ..Default::default()
-        };
-        let rows = RecordBatchIterator::new([Ok(rows)], schema);
         // As the format has it: something that no other table has, and the name for people.
         let folder = format!("{}_{name}", uuid::Uuid::new_v4().simple());
         let place = self.path.join(&folder);
         let new = Unfinished(Some(place.clone()));
-        let table = Dataset::write(rows, &place.display().to_string(), Some(how))
-            .await
-            .map_err(said)?;
+        let table = write(rows, &place).await.map_err(said)?;
         // From here on the name can be given at any moment, also when nobody waits for it any more.
         new.stays();
         if let Err(e) = register(self.folder.as_ref(), name, &folder).await {
@@ -427,9 +427,46 @@ impl Tables {
                 Ok(None) | Err(_) => return Err(said(e)),
             }
         }
+        // `local_fsync` flushes these folders as well. But when that fails after the new version has
+        // got its name, Lance finds the version there and calls it written (`verify_commit_outcome`,
+        // `manifest_commit_landed`). And another program can have made the list a moment ago.
+        let list = self.path.join(LIST);
+        for changed in [
+            &place.join(VERSIONS),
+            &list.join(VERSIONS),
+            &list,
+            &self.path,
+        ] {
+            flush_folder(changed).await?;
+        }
         // It only takes space. The next one tries it again.
         let _ = self.remove_old_lists().await;
         Ok(table.version().version)
+    }
+
+    /// Waits until the disk has a table that was found, and its name. [`Self::create`] has waited
+    /// already. But the program can have ended while it made the table, or have been a version of
+    /// ironstar that did not wait, and then others see files that the disk does not have yet.
+    /// So whoever found a table calls this before he writes into the log that it is there.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such table, or the disk does not take it.
+    pub async fn flush(&self, name: &str) -> Result<(), AnalyticsInfraError> {
+        let Some(place) = self.place(name).await? else {
+            return Err(AnalyticsInfraError::analytics(format!(
+                "there is no table {name}"
+            )));
+        };
+        for all in [place, self.path.join(LIST)] {
+            let flushed = tokio::task::spawn_blocking({
+                let all = all.clone();
+                move || flush_all(&all)
+            });
+            let flushed = flushed.await.map_err(std::io::Error::other);
+            flushed.flatten().map_err(|e| failed_at(&all, &e))?;
+        }
+        flush_folder(&self.path).await
     }
 
     /// Takes a name off the list whose folder is gone.
@@ -479,7 +516,8 @@ impl Tables {
         match self.create(name, about, columns).await {
             Ok(_) => Ok(()),
             Err(e) => match self.find(name).await? {
-                Some(_) => Ok(()),
+                // Whoever has made it can still be waiting for the disk.
+                Some(_) => self.flush(name).await,
                 None => Err(e),
             },
         }
@@ -767,6 +805,66 @@ fn is_missing(e: &lance::Error) -> bool {
         lance::Error::DatasetNotFound { .. } => true,
         _ => false,
     }
+}
+
+/// What Lance is told wherever it writes: to wait until the disk has each file and its name. By itself
+/// it does not wait, and after a loss of power the log could name a table without its rows.
+///
+/// `clippy.toml` refuses the functions of Lance that would write without it.
+fn waiting() -> HashMap<String, String> {
+    HashMap::from([("local_fsync".to_owned(), "true".to_owned())])
+}
+
+/// Writes the files of a new table.
+#[expect(clippy::disallowed_methods, reason = "it waits for the disk")]
+async fn write(rows: RecordBatch, place: &Path) -> lance::Result<Dataset> {
+    let options = StorageOptionsAccessor::with_static_options(waiting());
+    let how = WriteParams {
+        mode: WriteMode::Create,
+        store_params: Some(ObjectStoreParams {
+            storage_options_accessor: Some(Arc::new(options)),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let schema = rows.schema();
+    let rows = RecordBatchIterator::new([Ok(rows)], schema);
+    Dataset::write(rows, &place.display().to_string(), Some(how)).await
+}
+
+/// The list of the tables in a folder. Its options do not reach the tables themselves.
+#[expect(clippy::disallowed_methods, reason = "it waits for the disk")]
+fn list_of(folder: &Path) -> DirectoryNamespaceBuilder {
+    DirectoryNamespaceBuilder::new(folder.display().to_string())
+        .storage_options(waiting())
+        .manifest_enabled(true)
+        // Else a name would be looked for among the folders and not on the list.
+        .dir_listing_enabled(false)
+}
+
+fn failed_at(place: &Path, e: &std::io::Error) -> AnalyticsInfraError {
+    AnalyticsInfraError::analytics(format!("{}: {e}", place.display()))
+}
+
+/// Waits until the disk has the names in a folder. What is in the files is not meant.
+async fn flush_folder(folder: &Path) -> Result<(), AnalyticsInfraError> {
+    let flushed = async { tokio::fs::File::open(folder).await?.sync_all().await };
+    flushed.await.map_err(|e| failed_at(folder, &e))
+}
+
+/// Waits until the disk has a file, or a folder with everything in it.
+fn flush_all(place: &Path) -> std::io::Result<()> {
+    let file = std::fs::File::open(place)?;
+    if file.metadata()?.is_dir() {
+        for entry in std::fs::read_dir(place)? {
+            match flush_all(&entry?.path()) {
+                // An old version of the list can be removed meanwhile.
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                done => done?,
+            }
+        }
+    }
+    file.sync_all()
 }
 
 /// Gives a name to a folder. Of all who want one name, one gets it.
@@ -1368,11 +1466,7 @@ mod tests {
         let folder = Folder::new("earlier");
         folder.earlier(&["days-1", "days-2", "weeks"]).await;
         // As if the program had ended after the first of them.
-        let list = DirectoryNamespaceBuilder::new(folder.0.join("sets").display().to_string())
-            .dir_listing_enabled(false)
-            .build()
-            .await
-            .unwrap();
+        let list = list_of(&folder.0.join("sets")).build().await.unwrap();
         register(&list, "days-1", "days-1.lance").await.unwrap();
 
         let mut all = JoinSet::new();
@@ -1534,6 +1628,38 @@ mod tests {
 
         assert_eq!(tables.count("select * from days").await.unwrap(), 2);
         assert_eq!(tables.place("days").await.unwrap(), Some(place));
+    }
+
+    /// Files can be made in a folder that may be written and not read, but nobody can wait until the
+    /// disk has their names, because the folder has to be opened for that. So it stands for a disk
+    /// that does not take them, and shows on every system whether that is asked at all.
+    #[tokio::test]
+    async fn a_table_that_the_disk_does_not_take_is_not_made() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = Folder::new("unflushed");
+        folder.write("days", &[1900]).await;
+        let tables = folder.open(Limits::default()).await;
+        let sets = folder.0.join("sets");
+        let refused = async |unread: &Path, name: &str| {
+            let may = |mode| {
+                std::fs::set_permissions(unread, std::fs::Permissions::from_mode(mode)).unwrap();
+            };
+            may(0o300);
+            let made = tables.create(name, HashMap::new(), vec![column()]).await;
+            may(0o755);
+            made.unwrap_err()
+        };
+        // The files of the table: it has no name yet.
+        refused(&sets, "weeks").await;
+        assert_eq!(tables.names().await.unwrap(), ["days"]);
+        // The rows of the list.
+        refused(&sets.join(LIST).join("data"), "weeks").await;
+        assert_eq!(tables.names().await.unwrap(), ["days"]);
+        // Only the name of the list's new version. Lance itself says nothing of it.
+        refused(&sets.join(LIST).join(VERSIONS), "weeks").await;
+
+        folder.write("months", &[1900]).await;
+        assert_eq!(tables.count("select * from months").await.unwrap(), 1);
     }
 
     fn column() -> NewColumn {

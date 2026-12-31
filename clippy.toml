@@ -6,3 +6,13 @@
 # tests where panics are the expected failure mode.
 allow-unwrap-in-tests = true
 allow-indexing-slicing-in-tests = true
+
+# Lance does not wait for the disk by itself, and after a loss of power the event
+# log could name a table without its rows. ironstar-analytics-infra/src/tables.rs
+# has `write` and `list_of`, which wait.
+disallowed-methods = [
+  { path = "lance::dataset::Dataset::write", reason = "use `write` in tables.rs, which waits for the disk" },
+  { path = "lance::dataset::Dataset::write_into_namespace", reason = "it does not wait for the disk" },
+  { path = "lance::dataset::write::InsertBuilder::new", reason = "it does not wait for the disk" },
+  { path = "lance_namespace_impls::DirectoryNamespaceBuilder::new", reason = "use `list_of` in tables.rs, which waits for the disk" },
+]

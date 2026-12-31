@@ -11,6 +11,7 @@ The Rust implementation is compared with the specification on test vectors that 
 | The Rust implementation gives the same results as the specification. | Compared on 23,363 test vectors, inputs with their expected results, that the specification exports. In the compared Rust code, faults were injected only by hand and only into the handling of repeated commands: the comparison detected five of eight, other tests the rest. No proof covers the Rust code. |
 | The checks of the specification detect a fault in it. | Mutation testing: each of 181 injected faults was detected, 172 by examples, 8 by theorems about the crates' dependencies and 1 by the lists of names. The theorems about the rules were not tested in this way. |
 | A command that was acknowledged as successful is still stored after a power failure. | Tested with fault injection, for creating to-do entries. |
+| A published dataset version still has its rows after a power failure. | Tested with fault injection, for versions published one after the other. |
 | Transactions, HTTP request handling and the storage of tables are correct. | Tests in Rust pass; no fault was injected to confirm that they can fail. |
 | A storage format preserves every value of its type. | Tests pass for the description of a dataset, with some checks missing; most other types are unchecked. |
 | The HTML pages show what the event model specifies. | Unchecked. |
