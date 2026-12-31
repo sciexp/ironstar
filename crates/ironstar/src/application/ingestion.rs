@@ -682,7 +682,11 @@ pub mod tests {
         async fn newest(&self) -> (serde_json::Value, usize) {
             let tables = Tables::open(&self.folder, Limits::default()).await;
             let may = readable(&tables.expect("tables"), &self.data).await;
-            let rows = may.expect("the log").rows("select count from days").await;
+            let rows = may
+                .expect("the log")
+                .called("test")
+                .rows("select count from days")
+                .await;
             let rows = rows.expect("the newest version").rows;
             let versions = usable_data(&self.data).await.expect("the log").len();
             let first = rows.first().and_then(|row| row.first());

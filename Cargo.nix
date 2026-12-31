@@ -11092,12 +11092,7 @@ let
           {
             name = "tower-http";
             packageId = "tower-http 0.7.1";
-            features = [
-              "fs"
-              "request-id"
-              "trace"
-              "util"
-            ];
+            features = [ "fs" ];
           }
           "tracing"
           {
@@ -12216,6 +12211,14 @@ let
               "metrics"
             ];
           }
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "full"
+              "test-util"
+            ];
+          }
           "tracing"
           {
             name = "tracing-opentelemetry";
@@ -12226,6 +12229,15 @@ let
             name = "tracing-subscriber";
             packageId = "tracing-subscriber";
             features = [ "env-filter" ];
+          }
+          {
+            name = "uuid";
+            packageId = "uuid";
+            features = [
+              "serde"
+              "v4"
+              "v7"
+            ];
           }
         ];
 
@@ -26850,25 +26862,8 @@ let
             usesDefaultFeatures = false;
             features = [ "io" ];
           }
-          {
-            name = "tower";
-            packageId = "tower";
-            optional = true;
-          }
           "tower-layer"
           "tower-service"
-          {
-            name = "tracing";
-            packageId = "tracing";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "uuid";
-            packageId = "uuid";
-            optional = true;
-            features = [ "v4" ];
-          }
         ];
         features = {
           "auth" = [
@@ -27052,14 +27047,8 @@ let
           "httpdate"
           "mime"
           "mime_guess"
-          "request-id"
           "set-status"
           "tokio-util"
-          "tower"
-          "trace"
-          "tracing"
-          "util"
-          "uuid"
         ];
       };
       "tower-layer" = rec {

@@ -30,6 +30,7 @@ use ironstar_session::{
     Right, RightCommand, RightRefusal, UserId, Way, may, what_it_has,
 };
 use serde::Deserialize;
+use tracing::Span;
 use uuid::Uuid;
 
 use crate::key_pages::{self, KeyRight, declared};
@@ -385,18 +386,22 @@ pub enum KeyNeeds {
 pub(crate) fn for_keys<S: Clone + Send + Sync + 'static>(
     entrance: &Entrance,
     needs: KeyNeeds,
+    command: Option<&'static str>,
     route: MethodRouter<S>,
 ) -> MethodRouter<S> {
-    let state = (entrance.clone(), needs);
+    let state = (entrance.clone(), needs, command);
     route.route_layer(from_fn_with_state(state, guard_for_keys))
 }
 
 async fn guard_for_keys(
-    State((entrance, needs)): State<(Entrance, KeyNeeds)>,
+    State((entrance, needs, command)): State<(Entrance, KeyNeeds, Option<&'static str>)>,
     jar: CookieJar,
     request: Request,
     next: Next,
 ) -> Response {
+    if let Some(command) = command {
+        Span::current().record("app.command", command);
+    }
     guarded(entrance, &jar, request, next, needs).await
 }
 
@@ -410,6 +415,7 @@ async fn guarded(
     let door = match entrance {
         Entrance::SignIn(door) => door,
         Entrance::Local(_) => {
+            Span::current().record("app.way", "local");
             request.extensions_mut().insert(Guest::local());
             return next.run(request).await;
         }
@@ -436,6 +442,7 @@ async fn let_in(
     let token = door.token(jar);
     match door.people.entry(token.as_deref(), Utc::now()).await? {
         Entry::In(person, rights) => {
+            Span::current().record("app.way", "page");
             let seen = token.map(|token| (door, Seen::Browser(token)));
             let guest = Guest {
                 person,
@@ -491,6 +498,7 @@ async fn by_key(
         let why = [(WWW_AUTHENTICATE, "Bearer")];
         return Ok((StatusCode::UNAUTHORIZED, why).into_response());
     };
+    Span::current().record("app.way", "key");
     by.scope = what_it_has(declared(door.rights), &by.scope);
     let way = Way::Key(by.clone());
     let enough = match keys {

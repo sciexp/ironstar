@@ -42,6 +42,7 @@ impl ForGuest for Runs {
 
 impl IntoResponse for RunsError {
     fn into_response(self) -> Response {
+        self.told();
         let status = match &self {
             Self::Refused(RunRefusal::NoSuchRun) => StatusCode::NOT_FOUND,
             Self::Refused(_) | Self::NoWorker => StatusCode::CONFLICT,

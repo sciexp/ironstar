@@ -16,6 +16,7 @@ mod one_program;
 mod runs;
 mod sent_again;
 mod sign_in;
+mod spans;
 #[allow(clippy::expect_used, clippy::indexing_slicing)]
 mod support;
 mod telemetry;

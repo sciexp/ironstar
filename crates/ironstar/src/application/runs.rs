@@ -13,6 +13,7 @@ use ironstar_run::{
     Analysis, Attempted, Carried, DataRef, Outcome, Plan, Run, RunCommand, RunEvent, RunId,
     RunRefusal, Step, filled_in, run_decider,
 };
+use ironstar_telemetry::tell;
 use ironstar_workflow::start_in;
 use serde::{Deserialize, Serialize};
 
@@ -188,6 +189,26 @@ pub enum RunsError {
     Log(#[from] EventStoreError),
 }
 
+impl RunsError {
+    /// Tells the span of the request which rule it was, or that the log failed.
+    pub(crate) fn told(&self) {
+        match self {
+            Self::Refused(rule) => tell::refused(match rule {
+                RunRefusal::DataNotUsable(_) => "DataNotUsable",
+                RunRefusal::NoSuchRun => "NoSuchRun",
+                RunRefusal::ExistsAlready => "ExistsAlready",
+                RunRefusal::NotStarted => "NotStarted",
+                RunRefusal::HasEnded => "HasEnded",
+                RunRefusal::NotAskedToCancel => "NotAskedToCancel",
+            }),
+            Self::NoMore => tell::refused("NoMore"),
+            Self::NoWorker => tell::refused("NoWorker"),
+            Self::KeyReused => tell::refused("KeyReused"),
+            Self::Log(_) => tell::failed("Database"),
+        }
+    }
+}
+
 /// A run as a page shows it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Shown {
@@ -241,6 +262,7 @@ impl Runs {
         if let Some(sent) = sent
             && let Some((first, _)) = self.log.before("Run", sent).await.map_err(refused)?
         {
+            tell::repeated();
             return Ok(RunId(first));
         }
         if input.question == Question::Compute && self.worker.is_none() {
@@ -261,6 +283,7 @@ impl Runs {
         // workflow.
         if let Some(first) = unsaved.before.clone() {
             unsaved.save().await?;
+            tell::repeated();
             return Ok(RunId(first));
         }
         // With the request, so that nobody can ask for a run that never starts.
@@ -271,7 +294,9 @@ impl Runs {
         start_in(&unsaved.writing, &run.0, &work)
             .await
             .map_err(EventStoreError::from)?;
-        self.tell(unsaved.save().await?).await;
+        let events = unsaved.save().await?;
+        tell::wrote(events.len());
+        self.tell(events).await;
         Ok(run)
     }
 
@@ -383,7 +408,7 @@ impl Runs {
             Question::Count { seconds } => {
                 tokio::time::sleep(Duration::from_secs((*seconds).into())).await;
                 let (data, all) = self.readable(tables, &input.data).await?;
-                let rows = data.count(&all).await;
+                let rows = data.called("run.count").count(&all).await;
                 let rows = rows.map_err(|e| said(&e, Failure::Unreadable))?;
                 let rows = u64::try_from(rows).unwrap_or(u64::MAX);
                 Ok(FirstPlan.conclude(input, &Made::Counted(rows)))
@@ -407,7 +432,7 @@ impl Runs {
                         kept(tables, run, input).await?.ok_or(Failure::NotKept)?
                     }
                 };
-                let rows = there.count(&rows_of(run)).await;
+                let rows = there.called("run.kept").count(&rows_of(run)).await;
                 let rows = rows.map_err(|e| said(&e, Failure::NotKept))?;
                 let rows = u64::try_from(rows).unwrap_or(u64::MAX);
                 // From the table: after a crash the worker of now may be another one.
@@ -420,7 +445,7 @@ impl Runs {
     async fn compute(&self, tables: &Tables, data: &DataRef) -> Result<Made, Failure> {
         let worker = self.worker.as_ref().ok_or(Failure::NoWorker)?;
         let (data, all) = self.readable(tables, data).await?;
-        let rows = data.columns(&all).await;
+        let rows = data.called("run.input").columns(&all).await;
         let rows = rows.map_err(|e| said(&e, Failure::Unreadable))?;
         let checksum = worker_checksum(worker).await?;
         // With nothing said of the whole, so that a worker that gives back what it got says nothing.
@@ -508,7 +533,10 @@ impl Runs {
         let before = unsaved.before.is_some();
         let events = unsaved.save().await?;
         // Of a repetition the pages were told the first time.
-        if !before {
+        if before {
+            tell::repeated();
+        } else {
+            tell::wrote(events.len());
             self.tell(events).await;
         }
         Ok(())
@@ -591,7 +619,7 @@ async fn some_rows(tables: &Tables, run: &RunId, input: &Input) -> Result<Option
         return Ok(None);
     };
     let some = format!("{} limit {MOST_SHOWN}", rows_of(run));
-    let some = there.rows(&some).await;
+    let some = there.called("run.computed").rows(&some).await;
     some.map(Some).map_err(|e| said(&e, Failure::Unreadable))
 }
 

@@ -4,19 +4,26 @@
 //! encryption, so the collector belongs on the same machine. Without that setting nothing is
 //! sent. The other settings are those of OpenTelemetry too, `OTEL_SERVICE_NAME` for example.
 //!
-//! Sent are the measurements that the program and its crates make, and the program's own spans
-//! if it takes [`Telemetry::layer`]. [`measure`] makes one for every request:
-//! `http.server.request.duration`, how long until the answer began, by method, route and status.
+//! Sent are the measurements that the program and its crates make, and spans if the program takes
+//! [`Telemetry::layer`]. [`measure`] makes both for every request: the duration
+//! `http.server.request.duration` by method, route and status, and one span with all that is known
+//! of the request. What only the program knows, it adds by [`tell`].
 //!
 //! No identifier of a person or a thing is among it, and nothing that people wrote or asked: a
 //! route is named as in the program. Spans of the libraries stay out, because the names in them
 //! are not ours to choose. Messages stay in the program's own log, because an error can repeat a
-//! part of what somebody sent.
+//! part of what somebody sent. The log has the `request_id` of the span on each line of a request.
 
+pub mod tell;
+
+use std::cell::RefCell;
 use std::sync::LazyLock;
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::{Duration, Instant};
 
 use axum::extract::{MatchedPath, Request};
+use axum::http::HeaderValue;
+use axum::http::header::CONTENT_TYPE;
 use axum::middleware::Next;
 use axum::response::Response;
 use opentelemetry::metrics::Histogram;
@@ -27,10 +34,14 @@ use opentelemetry_otlp::{MetricExporter, SpanExporter};
 use opentelemetry_sdk::Resource;
 use opentelemetry_sdk::metrics::SdkMeterProvider;
 use opentelemetry_sdk::trace::SdkTracerProvider;
-use tracing::Subscriber;
+use tracing::field::Empty;
+use tracing::{Instrument, Span, Subscriber};
 use tracing_subscriber::Layer;
 use tracing_subscriber::filter::filter_fn;
 use tracing_subscriber::registry::LookupSpan;
+use uuid::Uuid;
+
+use crate::tell::{TOLD, Told};
 
 /// What is sent while the program runs.
 pub struct Telemetry {
@@ -76,7 +87,8 @@ impl Telemetry {
         }))
     }
 
-    /// Hands on the spans of the crates whose names begin with that of the program.
+    /// Hands on the spans of the crates whose names begin with that of the program or with
+    /// `ironstar`, to whom the span of the request belongs.
     pub fn layer<S>(&self) -> impl Layer<S> + use<S>
     where
         S: Subscriber + for<'a> LookupSpan<'a>,
@@ -85,7 +97,8 @@ impl Telemetry {
         tracing_opentelemetry::layer()
             .with_tracer(self.spans.tracer(program))
             .with_filter(filter_fn(move |what| {
-                what.is_span() && is_of(program, what.target())
+                let from = what.target();
+                what.is_span() && (is_of(program, from) || is_of("ironstar", from))
             }))
     }
 
@@ -125,7 +138,7 @@ static REQUESTS: LazyLock<Histogram<f64>> = LazyLock::new(|| {
 });
 
 /// Anybody can make up a method, and each would be a series of its own.
-pub fn known_method(request: &Request) -> &'static str {
+fn known_method(request: &Request) -> &'static str {
     match request.method().as_str() {
         "GET" => "GET",
         "HEAD" => "HEAD",
@@ -138,27 +151,120 @@ pub fn known_method(request: &Request) -> &'static str {
 }
 
 /// The route as it is named in the program, without what somebody put in its place.
-pub fn route(request: &Request) -> &str {
+fn route(request: &Request) -> &str {
     let matched = request.extensions().get::<MatchedPath>();
     matched.map_or("none", MatchedPath::as_str)
 }
 
-/// Measures each request. The route is named as in the program, not with the numbers that
-/// somebody asked for, so there are only as many series as routes.
+static OPEN: AtomicI64 = AtomicI64::new(0);
+
+/// One more request is being answered, as long as this is there.
+struct Open(i64);
+
+impl Open {
+    fn one_more() -> Self {
+        Self(OPEN.fetch_add(1, Ordering::Relaxed) + 1)
+    }
+}
+
+impl Drop for Open {
+    fn drop(&mut self) {
+        OPEN.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+/// Measures each request, and gives it a span and a name of its own. Both end when the answer
+/// begins, so an open event stream is not a long request.
+///
+/// The route is named as in the program, not with the numbers that somebody asked for, so there are
+/// only as many series as routes. The name goes back in the header `x-request-id`; one that comes
+/// with the request is not read, because whoever asks could put anything there.
+///
+/// This belongs around all routes and outside everything that tells something of the request:
+/// `ironstar-door` finds the span as the current one.
 pub async fn measure(request: Request, next: Next) -> Response {
     let began = Instant::now();
+    let open = Open::one_more();
     let (method, route) = (known_method(&request), route(&request).to_owned());
-    let answer = next.run(request).await;
+    let id = Uuid::now_v7();
+    let span = tracing::info_span!(
+        "request",
+        otel.name = format!("{method} {route}"),
+        otel.kind = "server",
+        otel.status_code = Empty,
+        http.request.method = method,
+        http.route = route,
+        http.response.status_code = Empty,
+        error.type = Empty,
+        request_id = %id,
+        app.requests.open = open.0,
+        app.answer.stream = Empty,
+        app.way = Empty,
+        app.command = Empty,
+        app.command.kind = Empty,
+        app.outcome = Empty,
+        app.refused.by = Empty,
+        app.events.written = Empty,
+    );
+    let answering = async {
+        let answer = next.run(request).await;
+        (answer, TOLD.with(RefCell::take))
+    };
+    let answering = TOLD.scope(
+        RefCell::new(Told {
+            id: Some(id),
+            ..Told::default()
+        }),
+        answering,
+    );
+    let (mut answer, told) = answering.instrument(span.clone()).await;
+    let status = answer.status();
+    note(&span, &answer, &told);
+    drop(span);
     REQUESTS.record(
         began.elapsed().as_secs_f64(),
         &[
             KeyValue::new("http.request.method", method),
             KeyValue::new("http.route", route),
-            KeyValue::new(
-                "http.response.status_code",
-                i64::from(answer.status().as_u16()),
-            ),
+            KeyValue::new("http.response.status_code", i64::from(status.as_u16())),
         ],
     );
+    if let Ok(id) = HeaderValue::from_str(&id.to_string()) {
+        answer.headers_mut().insert("x-request-id", id);
+    }
     answer
+}
+
+fn note(span: &Span, answer: &Response, told: &Told) {
+    let status = answer.status();
+    // An unsigned number would arrive as a text.
+    span.record("http.response.status_code", i64::from(status.as_u16()));
+    let kind = answer.headers().get(CONTENT_TYPE);
+    let is_stream = kind.is_some_and(|kind| kind.as_bytes().starts_with(b"text/event-stream"));
+    span.record("app.answer.stream", is_stream);
+    if let Some(kind) = told.kind {
+        span.record("app.command.kind", kind);
+    }
+    if told.wrote > 0 {
+        span.record("app.events.written", told.wrote);
+    }
+    // A page can say in an answer with 200 that something was refused or failed.
+    let has_failed = status.is_server_error() || told.failed.is_some();
+    let is_refused = status.is_client_error() || told.refused.is_some();
+    let outcome = match (has_failed, is_refused, told.repeated) {
+        (true, ..) => "failed",
+        (_, true, _) => "refused",
+        (.., true) => "repeated",
+        _ => "done",
+    };
+    span.record("app.outcome", outcome);
+    if has_failed {
+        span.record("otel.status_code", "ERROR");
+        match told.failed {
+            Some(kind) => span.record("error.type", kind),
+            None => span.record("error.type", status.as_str()),
+        };
+    } else if let Some(rule) = told.refused {
+        span.record("app.refused.by", rule);
+    }
 }

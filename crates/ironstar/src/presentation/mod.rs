@@ -120,7 +120,6 @@ pub mod health;
 pub mod hotreload;
 pub mod layout;
 pub mod live;
-pub mod middleware;
 pub mod once;
 pub mod pairs;
 pub mod plot;
@@ -143,18 +142,15 @@ pub use error::{AppError, AppErrorKind, ErrorResponse};
 pub use health::{
     HealthChecks, HealthResponse, HealthState, HealthStatus, health_router, routes as health_routes,
 };
-pub use middleware::MakeRequestUuidV7;
 pub use todo::{TodoAppState, TodoListResponse, get_todo, list_todos};
 pub use todo_templates::{todo_app, todo_footer, todo_item, todo_list, todo_page};
 
 use crate::infrastructure::create_static_router;
 use crate::state::AppState;
-use axum::middleware::{from_fn, map_request};
+use axum::middleware::from_fn;
 use axum::{Extension, Router};
 use ironstar_door::{Entrance, List};
-use ironstar_telemetry::{known_method, measure, route};
-use tower_http::request_id::{PropagateRequestIdLayer, SetRequestIdLayer};
-use tower_http::trace::TraceLayer;
+use ironstar_telemetry::measure;
 
 /// All that is answered to whoever may come in. A new page or command belongs into one of these.
 pub fn list() -> List<AppState> {
@@ -181,15 +177,11 @@ pub fn list() -> List<AppState> {
 /// Each feature router uses `Router<AppState>` and handlers extract
 /// domain-specific state via `FromRef`.
 ///
-/// # Middleware stack (outermost first)
+/// # Around all of them
 ///
-/// 1. `SetRequestIdLayer`: generates UUID v7 request ID; one that comes with the request is dropped
-/// 2. `TraceLayer`: creates a tracing span per request with method, route, and request_id
-/// 3. `PropagateRequestIdLayer`: copies request ID to response header
-/// 4. `measure`: measures how long it took, for the collector
+/// `measure` gives each request its name, its span and its measurement. What the door and the
+/// handlers know is added to that span.
 pub fn app_router(state: AppState, entrance: &Entrance) -> Router {
-    let x_request_id = http::HeaderName::from_static("x-request-id");
-
     let guests = Router::new()
         .merge(ironstar_door::guest_routes(entrance))
         .merge(list().router(entrance))
@@ -212,34 +204,5 @@ pub fn app_router(state: AppState, entrance: &Entrance) -> Router {
         router = router.merge(hotreload::routes());
     }
 
-    router
-        .layer(from_fn(measure))
-        .layer(PropagateRequestIdLayer::new(x_request_id.clone()))
-        .layer(TraceLayer::new_for_http().make_span_with(
-            |request: &http::Request<axum::body::Body>| {
-                let request_id = request
-                    .headers()
-                    .get("x-request-id")
-                    .and_then(|v| v.to_str().ok())
-                    .unwrap_or("-");
-
-                tracing::info_span!(
-                    "http.request",
-                    http.request.method = known_method(request),
-                    http.route = route(request),
-                    request_id = %request_id,
-                )
-            },
-        ))
-        .layer(SetRequestIdLayer::new(
-            x_request_id.clone(),
-            MakeRequestUuidV7,
-        ))
-        // Whoever asks could put anything there, and it goes into the log and to the collector.
-        .layer(map_request(
-            move |mut request: http::Request<axum::body::Body>| {
-                request.headers_mut().remove(&x_request_id);
-                std::future::ready(request)
-            },
-        ))
+    router.layer(from_fn(measure))
 }

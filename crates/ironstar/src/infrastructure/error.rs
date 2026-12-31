@@ -65,6 +65,22 @@ impl InfrastructureError {
         &self.kind
     }
 
+    /// The word for it that the span of the request gets.
+    #[must_use]
+    pub const fn word(&self) -> &'static str {
+        match self.kind {
+            InfrastructureErrorKind::Database(_) | InfrastructureErrorKind::DatabaseMessage(_) => {
+                "Database"
+            }
+            InfrastructureErrorKind::Serialization(_) => "Serialization",
+            InfrastructureErrorKind::EventBus(_) => "EventBus",
+            InfrastructureErrorKind::Analytics(_) => "Analytics",
+            InfrastructureErrorKind::NotFound { .. } => "NotFound",
+            InfrastructureErrorKind::NoMore => "NoMore",
+            InfrastructureErrorKind::KeyReused => "KeyReused",
+        }
+    }
+
     /// Map to HTTP-compatible error code.
     #[must_use]
     pub fn error_code(&self) -> ErrorCode {

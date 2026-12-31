@@ -119,12 +119,13 @@ impl AggregateError {
 // =============================================================================
 
 use crate::infrastructure::error::InfrastructureError;
-use ironstar_analytics::catalog::CatalogError;
-use ironstar_analytics::query_session::QuerySessionError;
-use ironstar_todo::TodoError;
+use ironstar_analytics::catalog::{CatalogError, CatalogErrorKind};
+use ironstar_analytics::query_session::{QuerySessionError, QuerySessionErrorKind};
+use ironstar_todo::{TodoError, TodoErrorKind};
 use ironstar_workspace::{
-    DashboardError, SavedQueryError, UserPreferencesError, WorkspaceError,
-    WorkspacePreferencesError,
+    DashboardError, DashboardErrorKind, SavedQueryError, SavedQueryErrorKind, UserPreferencesError,
+    UserPreferencesErrorKind, WorkspaceError, WorkspaceErrorKind, WorkspacePreferencesError,
+    WorkspacePreferencesErrorKind,
 };
 
 /// Why a command did not write to the log: its area refused it, or the log could not be read or
@@ -149,6 +150,65 @@ pub enum CommandPipelineError {
     UserPreferences(UserPreferencesError),
     /// Infrastructure failure (from the log).
     Infrastructure(InfrastructureError),
+}
+
+impl CommandPipelineError {
+    /// The word for it that the span of the request gets: the name of the rule or of the failure,
+    /// and nothing of what was sent.
+    #[must_use]
+    pub fn word(&self) -> &'static str {
+        match self {
+            Self::Todo(e) => match e.kind() {
+                TodoErrorKind::EmptyText => "EmptyText",
+                TodoErrorKind::TextTooLong { .. } => "TextTooLong",
+                TodoErrorKind::AlreadyExists => "AlreadyExists",
+                TodoErrorKind::NotFound => "NotFound",
+                TodoErrorKind::CannotComplete => "CannotComplete",
+                TodoErrorKind::CannotUncomplete => "CannotUncomplete",
+                TodoErrorKind::CannotDelete => "CannotDelete",
+                TodoErrorKind::AlreadyCompleted => "AlreadyCompleted",
+                TodoErrorKind::NotCompleted => "NotCompleted",
+                TodoErrorKind::Deleted => "Deleted",
+                TodoErrorKind::InvalidTransition { .. } => "InvalidTransition",
+            },
+            Self::QuerySession(e) => match e.kind() {
+                QuerySessionErrorKind::QueryAlreadyInProgress => "QueryAlreadyInProgress",
+                QuerySessionErrorKind::NoQueryInProgress => "NoQueryInProgress",
+                QuerySessionErrorKind::QueryIdMismatch { .. } => "QueryIdMismatch",
+                QuerySessionErrorKind::TerminalState { .. } => "TerminalState",
+                QuerySessionErrorKind::InvalidTransition { .. } => "InvalidTransition",
+            },
+            Self::Catalog(e) => match e.kind() {
+                CatalogErrorKind::EmptyRef => "EmptyRef",
+                CatalogErrorKind::RefTooLong { .. } => "RefTooLong",
+                CatalogErrorKind::NoCatalogSelected => "NoCatalogSelected",
+            },
+            Self::Workspace(e) => match e.kind() {
+                WorkspaceErrorKind::AlreadyExists => "AlreadyExists",
+                WorkspaceErrorKind::NotFound => "NotFound",
+                WorkspaceErrorKind::InvalidName(_) => "InvalidName",
+            },
+            Self::WorkspacePreferences(e) => match e.kind() {
+                WorkspacePreferencesErrorKind::NotInitialized => "NotInitialized",
+                WorkspacePreferencesErrorKind::EmptyCatalogUri => "EmptyCatalogUri",
+                WorkspacePreferencesErrorKind::CatalogUriTooLong { .. } => "CatalogUriTooLong",
+            },
+            Self::Dashboard(e) => match e.kind() {
+                DashboardErrorKind::AlreadyExists => "AlreadyExists",
+                DashboardErrorKind::NotFound => "NotFound",
+                DashboardErrorKind::TabNotFound => "TabNotFound",
+                DashboardErrorKind::ChartNotFound => "ChartNotFound",
+            },
+            Self::SavedQuery(e) => match e.kind() {
+                SavedQueryErrorKind::AlreadyExists => "AlreadyExists",
+                SavedQueryErrorKind::NotFound => "NotFound",
+            },
+            Self::UserPreferences(e) => match e.kind() {
+                UserPreferencesErrorKind::NotInitialized => "NotInitialized",
+            },
+            Self::Infrastructure(e) => e.word(),
+        }
+    }
 }
 
 impl fmt::Display for CommandPipelineError {

@@ -12,6 +12,7 @@ use ironstar_analytics::query_session::{
 use ironstar_core::{Decider, DeciderType, EventType, Identifier, IsFinal};
 use ironstar_event_bus::{ZenohEventBus, publish_events_fire_and_forget};
 use ironstar_event_store::{EventRepository, GiveError, Sent};
+use ironstar_telemetry::tell;
 use ironstar_todo::{TodoCommand, TodoError, TodoEvent, TodoState, todo_decider};
 use ironstar_workspace::{
     DashboardCommand, DashboardError, DashboardEvent, DashboardState, SavedQueryCommand,
@@ -118,6 +119,11 @@ pub async fn given<C: Command>(
         .map_err(|e| not_given(e, &command.decider_type(), &command.identifier()))?;
     let before = unsaved.before.is_some();
     let events = unsaved.save().await?;
+    if before {
+        tell::repeated();
+    } else {
+        tell::wrote(events.len());
+    }
     // Of a repetition the pages were told the first time.
     if let (false, Some(bus)) = (before, bus) {
         publish_events_fire_and_forget(bus, &events).await;
@@ -143,6 +149,9 @@ pub async fn came_before<C: Command>(
     };
     let before = log.before::<C::Refusal>(kind, sent).await;
     let before = before.map_err(|e| not_given(e, kind, ""))?;
+    if before.is_some() {
+        tell::repeated();
+    }
     Ok(before.map(|(_, events)| events))
 }
 

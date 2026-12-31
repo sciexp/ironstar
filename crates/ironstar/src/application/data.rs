@@ -512,7 +512,7 @@ pub mod tests {
         }
         let count = async || {
             let readable = readable(&tables, &log).await.expect("the log");
-            readable.count("select * from days").await
+            readable.called("test").count("select * from days").await
         };
         assert_eq!(count().await.expect("its rows"), 3);
         let place = async |name: &str| {

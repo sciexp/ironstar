@@ -40,10 +40,11 @@ Two type aliases fix what a run is in this application: `Question` (count rows, 
 From the outside in, a request passes these layers; the first is added in `main`, the others in `app_router` in `presentation/mod.rs`.
 
 1. `own_pages_only` (`ironstar-door`): the `Host` and `Origin` check.
-2. Removal of any `x-request-id` the client sent, then a new UUID v7 as request id.
-3. A tracing span with method, route template and request id, and the duration metric.
-4. The route's guard, for every route built from the `List` and for `/people`: it finds the principal from the session cookie, or in local mode inserts `Guest::local()`, and puts a `Guest` into the request extensions.
-5. The handler.
+2. `measure` (`ironstar-telemetry`): a new UUID v7 as the name of the request, one span for it, and the duration metric. An `x-request-id` that the client sent is not read.
+3. The route's guard, for every route built from the `List` and for `/people`: it finds the principal from the session cookie, or in local mode inserts `Guest::local()`, and puts a `Guest` into the request extensions.
+4. The handler. Which rule refused a command, what failed and how many events were written, it tells the span through `ironstar_telemetry::tell`.
+
+An error answer has the name of the request as its `errorId`, so the number that a person reports is in the log and on the span.
 
 Routes come from four places.
 `health::routes()` and the door's `open_routes` (sign-in, callback, sign-out, `/you`) are reachable without a session.

@@ -37,6 +37,7 @@ use ironstar_analytics::{AnalyticsValidationError, AnalyticsValidationErrorKind}
 use ironstar_core::{
     DomainError, DomainErrorKind, ErrorCode, ValidationError, ValidationErrorKind,
 };
+use ironstar_telemetry::tell;
 use ironstar_todo::TodoErrorKind;
 use ironstar_workspace::{
     DashboardErrorKind, SavedQueryErrorKind, UserPreferencesErrorKind, WorkspaceErrorKind,
@@ -86,11 +87,12 @@ pub enum AppErrorKind {
 }
 
 impl AppError {
-    /// Create a new application error with a UUID of its own.
+    /// Create a new application error. Its ID is the name of the request that is being answered, so
+    /// the number that a person sees stands on the span of the request too.
     #[must_use]
     pub fn new(kind: AppErrorKind) -> Self {
         Self {
-            id: Uuid::new_v4(),
+            id: tell::request_id().unwrap_or_else(Uuid::new_v4),
             kind,
         }
     }
@@ -226,6 +228,15 @@ impl From<InfrastructureError> for AppError {
 
 impl From<CommandPipelineError> for AppError {
     fn from(e: CommandPipelineError) -> Self {
+        let word = e.word();
+        if let CommandPipelineError::Infrastructure(infra) = &e
+            && infra.error_code().http_status() >= 500
+        {
+            tell::failed(word);
+        } else {
+            tell::refused(word);
+        }
+
         match e {
             CommandPipelineError::Todo(todo_err) => {
                 // Map TodoError to HTTP-semantic AppErrorKind
@@ -529,6 +540,11 @@ impl IntoResponse for AppError {
     /// Whoever reports the `errorId` of his answer can be helped only if the log has it too.
     fn into_response(self) -> Response {
         let status = self.http_status();
+        if let AppErrorKind::Infrastructure(e) = &self.kind
+            && status.is_server_error()
+        {
+            tell::failed(e.word());
+        }
         if status.is_server_error() {
             tracing::error!(error_id = %self.id, %status, error = %self, "Could not answer");
         } else {

@@ -34,7 +34,7 @@
 //!
 //! | Variable | Default | Description |
 //! |----------|---------|-------------|
-//! | `RUST_LOG` | `ironstar=debug,tower_http=debug` | Tracing filter |
+//! | `RUST_LOG` | `ironstar=debug` | Tracing filter |
 
 use std::env;
 use std::net::{Ipv4Addr, SocketAddr};

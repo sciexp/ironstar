@@ -90,7 +90,7 @@ The layer of a crate is the one that `Crate.layer` in [`../spec/Ironstar/CrateGr
 | [`ironstar-analytics-infra`](ironstar-analytics-infra/README.md) | adapter | [Lance](https://github.com/lancedb/lance) tables in one folder, read-only SQL over them with [DataFusion](https://datafusion.apache.org), and the child process that runs an analysis program |
 | [`ironstar-door`](ironstar-door/README.md) | shared | authentication and authorization for an axum program: OpenID Connect sign-in, sessions, rights, API keys, a guarded route table, a cross-site request check |
 | [`ironstar-live`](ironstar-live/README.md) | shared | the server-sent event stream of an open page, and the [Datastar](https://data-star.dev) patch events sent on it |
-| [`ironstar-telemetry`](ironstar-telemetry/README.md) | shared | what a program sends to an [OpenTelemetry](https://opentelemetry.io) collector: the duration of its requests and its own spans |
+| [`ironstar-telemetry`](ironstar-telemetry/README.md) | shared | what a program sends to an [OpenTelemetry](https://opentelemetry.io) collector: the duration of its requests, one span with all that is known of each, and its own spans |
 | [`ironstar`](ironstar/README.md) | program | routes, HTML, the wiring of all of the above, the admission of datasets, the runs, the workflows of both, the command line |
 
 Three placements are not what the layer names suggest.

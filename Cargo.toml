@@ -154,12 +154,7 @@ futures = { version = "0.3" }
 tower = { version = "0.5" }
 
 # HTTP utilities for static file serving
-tower-http = { version = "0.7", features = [
-  "fs",
-  "request-id",
-  "trace",
-  "util",
-] }
+tower-http = { version = "0.7", features = ["fs"] }
 mime_guess = "2"
 http = "1"
 

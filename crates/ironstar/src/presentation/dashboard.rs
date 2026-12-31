@@ -93,7 +93,11 @@ async fn drawn(there: There) -> Result<Raw<String>, String> {
         let sql = format!(
             "select day, algae, rotifers, nitrogen\nfrom {CHEMOSTAT}\nwhere experiment = '{experiment}'\norder by day"
         );
-        let rows = may.rows(&sql).await.map_err(|e| e.to_string())?;
+        let rows = may
+            .called("dashboard.experiment")
+            .rows(&sql)
+            .await
+            .map_err(|e| e.to_string())?;
         asked.push((experiment, sql, QueryResult::new(rows.columns, rows.rows)));
     }
     let ends = common_ends(asked.iter().map(|(.., answer)| answer));
@@ -131,7 +135,11 @@ async fn drawn(there: There) -> Result<Raw<String>, String> {
     let against = config(ChartType::Scatter, "algae", &["rotifers"]);
     let against = figures(&Points { layout, ends }, &against)?;
 
-    let summary = may.rows(SUMMARY).await.map_err(|e| e.to_string())?;
+    let summary = may
+        .called("dashboard.summary")
+        .rows(SUMMARY)
+        .await
+        .map_err(|e| e.to_string())?;
     let units = layout.columns.iter().filter_map(|column| {
         let Some(InUnit::Unit(unit)) = &column.unit else {
             return None;
@@ -224,11 +232,19 @@ mod tests {
         let there = there.expect("the log").expect("the dataset");
         assert_eq!(there.version, 1);
         let may = &there.may;
-        let all = may.rows("select * from chemostat").await.expect("rows");
+        let all = may
+            .called("test")
+            .rows("select * from chemostat")
+            .await
+            .expect("rows");
         assert_eq!(all.rows.len(), 1953);
         // The file has `0.00,1.50,NaN,NaN,NaN,NaN,80.00`.
         let first = "select algae, rotifers from chemostat where experiment = 'C1' and day = 0";
-        let first = may.rows(first).await.expect("the first sample");
+        let first = may
+            .called("test")
+            .rows(first)
+            .await
+            .expect("the first sample");
         assert_eq!(
             first.rows,
             [[serde_json::json!(1.5), serde_json::Value::Null]]

@@ -140,14 +140,17 @@ impl<S: Clone + Send + Sync + 'static> List<S> {
         }
         let mut router = Router::new();
         for Entry { path, route, kind } in self.0 {
-            let (Kind::Read(needs) | Kind::Command(Command { needs, .. })) = kind;
+            let (needs, command) = match kind {
+                Kind::Read(needs) => (needs, None),
+                Kind::Command(command) => (command.needs, Some(command.name)),
+            };
             if let KeyNeeds::Right(right) = needs {
                 assert!(
                     entrance.may_give(right),
                     "{path} needs the right \"{right}\", which this door does not know"
                 );
             }
-            router = router.route(&path, for_keys(entrance, needs, route));
+            router = router.route(&path, for_keys(entrance, needs, command, route));
         }
         router
     }

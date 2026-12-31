@@ -98,6 +98,11 @@ async fn the_collector_learns_nothing_that_people_wrote() {
         .get(format!("{there}/health?code=SecretCode"))
         .send()
         .await;
+    // Refused by a rule, not known as a method, and failed with a message that repeats it.
+    let empty = http.post(format!("{there}/todos/api"));
+    let _ = empty.json(&json!({ "text": "" })).send().await;
+    let method = reqwest::Method::from_bytes(b"SECRETMETHOD").expect("a method");
+    let _ = http.request(method, format!("{there}/health")).send().await;
 
     let sent = |what: &str| {
         let got = got.lock().expect("the bytes");
@@ -108,7 +113,10 @@ async fn the_collector_learns_nothing_that_people_wrote() {
         "ironstar.query.duration",
         "ironstar.events",
         "handler.todo.create",
-        "/todos/api/{id}",
+        "GET /todos/api/{id}",
+        "todo create",
+        "EmptyText",
+        "query_session",
     ] {
         for tried in 0.. {
             if sent(sign) {
@@ -138,6 +146,7 @@ async fn the_collector_learns_nothing_that_people_wrote() {
         "SecretSession",
         "SecretCode",
         "SecretPlace",
+        "SECRETMETHOD",
         "SecretRequest",
         &entry,
         // A message, of the kind that each request writes into the program's own log.

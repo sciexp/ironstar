@@ -149,7 +149,7 @@ pub fn spawn_query_execution(
 
         // Step 2: Run the query
         let start_time = std::time::Instant::now();
-        let query_result = tables.count(sql.as_str()).await;
+        let query_result = tables.called("query_session").count(sql.as_str()).await;
         measure_query(start_time.elapsed(), query_result.is_ok());
         let duration_ms = u64::try_from(start_time.elapsed().as_millis()).unwrap_or(0);
 

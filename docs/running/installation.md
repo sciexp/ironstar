@@ -41,7 +41,7 @@ IRONSTAR_SIGN_IN_SERVER=https://idp.example.org/realms/institute
 IRONSTAR_SIGN_IN_CLIENT=ironstar
 IRONSTAR_SIGN_IN_SECRET_FILE=/etc/ironstar/client-secret
 IRONSTAR_SIGN_IN_ADMIN=<sub of the first administrator>
-RUST_LOG=ironstar=info,tower_http=warn
+RUST_LOG=ironstar=info
 ```
 
 systemd and the wrapper below both read this file, and `sh` reads it differently: put a value that has a space, `|`, `<` or `(` in single quotes, which both accept.

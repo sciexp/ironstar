@@ -100,7 +100,10 @@ async fn chart_option(
         category_column: key.clone(),
         value_columns: numbers,
     };
-    let answer = table.rows(&all_rows(&name.data, layout)).await;
+    let answer = table
+        .called("chart")
+        .rows(&all_rows(&name.data, layout))
+        .await;
     let answer = answer.map_err(|e| e.to_string())?;
     let mut option = BarChartTransformer
         .transform(&QueryResult::new(answer.columns, answer.rows), &config)

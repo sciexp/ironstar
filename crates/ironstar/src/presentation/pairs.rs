@@ -169,7 +169,11 @@ fn seen(levels: &QueryResult) -> Option<Raw<String>> {
 async fn drawn(there: There) -> Result<Raw<String>, String> {
     let There { may, what, at, .. } = &there;
     let layout = &what.description.layout;
-    let answer = may.rows(COUNTS).await.map_err(|e| e.to_string())?;
+    let answer = may
+        .called("pairs.counts")
+        .rows(COUNTS)
+        .await
+        .map_err(|e| e.to_string())?;
     let answer = QueryResult::new(answer.columns, answer.rows);
     let small = Bundles {
         layout,
@@ -218,8 +222,16 @@ async fn drawn(there: There) -> Result<Raw<String>, String> {
     };
     let large = option(&named, LARGE.0, LARGE.1)?;
 
-    let missing = may.rows(MISSING).await.map_err(|e| e.to_string())?;
-    let levels = may.rows(LEVELS).await.map_err(|e| e.to_string())?;
+    let missing = may
+        .called("pairs.missing")
+        .rows(MISSING)
+        .await
+        .map_err(|e| e.to_string())?;
+    let levels = may
+        .called("pairs.levels")
+        .rows(LEVELS)
+        .await
+        .map_err(|e| e.to_string())?;
     let levels = QueryResult::new(levels.columns, levels.rows);
     let seen = seen(&levels).ok_or("a species has no density alone or beside the others")?;
     let content = maud! {
@@ -358,14 +370,14 @@ mod tests {
         let sql = "select species, day, cells from algae_pairs \
                    where (bottle = 25 and day = 4) or (bottle = 31 and day = 46) \
                    order by bottle, species";
-        let rows = may.rows(sql).await.expect("rows");
+        let rows = may.called("test").rows(sql).await.expect("rows");
         assert_eq!(rows.rows[0], [json!("Chlorella"), json!(4), json!(6999.0)]);
         assert_eq!(
             rows.rows[1],
             [json!("Closteriopsis"), json!(4), json!(255.0)]
         );
         assert_eq!(rows.rows[3], [json!("Pandorina"), json!(46), json!(0.0)]);
-        let missing = may.rows(MISSING).await.expect("rows");
+        let missing = may.called("test").rows(MISSING).await.expect("rows");
         let place = missing
             .columns
             .iter()
@@ -382,7 +394,7 @@ mod tests {
                       from algae_pairs where species = 'Chlorella' and day in (10, 14, 18, 22, 26) \
                       group by day, partner) \
                     where place = 1 order by day";
-        let slow = may.rows(slow).await.expect("rows");
+        let slow = may.called("test").rows(slow).await.expect("rows");
         assert_eq!(slow.rows.len(), 5);
         assert!(
             slow.rows.iter().all(|row| row[1] == SLOW),

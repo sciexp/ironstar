@@ -132,6 +132,13 @@ pub struct Readable {
     named: Arc<HashMap<String, Named>>,
 }
 
+/// One query on them, see [`Readable::called`].
+#[derive(Debug)]
+pub struct Asking<'a> {
+    of: &'a Readable,
+    word: &'static str,
+}
+
 /// An answer: the names of its columns, and its rows.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rows {
@@ -540,7 +547,30 @@ impl Tables {
     }
 }
 
+/// Notes on the span of a query how it ended.
+fn noted<T>(
+    done: Result<T, AnalyticsInfraError>,
+    rows: impl FnOnce(&T) -> usize,
+) -> Result<T, AnalyticsInfraError> {
+    let span = tracing::Span::current();
+    span.record("succeeded", done.is_ok());
+    if let Ok(done) = &done {
+        // An unsigned number would arrive as a text at a collector.
+        span.record("rows", i64::try_from(rows(done)).unwrap_or(i64::MAX));
+    }
+    done
+}
+
 impl Readable {
+    /// A query that its span calls by this word. The query itself is not sent anywhere, because a
+    /// person can have written it.
+    #[must_use]
+    pub const fn called(&self, word: &'static str) -> Asking<'_> {
+        Asking { of: self, word }
+    }
+}
+
+impl Asking<'_> {
     /// How many rows a query answers with.
     ///
     /// Dropping the future stops the work, at the next place where it pauses.
@@ -548,9 +578,12 @@ impl Readable {
     /// # Errors
     ///
     /// When it is not a query that only reads, fails, or meets the limit of time or memory.
+    #[tracing::instrument(name = "query", skip_all, fields(app.query = self.word, rows, succeeded))]
     pub async fn count(&self, sql: &str) -> Result<usize, AnalyticsInfraError> {
-        let (readable, sql) = (self.clone(), sql.to_owned());
-        self.tables
+        let (readable, sql) = (self.of.clone(), sql.to_owned());
+        let count = self
+            .of
+            .tables
             .within_time(async move {
                 readable
                     .ask(&sql)
@@ -558,7 +591,8 @@ impl Readable {
                     .try_fold(0, |sum, batch| async move { Ok(sum + batch.num_rows()) })
                     .await
             })
-            .await
+            .await;
+        noted(count, |count| *count)
     }
 
     /// What a query answers.
@@ -566,9 +600,12 @@ impl Readable {
     /// # Errors
     ///
     /// As [`Self::count`], and when there are more rows than the limit.
+    #[tracing::instrument(name = "query", skip_all, fields(app.query = self.word, rows, succeeded))]
     pub async fn rows(&self, sql: &str) -> Result<Rows, AnalyticsInfraError> {
-        let (readable, sql) = (self.clone(), sql.to_owned());
-        self.tables
+        let (readable, sql) = (self.of.clone(), sql.to_owned());
+        let rows = self
+            .of
+            .tables
             .within_time(async move {
                 let mut stream = readable.ask(&sql).await?;
                 let schema = stream.schema();
@@ -582,7 +619,8 @@ impl Readable {
                 }
                 Ok(answer)
             })
-            .await
+            .await;
+        noted(rows, |answer| answer.rows.len())
     }
 
     /// The same as columns, for a program.
@@ -590,9 +628,11 @@ impl Readable {
     /// # Errors
     ///
     /// As [`Self::rows`], and when a column is of a kind that a new table cannot have.
+    #[tracing::instrument(name = "query", skip_all, fields(app.query = self.word, rows, succeeded))]
     pub async fn columns(&self, sql: &str) -> Result<Vec<NewColumn>, AnalyticsInfraError> {
-        let (readable, sql) = (self.clone(), sql.to_owned());
+        let (readable, sql) = (self.of.clone(), sql.to_owned());
         let rows = self
+            .of
             .tables
             .within_time(async move {
                 let mut stream = readable.ask(&sql).await?;
@@ -604,10 +644,12 @@ impl Readable {
                 }
                 Ok(concat_batches(&stream.schema(), &batches)?)
             })
-            .await?;
-        from_rows(&rows)
+            .await;
+        from_rows(&noted(rows, RecordBatch::num_rows)?)
     }
+}
 
+impl Readable {
     fn within_rows(&self, count: usize) -> Result<(), DataFusionError> {
         let most = self.tables.limits.rows;
         if count > most {
@@ -901,11 +943,11 @@ mod tests {
         }
 
         async fn count(&self, sql: &str) -> Result<usize, AnalyticsInfraError> {
-            self.as_it_is().await.count(sql).await
+            self.as_it_is().await.called("test").count(sql).await
         }
 
         async fn rows(&self, sql: &str) -> Result<Rows, AnalyticsInfraError> {
-            self.as_it_is().await.rows(sql).await
+            self.as_it_is().await.called("test").rows(sql).await
         }
     }
 
@@ -1026,27 +1068,75 @@ mod tests {
         let mut days = tables.opened("days").await.unwrap().unwrap();
         days.delete("year = 1900").await.unwrap();
 
-        assert_eq!(first.count("select * from days").await.unwrap(), 1);
+        assert_eq!(
+            first
+                .called("test")
+                .count("select * from days")
+                .await
+                .unwrap(),
+            1
+        );
         let second = tables.only(days_in(2));
-        assert_eq!(second.count("select * from days").await.unwrap(), 0);
-        assert!(first.count("select * from weeks").await.is_err());
+        assert_eq!(
+            second
+                .called("test")
+                .count("select * from days")
+                .await
+                .unwrap(),
+            0
+        );
+        assert!(
+            first
+                .called("test")
+                .count("select * from weeks")
+                .await
+                .is_err()
+        );
         let third = tables.only(days_in(3));
-        assert!(third.count("select * from days").await.is_err());
+        assert!(
+            third
+                .called("test")
+                .count("select * from days")
+                .await
+                .is_err()
+        );
         // Another name in the query than in the folder, and a table that is not the one meant.
         let mut other = days_in(1);
         let named = other.remove("days").unwrap();
         other.insert("of_1900".into(), named.clone());
         let renamed = tables.only(other);
-        assert_eq!(renamed.count("select * from of_1900").await.unwrap(), 1);
-        assert!(renamed.count("select * from days").await.is_err());
+        assert_eq!(
+            renamed
+                .called("test")
+                .count("select * from of_1900")
+                .await
+                .unwrap(),
+            1
+        );
+        assert!(
+            renamed
+                .called("test")
+                .count("select * from days")
+                .await
+                .is_err()
+        );
         let is_meant =
             Arc::new(|about: &HashMap<String, String>| about.contains_key("description"));
         let other = Named { is_meant, ..named };
         let other = tables.only([("days".into(), other)].into());
-        let why = other.count("select * from days").await.unwrap_err();
+        let why = other
+            .called("test")
+            .count("select * from days")
+            .await
+            .unwrap_err();
         assert!(why.to_string().contains("not the one"), "{why}");
         let none = tables.only(HashMap::new());
-        assert!(none.count("select * from days").await.is_err());
+        assert!(
+            none.called("test")
+                .count("select * from days")
+                .await
+                .is_err()
+        );
     }
 
     #[tokio::test]
@@ -1247,7 +1337,11 @@ mod tests {
             let tables = folder.open(Limits::default()).await;
             assert_eq!(tables.find(&name).await.unwrap().unwrap().version, 1);
             let all = tables.as_it_is().await;
-            let columns = all.columns(&format!("select a from {name}")).await.unwrap();
+            let columns = all
+                .called("test")
+                .columns(&format!("select a from {name}"))
+                .await
+                .unwrap();
             let Values::Whole(values) = &columns[0].values else {
                 unreachable!("whole numbers were kept")
             };

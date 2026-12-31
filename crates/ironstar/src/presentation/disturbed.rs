@@ -143,7 +143,11 @@ fn numbers(levels: &QueryResult) -> Option<Raw<String>> {
 async fn drawn(there: There) -> Result<Raw<String>, String> {
     let There { may, what, at, .. } = &there;
     let layout = &what.description.layout;
-    let answer = may.rows(COUNTS).await.map_err(|e| e.to_string())?;
+    let answer = may
+        .called("disturbed.counts")
+        .rows(COUNTS)
+        .await
+        .map_err(|e| e.to_string())?;
     let answer = QueryResult::new(answer.columns, answer.rows);
     let config = ChartConfig {
         chart_type: ChartType::Line,
@@ -175,10 +179,18 @@ async fn drawn(there: There) -> Result<Raw<String>, String> {
             option.map_err(|e| e.to_string())?,
         ));
     }
-    let levels = may.rows(LEVELS).await.map_err(|e| e.to_string())?;
+    let levels = may
+        .called("disturbed.levels")
+        .rows(LEVELS)
+        .await
+        .map_err(|e| e.to_string())?;
     let numbers = numbers(&QueryResult::new(levels.columns, levels.rows));
     let numbers = numbers.ok_or("a treatment has no counts on the days that are compared")?;
-    let missing = may.rows(MISSING).await.map_err(|e| e.to_string())?;
+    let missing = may
+        .called("disturbed.missing")
+        .rows(MISSING)
+        .await
+        .map_err(|e| e.to_string())?;
     let content = maud! {
         p {
             "The bacterium " i { "Escherichia coli" } " grew in flasks together with " i { "Tetrahymena pyriformis" } ", a single-celled animal that eats it. "
@@ -284,7 +296,7 @@ mod tests {
         let there = newest(&looking(&tables, &log), DISTURBANCES).await;
         let there = there.expect("the log").expect("the dataset");
         let what = there.what.clone();
-        let missing = there.may.rows(MISSING).await.expect("rows");
+        let missing = there.may.called("test").rows(MISSING).await.expect("rows");
         assert_eq!(missing.rows.len(), 9);
 
         let page = drawn(there).await.expect("a page").render();
