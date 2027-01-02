@@ -3558,9 +3558,9 @@
     url = "https://registry.npmjs.org/ssri/-/ssri-14.0.0.tgz";
     hash = "sha512-jQxKI0yx0ZnTKrqjKkLDV2DXkBQn3k49JVmVqDGcDwKDtGDbImD/GXsq04KD0VVzCQQ9wZJYal3RwR1GzWTSow==";
   };
-  "starlight-links-validator@0.27.2" = fetchurl {
-    url = "https://registry.npmjs.org/starlight-links-validator/-/starlight-links-validator-0.27.2.tgz";
-    hash = "sha512-GgypMPmVcKfwIKKgOQXaCFWxOxF06uAaSSGLDjz8ymSue7Q3uLfg8qTvcqZKL0fmL04muoe2No3sZDvytETjrg==";
+  "starlight-links-validator@0.28.0" = fetchurl {
+    url = "https://registry.npmjs.org/starlight-links-validator/-/starlight-links-validator-0.28.0.tgz";
+    hash = "sha512-FX+NV/7niA73kD+W0fRLNfTQt/gepPw1FbdeFyF4cWru11DGPw66qERaYKo5inkm/DxllfCpC0g04TQVXOKbBQ==";
   };
   "std-env@4.3.0" = fetchurl {
     url = "https://registry.npmjs.org/std-env/-/std-env-4.3.0.tgz";
