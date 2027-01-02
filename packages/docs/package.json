@@ -46,7 +46,7 @@
 		"semantic-release-major-tag": "^0.3.2",
 		"semantic-release-monorepo": "^8.0.2",
 		"sharp": "^0.35.6",
-		"starlight-links-validator": "^0.27.2",
+		"starlight-links-validator": "^0.28.0",
 		"svgo": "^4.1.0",
 		"vitest": "^5.1.2",
 		"wrangler": "^4.177.0"
